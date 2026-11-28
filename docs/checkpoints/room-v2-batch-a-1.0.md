@@ -28,3 +28,14 @@
 ## أدوات التحقق
 - Vitest: `RoomAppFeel` / `RoomStage` / `RoomSpeak` / `RoomRestore`.
 - `tests/diagnostics/room-app-feel/`، `room-badge-contrast/`، `room-stage-layout/`.
+- إصلاح لاحق من الصور: نص الأزرار المفعّلة في شريط التحكم كان بتباين `1.22:1` (قاعدة `footer span`)؛ صار `8.75:1`.
+
+## نتائج التحقق (28 Nov 2026)
+- Vitest `70` ملف / `242` اختبار، typecheck، build. على السيرفر تكرر مرة من ثلاث خطأ معروف سابق `window is not defined` من `TeacherApp.rtl.test.tsx` (كل الاختبارات ناجحة).
+- `dotnet test` بقاعدة Docker مؤقتة: unit `92/92`، integration `64/64`.
+- `tests/run-regression.sh` على `1ee78fc`: Node `56` + SQL `6` ناجحة؛ `14` UI suite اختيارية لم تُشغّل.
+- Playwright على staging (ثلاثة متصفحات، بيانات ZZ-TEST): `49` فحصًا ناجحًا، منها محاولة نشر ميكروفون بالقوة يرفضها السيرفر وتنجح فقط مع الإذن؛ لا صفوف اختبار متبقية.
+
+## لم يُتحقق منه
+- موبايل حقيقي (اللمس المطوّل، iOS Safari، مشاركة الشاشة من هاتف).
+- ملء الشاشة وأصوات المشاركين بالأذن.
