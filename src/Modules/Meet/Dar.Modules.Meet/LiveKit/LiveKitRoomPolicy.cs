@@ -61,24 +61,28 @@ public static class LiveKitRoomPolicy
         return false;
     }
 
+    /// <summary>
+    /// A student's microphone is open to them unless the host muted them; in a children circle
+    /// the host must also have allowed them to speak.
+    /// </summary>
+    public static bool CanUseMicrophone(bool isChildrenCircle, bool mutedByHost, bool speakAllowed) =>
+        !mutedByHost && (!isChildrenCircle || speakAllowed);
+
     public static string[] ResolvePublishSources(
         bool isHost,
         bool isChildrenCircle,
         bool allowStudentScreenshare,
-        bool mutedByHost)
+        bool mutedByHost,
+        bool speakAllowed)
     {
         if (isHost)
             return ["camera", "microphone", "screen_share", "screen_share_audio"];
 
-        if (mutedByHost)
-            return [];
-
-        if (isChildrenCircle)
-            return ["microphone"];
-
-        return allowStudentScreenshare
-            ? ["camera", "microphone", "screen_share"]
-            : ["camera", "microphone"];
+        var sources = new List<string>();
+        if (!isChildrenCircle) sources.Add("camera");
+        if (CanUseMicrophone(isChildrenCircle, mutedByHost, speakAllowed)) sources.Add("microphone");
+        if (!isChildrenCircle && allowStudentScreenshare) sources.Add("screen_share");
+        return [.. sources];
     }
 
     public static string SuggestAttendanceStatus(int attendedSeconds) =>

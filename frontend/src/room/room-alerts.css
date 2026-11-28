@@ -1,5 +1,11 @@
 /* Host decisions, waiting-room alerts, unread badges and the chat toast. */
 
+.room-hand-banner { flex-shrink: 0; display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 0.6rem; padding: 0.5rem 0.75rem; background: #0c3448; border-bottom: 1px solid rgba(56, 189, 248, 0.55); color: #e0f2fe; font-size: 0.92rem; }
+.room-hand-banner svg { vertical-align: middle; }
+.room-hand-badge { position: absolute; z-index: 2; top: 0.4rem; inset-inline-end: 0.4rem; display: inline-flex; align-items: center; gap: 0.25rem; min-height: 26px; padding: 0.15rem 0.55rem; border-radius: 999px; background: #fbbf24; color: #1f1400; font-size: 0.8rem; font-weight: 700; pointer-events: none; }
+.room-participant-row.has-hand { border: 1px solid rgba(251, 191, 36, 0.65); background: rgba(251, 191, 36, 0.1); }
+.room-hand-tag { display: inline-flex; align-items: center; gap: 0.2rem; color: #fbbf24; font-weight: 700; }
+
 .room-waiting-banner {
   flex-shrink: 0;
   display: flex;
@@ -58,6 +64,7 @@
 .room-count-badge span { color: inherit; padding: 0; }
 .room-count-badge.is-chat { background: #dc2626; color: #ffffff; }
 .room-count-badge.is-waiting { background: #fbbf24; color: #1f1400; }
+.room-count-badge.is-hand { background: #38bdf8; color: #06131f; }
 .room-more-badges { position: absolute; top: 2px; inset-inline-start: 4px; gap: 3px; }
 .room-mobile-only { display: none; }
 .room-sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

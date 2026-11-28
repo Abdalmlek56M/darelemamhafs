@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { Send, X } from 'lucide-react'
-import type { LiveParticipantTile, ModerationAction, RoomChatMessage, RoomParticipantRecord, RoomRole } from './roomTypes'
+import type { LiveParticipantTile, ModerationAction, RaisedHands, RoomChatMessage, RoomParticipantRecord, RoomRole } from './roomTypes'
 import RoomParticipantsTab from './RoomParticipantsTab'
 import RoomCountBadge from './RoomCountBadge'
 
@@ -12,7 +12,7 @@ type Props = {
   onlyHostCanUnmute: boolean
   tiles: LiveParticipantTile[]
   dbParticipants: RoomParticipantRecord[]
-  raisedHands: Record<string, boolean>
+  raisedHands: RaisedHands
   chat: RoomChatMessage[]
   unreadChat: number
   onSendChat: (text: string) => Promise<void>
@@ -20,7 +20,7 @@ type Props = {
 }
 
 export default function RoomSidePanel({
-  tab, onTabChange, onClose, role, tiles, dbParticipants, raisedHands, chat, unreadChat, onSendChat, onModerate,
+  tab, onTabChange, onClose, role, onlyHostCanUnmute, tiles, dbParticipants, raisedHands, chat, unreadChat, onSendChat, onModerate,
 }: Props) {
   const [draft, setDraft] = useState('')
 
@@ -46,6 +46,7 @@ export default function RoomSidePanel({
       {tab === 'participants' ? (
         <RoomParticipantsTab
           role={role}
+          onlyHostCanUnmute={onlyHostCanUnmute}
           tiles={tiles}
           dbParticipants={dbParticipants}
           raisedHands={raisedHands}

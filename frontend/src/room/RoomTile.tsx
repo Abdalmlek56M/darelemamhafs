@@ -26,13 +26,14 @@ export function MediaElement({
 
 type TileProps = {
   tile: LiveParticipantTile
-  handRaised: boolean
+  /** Place in the raised-hands queue, starting at 1. */
+  handOrder?: number
   size?: 'grid' | 'compact' | 'large'
   pinned?: boolean
   onTogglePin?: () => void
 }
 
-export default function RoomTile({ tile, handRaised, size = 'grid', pinned = false, onTogglePin }: TileProps) {
+export default function RoomTile({ tile, handOrder, size = 'grid', pinned = false, onTogglePin }: TileProps) {
   const label = `${tile.name}${tile.isLocal ? ' (أنت)' : ''}`
   const onStage = pinned && size === 'large'
   const PinIcon = onStage ? PinOff : Pin
@@ -54,10 +55,14 @@ export default function RoomTile({ tile, handRaised, size = 'grid', pinned = fal
           )}
         </button>
       )}
+      {handOrder !== undefined && (
+        <span className="room-hand-badge" role="img" aria-label={`يد مرفوعة، الترتيب ${handOrder}`}>
+          <Hand size={14} aria-hidden="true" /> {handOrder}
+        </span>
+      )}
       <div className="room-tile-footer">
         <span className="room-tile-name">
           <span className="room-tile-label" title={label}>{label}</span>
-          {handRaised && <Hand size={13} className="room-hand-icon" aria-label="يد مرفوعة" />}
         </span>
         <span className="room-tile-mic" aria-hidden="true">
           {tile.micEnabled ? <Mic size={14} /> : <MicOff size={14} />}

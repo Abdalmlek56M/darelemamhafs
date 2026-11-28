@@ -24,6 +24,7 @@ export function useRoomAccess(inviteCode: string) {
   const [admissionStatus, setAdmissionStatus] = useState<AdmissionStatus>('pending')
   const [removed, setRemoved] = useState(false)
   const [mutedByHost, setMutedByHost] = useState(false)
+  const [speakAllowed, setSpeakAllowed] = useState(false)
   const [token, setToken] = useState<string | null>(null)
   const [livekitUrl, setLivekitUrl] = useState<string | null>(null)
   const [exit, setExit] = useState<RoomExit | null>(null)
@@ -39,6 +40,7 @@ export function useRoomAccess(inviteCode: string) {
       setAdmissionStatus(res.admissionStatus)
       setRemoved(Boolean(res.removed))
       setMutedByHost(Boolean(res.mutedByHost))
+      setSpeakAllowed(Boolean(res.speakAllowed))
       if (res.admissionStatus === 'banned') setExit({ kind: 'banned' })
       if (res.admitted && res.token && res.url) {
         setToken(res.token)
@@ -66,6 +68,7 @@ export function useRoomAccess(inviteCode: string) {
         setRole(meta.role)
         setAdmissionStatus(meta.admissionStatus)
         setMutedByHost(meta.mutedByHost)
+        setSpeakAllowed(Boolean(meta.speakAllowed))
         if (!meta.enabled) setError('خدمة الاجتماعات غير مفعّلة حاليًا على الخادم.')
         else if (meta.room.status === 'ended') end('تم إنهاء هذا الاجتماع.')
         else await requestJoinToken()
@@ -107,7 +110,7 @@ export function useRoomAccess(inviteCode: string) {
   }, [requestJoinToken])
 
   return {
-    loading, error, room, setRoom, role, admissionStatus, removed, mutedByHost,
+    loading, error, room, setRoom, role, admissionStatus, removed, mutedByHost, speakAllowed,
     token, livekitUrl, exit, end, handleRemoved, requestReturn,
   }
 }

@@ -93,6 +93,7 @@ public static class LiveKitRoomEndpoints
                 admissionStatus = participant?.AdmissionStatus ?? (isHost || !room.WaitingRoomEnabled ? "admitted" : "pending"),
                 mutedByHost = participant?.MutedByHost ?? false,
                 removed = participant?.Removed ?? false,
+                speakAllowed = participant?.SpeakAllowed ?? false,
             });
         }).RequireAuthorization();
 
@@ -136,7 +137,8 @@ public static class LiveKitRoomEndpoints
                 });
             }
 
-            var sources = LiveKitRoomPolicy.ResolvePublishSources(isHost, room.IsChildren, room.AllowStudentScreenshare, participant.MutedByHost);
+            var sources = LiveKitRoomPolicy.ResolvePublishSources(
+                isHost, room.IsChildren, room.AllowStudentScreenshare, participant.MutedByHost, participant.SpeakAllowed);
             var token = tokens.MintParticipantToken(room.RoomName, userId.ToString(), displayName, isHost, sources);
 
             return Results.Ok(new
@@ -150,6 +152,7 @@ public static class LiveKitRoomEndpoints
                 onlyHostCanUnmute = room.IsChildren,
                 allowStudentScreenshare = !room.IsChildren && room.AllowStudentScreenshare,
                 mutedByHost = participant.MutedByHost,
+                speakAllowed = participant.SpeakAllowed,
                 room = ToRoomDto(room),
             });
         }).RequireAuthorization();

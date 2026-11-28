@@ -2,7 +2,7 @@ type Props = {
   count: number
   /** What the number counts, read out by screen readers. */
   label: string
-  tone: 'chat' | 'waiting'
+  tone: 'chat' | 'waiting' | 'hand'
   className?: string
 }
 

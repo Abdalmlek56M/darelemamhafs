@@ -77,5 +77,6 @@ public static class LiveKitAccessEndpoints
         isConnected = p.IsConnected,
         removed = p.Removed,
         isWaiting = p.IsWaiting,
+        speakAllowed = p.SpeakAllowed,
     };
 }

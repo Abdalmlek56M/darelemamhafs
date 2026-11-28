@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
-import type { LiveParticipantTile } from './roomTypes'
+import type { LiveParticipantTile, RaisedHands } from './roomTypes'
+import { raisedHandQueue } from './roomHelpers'
 import type { RoomStageState } from './useRoomStage'
 import RoomTile from './RoomTile'
 import RoomViewSwitch from './RoomViewSwitch'
@@ -8,18 +9,19 @@ import RoomScreenSpotlight from './RoomScreenSpotlight'
 type Props = {
   stage: RoomStageState
   tiles: LiveParticipantTile[]
-  raisedHands: Record<string, boolean>
+  raisedHands: RaisedHands
   boardOpen: boolean
   whiteboardSlot?: ReactNode
 }
 
 export default function RoomStage({ stage, tiles, raisedHands, boardOpen, whiteboardSlot }: Props) {
+  const queue = raisedHandQueue(tiles, raisedHands).map((t) => t.identity)
   const tile = (t: LiveParticipantTile, size: 'grid' | 'compact' | 'large' = 'grid') => (
     <RoomTile
       key={t.identity}
       tile={t}
       size={size}
-      handRaised={Boolean(raisedHands[t.identity])}
+      handOrder={queue.indexOf(t.identity) + 1 || undefined}
       pinned={t.identity === stage.pinnedId}
       onTogglePin={() => stage.togglePin(t.identity)}
     />

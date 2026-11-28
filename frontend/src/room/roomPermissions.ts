@@ -1,0 +1,36 @@
+import { Track, type Participant } from 'livekit-client'
+
+export type PublishPermission = Participant['permissions']
+
+/** LiveKit's numeric track sources inside a permission (protocol `TrackSource.MICROPHONE`). */
+const MICROPHONE_SOURCE = 2
+
+/** Whether a permission lets its owner publish a microphone. An empty source list means everything. */
+export function allowsMicrophone(permission: NonNullable<PublishPermission>): boolean {
+  if (!permission.canPublish) return false
+  const sources: number[] = permission.canPublishSources ?? []
+  return sources.length === 0 || sources.includes(MICROPHONE_SOURCE)
+}
+
+/**
+ * What changed for the microphone. Null on the first permission report, so entering a room
+ * where you may not speak yet is not announced as "the teacher muted you".
+ */
+export function microphoneChange(before: PublishPermission, after: PublishPermission): 'granted' | 'revoked' | null {
+  if (!before || !after) return null
+  const was = allowsMicrophone(before)
+  const is = allowsMicrophone(after)
+  if (was === is) return null
+  return is ? 'granted' : 'revoked'
+}
+
+/** Host decisions are only believed when they come from a participant the server marked as host. */
+export function isHostParticipant(participant: { metadata?: string } | undefined): boolean {
+  try {
+    return JSON.parse(participant?.metadata ?? '{}').role === 'host'
+  } catch {
+    return false
+  }
+}
+
+export const isMicrophone = (source: unknown) => source === Track.Source.Microphone

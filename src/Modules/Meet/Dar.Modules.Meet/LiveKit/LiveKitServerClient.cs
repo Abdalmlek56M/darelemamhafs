@@ -15,7 +15,8 @@ public sealed class LiveKitServerClient(
     LiveKitTokenService tokens,
     ILogger<LiveKitServerClient> logger)
 {
-    public Task MuteParticipantAudioAsync(string roomName, string identity, bool muted, CancellationToken ct) =>
+    /// <summary>Replaces what a connected participant may publish; LiveKit drops any track no longer allowed.</summary>
+    public Task SetPublishSourcesAsync(string roomName, string identity, string[] sources, CancellationToken ct) =>
         PostTwirpAsync("UpdateParticipant", roomName, new
         {
             room = roomName,
@@ -23,7 +24,9 @@ public sealed class LiveKitServerClient(
             permission = new
             {
                 canSubscribe = true,
-                canPublish = !muted,
+                // An empty source list means "everything" to LiveKit, so it must go with canPublish = false.
+                canPublish = sources.Length > 0,
+                canPublishSources = sources.Select(source => source.ToUpperInvariant()).ToArray(),
                 canPublishData = true,
             },
         }, ct);

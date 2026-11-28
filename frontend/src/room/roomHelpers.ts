@@ -1,5 +1,5 @@
 import { DisconnectReason, Track, type Participant } from 'livekit-client'
-import type { LiveParticipantTile, RoomParticipantRecord } from './roomTypes'
+import type { LiveParticipantTile, RaisedHands, RoomParticipantRecord } from './roomTypes'
 
 export type DisconnectOutcome =
   | { kind: 'ended' }
@@ -10,6 +10,8 @@ export type PublishKind = 'microphone' | 'camera' | 'screen'
 export type ScreenShareSupport = 'ok' | 'insecure' | 'unsupported'
 
 export const HOST_MUTED_NOTICE = 'المعلمة كتمت صوتك'
+export const SPEAK_ALLOWED_NOTICE = 'المعلمة سمحت لك بالتحدث. اضغط على الميكروفون للكلام.'
+export const SPEAKING_NOW_NOTICE = 'المعلمة سمحت لك بالتحدث. الميكروفون مفتوح الآن.'
 export const SCREEN_SHARE_INSECURE_NOTICE =
   'مشاركة الشاشة تعمل فقط عبر اتصال آمن (HTTPS). افتح رابط الغرفة بعنوان يبدأ بـ https:// ثم حاول مرة أخرى.'
 export const SCREEN_SHARE_UNSUPPORTED_NOTICE =
@@ -48,6 +50,12 @@ export function resolveDisconnectOutcome(reason?: DisconnectReason): DisconnectO
     return { kind: 'ended' }
   }
   return { kind: 'local' }
+}
+
+/** People in the room with a hand up, earliest first. */
+export function raisedHandQueue(tiles: LiveParticipantTile[], hands: RaisedHands): LiveParticipantTile[] {
+  return tiles.filter((t) => hands[t.identity] !== undefined)
+    .sort((a, b) => hands[a.identity] - hands[b.identity])
 }
 
 /** People asking to enter right now. */

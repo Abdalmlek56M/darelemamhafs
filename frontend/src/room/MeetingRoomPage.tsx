@@ -24,6 +24,7 @@ export default function MeetingRoomPage() {
     allowStudentScreenshare: Boolean(room?.allowStudentScreenshare),
     isChildren: Boolean(room?.isChildren),
     mutedByHost: access.mutedByHost,
+    speakAllowed: access.speakAllowed,
     onRoomEnded: () => access.end('تم إنهاء الاجتماع من قِبل المضيف.'),
     onRemoved: () => { void access.handleRemoved() },
   })
@@ -66,7 +67,7 @@ export default function MeetingRoomPage() {
       onToggleMic={() => void live.toggleMic()}
       onToggleCamera={() => void live.toggleCamera()}
       onToggleScreenShare={() => void live.toggleScreenShare()}
-      onToggleHand={() => void live.toggleHandRaise()}
+      onToggleHand={live.toggleHandRaise}
       onSendReaction={(emoji) => void live.sendReaction(emoji)}
       onSendChat={(text) => live.sendChat(text)}
       onLeave={() => { void live.leaveRoom().finally(() => window.location.assign('/login')) }}

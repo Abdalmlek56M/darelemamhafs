@@ -35,6 +35,7 @@ export type RoomMetaResponse = {
   admissionStatus: AdmissionStatus
   mutedByHost: boolean
   removed?: boolean
+  speakAllowed?: boolean
 }
 
 export type RoomTokenResponse = {
@@ -48,6 +49,7 @@ export type RoomTokenResponse = {
   onlyHostCanUnmute?: boolean
   allowStudentScreenshare?: boolean
   mutedByHost?: boolean
+  speakAllowed?: boolean
   room: LiveKitRoomInfo
 }
 
@@ -68,6 +70,8 @@ export type RoomParticipantRecord = {
   removed?: boolean
   /** Pending and asking to enter right now. */
   isWaiting?: boolean
+  /** The host allowed this person to speak and has not muted them since. */
+  speakAllowed?: boolean
 }
 
 export type ModerationAction = 'mute' | 'unmute' | 'remove' | 'ban' | 'admit' | 'deny'
@@ -106,9 +110,12 @@ export type WhiteboardStroke = {
   width: number
 }
 
+/** identity -> when the hand went up, on this device's clock. */
+export type RaisedHands = Record<string, number>
+
 export type RoomDataPacket =
   | { type: 'chat'; id: string; senderName: string; text: string; sentAt: string }
-  | { type: 'hand'; raised: boolean }
+  | { type: 'hand'; raised: boolean; ageMs?: number }
   | { type: 'reaction'; id: string; senderName: string; emoji: string }
   | { type: 'wb-stroke'; stroke: WhiteboardStroke }
   | { type: 'wb-clear' }

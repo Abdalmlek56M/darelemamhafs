@@ -66,13 +66,14 @@ public sealed class LiveKitParticipantRepository(NpgsqlDataSource db)
     {
         var setClause = action switch
         {
-            "mute" => "muted_by_host = TRUE",
-            "unmute" => "muted_by_host = FALSE",
+            // "unmute" is the host's "allow to speak"; leaving the meeting for any reason withdraws it.
+            "mute" => "muted_by_host = TRUE, speak_allowed = FALSE",
+            "unmute" => "muted_by_host = FALSE, speak_allowed = TRUE",
             "admit" => "admission_status = 'admitted', removed_at = NULL",
-            "deny" => "admission_status = 'denied', is_connected = FALSE",
+            "deny" => "admission_status = 'denied', speak_allowed = FALSE, is_connected = FALSE",
             // Not waiting until they ask again, so the host is not alerted by the removal itself.
-            "remove" => "admission_status = 'pending', removed_at = now(), last_requested_at = NULL, is_connected = FALSE",
-            "ban" => "admission_status = 'banned', is_connected = FALSE",
+            "remove" => "admission_status = 'pending', removed_at = now(), last_requested_at = NULL, speak_allowed = FALSE, is_connected = FALSE",
+            "ban" => "admission_status = 'banned', speak_allowed = FALSE, is_connected = FALSE",
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
         await using var cmd = db.CreateCommand($"UPDATE livekit_room_participants SET {setClause}, updated_at = now() WHERE room_id = @rid AND user_id = @uid;");

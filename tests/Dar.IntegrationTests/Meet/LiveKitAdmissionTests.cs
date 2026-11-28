@@ -125,6 +125,37 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
         Assert.False((await ReadAsync()).IsWaiting);
     }
 
+    [Fact]
+    public async Task SpeakPermission_FollowsTheHostAndSurvivesRejoining()
+    {
+        if (db is null) return;
+        Assert.False((await JoinAsync(waitingRoom: false)).SpeakAllowed);
+
+        await HostAsync("unmute");
+        var allowed = await JoinAsync(waitingRoom: false);
+        Assert.True(allowed.SpeakAllowed);
+        Assert.False(allowed.MutedByHost);
+
+        await HostAsync("mute");
+        var muted = await JoinAsync(waitingRoom: false);
+        Assert.False(muted.SpeakAllowed);
+        Assert.True(muted.MutedByHost);
+    }
+
+    [Theory]
+    [InlineData("remove")]
+    [InlineData("deny")]
+    [InlineData("ban")]
+    public async Task SpeakPermission_IsWithdrawnWhenTheHostPutsSomeoneOut(string action)
+    {
+        if (db is null) return;
+        await JoinAsync(waitingRoom: false);
+        await HostAsync("unmute");
+        await HostAsync(action);
+
+        Assert.False((await ReadAsync()).SpeakAllowed);
+    }
+
     private Task<ParticipantStateRecord> JoinAsync(bool waitingRoom) =>
         repo.UpsertParticipantOnTokenRequestAsync(roomId, userId, "participant", waitingRoom, CancellationToken.None);
 

@@ -123,7 +123,7 @@ describe('useLiveKitRoom', () => {
     })
 
     await act(async () => {
-      emitRoomEvent(RoomEvent.ParticipantPermissionsChanged, { canPublish: false }, { identity: 'u-student' })
+      emitRoomEvent(RoomEvent.ParticipantPermissionsChanged, { canPublish: true }, { identity: 'u-student', permissions: { canPublish: false } })
     })
 
     expect(result.current.hostMuted).toBe(true)
@@ -132,7 +132,7 @@ describe('useLiveKitRoom', () => {
 
     mockState.setMicMock.mockRejectedValueOnce(new Error('microphone device failure'))
     await act(async () => {
-      emitRoomEvent(RoomEvent.ParticipantPermissionsChanged, { canPublish: true }, { identity: 'u-student' })
+      emitRoomEvent(RoomEvent.ParticipantPermissionsChanged, { canPublish: false }, { identity: 'u-student', permissions: { canPublish: true } })
     })
     await act(async () => {
       await result.current.toggleMic()
@@ -282,6 +282,27 @@ describe('useLiveKitRoom', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
     expect(result.current.connected).toBe(true)
     expect(result.current.audioBlocked).toBe(true)
+  })
+
+  it('believes only the host, then lowers the raised hand and opens the mic when allowed', async () => {
+    const { result } = renderHook(() => useLiveKitRoom({ ...baseOptions, role: 'participant', isChildren: true, onlyHostCanUnmute: true }))
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+    act(() => result.current.toggleHandRaise())
+    mockState.setMicMock.mockClear()
+
+    const allow = new TextEncoder().encode(JSON.stringify({ type: 'host-mute', targetIdentity: 'u-student', muted: false }))
+    await act(async () => {
+      emitRoomEvent(RoomEvent.DataReceived, allow, { identity: 's-2', metadata: JSON.stringify({ role: 'participant' }) })
+    })
+    expect(result.current.canUnmuteMic).toBe(false)
+    expect(mockState.setMicMock).not.toHaveBeenCalled()
+
+    await act(async () => {
+      emitRoomEvent(RoomEvent.DataReceived, allow, { identity: 'h-1', metadata: JSON.stringify({ role: 'host' }) })
+    })
+    expect(result.current.canUnmuteMic).toBe(true)
+    expect(result.current.handRaised).toBe(false)
+    expect(mockState.setMicMock).toHaveBeenCalledWith(true)
   })
 
   it('flags blocked audio playback and resumes it through startAudio', async () => {

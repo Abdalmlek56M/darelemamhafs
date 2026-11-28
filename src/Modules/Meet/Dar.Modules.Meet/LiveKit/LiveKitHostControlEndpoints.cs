@@ -50,12 +50,17 @@ public static class LiveKitHostControlEndpoints
             await participants.ModerateParticipantAsync(room.Id, request.TargetUserId, action, ct);
 
             var identity = request.TargetUserId.ToString();
-            if (action == "mute")
-                await serverClient.MuteParticipantAudioAsync(room.RoomName, identity, muted: true, ct);
-            else if (action == "unmute")
-                await serverClient.MuteParticipantAudioAsync(room.RoomName, identity, muted: false, ct);
+            if (action is "mute" or "unmute")
+            {
+                var updated = (await participants.GetParticipantAsync(room.Id, request.TargetUserId, ct))!;
+                var sources = LiveKitRoomPolicy.ResolvePublishSources(
+                    isHost: false, room.IsChildren, room.AllowStudentScreenshare, updated.MutedByHost, updated.SpeakAllowed);
+                await serverClient.SetPublishSourcesAsync(room.RoomName, identity, sources, ct);
+            }
             else if (action is "remove" or "ban" or "deny")
+            {
                 await serverClient.RemoveParticipantAsync(room.RoomName, identity, ct);
+            }
 
             return Results.Ok(new { ok = true, action, targetUserId = request.TargetUserId });
         }).RequireAuthorization();

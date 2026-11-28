@@ -23,6 +23,8 @@ type Props = {
   participantCount: number
   unreadChat: number
   waitingCount: number
+  /** Hands the host has not answered yet. */
+  handCount: number
   moreOpen: boolean
   copied: boolean
   onToggleMic: () => void
@@ -41,7 +43,7 @@ type Props = {
 export default function RoomControlsBar({
   room, role, micOn, cameraOn, screenOn, handRaised, hostMuted,
   canUnmuteMic, canUseCamera, canShareScreen,
-  whiteboardOpen, whiteboardHostActive, panelTab, participantCount, unreadChat, waitingCount,
+  whiteboardOpen, whiteboardHostActive, panelTab, participantCount, unreadChat, waitingCount, handCount,
   moreOpen, copied,
   onToggleMic, onToggleCamera, onToggleScreenShare, onToggleHand,
   onToggleWhiteboard, onTogglePanel, onToggleMore, onCloseMore,
@@ -49,6 +51,8 @@ export default function RoomControlsBar({
 }: Props) {
   const waitingBadge = <RoomCountBadge count={waitingCount} label="في غرفة الانتظار" tone="waiting" />
   const chatBadge = <RoomCountBadge count={unreadChat} label="رسائل جديدة" tone="chat" />
+  const handBadge = <RoomCountBadge count={handCount} label="أيدٍ مرفوعة" tone="hand" />
+  const peopleBadges = <>{waitingBadge}{handBadge}</>
 
   return (
     <>
@@ -118,7 +122,7 @@ export default function RoomControlsBar({
         >
           <Users size={18} />
           <span>المشاركون ({participantCount})</span>
-          {waitingBadge}
+          {peopleBadges}
         </button>
 
         <button
@@ -140,7 +144,7 @@ export default function RoomControlsBar({
           <MoreHorizontal size={18} />
           <span>المزيد</span>
           {whiteboardHostActive && !whiteboardOpen && <span className="room-dot-badge" aria-hidden="true" />}
-          <span className="room-more-badges room-mobile-only">{chatBadge}{waitingBadge}</span>
+          <span className="room-more-badges room-mobile-only">{chatBadge}{peopleBadges}</span>
         </button>
       </footer>
 
@@ -152,7 +156,7 @@ export default function RoomControlsBar({
           canShareScreen={canShareScreen}
           whiteboardOpen={whiteboardOpen}
           participantCount={participantCount}
-          waitingBadge={waitingBadge}
+          waitingBadge={peopleBadges}
           chatBadge={chatBadge}
           copied={copied}
           onToggleScreenShare={onToggleScreenShare}

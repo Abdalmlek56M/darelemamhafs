@@ -4,7 +4,7 @@ import {
 } from 'lucide-react'
 import type {
   LiveKitRoomInfo, LiveParticipantTile, ModerationAction, RoomAccessPatch,
-  RoomChatMessage, RoomParticipantRecord, RoomReaction, RoomRole,
+  RaisedHands, RoomChatMessage, RoomParticipantRecord, RoomReaction, RoomRole,
 } from './roomTypes'
 import RoomSidePanel from './RoomSidePanel'
 import RoomStage from './RoomStage'
@@ -15,7 +15,8 @@ import RoomTopBar from './RoomTopBar'
 import { roomAppGuards } from './roomAppGuards'
 import RoomWaitingBanner from './RoomWaitingBanner'
 import { useChatUnread } from './useChatUnread'
-import { waitingParticipants } from './roomHelpers'
+import { raisedHandQueue, waitingParticipants } from './roomHelpers'
+import RoomHandBanner from './RoomHandBanner'
 import './room.css'
 import './room-alerts.css'
 import './room-app.css'
@@ -32,7 +33,7 @@ type Props = {
   canUnmuteMic: boolean
   canUseCamera: boolean
   canShareScreen: boolean
-  raisedHands: Record<string, boolean>
+  raisedHands: RaisedHands
   chat: RoomChatMessage[]
   reactions: RoomReaction[]
   onToggleMic: () => void
@@ -67,6 +68,7 @@ export default function MeetingRoomView({
   const [moreOpen, setMoreOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const waiting = role === 'host' ? waitingParticipants(dbParticipants) : []
+  const askingToSpeak = role === 'host' ? raisedHandQueue(tiles, raisedHands).filter((t) => !t.isLocal && !t.isHost) : []
   const chatUnread = useChatUnread(chat, panelTab === 'chat')
   const stage = useRoomStage(tiles, whiteboardOpen)
 
@@ -92,6 +94,10 @@ export default function MeetingRoomView({
 
       {onModerate && (
         <RoomWaitingBanner waiting={waiting} onModerate={onModerate} onShowAll={() => setPanelTab('participants')} />
+      )}
+
+      {onModerate && (
+        <RoomHandBanner raised={askingToSpeak} onAllow={(userId) => onModerate('unmute', userId)} onShowAll={() => setPanelTab('participants')} />
       )}
 
       {chatUnread.toast && (
@@ -173,6 +179,7 @@ export default function MeetingRoomView({
         participantCount={tiles.length}
         unreadChat={chatUnread.unread}
         waitingCount={waiting.length}
+        handCount={askingToSpeak.length}
         moreOpen={moreOpen}
         copied={copied}
         onToggleMic={onToggleMic}

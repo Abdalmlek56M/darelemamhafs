@@ -87,16 +87,26 @@ public sealed class LiveKitTests
         Assert.False(settings.OnlyHostCanUnmute);
     }
 
-    [Fact]
-    public void ResolvePublishSources_blocks_all_publishing_when_muted_by_host()
+    [Theory]
+    // children, screen share setting, muted, allowed to speak => sources
+    [InlineData(false, false, false, false, "camera,microphone")]
+    [InlineData(false, true, false, false, "camera,microphone,screen_share")]
+    [InlineData(false, true, true, false, "camera,screen_share")]
+    [InlineData(false, false, true, true, "camera")]
+    [InlineData(true, false, false, false, "")]
+    [InlineData(true, true, false, true, "microphone")]
+    [InlineData(true, false, true, true, "")]
+    public void ResolvePublishSources_gives_a_student_the_microphone_only_when_permitted(
+        bool children, bool screenShare, bool muted, bool allowed, string expected)
     {
-        var mutedSources = LiveKitRoomPolicy.ResolvePublishSources(
+        var sources = LiveKitRoomPolicy.ResolvePublishSources(
             isHost: false,
-            isChildrenCircle: false,
-            allowStudentScreenshare: true,
-            mutedByHost: true);
+            isChildrenCircle: children,
+            allowStudentScreenshare: screenShare,
+            mutedByHost: muted,
+            speakAllowed: allowed);
 
-        Assert.Empty(mutedSources);
+        Assert.Equal(expected, string.Join(',', sources));
     }
 
     [Fact]

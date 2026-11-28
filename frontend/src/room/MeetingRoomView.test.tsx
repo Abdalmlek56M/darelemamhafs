@@ -99,7 +99,7 @@ describe('MeetingRoomView', () => {
           { identity: 's-1', name: 'سارة', isLocal: false, isHost: false, micEnabled: true, cameraEnabled: false, screenEnabled: false, videoTrack: null, screenTrack: null, audioTrack: null },
         ]}
         dbParticipants={[
-          { userId: 's-1', username: 's1', displayName: 'سارة', role: 'participant', admissionStatus: 'admitted', mutedByHost: false, firstJoinedAt: null, lastJoinedAt: null, lastLeftAt: null, attendedSeconds: 60, attendedMinutes: 1, isConnected: true },
+          { userId: 's-1', username: 's1', displayName: 'سارة', role: 'participant', admissionStatus: 'admitted', mutedByHost: false, speakAllowed: true, firstJoinedAt: null, lastJoinedAt: null, lastLeftAt: null, attendedSeconds: 60, attendedMinutes: 1, isConnected: true },
           { userId: 'w-1', username: 'w1', displayName: 'زائرة منتظرة', role: 'participant', admissionStatus: 'pending', mutedByHost: false, firstJoinedAt: null, lastJoinedAt: null, lastLeftAt: null, attendedSeconds: 0, attendedMinutes: 0, isConnected: false, isWaiting: true },
         ]}
         micOn={true}
@@ -133,7 +133,7 @@ describe('MeetingRoomView', () => {
     fireEvent.click(panel.getByRole('button', { name: 'رفض' }))
     expect(onModerate).toHaveBeenCalledWith('deny', 'w-1')
 
-    fireEvent.click(panel.getByRole('button', { name: 'كتم الصوت' }))
+    fireEvent.click(panel.getByRole('button', { name: 'كتم مرة أخرى' }))
     expect(onModerate).toHaveBeenCalledWith('mute', 's-1')
 
     // Remove and ban only happen after the confirmation dialog.

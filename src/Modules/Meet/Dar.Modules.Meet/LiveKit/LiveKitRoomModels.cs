@@ -39,7 +39,8 @@ public sealed record ParticipantStateRecord(
     int AttendedSeconds,
     bool IsConnected,
     bool Removed,
-    bool IsWaiting);
+    bool IsWaiting,
+    bool SpeakAllowed);
 
 /// <summary>
 /// Shared SQL fragments and data readers used by LiveKit repositories.
@@ -62,7 +63,8 @@ internal static class LiveKitRoomSql
                p.muted_by_host, p.first_joined_at, p.last_joined_at, p.last_left_at,
                p.attended_seconds, p.is_connected, p.removed_at IS NOT NULL,
                COALESCE(p.admission_status = 'pending'
-                   AND p.last_requested_at > now() - interval '{WaitingWindowSeconds} seconds', FALSE)
+                   AND p.last_requested_at > now() - interval '{WaitingWindowSeconds} seconds', FALSE),
+               p.speak_allowed
         FROM livekit_room_participants p
         JOIN app_users u ON u.id = p.user_id
         """;
@@ -106,5 +108,6 @@ internal static class LiveKitRoomSql
         r.GetInt32(11),
         r.GetBoolean(12),
         r.GetBoolean(13),
-        r.GetBoolean(14));
+        r.GetBoolean(14),
+        r.GetBoolean(15));
 }
