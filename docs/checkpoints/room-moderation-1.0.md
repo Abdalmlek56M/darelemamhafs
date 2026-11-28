@@ -21,6 +21,7 @@
 - Vitest `66` ملف / `218` اختبار، typecheck، build.
 - `dotnet test` على الـhost بقاعدة Docker مؤقتة: unit `86/86`، integration `59/60`.
 - الفشل الوحيد `ScheduleOverlapConcurrencyTests.Reassigning_circle_to_teacher_with_overlapping_slot_fails`، ويفشل أيضًا على `8f54cde` قبل هذا التغيير.
+- تحديث لاحق: الفشل كان في الاختبار نفسه (لا يضيف حصة للمعلمة الثانية). أُصلح هو و`tier2-queries` (نسخة الـSQL القديمة بلا أعمدة هجرة 043) على branch `tests/fix-stale-regressions`: integration `60/60`، unit `86/86`، `tier2-queries` 61 حالة.
 - suites ثابتة: docs-migration-count (47)، repo-secrets، backup-source، tier2-deploy، test-lib-guard.
 - Playwright على staging: سيناريو النقاط الست بثلاثة متصفحات، ثم اختبار الغرفة السابق (57 فحصًا) — نجحا؛ لا صفوف اختبار متبقية.
 - إصلاح لاحق: رقم العدّاد داخل شريط التحكم كان باهتًا بسبب قاعدة `footer span` العامة (تباين `1.05:1`)؛ صار `10.86:1` للانتظار و`4.83:1` للمحادثة (`tests/diagnostics/room-badge-contrast/`).

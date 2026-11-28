@@ -108,8 +108,9 @@ public sealed class ScheduleOverlapConcurrencyTests : IAsyncLifetime
         await using (var connection = new NpgsqlConnection(connectionString))
         {
             await connection.OpenAsync();
-            // Teacher one gets a Wednesday 09:00 slot, teacher two already has one on circle three.
+            // Overlapping Wednesday slots that are legal only while the two teachers differ.
             await InsertSlotAsync(connection, null, CircleOne, dayOfWeek: 3, startsAt: "09:00");
+            await InsertSlotAsync(connection, null, CircleThree, dayOfWeek: 3, startsAt: "09:30");
         }
 
         var failure = await CaptureAsync(async connection =>

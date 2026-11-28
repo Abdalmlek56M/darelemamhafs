@@ -54,6 +54,7 @@ SELECT s.id, s.student_code, s.full_name, s.age_years, s.phone, s.guardian_name,
                         WHERE ce.student_id=s.id AND ce.is_trashed=FALSE AND mc.is_trashed=FALSE AND mc.voided_at IS NULL AND p.is_trashed=FALSE AND p.voided_at IS NULL AND mc.billing_month=date_trunc('month', CURRENT_DATE)::date), 0) > 0 THEN 'partial'
          ELSE 'unpaid'
        END AS current_month_payment_status,
+       s.gender, s.guardian_gender,
        COUNT(*) OVER() AS total
 FROM students s
 WHERE s.is_trashed=FALSE
@@ -71,6 +72,7 @@ export const teachersListOld = ({ search, like, status, take, skip }) => `
 SELECT t.id,t.teacher_code,t.full_name,t.phone,t.hourly_rate,t.status,t.notes,t.created_at,t.updated_at,
        COALESCE((SELECT string_agg(c.name,'، ' ORDER BY c.name) FROM circles c WHERE c.teacher_id=t.id AND c.is_trashed=FALSE), '') AS circle_names,
        (SELECT COUNT(*) FROM circles c WHERE c.teacher_id=t.id AND c.is_trashed=FALSE) AS circle_count,
+       t.gender,
        COUNT(*) OVER() AS total
 FROM teachers t WHERE t.is_trashed=FALSE
   AND (${search} = '' OR t.full_name ILIKE ${like} OR t.teacher_code ILIKE ${like} OR COALESCE(t.phone,'') ILIKE ${like})
@@ -80,7 +82,7 @@ ${take === 'NULL' ? '' : `LIMIT ${take} OFFSET ${skip}`};`;
 
 export const circlesListOld = ({ search, like, take, skip }) => `
 SELECT c.id,c.circle_code,c.name,c.teacher_id,COALESCE(t.full_name,''),c.monthly_fee,c.schedule_text,c.is_active,c.created_at,c.updated_at,
-       (SELECT COUNT(*) FROM circle_enrollments ce WHERE ce.circle_id=c.id AND ce.status='active' AND ce.is_trashed=FALSE),c.starts_on,
+       (SELECT COUNT(*) FROM circle_enrollments ce WHERE ce.circle_id=c.id AND ce.status='active' AND ce.is_trashed=FALSE),c.starts_on,c.circle_type,c.is_children,
        COUNT(*) OVER() AS total
 FROM circles c LEFT JOIN teachers t ON t.id=c.teacher_id WHERE c.is_trashed=FALSE
   AND (${search} = '' OR c.name ILIKE ${like} OR COALESCE(c.circle_code,'') ILIKE ${like} OR COALESCE(t.full_name,'') ILIKE ${like})
@@ -199,24 +201,28 @@ SELECT (SELECT count(*) FROM raw),
 export function seedSql(token) {
   const sid = (group, n) => `('00000000-0000-4000-97${group}-'||lpad((${n})::text,12,'0'))::uuid`;
   return `
-INSERT INTO teachers(id,teacher_code,full_name,status,hourly_rate)
-SELECT ${sid('00', 'g')}, '${token}-T'||lpad(g::text,2,'0'), '${token} Teacher '||g, 'active', 60
+INSERT INTO teachers(id,teacher_code,full_name,status,hourly_rate,gender)
+SELECT ${sid('00', 'g')}, '${token}-T'||lpad(g::text,2,'0'), '${token} Teacher '||g, 'active', 60,
+       CASE g%3 WHEN 0 THEN NULL WHEN 1 THEN 'female' ELSE 'male' END
 FROM generate_series(1,4) g;
 
-INSERT INTO circles(id,circle_code,name,teacher_id,monthly_fee,is_active,starts_on,is_trashed)
+INSERT INTO circles(id,circle_code,name,teacher_id,monthly_fee,is_active,starts_on,is_trashed,circle_type,is_children)
 SELECT ${sid('01', 'g')}, '${token}-C'||lpad(g::text,2,'0'), '${token} Circle '||g,
        (SELECT id FROM teachers WHERE teacher_code='${token}-T'||lpad(((g-1)%4+1)::text,2,'0')),
-       100, (g<=4), DATE '2025-01-01', (g=6)
+       100, (g<=4), DATE '2025-01-01', (g=6),
+       CASE WHEN g%2=0 THEN 'individual' ELSE 'group' END, (g%3=0)
 FROM generate_series(1,6) g;
 
-INSERT INTO students(id,student_code,full_name,age_years,phone,guardian_name,guardian_phone,joined_on,status)
+INSERT INTO students(id,student_code,full_name,age_years,phone,guardian_name,guardian_phone,joined_on,status,gender,guardian_gender)
 SELECT ${sid('02', 'g')}, '${token}-S'||lpad(g::text,4,'0'),
        CASE WHEN g<=3 THEN '${token} Tie Student' ELSE '${token} Student '||lpad(g::text,4,'0') END,
        10+(g%12), CASE WHEN g%4=0 THEN NULL ELSE '0100'||lpad(g::text,7,'0') END,
        CASE WHEN g%3=0 THEN NULL ELSE '${token} Guardian '||g END,
        CASE WHEN g%5=0 THEN NULL ELSE '0111'||lpad(g::text,7,'0') END,
        DATE '2025-01-01' + (g%300) * INTERVAL '1 day',
-       CASE WHEN g%10=0 THEN 'paused' WHEN g%20=0 THEN 'withdrawn' ELSE 'active' END
+       CASE WHEN g%10=0 THEN 'paused' WHEN g%20=0 THEN 'withdrawn' ELSE 'active' END,
+       CASE g%3 WHEN 0 THEN NULL WHEN 1 THEN 'female' ELSE 'male' END,
+       CASE g%4 WHEN 0 THEN NULL WHEN 1 THEN 'male' ELSE 'female' END
 FROM generate_series(1,120) g;
 
 INSERT INTO circle_enrollments(id,student_id,circle_id,starts_on,ends_on,agreed_monthly_fee,status,is_trashed)
