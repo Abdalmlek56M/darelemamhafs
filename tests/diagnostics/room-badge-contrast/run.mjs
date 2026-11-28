@@ -15,7 +15,7 @@ const css = ['styles/foundation.css', 'room/room.css', 'room/room-alerts.css']
 
 // Mirrors RoomCountBadge inside RoomControlsBar and the "More" sheet.
 const badge = (tone) => `<span class="room-count-badge is-${tone}"><span aria-hidden="true">3</span><span class="room-sr-only"> x</span></span>`
-const both = badge('chat') + badge('waiting')
+const both = badge('chat') + badge('waiting') + badge('hand')
 const html = `<!doctype html><meta charset="utf-8"><style>:root{--accent:#71d5c0}body{margin:0}${css}</style>
 <div class="room-shell"><footer class="room-controls">
 <button class="room-ctrl-btn primary-button"><span data-label>x</span></button>
@@ -33,7 +33,7 @@ function measure() {
     const [light, dark] = [getComputedStyle(text).color, getComputedStyle(el).backgroundColor].map(luminance).sort((a, b) => b - a)
     return {
       where: el.closest('footer') ? 'controls' : 'sheet',
-      tone: el.classList.contains('is-chat') ? 'chat' : 'waiting',
+      tone: ['chat', 'waiting', 'hand'].find((name) => el.classList.contains(`is-${name}`)),
       ratio: Math.round(((light + 0.05) / (dark + 0.05)) * 100) / 100,
       width: Math.round(el.getBoundingClientRect().width),
     }
