@@ -15,13 +15,15 @@ internal sealed class LiveKitRoomSeed
     /// <summary>Null when no disposable database is configured; tests then do nothing.</summary>
     public NpgsqlDataSource? Db { get; private set; }
     public LiveKitParticipantRepository Participants { get; private set; } = null!;
+    public string ConnectionString { get; private set; } = string.Empty;
 
     public async Task CreateAsync()
     {
         var connectionString = IntegrationDatabase.Require();
         if (string.IsNullOrWhiteSpace(connectionString)) return;
+        ConnectionString = connectionString;
         Db = NpgsqlDataSource.Create(connectionString);
-        await using (var probe = Db.CreateCommand("SELECT to_regclass('livekit_room_participants') IS NULL;"))
+        await using (var probe = Db.CreateCommand("SELECT to_regclass('livekit_room_guests') IS NULL;"))
         {
             if ((bool)(await probe.ExecuteScalarAsync())!)
                 await PostgresTestDatabase.ApplyMigrationsAsync(connectionString, CancellationToken.None);

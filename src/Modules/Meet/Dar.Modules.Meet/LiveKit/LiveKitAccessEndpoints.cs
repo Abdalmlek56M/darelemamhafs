@@ -5,7 +5,8 @@ namespace Dar.Modules.Meet.LiveKit;
 public sealed record UpdateRoomAccessRequest(
     string? AccessMode,
     bool WaitingRoomEnabled,
-    bool AllowStudentScreenshare);
+    bool AllowStudentScreenshare,
+    bool GuestAccess = false);
 
 public static class LiveKitAccessEndpoints
 {
@@ -52,7 +53,8 @@ public static class LiveKitAccessEndpoints
                 room.IsChildren,
                 request.AccessMode,
                 request.WaitingRoomEnabled,
-                request.AllowStudentScreenshare);
+                request.AllowStudentScreenshare,
+                request.GuestAccess);
 
             var updated = await repo.UpdateAccessSettingsAsync(room.Id, room.InviteCode, settings, ct);
             return Results.Ok(LiveKitRoomEndpoints.ToRoomDto(updated ?? room));
@@ -78,5 +80,6 @@ public static class LiveKitAccessEndpoints
         removed = p.Removed,
         isWaiting = p.IsWaiting,
         speakAllowed = p.SpeakAllowed,
+        isGuest = p.IsGuest,
     };
 }

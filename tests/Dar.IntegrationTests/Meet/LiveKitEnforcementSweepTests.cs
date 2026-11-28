@@ -55,6 +55,20 @@ public sealed class LiveKitEnforcementSweepTests : IAsyncLifetime
         Assert.DoesNotContain(calls, call => call.StartsWith("RemoveParticipant") || call.StartsWith("UpdateParticipant"));
     }
 
+    [Fact]
+    public async Task ClosingTheRoomToGuests_PutsOutTheGuestsInside()
+    {
+        if (seed.Db is null) return;
+        var guests = new LiveKitGuestRepository(seed.Db, seed.Participants);
+        var (_, guestId) = await guests.EnterAsync(seed.RoomId, "ZZ-TEST ضيف", "key-hash", "network-hash", default);
+        await seed.Participants.ModerateParticipantAsync(seed.RoomId, guestId, "admit", default);
+
+        // The room's guest switch is off in the seed, as after the host turns it off.
+        var calls = await SweepAsync("""{"canPublish":true,"canPublishSources":["MICROPHONE"]}""", guestId);
+
+        Assert.Contains(calls, call => call.StartsWith("RemoveParticipant") && call.Contains(guestId.ToString()));
+    }
+
     private async Task JoinThenAsync(string? hostAction)
     {
         await seed.Participants.UpsertParticipantOnTokenRequestAsync(seed.RoomId, seed.UserId, "participant", false, CancellationToken.None);
@@ -62,9 +76,9 @@ public sealed class LiveKitEnforcementSweepTests : IAsyncLifetime
             await seed.Participants.ModerateParticipantAsync(seed.RoomId, seed.UserId, hostAction, CancellationToken.None);
     }
 
-    private async Task<List<string>> SweepAsync(string permissionJson)
+    private async Task<List<string>> SweepAsync(string permissionJson, Guid? identity = null)
     {
-        var list = $$"""{"participants":[{"identity":"{{seed.UserId}}","permission":{{permissionJson}}}]}""";
+        var list = $$"""{"participants":[{"identity":"{{identity ?? seed.UserId}}","permission":{{permissionJson}}}]}""";
         var handler = new RoomServiceStub(seed.RoomName, list);
         var options = new LiveKitOptions("https://lk.example.test", "devkey", "devsecret-at-least-32-characters-long");
         var server = new LiveKitServerClient(handler, options, new LiveKitTokenService(options), NullLogger<LiveKitServerClient>.Instance);

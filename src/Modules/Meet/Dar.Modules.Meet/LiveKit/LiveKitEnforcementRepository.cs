@@ -10,15 +10,25 @@ public sealed class LiveKitEnforcementRepository(NpgsqlDataSource db)
     public const int ActiveRoomHours = 12;
 
     private static readonly string Sql = $"""
-        SELECT r.id, r.room_name, p.user_id, p.admission_status, p.muted_by_host, p.speak_allowed,
-               c.is_children, r.allow_student_screenshare
-        FROM livekit_room_participants p
-        JOIN livekit_rooms r ON r.id = p.room_id AND r.status = 'open'
+        WITH seats AS (
+            SELECT room_id, user_id AS identity, admission_status, muted_by_host, speak_allowed,
+                   updated_at, FALSE AS is_guest
+            FROM livekit_room_participants WHERE role <> 'host'
+            UNION ALL
+            SELECT room_id, id, admission_status, muted_by_host, speak_allowed, updated_at, TRUE
+            FROM livekit_room_guests
+        )
+        SELECT r.id, r.room_name, s.identity,
+               -- Closing the room to guests puts out the guests already in it.
+               CASE WHEN s.is_guest AND NOT r.guest_access THEN 'denied' ELSE s.admission_status END,
+               s.muted_by_host, s.speak_allowed, c.is_children, r.allow_student_screenshare, s.is_guest
+        FROM seats s
+        JOIN livekit_rooms r ON r.id = s.room_id AND r.status = 'open'
         JOIN circles c ON c.id = r.circle_id
-        WHERE p.role <> 'host'
-          AND (@room IS NULL OR r.id = @room)
-          AND EXISTS (SELECT 1 FROM livekit_room_participants a
-                      WHERE a.room_id = r.id AND a.updated_at > now() - interval '{ActiveRoomHours} hours');
+        WHERE (@room IS NULL OR r.id = @room)
+          AND (EXISTS (SELECT 1 FROM livekit_room_participants a
+                       WHERE a.room_id = r.id AND a.updated_at > now() - interval '{ActiveRoomHours} hours')
+               OR s.updated_at > now() - interval '{ActiveRoomHours} hours');
         """;
 
     public async Task<IReadOnlyList<RoomSeat>> ListActiveSeatsAsync(Guid? roomId, CancellationToken ct)
@@ -34,7 +44,8 @@ public sealed class LiveKitEnforcementRepository(NpgsqlDataSource db)
                 isChildrenCircle: reader.GetBoolean(6),
                 allowStudentScreenshare: reader.GetBoolean(7),
                 mutedByHost: reader.GetBoolean(4),
-                speakAllowed: reader.GetBoolean(5));
+                speakAllowed: reader.GetBoolean(5),
+                isGuest: reader.GetBoolean(8));
             list.Add(new RoomSeat(reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2), reader.GetString(3), sources));
         }
         return list;

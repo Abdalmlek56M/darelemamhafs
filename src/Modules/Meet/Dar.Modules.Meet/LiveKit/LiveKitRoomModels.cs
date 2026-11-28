@@ -22,7 +22,8 @@ public sealed record LiveKitRoomRecord(
     bool WaitingRoomEnabled,
     bool AllowStudentScreenshare,
     string Status,
-    DateTimeOffset CreatedAt);
+    DateTimeOffset CreatedAt,
+    bool GuestAccess);
 
 public sealed record ParticipantStateRecord(
     Guid Id,
@@ -40,7 +41,8 @@ public sealed record ParticipantStateRecord(
     bool IsConnected,
     bool Removed,
     bool IsWaiting,
-    bool SpeakAllowed);
+    bool SpeakAllowed,
+    bool IsGuest);
 
 /// <summary>
 /// Shared SQL fragments and data readers used by LiveKit repositories.
@@ -50,7 +52,7 @@ internal static class LiveKitRoomSql
     public const string RoomSelect = """
         SELECT r.id, r.room_name, r.invite_code, r.circle_id, c.name, c.teacher_id, c.is_children,
                r.session_id, r.title, r.access_mode, r.waiting_room_enabled, r.allow_student_screenshare,
-               r.status, r.created_at
+               r.status, r.created_at, r.guest_access
         FROM livekit_rooms r
         JOIN circles c ON c.id = r.circle_id
         """;
@@ -58,15 +60,29 @@ internal static class LiveKitRoomSql
     /// <summary>A pending participant counts as waiting only while their page keeps asking to enter.</summary>
     public const int WaitingWindowSeconds = 90;
 
+    private const string SeatColumns =
+        "id, room_id, admission_status, muted_by_host, first_joined_at, last_joined_at, last_left_at, "
+        + "attended_seconds, is_connected, removed_at, last_requested_at, speak_allowed";
+
+    /// <summary>
+    /// Every seat in a room, accounts and guests alike. <c>user_id</c> is the LiveKit identity:
+    /// the account id, or the guest row id.
+    /// </summary>
     public static readonly string ParticipantSelect = $"""
-        SELECT p.id, p.room_id, p.user_id, u.username, u.display_name, p.role, p.admission_status,
+        SELECT p.id, p.room_id, p.user_id, p.username, p.display_name, p.role, p.admission_status,
                p.muted_by_host, p.first_joined_at, p.last_joined_at, p.last_left_at,
                p.attended_seconds, p.is_connected, p.removed_at IS NOT NULL,
                COALESCE(p.admission_status = 'pending'
                    AND p.last_requested_at > now() - interval '{WaitingWindowSeconds} seconds', FALSE),
-               p.speak_allowed
-        FROM livekit_room_participants p
-        JOIN app_users u ON u.id = p.user_id
+               p.speak_allowed, p.is_guest
+        FROM (
+            SELECT {SeatColumns}, s.user_id, u.username, u.display_name, s.role, FALSE AS is_guest
+            FROM livekit_room_participants s
+            JOIN LATERAL (SELECT username, display_name FROM app_users WHERE app_users.id = s.user_id) u ON TRUE
+            UNION ALL
+            SELECT {SeatColumns}, s.id, '', s.display_name, 'participant', TRUE
+            FROM livekit_room_guests s
+        ) p
         """;
 
     public static string ElapsedSecondsExpr(string prefix = "") => $"""
@@ -91,7 +107,8 @@ internal static class LiveKitRoomSql
         r.GetBoolean(10),
         r.GetBoolean(11),
         r.GetString(12),
-        r.GetFieldValue<DateTimeOffset>(13));
+        r.GetFieldValue<DateTimeOffset>(13),
+        r.GetBoolean(14));
 
     public static ParticipantStateRecord ReadParticipant(NpgsqlDataReader r) => new(
         r.GetGuid(0),
@@ -109,5 +126,6 @@ internal static class LiveKitRoomSql
         r.GetBoolean(12),
         r.GetBoolean(13),
         r.GetBoolean(14),
-        r.GetBoolean(15));
+        r.GetBoolean(15),
+        r.GetBoolean(16));
 }

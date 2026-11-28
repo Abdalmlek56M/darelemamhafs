@@ -38,6 +38,9 @@ public static class MeetModule
         services.AddScoped<LiveKitEnforcementRepository>();
         services.AddScoped<LiveKitSeatEnforcer>();
         services.AddHostedService<LiveKitEnforcementService>();
+        services.AddScoped<LiveKitGuestRepository>();
+        services.AddScoped<LiveKitGuestAccess>();
+        services.AddLiveKitGuestRateLimits(configuration);
 
 
         return services;
@@ -60,6 +63,7 @@ public static class MeetModule
         app.MapLiveKitAccessEndpoints();
         app.MapLiveKitHostControlEndpoints();
         app.MapLiveKitAttendanceEndpoints();
+        app.MapLiveKitGuestEndpoints();
 
         return app;
     }

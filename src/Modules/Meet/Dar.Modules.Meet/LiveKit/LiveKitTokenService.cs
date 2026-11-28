@@ -21,7 +21,8 @@ public sealed class LiveKitTokenService(LiveKitOptions options)
         string displayName,
         bool isHost,
         string[] publishSources,
-        DateTimeOffset? now = null)
+        DateTimeOffset? now = null,
+        bool isGuest = false)
     {
         EnsureConfigured();
         var issuedAt = (now ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds();
@@ -32,7 +33,8 @@ public sealed class LiveKitTokenService(LiveKitOptions options)
             name = displayName,
             nbf = issuedAt - 10,
             exp = issuedAt + DefaultParticipantTtlSeconds,
-            metadata = JsonSerializer.Serialize(new { role = isHost ? "host" : "participant" }),
+            // Set by the server and not editable by the client, so everyone can trust it.
+            metadata = JsonSerializer.Serialize(new { role = isHost ? "host" : "participant", guest = isGuest }),
             video = new
             {
                 roomJoin = true,

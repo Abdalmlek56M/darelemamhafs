@@ -54,7 +54,7 @@ public sealed class LiveKitParticipantRepository(NpgsqlDataSource db)
 
     public async Task<IReadOnlyList<ParticipantStateRecord>> ListParticipantsAsync(Guid roomId, CancellationToken ct)
     {
-        await using var cmd = db.CreateCommand(LiveKitRoomSql.ParticipantSelect + " WHERE p.room_id = @rid ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END, u.display_name;");
+        await using var cmd = db.CreateCommand(LiveKitRoomSql.ParticipantSelect + " WHERE p.room_id = @rid ORDER BY CASE p.role WHEN 'host' THEN 0 ELSE 1 END, p.display_name;");
         cmd.Parameters.AddWithValue("rid", roomId);
         var list = new List<ParticipantStateRecord>();
         await using var reader = await cmd.ExecuteReaderAsync(ct);
@@ -76,7 +76,11 @@ public sealed class LiveKitParticipantRepository(NpgsqlDataSource db)
             "ban" => "admission_status = 'banned', speak_allowed = FALSE, is_connected = FALSE",
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };
-        await using var cmd = db.CreateCommand($"UPDATE livekit_room_participants SET {setClause}, updated_at = now() WHERE room_id = @rid AND user_id = @uid;");
+        // The identity belongs to exactly one of the two seat tables.
+        await using var cmd = db.CreateCommand($"""
+            UPDATE livekit_room_participants SET {setClause}, updated_at = now() WHERE room_id = @rid AND user_id = @uid;
+            UPDATE livekit_room_guests SET {setClause}, updated_at = now() WHERE room_id = @rid AND id = @uid;
+            """);
         cmd.Parameters.AddWithValue("rid", roomId);
         cmd.Parameters.AddWithValue("uid", targetUserId);
         await cmd.ExecuteNonQueryAsync(ct);
@@ -85,37 +89,25 @@ public sealed class LiveKitParticipantRepository(NpgsqlDataSource db)
     public async Task<int> RecordAttendanceEventAsync(Guid roomId, Guid userId, string kind, CancellationToken ct)
     {
         var elapsed = LiveKitRoomSql.ElapsedSecondsExpr();
-        var sql = kind switch
+        var change = kind switch
         {
-            "join" => """
-                UPDATE livekit_room_participants
-                SET first_joined_at = COALESCE(first_joined_at, now()),
-                    last_joined_at = now(),
-                    is_connected = TRUE,
-                    updated_at = now()
-                WHERE room_id = @rid AND user_id = @uid AND admission_status = 'admitted'
-                RETURNING attended_seconds;
-                """,
-            "heartbeat" => $"""
-                UPDATE livekit_room_participants
-                SET attended_seconds = attended_seconds + {elapsed},
-                    last_joined_at = now(),
-                    is_connected = TRUE,
-                    updated_at = now()
-                WHERE room_id = @rid AND user_id = @uid AND admission_status = 'admitted'
-                RETURNING attended_seconds;
-                """,
-            "leave" => $"""
-                UPDATE livekit_room_participants
-                SET attended_seconds = attended_seconds + {elapsed},
-                    last_left_at = now(),
-                    is_connected = FALSE,
-                    updated_at = now()
-                WHERE room_id = @rid AND user_id = @uid
-                RETURNING attended_seconds;
-                """,
+            "join" => "first_joined_at = COALESCE(first_joined_at, now()), last_joined_at = now(), is_connected = TRUE",
+            "heartbeat" => $"attended_seconds = attended_seconds + {elapsed}, last_joined_at = now(), is_connected = TRUE",
+            "leave" => $"attended_seconds = attended_seconds + {elapsed}, last_left_at = now(), is_connected = FALSE",
             _ => throw new ArgumentOutOfRangeException(nameof(kind)),
         };
+        // Only someone admitted is counted as present; leaving is always recorded.
+        var gate = kind == "leave" ? "" : " AND admission_status = 'admitted'";
+        var sql = $"""
+            WITH account AS (
+                UPDATE livekit_room_participants SET {change}, updated_at = now()
+                WHERE room_id = @rid AND user_id = @uid{gate} RETURNING attended_seconds
+            ), guest AS (
+                UPDATE livekit_room_guests SET {change}, updated_at = now()
+                WHERE room_id = @rid AND id = @uid{gate} RETURNING attended_seconds
+            )
+            SELECT attended_seconds FROM account UNION ALL SELECT attended_seconds FROM guest;
+            """;
 
         await using var cmd = db.CreateCommand(sql);
         cmd.Parameters.AddWithValue("rid", roomId);

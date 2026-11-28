@@ -86,10 +86,10 @@ public sealed class LiveKitRoomRepository(NpgsqlDataSource db)
         await using var cmd = db.CreateCommand("""
             INSERT INTO livekit_rooms(
                 id, room_name, invite_code, circle_id, session_id, title,
-                access_mode, waiting_room_enabled, allow_student_screenshare, status, created_by
+                access_mode, waiting_room_enabled, allow_student_screenshare, status, created_by, guest_access
             )
             VALUES (@id, @roomName, @inviteCode, @circleId, @sessionId, @title,
-                    @accessMode, @waitingRoom, @allowScreenshare, 'open', @createdBy);
+                    @accessMode, @waitingRoom, @allowScreenshare, 'open', @createdBy, @guestAccess);
             """);
         cmd.Parameters.AddWithValue("id", id);
         cmd.Parameters.AddWithValue("roomName", roomName);
@@ -101,6 +101,7 @@ public sealed class LiveKitRoomRepository(NpgsqlDataSource db)
         cmd.Parameters.AddWithValue("waitingRoom", settings.WaitingRoomEnabled);
         cmd.Parameters.AddWithValue("allowScreenshare", settings.AllowStudentScreenshare);
         cmd.Parameters.AddWithValue("createdBy", createdBy);
+        cmd.Parameters.AddWithValue("guestAccess", settings.GuestAccess);
         await cmd.ExecuteNonQueryAsync(ct);
 
         return (await GetRoomByInviteCodeAsync(inviteCode, ct))!;
@@ -146,13 +147,15 @@ public sealed class LiveKitRoomRepository(NpgsqlDataSource db)
             UPDATE livekit_rooms
             SET access_mode = @accessMode,
                 waiting_room_enabled = @waitingRoom,
-                allow_student_screenshare = @allowScreenshare
+                allow_student_screenshare = @allowScreenshare,
+                guest_access = @guestAccess
             WHERE id = @rid AND status = 'open';
             """);
         cmd.Parameters.AddWithValue("rid", roomId);
         cmd.Parameters.AddWithValue("accessMode", settings.AccessMode);
         cmd.Parameters.AddWithValue("waitingRoom", settings.WaitingRoomEnabled);
         cmd.Parameters.AddWithValue("allowScreenshare", settings.AllowStudentScreenshare);
+        cmd.Parameters.AddWithValue("guestAccess", settings.GuestAccess);
         await cmd.ExecuteNonQueryAsync(ct);
         return await GetRoomByInviteCodeAsync(inviteCode, ct);
     }
@@ -161,14 +164,14 @@ public sealed class LiveKitRoomRepository(NpgsqlDataSource db)
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
-        var closeSql = $"""
-            UPDATE livekit_room_participants
+        var close = $"""
             SET attended_seconds = attended_seconds + {LiveKitRoomSql.ElapsedSecondsExpr()},
                 is_connected = FALSE,
                 last_left_at = CASE WHEN is_connected THEN now() ELSE last_left_at END,
                 updated_at = now()
             WHERE room_id = @rid;
             """;
+        var closeSql = $"UPDATE livekit_room_participants {close} UPDATE livekit_room_guests {close}";
         await using (var closeParts = new NpgsqlCommand(closeSql, conn, tx))
         {
             closeParts.Parameters.AddWithValue("rid", roomId);

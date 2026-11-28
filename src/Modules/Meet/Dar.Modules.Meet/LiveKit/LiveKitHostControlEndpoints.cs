@@ -54,7 +54,7 @@ public static class LiveKitHostControlEndpoints
             {
                 var updated = (await participants.GetParticipantAsync(room.Id, request.TargetUserId, ct))!;
                 var sources = LiveKitRoomPolicy.ResolvePublishSources(
-                    isHost: false, room.IsChildren, room.AllowStudentScreenshare, updated.MutedByHost, updated.SpeakAllowed);
+                    isHost: false, room.IsChildren, room.AllowStudentScreenshare, updated.MutedByHost, updated.SpeakAllowed, updated.IsGuest);
                 await serverClient.SetPublishSourcesAsync(room.RoomName, identity, sources, ct);
             }
             else if (action is "remove" or "ban" or "deny")

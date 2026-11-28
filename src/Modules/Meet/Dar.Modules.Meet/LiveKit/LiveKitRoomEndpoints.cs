@@ -183,6 +183,7 @@ public static class LiveKitRoomEndpoints
         sessionId = r.SessionId,
         title = r.Title,
         accessMode = r.AccessMode,
+        guestAccess = r.GuestAccess,
         waitingRoomEnabled = r.WaitingRoomEnabled,
         allowStudentScreenshare = r.AllowStudentScreenshare,
         onlyHostCanUnmute = r.IsChildren,

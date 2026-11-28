@@ -6,7 +6,8 @@ public sealed record EffectiveRoomSettings(
     string AccessMode,
     bool WaitingRoomEnabled,
     bool AllowStudentScreenshare,
-    bool OnlyHostCanUnmute);
+    bool OnlyHostCanUnmute,
+    bool GuestAccess);
 
 public static class LiveKitRoomPolicy
 {
@@ -22,20 +23,24 @@ public static class LiveKitRoomPolicy
         bool isChildrenCircle,
         string? requestedAccessMode,
         bool requestedWaitingRoom,
-        bool requestedAllowStudentScreenshare)
+        bool requestedAllowStudentScreenshare,
+        bool requestedGuestAccess = false)
     {
         if (isChildrenCircle)
         {
             // Child-circle safety policy: private only, waiting room forced on,
-            // students cannot share screen, and only teachers/supervisors can unmute students.
+            // students cannot share screen, only teachers/supervisors can unmute students, no guests.
             return new EffectiveRoomSettings(
                 AccessMode: "private",
                 WaitingRoomEnabled: true,
                 AllowStudentScreenshare: false,
-                OnlyHostCanUnmute: true);
+                OnlyHostCanUnmute: true,
+                GuestAccess: false);
         }
 
-        var normalizedMode = string.Equals(requestedAccessMode?.Trim(), "public", StringComparison.OrdinalIgnoreCase)
+        // A room open to guests is necessarily open to signed-in accounts too.
+        var normalizedMode = requestedGuestAccess
+            || string.Equals(requestedAccessMode?.Trim(), "public", StringComparison.OrdinalIgnoreCase)
             ? "public"
             : "private";
 
@@ -43,7 +48,8 @@ public static class LiveKitRoomPolicy
             AccessMode: normalizedMode,
             WaitingRoomEnabled: requestedWaitingRoom,
             AllowStudentScreenshare: requestedAllowStudentScreenshare,
-            OnlyHostCanUnmute: false);
+            OnlyHostCanUnmute: false,
+            GuestAccess: requestedGuestAccess);
     }
 
     public static bool IsHostUser(ClaimsPrincipal principal, Guid? circleTeacherId, Guid? callerTeacherId)
@@ -73,7 +79,8 @@ public static class LiveKitRoomPolicy
         bool isChildrenCircle,
         bool allowStudentScreenshare,
         bool mutedByHost,
-        bool speakAllowed)
+        bool speakAllowed,
+        bool isGuest = false)
     {
         if (isHost)
             return ["camera", "microphone", "screen_share", "screen_share_audio"];
@@ -81,7 +88,7 @@ public static class LiveKitRoomPolicy
         var sources = new List<string>();
         if (!isChildrenCircle) sources.Add("camera");
         if (CanUseMicrophone(isChildrenCircle, mutedByHost, speakAllowed)) sources.Add("microphone");
-        if (!isChildrenCircle && allowStudentScreenshare) sources.Add("screen_share");
+        if (!isChildrenCircle && allowStudentScreenshare && !isGuest) sources.Add("screen_share");
         return [.. sources];
     }
 
