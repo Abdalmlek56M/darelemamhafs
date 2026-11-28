@@ -12,7 +12,7 @@
 | الواجهة | **React 19 + Vite 6 + TypeScript** — SPA واحدة. **لا Next.js** (القرار ملغي — ADR-0001) |
 | Backend (legacy) | ASP.NET Core 10 Minimal API — `backend/DarEltahfeez.Api` على 5080 (يخدم الـSPA + معظم الـAPIs) |
 | Backend (new) | `Dar.slnx`: `src/Host/Dar.Api` على 5081 — `/api/v1/*` (Identity + Secretariat + Teaching + Meet) |
-| قاعدة البيانات | PostgreSQL 17 — **47 migration في المستودع** (001→046؛ 039 مقسمة 039a/039b؛ 046 أحدث ملف) — ledger `web_schema_migrations` |
+| قاعدة البيانات | PostgreSQL 17 — **48 migration في المستودع** (001→047؛ 039 مقسمة 039a/039b؛ 047 أحدث ملف) — ledger `web_schema_migrations` |
 | النشر | Ubuntu 24.04 + Nginx + Certbot + systemd (Docker/Caddy متقاعد وملفاته حُذفت من الريبو) |
 | اللغة | العربية فقط الآن؛ الإنجليزية مؤجلة (ADR-0004) |
 | الخزنة | خزنة + إيرادات + مصروفات + تقفيل شهري؛ **بدون قيد مزدوج** (ADR-0003) |
@@ -31,7 +31,7 @@
 
 ## الاختبارات والحالة
 
-- **الواجهة:** 66 ملف Vitest / **218 اختبار** (Testing Library + jsdom) عبر `npm test`.
+- **الواجهة:** 70 ملف Vitest / **242 اختبار** (Testing Library + jsdom) عبر `npm test`.
 - **Backend:** مشاريع `tests/Dar.UnitTests` + `tests/Dar.IntegrationTests` (Testcontainers PostgreSQL 17). آخر أرقام full regression وPASS/SHA في `docs/OVERNIGHT-REPORT.md`.
 - لا Contract test ولا Playwright/E2E بعد؛ CI في `.github/workflows/ci.yml` (backend + meet-recorder + migrations + frontend + api-client + security).
 - **الحالة الحالية الكاملة:** `docs/00-current-state.md`.
@@ -48,7 +48,7 @@ src/Modules/Identity       users/sessions/OTP/password
 src/Modules/Secretariat    students
 src/Modules/Teaching       teacher + supervisor + notifications + communication
 src/Modules/Meet           Google Calendar + events + recordings + bot control plane
-database/                  47 ordered SQL migrations
+database/                  48 ordered SQL migrations
 tests/                     Dar.UnitTests + Dar.IntegrationTests
 services/meet-recorder/    Dar meet recorder bot (Node 24 + Playwright + FFmpeg)
 frontend/                  React 19 + Vite SPA (admin + teacher + supervisor + home)
