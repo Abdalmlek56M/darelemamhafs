@@ -4,6 +4,8 @@ import type { WhiteboardStroke } from './roomTypes'
 
 /** Used until the canvas has been measured (and where measuring is unavailable). */
 const FALLBACK: Size = { width: 900, height: 450 }
+/** Height covered by the floating toolbar, kept clear when showing the whole drawing. */
+export const TOOLBAR_SPACE = 60
 
 /**
  * Where this person is looking. Until they move or draw, the view follows the drawing so
@@ -23,7 +25,8 @@ export function useWhiteboardView(canvas: HTMLCanvasElement | null, strokes: Whi
     return () => observer.disconnect()
   }, [canvas])
 
-  const view = chosen ?? fitView(contentBox(strokes), size)
+  const clear = { width: size.width, height: Math.max(size.height / 2, size.height - TOOLBAR_SPACE) }
+  const view = chosen ?? fitView(contentBox(strokes), clear)
   const latest = useRef({ view, size })
   latest.current = { view, size }
 

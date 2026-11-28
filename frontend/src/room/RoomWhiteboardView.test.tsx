@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-li
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import RoomWhiteboard from './RoomWhiteboard'
 import { useWhiteboard } from './useWhiteboard'
+import { TOOLBAR_SPACE, useWhiteboardView } from './useWhiteboardView'
 import { MAX_STROKE_VALUES } from './useWhiteboardGestures'
 import { MAX_SYNC_BYTES, syncPackets } from './whiteboardSync'
 import { contentBox, fitView, HOME, MAX_SCALE, panBy, pinch, toBoard, WORLD, zoomAt, type Point } from './whiteboardView'
@@ -64,6 +65,14 @@ describe('board view', () => {
 })
 
 describe('board controls', () => {
+  it('shows the whole drawing above the floating toolbar', () => {
+    const drawing = [{ id: 'a', color: '#fff', width: 3, points: [0, 0, 3600, 2400] }]
+    const { result } = renderHook(() => useWhiteboardView(null, drawing))
+    const { view, size: area } = result.current
+    const bottom = (contentBox(drawing).y + contentBox(drawing).height - view.y) * view.scale
+    expect(bottom).toBeLessThanOrEqual(area.height - TOOLBAR_SPACE + 0.5)
+  })
+
   const setup = (role: 'host' | 'participant') => {
     const onAddStroke = vi.fn()
     render(<RoomWhiteboard role={role} strokes={[]} onAddStroke={onAddStroke} onClear={vi.fn()} />)
