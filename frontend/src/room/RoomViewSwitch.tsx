@@ -1,0 +1,37 @@
+import { MonitorUp, PencilLine, Pin, type LucideIcon } from 'lucide-react'
+import type { RoomStageState } from './useRoomStage'
+
+type Choice = { key: string; label: string; icon: LucideIcon; active: boolean; select: () => void }
+
+function stageChoices(stage: RoomStageState, boardOpen: boolean): Choice[] {
+  const many = stage.screens.length > 1
+  const choices: Choice[] = stage.screens.map((tile) => ({
+    key: `screen-${tile.identity}`,
+    label: !many ? 'الشاشة المشتركة' : tile.isLocal ? 'شاشتك' : `شاشة ${tile.name}`,
+    icon: MonitorUp,
+    active: stage.mode === 'screen' && stage.screenTile?.identity === tile.identity,
+    select: () => stage.showScreen(tile.identity),
+  }))
+  if (boardOpen) {
+    choices.push({ key: 'board', label: 'السبورة', icon: PencilLine, active: stage.mode === 'whiteboard', select: () => stage.showView('whiteboard') })
+  }
+  if (stage.pinnedTile) {
+    choices.push({ key: 'pinned', label: `المثبّت: ${stage.pinnedTile.name}`, icon: Pin, active: stage.mode === 'pinned', select: () => stage.showView('pinned') })
+  }
+  return choices
+}
+
+/** Shown only when there is a real choice: several shares, or a share beside the board or a pin. */
+export default function RoomViewSwitch({ stage, boardOpen }: { stage: RoomStageState; boardOpen: boolean }) {
+  const choices = stageChoices(stage, boardOpen)
+  if (choices.length < 2) return null
+  return (
+    <div className="room-view-switch" role="tablist" aria-label="عرض المحتوى">
+      {choices.map(({ key, label, icon: Icon, active, select }) => (
+        <button key={key} type="button" role="tab" aria-selected={active} className={active ? 'active' : ''} onClick={select}>
+          <Icon size={15} /> <span>{label}</span>
+        </button>
+      ))}
+    </div>
+  )
+}

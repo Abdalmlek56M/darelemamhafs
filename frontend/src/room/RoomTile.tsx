@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { Hand, Mic, MicOff } from 'lucide-react'
+import { Hand, Mic, MicOff, Pin, PinOff } from 'lucide-react'
 import type { Track } from 'livekit-client'
 import type { LiveParticipantTile } from './roomTypes'
 
@@ -27,17 +27,33 @@ export function MediaElement({
 type TileProps = {
   tile: LiveParticipantTile
   handRaised: boolean
-  compact?: boolean
+  size?: 'grid' | 'compact' | 'large'
+  pinned?: boolean
+  onTogglePin?: () => void
 }
 
-export default function RoomTile({ tile, handRaised, compact = false }: TileProps) {
+export default function RoomTile({ tile, handRaised, size = 'grid', pinned = false, onTogglePin }: TileProps) {
   const label = `${tile.name}${tile.isLocal ? ' (أنت)' : ''}`
+  const onStage = pinned && size === 'large'
+  const PinIcon = onStage ? PinOff : Pin
   return (
-    <article className={`room-tile${compact ? ' is-compact' : ''}`}>
+    <article className={`room-tile is-${size}${pinned ? ' is-pinned' : ''}`}>
       {tile.videoTrack
-        ? <MediaElement track={tile.videoTrack} kind="video" />
+        ? <MediaElement track={tile.videoTrack} kind="video" fit={size === 'large' ? 'contain' : 'cover'} />
         : <div className="room-tile-avatar">{tile.name.slice(0, 1)}</div>}
-      {tile.audioTrack && <MediaElement track={tile.audioTrack} kind="audio" />}
+      {onTogglePin && (
+        <button
+          type="button"
+          className="room-tile-pin"
+          aria-pressed={pinned}
+          aria-label={onStage ? `إلغاء تثبيت ${tile.name}` : `تثبيت ${tile.name}`}
+          onClick={onTogglePin}
+        >
+          {(pinned || size === 'large') && (
+            <span className="room-pin-mark"><PinIcon size={14} />{onStage ? ' إلغاء التثبيت' : ''}</span>
+          )}
+        </button>
+      )}
       <div className="room-tile-footer">
         <span className="room-tile-name">
           <span className="room-tile-label" title={label}>{label}</span>

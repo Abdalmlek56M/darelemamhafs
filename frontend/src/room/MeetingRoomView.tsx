@@ -1,13 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import {
-  Maximize2, Minimize2, MonitorUp, PencilLine, Volume2,
+  Volume2,
 } from 'lucide-react'
 import type {
   LiveKitRoomInfo, LiveParticipantTile, ModerationAction, RoomAccessPatch,
   RoomChatMessage, RoomParticipantRecord, RoomReaction, RoomRole,
 } from './roomTypes'
 import RoomSidePanel from './RoomSidePanel'
-import RoomTile, { MediaElement } from './RoomTile'
+import RoomStage from './RoomStage'
+import RoomAudio from './RoomAudio'
+import { useRoomStage } from './useRoomStage'
 import RoomControlsBar from './RoomControlsBar'
 import RoomTopBar from './RoomTopBar'
 import { roomAppGuards } from './roomAppGuards'
@@ -53,8 +55,6 @@ type Props = {
   onStartAudio?: () => void
 }
 
-type MainView = 'screen' | 'whiteboard'
-
 export default function MeetingRoomView({
   room, role, tiles, dbParticipants, micOn, cameraOn, screenOn, handRaised,
   canUnmuteMic, canUseCamera, canShareScreen, raisedHands, chat, reactions,
@@ -66,52 +66,9 @@ export default function MeetingRoomView({
   const [panelTab, setPanelTab] = useState<'participants' | 'chat' | null>(null)
   const [moreOpen, setMoreOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const [fullscreen, setFullscreen] = useState(false)
-  const [mainView, setMainView] = useState<MainView>('screen')
-  const spotlightRef = useRef<HTMLDivElement | null>(null)
-
   const waiting = role === 'host' ? waitingParticipants(dbParticipants) : []
   const chatUnread = useChatUnread(chat, panelTab === 'chat')
-  const screenTile = tiles.find((t) => Boolean(t.screenTrack)) ?? null
-  const screenTrack = screenTile?.screenTrack ?? null
-  const hasScreen = Boolean(screenTrack)
-  const hasBoard = whiteboardOpen
-  const screenKey = screenTile?.identity ?? null
-
-  // A new screen share takes the stage; opening the whiteboard takes it back (board effect runs last).
-  useEffect(() => { if (screenKey) setMainView('screen') }, [screenKey])
-  useEffect(() => { if (hasBoard) setMainView('whiteboard') }, [hasBoard])
-
-  const showBoard = hasBoard && (!hasScreen || mainView === 'whiteboard')
-  const showScreen = hasScreen && !showBoard
-
-  useEffect(() => {
-    if (!showScreen && fullscreen) {
-      setFullscreen(false)
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined)
-    }
-  }, [showScreen, fullscreen])
-
-  useEffect(() => {
-    const onFsChange = () => {
-      if (!document.fullscreenElement) setFullscreen(false)
-    }
-    document.addEventListener('fullscreenchange', onFsChange)
-    return () => document.removeEventListener('fullscreenchange', onFsChange)
-  }, [])
-
-  const toggleFullscreen = async () => {
-    if (fullscreen) {
-      if (document.fullscreenElement) await document.exitFullscreen().catch(() => undefined)
-      setFullscreen(false)
-      return
-    }
-    setFullscreen(true)
-    const el = spotlightRef.current
-    if (el?.requestFullscreen) {
-      await el.requestFullscreen().catch(() => undefined)
-    }
-  }
+  const stage = useRoomStage(tiles, whiteboardOpen)
 
   const copyInvite = () => {
     const url = `${window.location.origin}/room/${room.inviteCode}`
@@ -119,14 +76,6 @@ export default function MeetingRoomView({
     setCopied(true)
     window.setTimeout(() => setCopied(false), 2000)
   }
-
-  const strip = (
-    <div className="room-strip" aria-label="المشاركون">
-      {tiles.map((tile) => (
-        <RoomTile key={tile.identity} tile={tile} handRaised={Boolean(raisedHands[tile.identity])} compact />
-      ))}
-    </div>
-  )
 
   return (
     <div className="room-shell" {...roomAppGuards}>
@@ -175,51 +124,16 @@ export default function MeetingRoomView({
         </div>
       )}
 
-      <div className="room-body">
-        <div className="room-main-area">
-          {hasScreen && hasBoard && (
-            <div className="room-view-switch" role="tablist" aria-label="عرض المحتوى">
-              <button type="button" role="tab" aria-selected={showScreen} className={showScreen ? 'active' : ''} onClick={() => setMainView('screen')}>
-                <MonitorUp size={15} /> الشاشة المشتركة
-              </button>
-              <button type="button" role="tab" aria-selected={showBoard} className={showBoard ? 'active' : ''} onClick={() => setMainView('whiteboard')}>
-                <PencilLine size={15} /> السبورة
-              </button>
-            </div>
-          )}
+      <RoomAudio tiles={tiles} />
 
-          {showBoard ? (
-            <>
-              <div className="room-board-stage">{whiteboardSlot}</div>
-              {strip}
-            </>
-          ) : showScreen && screenTile && screenTrack ? (
-            <>
-              <div ref={spotlightRef} className={`room-spotlight${fullscreen ? ' is-fullscreen' : ''}`}>
-                <MediaElement track={screenTrack} kind="video" fit="contain" />
-                <div className="room-spotlight-bar">
-                  <span>شاشة {screenTile.name}</span>
-                  <button
-                    type="button"
-                    className="secondary-button compact-button"
-                    aria-label={fullscreen ? 'إنهاء ملء الشاشة' : 'ملء الشاشة'}
-                    onClick={() => void toggleFullscreen()}
-                  >
-                    {fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-                    <span>{fullscreen ? 'تصغير' : 'ملء الشاشة'}</span>
-                  </button>
-                </div>
-              </div>
-              {strip}
-            </>
-          ) : (
-            <div className="room-stage">
-              {tiles.map((tile) => (
-                <RoomTile key={tile.identity} tile={tile} handRaised={Boolean(raisedHands[tile.identity])} />
-              ))}
-            </div>
-          )}
-        </div>
+      <div className="room-body">
+        <RoomStage
+          stage={stage}
+          tiles={tiles}
+          raisedHands={raisedHands}
+          boardOpen={whiteboardOpen}
+          whiteboardSlot={whiteboardSlot}
+        />
 
         {panelTab && (
           <>
