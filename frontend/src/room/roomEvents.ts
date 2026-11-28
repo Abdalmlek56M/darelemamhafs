@@ -1,6 +1,6 @@
 import { DisconnectReason, RoomEvent, type Room } from 'livekit-client'
 import type { RoomDataPacket } from './roomTypes'
-import { isHostParticipant, isMicrophone, microphoneChange } from './roomPermissions'
+import { isGuestParticipant, isHostParticipant, isMicrophone, microphoneChange } from './roomPermissions'
 import type { useRaisedHands } from './useRaisedHands'
 import type { useRoomMessaging } from './useRoomMessaging'
 import type { useSpeakPermission } from './useSpeakPermission'
@@ -40,6 +40,8 @@ function receiveData(room: Room, latest: RoomHandlers, payload: Uint8Array, part
     const packet = JSON.parse(new TextDecoder().decode(payload)) as RoomDataPacket
     const sender = participant?.identity ?? 'unknown'
     const fromHost = isHostParticipant(participant)
+    // Guests cannot change the whiteboard; they may only ask to be sent its drawing.
+    if (packet.type.startsWith('wb-') && packet.type !== 'wb-sync-request' && isGuestParticipant(participant)) return
     if (latest.messaging.receive(packet, sender) || latest.board.receive(packet, fromHost)) return
     if (packet.type === 'hand') {
       latest.hands.receiveHand(sender, packet.raised, packet.ageMs)

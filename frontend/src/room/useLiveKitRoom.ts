@@ -4,6 +4,7 @@ import type { LiveParticipantTile, RoomDataPacket, RoomRole } from './roomTypes'
 import { roomApi } from './roomApi'
 import { buildTile } from './roomHelpers'
 import { useRoomConnection } from './useRoomConnection'
+import type { AttendanceKind } from './roomGateway'
 import { useLocalMediaControls } from './useLocalMediaControls'
 import { useAudioUnlock } from './useAudioUnlock'
 import { useRaisedHands } from './useRaisedHands'
@@ -22,6 +23,8 @@ type Options = {
   isChildren: boolean
   mutedByHost: boolean
   speakAllowed?: boolean
+  /** How attendance is reported; guests report with their own key. */
+  attendance?: (kind: AttendanceKind) => Promise<unknown>
   onRoomEnded: () => void
   onRemoved: () => void
 }
@@ -107,6 +110,8 @@ export function useLiveKitRoom(options: Options) {
     setScreenOn(false)
     setTiles([])
   }, [])
+  const attendance = options.attendance
+    ?? ((kind: AttendanceKind) => roomApi.attendanceEvent(options.inviteCode, kind))
   const { link, error, connected, connecting } = useRoomConnection({
     inviteCode: options.inviteCode,
     url: options.url,
@@ -116,7 +121,7 @@ export function useLiveKitRoom(options: Options) {
     localMutePendingRef,
     context: {
       hands, messaging, board, permission, canUseCamera,
-      onRoomEnded: options.onRoomEnded, onRemoved: options.onRemoved,
+      onRoomEnded: options.onRoomEnded, onRemoved: options.onRemoved, attendance,
     },
     syncParticipants,
     watchAudio,
@@ -135,7 +140,7 @@ export function useLiveKitRoom(options: Options) {
   const leaveRoom = async () => {
     const room = roomRef.current
     if (room) {
-      await roomApi.attendanceEvent(options.inviteCode, 'leave').catch(() => undefined)
+      await attendance('leave').catch(() => undefined)
       await room.disconnect()
     }
   }

@@ -7,6 +7,7 @@ import { useHostParticipants } from './useHostParticipants'
 import MeetingRoomView from './MeetingRoomView'
 import RoomStatusScreen from './RoomStatusScreen'
 import RoomWhiteboard from './RoomWhiteboard'
+import GuestNameScreen from './GuestNameScreen'
 
 export default function MeetingRoomPage() {
   const pathParts = window.location.pathname.split('/').filter(Boolean)
@@ -25,6 +26,7 @@ export default function MeetingRoomPage() {
     isChildren: Boolean(room?.isChildren),
     mutedByHost: access.mutedByHost,
     speakAllowed: access.speakAllowed,
+    attendance: access.attendance,
     onRoomEnded: () => access.end('تم إنهاء الاجتماع من قِبل المضيف.'),
     onRemoved: () => { void access.handleRemoved() },
   })
@@ -36,13 +38,17 @@ export default function MeetingRoomPage() {
   )
 
   if (access.loading) return <div className="auth-screen"><div className="auth-card glass"><p>جارٍ تحميل غرفة الحلقة…</p></div></div>
-  if (exit) return <RoomStatusScreen status={exit} onRequestReturn={access.requestReturn} />
+  const home = access.isGuest ? '/' : '/login'
+  if (exit) return <RoomStatusScreen status={exit} homeHref={home} onRequestReturn={access.requestReturn} />
   if (access.error) return <div className="auth-screen"><div className="auth-card glass" role="alert"><ShieldAlert size={26} /><h1>تعذر الدخول للغرفة</h1><p>{access.error}</p><a className="secondary-button full-width" href="/login">العودة</a></div></div>
   if (!room) return null
-  if (!token && access.admissionStatus === 'pending') {
-    return <RoomStatusScreen status={{ kind: 'waiting', roomTitle: room.title, removed: access.removed }} />
+  if (access.guestEntry) {
+    return <GuestNameScreen inviteCode={inviteCode} roomTitle={access.guestEntry.title} onJoin={access.joinAsGuest} />
   }
-  if (!token && access.admissionStatus === 'denied') return <RoomStatusScreen status={{ kind: 'denied' }} />
+  if (!token && access.admissionStatus === 'pending') {
+    return <RoomStatusScreen homeHref={home} status={{ kind: 'waiting', roomTitle: room.title, removed: access.removed }} />
+  }
+  if (!token && access.admissionStatus === 'denied') return <RoomStatusScreen homeHref={home} status={{ kind: 'denied' }} />
 
   return (
     <MeetingRoomView
@@ -72,7 +78,7 @@ export default function MeetingRoomPage() {
       onToggleHand={live.toggleHandRaise}
       onSendReaction={(emoji) => void live.sendReaction(emoji)}
       onSendChat={(text) => live.sendChat(text)}
-      onLeave={() => { void live.leaveRoom().finally(() => window.location.assign('/login')) }}
+      onLeave={() => { void live.leaveRoom().finally(() => window.location.assign(home)) }}
       onEndRoom={role === 'host' ? () => {
         void roomApi.endRoom(inviteCode).then(() => access.end('تم إنهاء الاجتماع للجميع.')).catch(() => undefined)
       } : undefined}

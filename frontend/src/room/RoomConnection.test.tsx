@@ -99,6 +99,16 @@ describe('participant list and connection state', () => {
     expect(result.current.link).toBe('lost')
   })
 
+  it('ignores whiteboard changes sent by a guest', async () => {
+    const { result } = renderHook(() => useLiveKitRoom(options))
+    await settle()
+    const stroke = new TextEncoder().encode(JSON.stringify({ type: 'wb-stroke', stroke: { id: 's', points: [1, 1, 9, 9], color: '#fff', width: 3 } }))
+    act(() => emit(RoomEvent.DataReceived, stroke, { identity: 'g-1', metadata: JSON.stringify({ role: 'participant', guest: true }) }))
+    expect(result.current.strokes).toEqual([])
+    act(() => emit(RoomEvent.DataReceived, stroke, { identity: 'h-1', metadata: JSON.stringify({ role: 'host' }) }))
+    expect(result.current.strokes).toHaveLength(1)
+  })
+
   it('offers the way back from a lost or taken-over connection only', () => {
     const onRejoin = vi.fn()
     const view = render(<RoomConnectionBanner link="duplicate" onRejoin={onRejoin} />)

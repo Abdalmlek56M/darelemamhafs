@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { ConnectionState, DisconnectReason, Room } from 'livekit-client'
-import { roomApi } from './roomApi'
+import type { AttendanceKind } from './roomGateway'
 import { resolveDisconnectOutcome } from './roomHelpers'
 import { bindRoomEvents, type RoomHandlers } from './roomEvents'
 import { restoreLocalMedia } from './restoreLocalMedia'
@@ -14,6 +14,7 @@ export type ConnectionContext = RoomHandlers & {
   canUseCamera: boolean
   onRoomEnded: () => void
   onRemoved: () => void
+  attendance: (kind: AttendanceKind) => Promise<unknown>
 }
 
 type Params = {
@@ -46,8 +47,7 @@ export function useRoomConnection(params: Params) {
     const room = new Room({ adaptiveStream: true, dynacast: true })
     roomRef.current = room
     const context = () => latestRef.current.context
-    const report = (kind: 'join' | 'heartbeat' | 'leave') =>
-      roomApi.attendanceEvent(inviteCode, kind).catch(() => undefined)
+    const report = (kind: AttendanceKind) => context().attendance(kind).catch(() => undefined)
 
     bindRoomEvents(room, {
       isStudent,

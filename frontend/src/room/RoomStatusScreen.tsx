@@ -32,7 +32,14 @@ function describe(status: RoomStatus): Content {
 }
 
 /** Every full-page state outside the meeting itself. */
-export default function RoomStatusScreen({ status, onRequestReturn }: { status: RoomStatus; onRequestReturn?: () => void }) {
+type Props = {
+  status: RoomStatus
+  onRequestReturn?: () => void
+  /** Where "leave" goes: the login page, or the public page for a guest. */
+  homeHref?: string
+}
+
+export default function RoomStatusScreen({ status, onRequestReturn, homeHref = '/login' }: Props) {
   const { icon: Icon, title, message, leaveLabel } = describe(status)
   return (
     <div className="auth-screen" dir="rtl">
@@ -43,7 +50,7 @@ export default function RoomStatusScreen({ status, onRequestReturn }: { status: 
         {status.kind === 'removed' && onRequestReturn && (
           <button type="button" className="primary-button full-width" onClick={onRequestReturn}>طلب العودة</button>
         )}
-        <a className="secondary-button full-width" href="/login">{leaveLabel}</a>
+        <a className="secondary-button full-width" href={homeHref}>{homeHref === '/login' ? leaveLabel : 'مغادرة'}</a>
       </div>
     </div>
   )

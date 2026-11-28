@@ -1,0 +1,15 @@
+/* Joining without an account, and the "guest" mark next to names. */
+.room-guest-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+/* 16px keeps phones from zooming the page when the field is focused. */
+.room-guest-field input {
+  min-height: 46px; padding: 10px 12px; border-radius: 12px; font: inherit; font-size: 16px;
+  border: 1px solid var(--line); background: transparent; color: inherit;
+}
+.room-guest-field input:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+.auth-card > p.room-guest-error { color: var(--danger); font-size: 13px; }
+
+.room-guest-tag {
+  display: inline-block; flex-shrink: 0; margin-inline-start: 0.35rem; padding: 0 0.45rem; border-radius: 999px;
+  background: #fde68a; color: #422006; font-size: 0.72rem; font-weight: 700; line-height: 1.6;
+}
+.room-guest-note { margin: 0; font-size: 0.82rem; color: #cbd5e1; }

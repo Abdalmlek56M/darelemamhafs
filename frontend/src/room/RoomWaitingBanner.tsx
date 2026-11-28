@@ -1,5 +1,6 @@
 import { Check, X } from 'lucide-react'
 import type { ModerationAction, RoomParticipantRecord } from './roomTypes'
+import RoomGuestTag from './RoomGuestTag'
 
 type Props = {
   waiting: RoomParticipantRecord[]
@@ -14,7 +15,7 @@ export default function RoomWaitingBanner({ waiting, onModerate, onShowAll }: Pr
   const others = waiting.length - 1
   return (
     <div className="room-waiting-banner" role="alert">
-      <span className="room-waiting-text"><strong>{first.displayName}</strong> في غرفة الانتظار</span>
+      <span className="room-waiting-text"><strong>{first.displayName}</strong><RoomGuestTag guest={first.isGuest} /> في غرفة الانتظار</span>
       <div className="room-row-actions">
         <button type="button" className="room-action-btn is-accept" onClick={() => onModerate('admit', first.userId)}><Check size={15} /> قبول</button>
         <button type="button" className="room-action-btn is-danger" onClick={() => onModerate('deny', first.userId)}><X size={15} /> رفض</button>

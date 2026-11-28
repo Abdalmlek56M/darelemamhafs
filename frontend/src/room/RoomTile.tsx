@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { Hand, Mic, MicOff, Pin, PinOff } from 'lucide-react'
 import type { Track } from 'livekit-client'
 import type { LiveParticipantTile } from './roomTypes'
+import RoomGuestTag from './RoomGuestTag'
 
 export function MediaElement({
   track,
@@ -63,6 +64,7 @@ export default function RoomTile({ tile, handOrder, size = 'grid', pinned = fals
       <div className="room-tile-footer">
         <span className="room-tile-name">
           <span className="room-tile-label" title={label}>{label}</span>
+          <RoomGuestTag guest={tile.isGuest} />
         </span>
         <span className="room-tile-mic" aria-hidden="true">
           {tile.micEnabled ? <Mic size={14} /> : <MicOff size={14} />}

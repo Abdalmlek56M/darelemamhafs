@@ -6,6 +6,7 @@ export type RoomAccessMode = 'private' | 'public'
 
 export type RoomAccessPatch = {
   accessMode: RoomAccessMode
+  guestAccess: boolean
   waitingRoomEnabled: boolean
   allowStudentScreenshare: boolean
 }
@@ -21,6 +22,8 @@ export type LiveKitRoomInfo = {
   sessionId: string | null
   title: string
   accessMode: RoomAccessMode
+  /** Open to people without an account. */
+  guestAccess?: boolean
   waitingRoomEnabled: boolean
   allowStudentScreenshare: boolean
   onlyHostCanUnmute: boolean
@@ -72,6 +75,7 @@ export type RoomParticipantRecord = {
   isWaiting?: boolean
   /** The host allowed this person to speak and has not muted them since. */
   speakAllowed?: boolean
+  isGuest?: boolean
 }
 
 export type ModerationAction = 'mute' | 'unmute' | 'remove' | 'ban' | 'admit' | 'deny'
@@ -81,6 +85,7 @@ export type LiveParticipantTile = {
   name: string
   isLocal: boolean
   isHost: boolean
+  isGuest?: boolean
   micEnabled: boolean
   cameraEnabled: boolean
   screenEnabled: boolean

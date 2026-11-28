@@ -1,5 +1,6 @@
 import { DisconnectReason, Track, type Participant } from 'livekit-client'
 import type { LiveParticipantTile, RaisedHands, RoomParticipantRecord } from './roomTypes'
+import { isGuestParticipant, isHostParticipant } from './roomPermissions'
 
 export type DisconnectOutcome =
   | { kind: 'ended' }
@@ -20,10 +21,6 @@ export const SCREEN_SHARE_UNSUPPORTED_NOTICE =
 const SCREEN_SHARE_FAILED_NOTICE = 'تعذرت مشاركة الشاشة. تأكد من السماح بالمشاركة ثم حاول مرة أخرى.'
 
 export function buildTile(p: Participant, isLocal: boolean): LiveParticipantTile {
-  let metaRole = 'participant'
-  try {
-    if (p.metadata) metaRole = JSON.parse(p.metadata).role ?? 'participant'
-  } catch { /* ignore invalid metadata */ }
   const camPub = p.getTrackPublication(Track.Source.Camera)
   const micPub = p.getTrackPublication(Track.Source.Microphone)
   const screenPub = p.getTrackPublication(Track.Source.ScreenShare)
@@ -31,7 +28,8 @@ export function buildTile(p: Participant, isLocal: boolean): LiveParticipantTile
     identity: p.identity,
     name: p.name || p.identity,
     isLocal,
-    isHost: metaRole === 'host',
+    isHost: isHostParticipant(p),
+    isGuest: isGuestParticipant(p),
     micEnabled: Boolean(micPub && !micPub.isMuted),
     cameraEnabled: Boolean(camPub && !camPub.isMuted),
     screenEnabled: Boolean(screenPub && !screenPub.isMuted),

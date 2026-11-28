@@ -24,13 +24,21 @@ export function microphoneChange(before: PublishPermission, after: PublishPermis
   return is ? 'granted' : 'revoked'
 }
 
-/** Host decisions are only believed when they come from a participant the server marked as host. */
-export function isHostParticipant(participant: { metadata?: string } | undefined): boolean {
+type Marked = { metadata?: string } | undefined
+
+/** The server writes this into the join token; a participant cannot change it. */
+function metadataOf(participant: Marked): { role?: unknown; guest?: unknown } {
   try {
-    return JSON.parse(participant?.metadata ?? '{}').role === 'host'
+    return JSON.parse(participant?.metadata || '{}') ?? {}
   } catch {
-    return false
+    return {}
   }
 }
+
+/** Host decisions are only believed when they come from a participant the server marked as host. */
+export const isHostParticipant = (participant: Marked) => metadataOf(participant).role === 'host'
+
+/** Someone who joined by link without an account. */
+export const isGuestParticipant = (participant: Marked) => metadataOf(participant).guest === true
 
 export const isMicrophone = (source: unknown) => source === Track.Source.Microphone

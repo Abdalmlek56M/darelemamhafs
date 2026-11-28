@@ -2,6 +2,7 @@ import { request } from '../services/apiClient'
 import type {
   LiveKitRoomInfo,
   ModerationAction,
+  RoomAccessPatch,
   RoomAccessMode,
   RoomMetaResponse,
   RoomParticipantRecord,
@@ -37,7 +38,7 @@ export const roomApi = {
 
   updateAccess: (
     inviteCode: string,
-    payload: { accessMode: RoomAccessMode; waitingRoomEnabled: boolean; allowStudentScreenshare: boolean },
+    payload: RoomAccessPatch,
   ) => request<LiveKitRoomInfo>(`/api/v1/rooms/${encodeURIComponent(inviteCode)}/access`, {
     method: 'PATCH',
     body: JSON.stringify(payload),

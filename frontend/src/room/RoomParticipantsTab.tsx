@@ -4,6 +4,7 @@ import type { LiveParticipantTile, ModerationAction, RaisedHands, RoomParticipan
 import { blockedParticipants, raisedHandQueue, waitingParticipants } from './roomHelpers'
 import RoomParticipantRow from './RoomParticipantRow'
 import RoomConfirmDialog from './RoomConfirmDialog'
+import RoomGuestTag from './RoomGuestTag'
 
 type Props = {
   role: RoomRole
@@ -38,7 +39,7 @@ export default function RoomParticipantsTab({ role, tiles, dbParticipants, raise
           <strong>غرفة الانتظار ({waiting.length})</strong>
           {waiting.map((w) => (
             <div className="room-participant-row" key={w.userId}>
-              <span className="room-person-name">{w.displayName}</span>
+              <span className="room-person-name">{w.displayName}<RoomGuestTag guest={w.isGuest} /></span>
               <div className="room-row-actions">
                 <button type="button" className="room-action-btn is-accept" onClick={() => onModerate?.('admit', w.userId)}><Check size={14} /> قبول</button>
                 <button type="button" className="room-action-btn is-danger" onClick={() => onModerate?.('deny', w.userId)}><X size={14} /> رفض</button>
@@ -70,7 +71,7 @@ export default function RoomParticipantsTab({ role, tiles, dbParticipants, raise
           {blocked.map((p) => (
             <div className="room-participant-row" key={p.userId}>
               <div className="room-participant-info">
-                <span className="room-person-name">{p.displayName}</span>
+                <span className="room-person-name">{p.displayName}<RoomGuestTag guest={p.isGuest} /></span>
                 <small>{p.removed ? 'تمت الإزالة' : 'طلب مرفوض'}</small>
               </div>
               <button type="button" className="room-action-btn is-accept" onClick={() => onModerate?.('admit', p.userId)}><Check size={14} /> السماح بالدخول</button>

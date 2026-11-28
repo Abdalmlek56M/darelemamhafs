@@ -1,5 +1,6 @@
 import { Ban, Hand, Mic, MicOff, Shield, UserMinus } from 'lucide-react'
 import type { LiveParticipantTile, RoomParticipantRecord } from './roomTypes'
+import RoomGuestTag from './RoomGuestTag'
 
 type Props = {
   tile: LiveParticipantTile
@@ -21,7 +22,7 @@ export default function RoomParticipantRow({ tile, record, handOrder, onlyHostCa
   return (
     <div className={`room-participant-row${handOrder ? ' has-hand' : ''}`}>
       <div className="room-participant-info">
-        <strong className="room-person-name">{tile.name}{tile.isLocal ? ' (أنت)' : ''}</strong>
+        <strong className="room-person-name">{tile.name}{tile.isLocal ? ' (أنت)' : ''}<RoomGuestTag guest={tile.isGuest} /></strong>
         <small>
           {tile.isHost && <Shield size={12} />}
           {handOrder && <span className="room-hand-tag"><Hand size={12} /> رفع يده ({handOrder})</span>}
