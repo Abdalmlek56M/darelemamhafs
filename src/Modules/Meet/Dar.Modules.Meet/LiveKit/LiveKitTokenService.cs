@@ -6,11 +6,13 @@ namespace Dar.Modules.Meet.LiveKit;
 
 /// <summary>
 /// Mints short-lived HS256 JWT tokens for LiveKit rooms and server RoomService API calls.
+/// A participant token only has to survive the first connection: LiveKit then keeps a
+/// connected client supplied with refreshed ones.
 /// Zero external JWT dependencies; uses the exact LiveKit video grant schema.
 /// </summary>
 public sealed class LiveKitTokenService(LiveKitOptions options)
 {
-    public const int DefaultParticipantTtlSeconds = 3600;
+    public const int DefaultParticipantTtlSeconds = 120;
     public const int DefaultServerTtlSeconds = 120;
 
     public string MintParticipantToken(

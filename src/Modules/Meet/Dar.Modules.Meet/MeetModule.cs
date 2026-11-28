@@ -35,6 +35,9 @@ public static class MeetModule
         services.AddSingleton<LiveKitServerClient>();
         services.AddScoped<LiveKitRoomRepository>();
         services.AddScoped<LiveKitParticipantRepository>();
+        services.AddScoped<LiveKitEnforcementRepository>();
+        services.AddScoped<LiveKitSeatEnforcer>();
+        services.AddHostedService<LiveKitEnforcementService>();
 
 
         return services;

@@ -33,7 +33,7 @@ public sealed class LiveKitTests
     }
 
     [Fact]
-    public void LiveKitTokenService_mints_1h_jwt_with_role_permissions()
+    public void LiveKitTokenService_mints_short_lived_jwt_with_role_permissions()
     {
         var opts = new LiveKitOptions("wss://lk.example.test", "devkey", "devsecret-at-least-32-characters-long");
         var svc = new LiveKitTokenService(opts);
@@ -44,7 +44,7 @@ public sealed class LiveKitTests
 
         var hostPayload = DecodeJwtPayload(hostToken);
         Assert.Equal("devkey", hostPayload.GetProperty("iss").GetString());
-        Assert.Equal(fixedNow.ToUnixTimeSeconds() + 3600, hostPayload.GetProperty("exp").GetInt64());
+        Assert.Equal(fixedNow.ToUnixTimeSeconds() + 120, hostPayload.GetProperty("exp").GetInt64());
         Assert.True(hostPayload.GetProperty("video").GetProperty("roomAdmin").GetBoolean());
 
         var studentPayload = DecodeJwtPayload(childStudentToken);

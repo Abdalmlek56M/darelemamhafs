@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
@@ -6,7 +7,7 @@ using Microsoft.Extensions.Logging;
 namespace Dar.Modules.Meet.LiveKit;
 
 /// <summary>
-/// Server-to-server LiveKit RoomService Twirp client for host moderation and room teardown.
+/// Server-to-server LiveKit RoomService Twirp client for host moderation, enforcement and room teardown.
 /// Never logs tokens, keys, or secrets.
 /// </summary>
 public sealed class LiveKitServerClient(
@@ -38,17 +39,25 @@ public sealed class LiveKitServerClient(
             identity,
         }, ct);
 
+    /// <summary>Who is connected now; empty when the room does not exist or LiveKit cannot be reached.</summary>
+    public async Task<IReadOnlyList<LiveParticipantInfo>> ListParticipantsAsync(string roomName, CancellationToken ct)
+    {
+        var reply = await PostTwirpAsync("ListParticipants", roomName, new { room = roomName }, ct);
+        return reply is null ? [] : LiveParticipantInfo.ParseList(reply);
+    }
+
     public Task DeleteRoomAsync(string roomName, CancellationToken ct) =>
         PostTwirpAsync("DeleteRoom", roomName, new
         {
             room = roomName,
         }, ct);
 
-    private async Task PostTwirpAsync(string method, string roomName, object body, CancellationToken ct)
+    /// <summary>The reply body on success; null otherwise. Failures are logged, never thrown.</summary>
+    private async Task<string?> PostTwirpAsync(string method, string roomName, object body, CancellationToken ct)
     {
-        if (!options.IsConfigured) return;
+        if (!options.IsConfigured) return null;
         var baseUri = options.ResolveHttpBaseUri();
-        if (baseUri is null) return;
+        if (baseUri is null) return null;
 
         try
         {
@@ -59,14 +68,15 @@ public sealed class LiveKitServerClient(
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.MintServerAdminToken(roomName));
             request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
             using var response = await client.SendAsync(request, ct);
-            if (!response.IsSuccessStatusCode)
-            {
-                logger.LogDebug("LiveKit RoomService/{Method} returned {StatusCode} for room {RoomName}.", method, (int)response.StatusCode, roomName);
-            }
+            if (response.IsSuccessStatusCode) return await response.Content.ReadAsStringAsync(ct);
+            // "Not found" only means the person or room is already gone.
+            var level = response.StatusCode == HttpStatusCode.NotFound ? LogLevel.Debug : LogLevel.Warning;
+            logger.Log(level, "LiveKit RoomService/{Method} returned {StatusCode} for room {RoomName}.", method, (int)response.StatusCode, roomName);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             logger.LogWarning("LiveKit RoomService/{Method} call failed for room {RoomName}: {Message}", method, roomName, ex.Message);
         }
+        return null;
     }
 }

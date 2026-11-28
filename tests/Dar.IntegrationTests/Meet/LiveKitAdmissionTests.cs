@@ -1,6 +1,4 @@
-using Dar.IntegrationTests.Infrastructure;
 using Dar.Modules.Meet.LiveKit;
-using Npgsql;
 
 namespace Dar.IntegrationTests.Meet;
 
@@ -10,35 +8,19 @@ namespace Dar.IntegrationTests.Meet;
 /// </summary>
 public sealed class LiveKitAdmissionTests : IAsyncLifetime
 {
-    private static string? ConnectionString => IntegrationDatabase.Require();
+    private readonly LiveKitRoomSeed seed = new();
+    private Guid roomId => seed.RoomId;
+    private Guid userId => seed.UserId;
+    private LiveKitParticipantRepository repo => seed.Participants;
 
-    private readonly Guid roomId = Guid.NewGuid();
-    private readonly Guid userId = Guid.NewGuid();
-    private NpgsqlDataSource? db;
-    private LiveKitParticipantRepository repo = null!;
+    public Task InitializeAsync() => seed.CreateAsync();
 
-    public async Task InitializeAsync()
-    {
-        if (string.IsNullOrWhiteSpace(ConnectionString)) return;
-        db = NpgsqlDataSource.Create(ConnectionString!);
-        await using (var probe = db.CreateCommand("SELECT to_regclass('livekit_room_participants') IS NULL;"))
-        {
-            if ((bool)(await probe.ExecuteScalarAsync())!)
-                await PostgresTestDatabase.ApplyMigrationsAsync(ConnectionString!, CancellationToken.None);
-        }
-        await SeedAsync(db);
-        repo = new LiveKitParticipantRepository(db);
-    }
-
-    public async Task DisposeAsync()
-    {
-        if (db is not null) await db.DisposeAsync();
-    }
+    public Task DisposeAsync() => seed.DisposeAsync();
 
     [Fact]
     public async Task Removed_WaitingRoomOn_ComesBackOnlyThroughTheWaitingRoom()
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         await JoinAsync(waitingRoom: true);
         await HostAsync("admit");
         await HostAsync("remove");
@@ -55,7 +37,7 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
     [Fact]
     public async Task Removed_WaitingRoomOff_StaysOutUntilTheHostAdmits()
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         await JoinAsync(waitingRoom: false);
         await HostAsync("remove");
 
@@ -70,7 +52,7 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
     [Fact]
     public async Task Removed_ThenDenied_IsNotLetInByClosingTheWaitingRoom()
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         await JoinAsync(waitingRoom: true);
         await HostAsync("remove");
         await JoinAsync(waitingRoom: true);
@@ -82,7 +64,7 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
     [Fact]
     public async Task Denied_StaysDeniedWhileWaitingRoomOn_ThenEntersWhenItCloses()
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         await JoinAsync(waitingRoom: true);
         await HostAsync("deny");
 
@@ -93,7 +75,7 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
     [Fact]
     public async Task Denied_CanBeAdmittedByTheHost()
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         await JoinAsync(waitingRoom: true);
         await HostAsync("deny");
         await HostAsync("admit");
@@ -104,7 +86,7 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
     [Fact]
     public async Task Banned_StaysBannedEvenWhenTheWaitingRoomCloses()
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         await JoinAsync(waitingRoom: false);
         await HostAsync("ban");
 
@@ -114,10 +96,10 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
     [Fact]
     public async Task Waiting_ExpiresWhenThePageStopsAsking()
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         Assert.True((await JoinAsync(waitingRoom: true)).IsWaiting);
 
-        await using var age = db.CreateCommand(
+        await using var age = seed.Db.CreateCommand(
             "UPDATE livekit_room_participants SET last_requested_at = now() - interval '5 minutes' WHERE room_id = @r;");
         age.Parameters.AddWithValue("r", roomId);
         await age.ExecuteNonQueryAsync();
@@ -128,7 +110,7 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
     [Fact]
     public async Task SpeakPermission_FollowsTheHostAndSurvivesRejoining()
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         Assert.False((await JoinAsync(waitingRoom: false)).SpeakAllowed);
 
         await HostAsync("unmute");
@@ -148,7 +130,7 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
     [InlineData("ban")]
     public async Task SpeakPermission_IsWithdrawnWhenTheHostPutsSomeoneOut(string action)
     {
-        if (db is null) return;
+        if (seed.Db is null) return;
         await JoinAsync(waitingRoom: false);
         await HostAsync("unmute");
         await HostAsync(action);
@@ -164,18 +146,4 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
 
     private async Task<ParticipantStateRecord> ReadAsync() =>
         (await repo.GetParticipantAsync(roomId, userId, CancellationToken.None))!;
-
-    private async Task SeedAsync(NpgsqlDataSource source)
-    {
-        var circleId = Guid.NewGuid();
-        var suffix = roomId.ToString("N")[..12];
-        await using var cmd = source.CreateCommand($"""
-            INSERT INTO app_users(id, username, display_name, password_hash)
-            VALUES ('{userId}', 'zz_room_{suffix}', 'ZZ-TEST', 'x');
-            INSERT INTO circles(id, circle_code, name) VALUES ('{circleId}', 'ZZ{suffix}', 'ZZ-TEST {suffix}');
-            INSERT INTO livekit_rooms(id, room_name, invite_code, circle_id, title)
-            VALUES ('{roomId}', 'zz-{suffix}', '{suffix}', '{circleId}', 'ZZ-TEST');
-            """);
-        await cmd.ExecuteNonQueryAsync();
-    }
 }
