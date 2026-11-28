@@ -141,7 +141,7 @@ public sealed class LiveKitAdmissionTests : IAsyncLifetime
         await using var cmd = source.CreateCommand($"""
             INSERT INTO app_users(id, username, display_name, password_hash)
             VALUES ('{userId}', 'zz_room_{suffix}', 'ZZ-TEST', 'x');
-            INSERT INTO circles(id, name) VALUES ('{circleId}', 'ZZ-TEST {suffix}');
+            INSERT INTO circles(id, circle_code, name) VALUES ('{circleId}', 'ZZ{suffix}', 'ZZ-TEST {suffix}');
             INSERT INTO livekit_rooms(id, room_name, invite_code, circle_id, title)
             VALUES ('{roomId}', 'zz-{suffix}', '{suffix}', '{circleId}', 'ZZ-TEST');
             """);
