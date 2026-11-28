@@ -2,7 +2,7 @@
 
 **Date:** 28 Nov 2026 (LiveKit meeting rooms in production).
 **Rule:** هذا الملف هو **مصدر الحقيقة الواحد للحالة الحالية**. أي وثيقة تخالفه فهي إمّا هدف مستقبلي أو تاريخي. يتم تحديثه في نهاية كل مرحلة.
-**Git:** `main` يحمل المرحلة 1 + المرحلة 2 (LiveKit) + إدارة المشاركين + غرفة الاجتماع v2 (الدفعة A).
+**Git:** `main` يحمل المرحلة 1 + المرحلة 2 (LiveKit) + إدارة المشاركين + غرفة الاجتماع v2 (الدفعة A). الدفعة B على branch `room/v2-batch-b` (staging فقط، لم تُدمج): `docs/checkpoints/room-v2-batch-b-1.0.md`.
 **Production:** آخر نشر على الإنتاج `8722b16` (28 Nov 2026، deploy `20261128-190122`، ledger **48/48**) — غرف LiveKit مفعّلة على الإنتاج. التفاصيل في «نشرات الإنتاج لغرف الاجتماع» آخر الملف؛ أسطر الإنتاج الأقدم في هذا الملف تاريخية.
 
 ---
@@ -22,9 +22,9 @@
 | الواجهة | **React 19 + Vite + TypeScript** + CSS tokens + framer-motion — **لا Next.js** (القرار ملغي نهائيًا، ADR-0001) |
 | Backend (قديم) | ASP.NET Core 10 Minimal API — `backend/DarEltahfeez.Api` على 5080 (يخدم الـSPA + كل الـdomain APIs) |
 | Backend (جديد) | `Dar.slnx`: `src/Host/Dar.Api` على 5081 — `/api/v1/*` (Identity + Secretariat + Teaching + Meet) |
-| قاعدة البيانات | PostgreSQL 17 — `public` schema — **48 migration في المستودع (001→047؛ 039 مقسمة 039a/039b؛ 047 أحدث ملف)** |
+| قاعدة البيانات | PostgreSQL 17 — `public` schema — **49 migration في المستودع (001→048؛ 039 مقسمة 039a/039b؛ 048 أحدث ملف)** |
 | النشر | Ubuntu 24.04 + Nginx + Certbot + systemd + منافذ داخلية 5080/5081؛ staging منفصل على نفس الـhost (`docs/staging-environment.md`) |
-| الاختبارات | backend unit (`Dar.UnitTests` على Linux/CI) + integration (Testcontainers) + 48 suite في `tests/run-regression.sh`؛ frontend **70 ملف / 242 اختبار Vitest** (Testing Library + jsdom) |
+| الاختبارات | backend unit (`Dar.UnitTests` على Linux/CI) + integration (Testcontainers) + 48 suite في `tests/run-regression.sh`؛ frontend **73 ملف / 268 اختبار Vitest** (Testing Library + jsdom) |
 | اللغة | العربية فقط الآن — الإنجليزية مؤجلة (ADR-0004) |
 
 ---
