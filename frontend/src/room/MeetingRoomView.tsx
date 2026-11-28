@@ -1,20 +1,22 @@
 import { useEffect, useRef, useState } from 'react'
 import {
-  LogOut, Maximize2, Minimize2, MonitorUp, PencilLine, PhoneOff, ShieldAlert, Volume2,
+  Maximize2, Minimize2, MonitorUp, PencilLine, Volume2,
 } from 'lucide-react'
 import type {
-  LiveKitRoomInfo, LiveParticipantTile, ModerationAction, RoomAccessMode,
+  LiveKitRoomInfo, LiveParticipantTile, ModerationAction, RoomAccessPatch,
   RoomChatMessage, RoomParticipantRecord, RoomReaction, RoomRole,
 } from './roomTypes'
 import RoomSidePanel from './RoomSidePanel'
 import RoomTile, { MediaElement } from './RoomTile'
 import RoomControlsBar from './RoomControlsBar'
-import RoomConfirmDialog from './RoomConfirmDialog'
+import RoomTopBar from './RoomTopBar'
+import { roomAppGuards } from './roomAppGuards'
 import RoomWaitingBanner from './RoomWaitingBanner'
 import { useChatUnread } from './useChatUnread'
 import { waitingParticipants } from './roomHelpers'
 import './room.css'
 import './room-alerts.css'
+import './room-app.css'
 
 type Props = {
   room: LiveKitRoomInfo
@@ -40,7 +42,7 @@ type Props = {
   onLeave: () => void
   onEndRoom?: () => void
   onModerate?: (action: ModerationAction, userId: string) => void
-  onUpdateAccess?: (patch: { accessMode: RoomAccessMode; waitingRoomEnabled: boolean; allowStudentScreenshare: boolean }) => void
+  onUpdateAccess?: (patch: RoomAccessPatch) => void
   whiteboardOpen?: boolean
   whiteboardHostActive?: boolean
   onToggleWhiteboard?: () => void
@@ -66,7 +68,6 @@ export default function MeetingRoomView({
   const [copied, setCopied] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
   const [mainView, setMainView] = useState<MainView>('screen')
-  const [confirmEnd, setConfirmEnd] = useState(false)
   const spotlightRef = useRef<HTMLDivElement | null>(null)
 
   const waiting = role === 'host' ? waitingParticipants(dbParticipants) : []
@@ -128,28 +129,8 @@ export default function MeetingRoomView({
   )
 
   return (
-    <div className="room-shell">
-      <header className="room-topbar">
-        <div className="room-title-group">
-          <h1>{room.title}</h1>
-          {room.isChildren && (
-            <span className="status-pill"><ShieldAlert size={13} /> حلقة أطفال</span>
-          )}
-        </div>
-        <div className="room-top-actions">
-          <button type="button" className="secondary-button compact-button" onClick={onLeave}>
-            <LogOut size={15} /> مغادرة
-          </button>
-          {role === 'host' && onEndRoom && (
-            <>
-              <span className="room-top-divider" aria-hidden="true" />
-              <button type="button" className="room-end-btn" onClick={() => setConfirmEnd(true)}>
-                <PhoneOff size={15} /> إنهاء للجميع
-              </button>
-            </>
-          )}
-        </div>
-      </header>
+    <div className="room-shell" {...roomAppGuards}>
+      <RoomTopBar room={room} onLeave={onLeave} onEndRoom={role === 'host' ? onEndRoom : undefined} />
 
       {audioBlocked && onStartAudio && (
         <div className="room-audio-banner" role="alert">
@@ -292,16 +273,6 @@ export default function MeetingRoomView({
         onCopyInvite={copyInvite}
         onUpdateAccess={onUpdateAccess}
       />
-
-      {confirmEnd && (
-        <RoomConfirmDialog
-          title="إنهاء الاجتماع للجميع؟"
-          message="سيتم إخراج جميع المشاركين وإغلاق الغرفة نهائيًا. لا يمكن التراجع عن هذا الإجراء."
-          confirmLabel="إنهاء للجميع"
-          onCancel={() => setConfirmEnd(false)}
-          onConfirm={() => { setConfirmEnd(false); onEndRoom?.() }}
-        />
-      )}
     </div>
   )
 }

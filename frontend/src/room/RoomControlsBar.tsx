@@ -1,11 +1,10 @@
 import {
-  Copy, Hand, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal,
-  PencilLine, Users, Video, VideoOff, X,
+  Hand, MessageSquare, Mic, MicOff, MonitorUp, MoreHorizontal,
+  PencilLine, Users, Video, VideoOff,
 } from 'lucide-react'
-import type { LiveKitRoomInfo, RoomAccessMode, RoomRole } from './roomTypes'
+import type { LiveKitRoomInfo, RoomAccessPatch, RoomRole } from './roomTypes'
 import RoomCountBadge from './RoomCountBadge'
-
-const REACTIONS = ['👍', '❤️', '🤲', '👏']
+import RoomMoreSheet from './RoomMoreSheet'
 
 type Props = {
   room: LiveKitRoomInfo
@@ -36,7 +35,7 @@ type Props = {
   onCloseMore: () => void
   onSendReaction: (emoji: string) => void
   onCopyInvite: () => void
-  onUpdateAccess?: (patch: { accessMode: RoomAccessMode; waitingRoomEnabled: boolean; allowStudentScreenshare: boolean }) => void
+  onUpdateAccess?: (patch: RoomAccessPatch) => void
 }
 
 export default function RoomControlsBar({
@@ -146,92 +145,24 @@ export default function RoomControlsBar({
       </footer>
 
       {moreOpen && (
-        <div className="room-sheet-backdrop" onClick={onCloseMore}>
-          <div className="room-more-sheet glass" role="dialog" aria-label="المزيد من الأدوات" onClick={(e) => e.stopPropagation()}>
-            <div className="room-sheet-head">
-              <strong>أدوات إضافية</strong>
-              <button type="button" className="icon-button" aria-label="إغلاق القائمة" onClick={onCloseMore}><X size={18} /></button>
-            </div>
-
-            <div className="room-more-grid">
-              {canShareScreen && (
-                <button type="button" className={screenOn ? 'primary-button' : 'secondary-button'} onClick={() => { onToggleScreenShare(); onCloseMore() }}>
-                  <MonitorUp size={18} /> {screenOn ? 'إيقاف مشاركة الشاشة' : 'مشاركة الشاشة'}
-                </button>
-              )}
-              {onToggleWhiteboard && (
-                <button type="button" className={whiteboardOpen ? 'primary-button' : 'secondary-button'} onClick={() => { onToggleWhiteboard(); onCloseMore() }}>
-                  <PencilLine size={18} /> {whiteboardOpen ? 'إخفاء السبورة' : 'فتح السبورة'}
-                </button>
-              )}
-              <button type="button" className="secondary-button" onClick={() => { onTogglePanel('participants'); onCloseMore() }}>
-                <Users size={18} /> المشاركون ({participantCount}) {waitingBadge}
-              </button>
-              <button type="button" className="secondary-button" onClick={() => { onTogglePanel('chat'); onCloseMore() }}>
-                <MessageSquare size={18} /> المحادثة {chatBadge}
-              </button>
-              <button type="button" className="secondary-button" onClick={onCopyInvite}>
-                <Copy size={18} /> {copied ? 'تم نسخ الرابط' : 'نسخ رابط الدعوة'}
-              </button>
-            </div>
-
-            <div className="room-more-reactions" aria-label="تفاعلات سريعة">
-              <span>تفاعل سريع:</span>
-              <div className="room-reactions-bar">
-                {REACTIONS.map((emoji) => (
-                  <button key={emoji} type="button" className="secondary-button room-reaction-btn" onClick={() => { onSendReaction(emoji); onCloseMore() }}>
-                    {emoji}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {role === 'host' && !room.isChildren && onUpdateAccess && (
-              <div className="room-more-access">
-                <strong>إعدادات الدخول</strong>
-                <label className="room-field">
-                  <span>نوع الدخول</span>
-                  <select
-                    className="room-select"
-                    value={room.accessMode}
-                    onChange={(e) => onUpdateAccess({
-                      accessMode: e.target.value as RoomAccessMode,
-                      waitingRoomEnabled: room.waitingRoomEnabled,
-                      allowStudentScreenshare: room.allowStudentScreenshare,
-                    })}
-                  >
-                    <option value="private">أعضاء الحلقة فقط</option>
-                    <option value="public">عام (يتطلب حسابًا)</option>
-                  </select>
-                </label>
-                <label className="room-toggle-row">
-                  <input
-                    type="checkbox"
-                    checked={room.waitingRoomEnabled}
-                    onChange={(e) => onUpdateAccess({
-                      accessMode: room.accessMode,
-                      waitingRoomEnabled: e.target.checked,
-                      allowStudentScreenshare: room.allowStudentScreenshare,
-                    })}
-                  />
-                  <span>غرفة الانتظار</span>
-                </label>
-                <label className="room-toggle-row">
-                  <input
-                    type="checkbox"
-                    checked={room.allowStudentScreenshare}
-                    onChange={(e) => onUpdateAccess({
-                      accessMode: room.accessMode,
-                      waitingRoomEnabled: room.waitingRoomEnabled,
-                      allowStudentScreenshare: e.target.checked,
-                    })}
-                  />
-                  <span>السماح بمشاركة الشاشة للطلاب</span>
-                </label>
-              </div>
-            )}
-          </div>
-        </div>
+        <RoomMoreSheet
+          room={room}
+          role={role}
+          screenOn={screenOn}
+          canShareScreen={canShareScreen}
+          whiteboardOpen={whiteboardOpen}
+          participantCount={participantCount}
+          waitingBadge={waitingBadge}
+          chatBadge={chatBadge}
+          copied={copied}
+          onToggleScreenShare={onToggleScreenShare}
+          onToggleWhiteboard={onToggleWhiteboard}
+          onTogglePanel={onTogglePanel}
+          onClose={onCloseMore}
+          onSendReaction={onSendReaction}
+          onCopyInvite={onCopyInvite}
+          onUpdateAccess={onUpdateAccess}
+        />
       )}
     </>
   )

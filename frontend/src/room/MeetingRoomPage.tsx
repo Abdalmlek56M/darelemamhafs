@@ -1,6 +1,6 @@
 import { ShieldAlert } from 'lucide-react'
 import { roomApi } from './roomApi'
-import type { RoomAccessMode } from './roomTypes'
+import type { RoomAccessPatch } from './roomTypes'
 import { useLiveKitRoom } from './useLiveKitRoom'
 import { useRoomAccess } from './useRoomAccess'
 import { useHostParticipants } from './useHostParticipants'
@@ -74,7 +74,7 @@ export default function MeetingRoomPage() {
         void roomApi.endRoom(inviteCode).then(() => access.end('تم إنهاء الاجتماع للجميع.')).catch(() => undefined)
       } : undefined}
       onModerate={role === 'host' ? host.moderate : undefined}
-      onUpdateAccess={(patch: { accessMode: RoomAccessMode; waitingRoomEnabled: boolean; allowStudentScreenshare: boolean }) => {
+      onUpdateAccess={(patch: RoomAccessPatch) => {
         void roomApi.updateAccess(inviteCode, patch).then(access.setRoom).catch(() => undefined)
       }}
       whiteboardOpen={live.whiteboardOpen}

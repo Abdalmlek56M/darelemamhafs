@@ -4,6 +4,12 @@ export type RoomRole = 'host' | 'participant'
 export type AdmissionStatus = 'pending' | 'admitted' | 'denied' | 'banned'
 export type RoomAccessMode = 'private' | 'public'
 
+export type RoomAccessPatch = {
+  accessMode: RoomAccessMode
+  waitingRoomEnabled: boolean
+  allowStudentScreenshare: boolean
+}
+
 export type LiveKitRoomInfo = {
   id: string
   roomName: string
