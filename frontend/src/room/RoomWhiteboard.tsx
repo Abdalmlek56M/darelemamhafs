@@ -1,6 +1,12 @@
-import { useEffect, useRef, useState, type PointerEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { Trash2, X } from 'lucide-react'
 import type { RoomRole, WhiteboardStroke } from './roomTypes'
+import RoomWhiteboardNav, { type BoardTool } from './RoomWhiteboardNav'
+import { useWhiteboardView } from './useWhiteboardView'
+import { useWhiteboardGestures } from './useWhiteboardGestures'
+import { drawBoard } from './whiteboardDraw'
+import { ZOOM_STEP } from './whiteboardView'
+import './room-whiteboard.css'
 
 type Props = {
   role: RoomRole
@@ -13,89 +19,25 @@ type Props = {
 const COLORS = ['#38bdf8', '#facc15', '#4ade80', '#f87171', '#ffffff']
 
 export default function RoomWhiteboard({ role, strokes, onAddStroke, onClear, onClose }: Props) {
-  const canvasRef = useRef<HTMLCanvasElement | null>(null)
-  const draftRef = useRef<number[]>([])
-  const [drawing, setDrawing] = useState(false)
+  const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const [color, setColor] = useState(COLORS[0])
+  const [tool, setTool] = useState<BoardTool>('pen')
+  const isHost = role === 'host'
+  const canDraw = isHost && tool === 'pen'
+  const board = useWhiteboardView(canvas, strokes)
+  const handlers = useWhiteboardGestures({ canvas, board, canDraw, color, onAddStroke })
+  const { view, size } = board
 
   useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
-    ctx.lineCap = 'round'
-    ctx.lineJoin = 'round'
-    for (const s of strokes) {
-      if (s.points.length < 4) continue
-      ctx.strokeStyle = s.color
-      ctx.lineWidth = s.width
-      ctx.beginPath()
-      ctx.moveTo(s.points[0], s.points[1])
-      for (let i = 2; i < s.points.length; i += 2) {
-        ctx.lineTo(s.points[i], s.points[i + 1])
-      }
-      ctx.stroke()
-    }
-  }, [strokes])
-
-  const toCanvasPoint = (e: PointerEvent<HTMLCanvasElement>): [number, number] => {
-    const rect = e.currentTarget.getBoundingClientRect()
-    const x = Math.round(((e.clientX - rect.left) / Math.max(1, rect.width)) * e.currentTarget.width)
-    const y = Math.round(((e.clientY - rect.top) / Math.max(1, rect.height)) * e.currentTarget.height)
-    return [x, y]
-  }
-
-  const onPointerDown = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (role !== 'host') return
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    const [x, y] = toCanvasPoint(e)
-    draftRef.current = [x, y]
-    setDrawing(true)
-  }
-
-  const onPointerMove = (e: PointerEvent<HTMLCanvasElement>) => {
-    if (!drawing || role !== 'host') return
-    const [x, y] = toCanvasPoint(e)
-    const pts = draftRef.current
-    const prevX = pts[pts.length - 2] ?? x
-    const prevY = pts[pts.length - 1] ?? y
-    // Throttle points cleanly (~4px distance) to keep LiveKit data packets tiny.
-    if (Math.hypot(x - prevX, y - prevY) < 4) return
-    pts.push(x, y)
-    const ctx = canvasRef.current?.getContext('2d')
-    if (ctx) {
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
-      ctx.strokeStyle = color
-      ctx.lineWidth = 3
-      ctx.beginPath()
-      ctx.moveTo(prevX, prevY)
-      ctx.lineTo(x, y)
-      ctx.stroke()
-    }
-  }
-
-  const finishStroke = () => {
-    if (!drawing) return
-    setDrawing(false)
-    if (draftRef.current.length >= 4) {
-      onAddStroke({
-        id: `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-        points: draftRef.current,
-        color,
-        width: 3,
-      })
-    }
-    draftRef.current = []
-  }
+    if (canvas) drawBoard(canvas, size, view, strokes)
+  }, [canvas, size, view.scale, view.x, view.y, strokes])
 
   return (
     <section className="room-whiteboard-card" aria-label="السبورة المشتركة">
       <div className="room-whiteboard-head">
         <strong className="room-wb-title">السبورة المشتركة</strong>
         <div className="room-wb-tools">
-          {role === 'host' && (
+          {isHost && (
             <>
               {COLORS.map((c) => (
                 <button
@@ -105,7 +47,7 @@ export default function RoomWhiteboard({ role, strokes, onAddStroke, onClear, on
                   aria-pressed={color === c}
                   className={`room-wb-color ${color === c ? 'active' : ''}`}
                   style={{ backgroundColor: c }}
-                  onClick={() => setColor(c)}
+                  onClick={() => { setColor(c); setTool('pen') }}
                 />
               ))}
               <button
@@ -128,15 +70,19 @@ export default function RoomWhiteboard({ role, strokes, onAddStroke, onClear, on
       </div>
       <div className="room-wb-canvas-wrap">
         <canvas
-          ref={canvasRef}
-          width={900}
-          height={450}
-          className="room-whiteboard-canvas"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={finishStroke}
-          onPointerCancel={finishStroke}
-          onPointerLeave={finishStroke}
+          ref={setCanvas}
+          className={`room-whiteboard-canvas${canDraw ? '' : ' is-moving'}`}
+          tabIndex={0}
+          aria-label="لوحة الرسم. اسحب للتحريك، واستخدم عجلة الفأرة أو إصبعين للتكبير."
+          {...handlers}
+        />
+        <RoomWhiteboardNav
+          scale={view.scale}
+          onZoomIn={() => board.zoom(ZOOM_STEP)}
+          onZoomOut={() => board.zoom(1 / ZOOM_STEP)}
+          onReset={board.reset}
+          tool={isHost ? tool : undefined}
+          onTool={isHost ? setTool : undefined}
         />
       </div>
     </section>

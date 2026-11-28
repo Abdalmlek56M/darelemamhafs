@@ -126,5 +126,5 @@ export type RoomDataPacket =
   | { type: 'wb-clear' }
   | { type: 'wb-state'; open: boolean }
   | { type: 'wb-sync-request' }
-  | { type: 'wb-sync'; open: boolean; strokes: WhiteboardStroke[] }
+  | { type: 'wb-sync'; open: boolean; strokes: WhiteboardStroke[]; append?: boolean }
   | { type: 'host-mute'; targetIdentity: string; muted: boolean }

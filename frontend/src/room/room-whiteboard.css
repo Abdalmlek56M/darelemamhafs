@@ -1,0 +1,29 @@
+/* The shared whiteboard: the canvas fills its card; the sheet inside is larger than the screen. */
+.room-wb-canvas-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
+.room-whiteboard-canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 10px;
+  /* Around the sheet's edge. */
+  background: #1e293b; cursor: crosshair;
+  /* The board handles pinch and drag itself. */
+  touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.room-whiteboard-canvas.is-moving { cursor: grab; }
+.room-whiteboard-canvas.is-moving:active { cursor: grabbing; }
+.room-whiteboard-canvas:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+
+.room-wb-nav {
+  position: absolute; inset-block-end: 8px; inset-inline: 0; margin-inline: auto; width: max-content; max-width: calc(100% - 12px);
+  display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(255, 255, 255, 0.18);
+}
+.room-wb-nav button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; height: 40px; padding: 0 6px;
+  border: 0; border-radius: 999px; background: transparent; color: #e2e8f0; font: inherit; font-size: 0.82rem; cursor: pointer;
+}
+.room-wb-nav button[aria-pressed='true'] { background: #38bdf8; color: #06131f; }
+.room-wb-zoom { min-width: 42px; text-align: center; direction: ltr; font-size: 0.8rem; color: #cbd5e1; }
+
+@media (max-width: 480px) {
+  .room-wb-nav button { min-width: 38px; padding: 0 4px; }
+  .room-wb-reset span { display: none; }
+}

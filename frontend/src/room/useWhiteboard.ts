@@ -1,10 +1,11 @@
 import { useCallback, useRef, useState } from 'react'
 import { readRoomPrefs, saveRoomPrefs } from './roomPrefs'
 import type { RoomDataPacket, RoomRole, WhiteboardStroke } from './roomTypes'
+import { syncPackets } from './whiteboardSync'
 
 type Publish = (packet: RoomDataPacket) => Promise<void>
 
-const MAX_STROKES = 300
+export const MAX_STROKES = 800
 
 /** The shared whiteboard: the host opens it for everyone; strokes travel as data packets. */
 export function useWhiteboard(inviteCode: string, role: RoomRole, publish: Publish) {
@@ -21,7 +22,7 @@ export function useWhiteboard(inviteCode: string, role: RoomRole, publish: Publi
   const append = (stroke: WhiteboardStroke) => setStrokes((prev) => [...prev.slice(-MAX_STROKES), stroke])
 
   const shareBoard = useCallback((open: boolean = openRef.current) => {
-    void send({ type: 'wb-sync', open, strokes: strokesRef.current })
+    for (const packet of syncPackets(open, strokesRef.current)) void send(packet)
   }, [send])
 
   /** The host brings a newcomer up to date. */
@@ -71,7 +72,11 @@ export function useWhiteboard(inviteCode: string, role: RoomRole, publish: Publi
         else if (fromHost && strokesRef.current.length > 0) shareBoard(true)
         return true
       case 'wb-sync':
-        setStrokes(packet.strokes.slice(-MAX_STROKES))
+        setStrokes((prev) => {
+          if (!packet.append) return packet.strokes.slice(-MAX_STROKES)
+          const known = new Set(prev.map((stroke) => stroke.id))
+          return [...prev, ...packet.strokes.filter((stroke) => !known.has(stroke.id))].slice(-MAX_STROKES)
+        })
         setWhiteboardHostActive(packet.open)
         if (packet.open && !keepClosedRef.current) setWhiteboardOpen(true)
         return true
@@ -86,7 +91,7 @@ export function useWhiteboard(inviteCode: string, role: RoomRole, publish: Publi
     if (role !== 'host') return
     setWhiteboardHostActive(next)
     void send({ type: 'wb-state', open: next })
-    if (next && strokesRef.current.length > 0) void send({ type: 'wb-sync', open: true, strokes: strokesRef.current })
+    if (next && strokesRef.current.length > 0) shareBoard(true)
   }
 
   const addStroke = async (stroke: WhiteboardStroke) => {
