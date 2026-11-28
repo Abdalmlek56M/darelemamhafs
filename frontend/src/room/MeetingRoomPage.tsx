@@ -62,6 +62,8 @@ export default function MeetingRoomPage() {
       reactions={live.reactions}
       hostMuted={live.hostMuted}
       notice={live.mediaNotice}
+      link={live.link}
+      onRejoin={() => void access.rejoin()}
       audioBlocked={live.audioBlocked}
       onStartAudio={() => void live.startAudio()}
       onToggleMic={() => void live.toggleMic()}

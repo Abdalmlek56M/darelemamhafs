@@ -31,7 +31,8 @@ export function useRoomAccess(inviteCode: string) {
 
   const end = useCallback((message: string) => setExit({ kind: 'ended', message }), [])
 
-  const requestJoinToken = useCallback(async () => {
+  /** `quiet` keeps the current screen when the request fails (the user can press again). */
+  const requestJoinToken = useCallback(async (quiet = false) => {
     if (!inviteCode) return
     try {
       const res = await roomApi.requestToken(inviteCode)
@@ -49,7 +50,7 @@ export function useRoomAccess(inviteCode: string) {
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) redirectToLogin(inviteCode)
       else if (err instanceof ApiError && err.status === 409) end('تم إنهاء هذا الاجتماع.')
-      else setError(err instanceof Error ? err.message : 'تعذر الانضمام إلى الغرفة.')
+      else if (!quiet) setError(err instanceof Error ? err.message : 'تعذر الانضمام إلى الغرفة.')
     }
   }, [inviteCode, end])
 
@@ -109,8 +110,14 @@ export function useRoomAccess(inviteCode: string) {
     void requestJoinToken()
   }, [requestJoinToken])
 
+  /** Drops the old token and asks again, so the live hook opens a fresh connection. */
+  const rejoin = useCallback(async () => {
+    setToken(null)
+    await requestJoinToken(true)
+  }, [requestJoinToken])
+
   return {
     loading, error, room, setRoom, role, admissionStatus, removed, mutedByHost, speakAllowed,
-    token, livekitUrl, exit, end, handleRemoved, requestReturn,
+    token, livekitUrl, exit, end, handleRemoved, requestReturn, rejoin,
   }
 }

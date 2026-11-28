@@ -4,6 +4,7 @@ import type { LiveParticipantTile, RaisedHands, RoomParticipantRecord } from './
 export type DisconnectOutcome =
   | { kind: 'ended' }
   | { kind: 'removed' }
+  | { kind: 'duplicate' }
   | { kind: 'local' }
 
 export type PublishKind = 'microphone' | 'camera' | 'screen'
@@ -45,6 +46,9 @@ export function buildTile(p: Participant, isLocal: boolean): LiveParticipantTile
 export function resolveDisconnectOutcome(reason?: DisconnectReason): DisconnectOutcome {
   if (reason === DisconnectReason.PARTICIPANT_REMOVED) {
     return { kind: 'removed' }
+  }
+  if (reason === DisconnectReason.DUPLICATE_IDENTITY) {
+    return { kind: 'duplicate' }
   }
   if (reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.ROOM_CLOSED) {
     return { kind: 'ended' }

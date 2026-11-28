@@ -49,7 +49,7 @@
 }
 .room-end-btn.is-solid { background: #dc2626; color: #ffffff; min-height: 46px; padding-inline: 1rem; }
 
-.room-notice-banner, .room-wb-prompt, .room-audio-banner {
+.room-notice-banner, .room-wb-prompt, .room-audio-banner, .room-link-banner {
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -64,6 +64,7 @@
 
 .room-notice-banner { background: rgba(245, 158, 11, 0.16); border-bottom: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; }
 .room-audio-banner { background: rgba(250, 204, 21, 0.14); border-bottom: 1px solid rgba(250, 204, 21, 0.45); color: #fef08a; }
+.room-link-banner { background: rgba(248, 113, 113, 0.16); border-bottom: 1px solid rgba(248, 113, 113, 0.5); color: #fecaca; }
 .room-wb-prompt { background: rgba(56, 189, 248, 0.14); border-bottom: 1px solid rgba(56, 189, 248, 0.35); color: #bae6fd; }
 
 .room-body {

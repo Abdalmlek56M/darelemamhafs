@@ -18,6 +18,8 @@ import RoomWaitingBanner from './RoomWaitingBanner'
 import { useChatUnread } from './useChatUnread'
 import { raisedHandQueue, waitingParticipants } from './roomHelpers'
 import RoomHandBanner from './RoomHandBanner'
+import RoomConnectionBanner from './RoomConnectionBanner'
+import type { RoomLink } from './useRoomConnection'
 import './room.css'
 import './room-alerts.css'
 import './room-app.css'
@@ -55,6 +57,8 @@ type Props = {
   notice?: string | null
   audioBlocked?: boolean
   onStartAudio?: () => void
+  link?: RoomLink
+  onRejoin?: () => void
 }
 
 export default function MeetingRoomView({
@@ -64,6 +68,7 @@ export default function MeetingRoomView({
   onSendReaction, onSendChat, onLeave, onEndRoom, onModerate, onUpdateAccess,
   whiteboardOpen = false, whiteboardHostActive = false, onToggleWhiteboard, whiteboardSlot,
   hostMuted = false, notice = null, audioBlocked = false, onStartAudio,
+  link = 'online', onRejoin = () => undefined,
 }: Props) {
   const [panelTab, setPanelTab] = useState(() => readRoomPrefs(room.inviteCode).panelTab)
   useEffect(() => { saveRoomPrefs(room.inviteCode, { panelTab }) }, [room.inviteCode, panelTab])
@@ -84,6 +89,8 @@ export default function MeetingRoomView({
   return (
     <div className="room-shell" {...roomAppGuards}>
       <RoomTopBar room={room} onLeave={onLeave} onEndRoom={role === 'host' ? onEndRoom : undefined} />
+
+      <RoomConnectionBanner link={link} onRejoin={onRejoin} />
 
       {audioBlocked && onStartAudio && (
         <div className="room-audio-banner" role="alert">

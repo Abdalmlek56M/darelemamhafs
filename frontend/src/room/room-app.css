@@ -36,7 +36,7 @@
 .room-side-overlay, .room-sheet-backdrop { animation: room-fade 0.16s ease-out; }
 .room-confirm-dialog { animation: room-pop 0.16s ease-out; }
 .room-chat-toast, .room-reaction-pill { animation: room-rise 0.2s ease-out; }
-.room-waiting-banner, .room-hand-banner, .room-notice-banner, .room-audio-banner, .room-wb-prompt { animation: room-drop 0.18s ease-out; }
+.room-waiting-banner, .room-hand-banner, .room-notice-banner, .room-audio-banner, .room-wb-prompt, .room-link-banner { animation: room-drop 0.18s ease-out; }
 .room-tile, .room-spotlight { animation: room-pop 0.18s ease-out; transition: border-color 0.18s ease, box-shadow 0.18s ease; }
 .room-spotlight.is-fullscreen { animation: none; }
 
