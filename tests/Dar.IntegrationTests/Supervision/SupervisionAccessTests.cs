@@ -245,6 +245,36 @@ public sealed class SupervisionAccessTests(SupervisionFixture fixture) : IClassF
         Assert.True(sessionCount >= 1);
     }
 
+    /// <summary>The calendar is opened by the account's own grant; the teacher role template carries it.</summary>
+    [Fact]
+    public async Task TeacherCalendar_NeedsTheAccountGrant_WhichTheTeacherRoleTemplateIncludes()
+    {
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using (var template = new NpgsqlCommand("""
+            SELECT COUNT(*) FROM role_permissions rp
+            JOIN roles r ON r.id=rp.role_id AND r.code='teacher'
+            JOIN permissions p ON p.id=rp.permission_id AND p.code='teacher.calendar';
+            """, connection))
+            Assert.Equal(1L, await template.ExecuteScalarAsync());
+
+        const string toggle = "DELETE FROM user_permissions WHERE permission_code='teacher.calendar' AND user_id=(SELECT id FROM app_users WHERE username='teacher1');";
+        await using (var revoke = new NpgsqlCommand(toggle, connection))
+            await revoke.ExecuteNonQueryAsync();
+        try
+        {
+            using var teacher = Client();
+            await LoginAsync(teacher, "teacher1");
+            Assert.Equal(HttpStatusCode.Forbidden, (await teacher.GetAsync("/api/v1/teacher/calendar?days=7")).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await teacher.GetAsync("/api/v1/teacher/history?limit=5")).StatusCode);
+        }
+        finally
+        {
+            await using var restore = new NpgsqlCommand("INSERT INTO user_permissions(user_id, permission_code) SELECT id,'teacher.calendar' FROM app_users WHERE username='teacher1' ON CONFLICT DO NOTHING;", connection);
+            await restore.ExecuteNonQueryAsync();
+        }
+    }
+
     [Fact]
     public async Task TeacherHistory_ReturnsAttendanceAndLoginSessions()
     {
