@@ -1,16 +1,15 @@
 import { DisconnectReason, Track, type Participant } from 'livekit-client'
-import type { LiveParticipantTile } from './roomTypes'
+import type { LiveParticipantTile, RoomParticipantRecord } from './roomTypes'
 
 export type DisconnectOutcome =
   | { kind: 'ended' }
-  | { kind: 'removed'; message: string }
+  | { kind: 'removed' }
   | { kind: 'local' }
 
 export type PublishKind = 'microphone' | 'camera' | 'screen'
 export type ScreenShareSupport = 'ok' | 'insecure' | 'unsupported'
 
 export const HOST_MUTED_NOTICE = 'المعلمة كتمت صوتك'
-export const REMOVED_FROM_ROOM_MESSAGE = 'تمت إزالتك من الغرفة'
 export const SCREEN_SHARE_INSECURE_NOTICE =
   'مشاركة الشاشة تعمل فقط عبر اتصال آمن (HTTPS). افتح رابط الغرفة بعنوان يبدأ بـ https:// ثم حاول مرة أخرى.'
 export const SCREEN_SHARE_UNSUPPORTED_NOTICE =
@@ -43,12 +42,23 @@ export function buildTile(p: Participant, isLocal: boolean): LiveParticipantTile
 
 export function resolveDisconnectOutcome(reason?: DisconnectReason): DisconnectOutcome {
   if (reason === DisconnectReason.PARTICIPANT_REMOVED) {
-    return { kind: 'removed', message: REMOVED_FROM_ROOM_MESSAGE }
+    return { kind: 'removed' }
   }
   if (reason === DisconnectReason.ROOM_DELETED || reason === DisconnectReason.ROOM_CLOSED) {
     return { kind: 'ended' }
   }
   return { kind: 'local' }
+}
+
+/** People asking to enter right now. */
+export function waitingParticipants(list: RoomParticipantRecord[]): RoomParticipantRecord[] {
+  return list.filter((p) => p.admissionStatus === 'pending' && p.isWaiting)
+}
+
+/** Removed or denied people the host can still let back in (bans are final). */
+export function blockedParticipants(list: RoomParticipantRecord[]): RoomParticipantRecord[] {
+  return list.filter((p) => p.admissionStatus === 'denied'
+    || (p.removed && p.admissionStatus === 'pending' && !p.isWaiting))
 }
 
 /** Decides whether getDisplayMedia can work at all (secure page + browser support). */

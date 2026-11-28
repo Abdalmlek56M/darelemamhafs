@@ -73,7 +73,6 @@ describe('useLiveKitRoom', () => {
   it('uses DisconnectReason enum to classify participant removal and room deletion (LK-2)', () => {
     expect(resolveDisconnectOutcome(DisconnectReason.PARTICIPANT_REMOVED)).toEqual({
       kind: 'removed',
-      message: 'تمت إزالتك من الغرفة',
     })
     expect(resolveDisconnectOutcome(DisconnectReason.ROOM_DELETED)).toEqual({ kind: 'ended' })
     expect(resolveDisconnectOutcome(DisconnectReason.CLIENT_INITIATED)).toEqual({ kind: 'local' })
@@ -100,7 +99,7 @@ describe('useLiveKitRoom', () => {
       emitRoomEvent(RoomEvent.Disconnected, DisconnectReason.PARTICIPANT_REMOVED)
     })
 
-    expect(onRemoved).toHaveBeenCalledWith('تمت إزالتك من الغرفة')
+    expect(onRemoved).toHaveBeenCalledTimes(1)
     expect(onRoomEnded).not.toHaveBeenCalled()
     expect(mockState.disconnectMock).toHaveBeenCalled()
   })

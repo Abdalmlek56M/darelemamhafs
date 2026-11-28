@@ -92,6 +92,7 @@ public static class LiveKitRoomEndpoints
                 role = isHost ? "host" : "participant",
                 admissionStatus = participant?.AdmissionStatus ?? (isHost || !room.WaitingRoomEnabled ? "admitted" : "pending"),
                 mutedByHost = participant?.MutedByHost ?? false,
+                removed = participant?.Removed ?? false,
             });
         }).RequireAuthorization();
 
@@ -122,17 +123,14 @@ public static class LiveKitRoomEndpoints
             var role = isHost ? "host" : "participant";
             var participant = await participants.UpsertParticipantOnTokenRequestAsync(room.Id, userId, role, room.WaitingRoomEnabled, ct);
 
-            if (participant.AdmissionStatus == "banned")
-                return Results.Json(new { message = "تم حظرك من دخول هذه الغرفة." }, statusCode: StatusCodes.Status403Forbidden);
-            if (participant.AdmissionStatus == "denied")
-                return Results.Json(new { message = "تم رفض طلب انضمامك لهذه الغرفة." }, statusCode: StatusCodes.Status403Forbidden);
-
+            // Pending, denied and banned get no media token; the client shows the matching screen.
             if (participant.AdmissionStatus != "admitted")
             {
                 return Results.Ok(new
                 {
                     admitted = false,
                     admissionStatus = participant.AdmissionStatus,
+                    removed = participant.Removed,
                     role,
                     room = ToRoomDto(room),
                 });

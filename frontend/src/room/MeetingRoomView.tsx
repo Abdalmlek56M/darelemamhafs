@@ -3,14 +3,18 @@ import {
   LogOut, Maximize2, Minimize2, MonitorUp, PencilLine, PhoneOff, ShieldAlert, Volume2,
 } from 'lucide-react'
 import type {
-  LiveKitRoomInfo, LiveParticipantTile, RoomAccessMode,
+  LiveKitRoomInfo, LiveParticipantTile, ModerationAction, RoomAccessMode,
   RoomChatMessage, RoomParticipantRecord, RoomReaction, RoomRole,
 } from './roomTypes'
 import RoomSidePanel from './RoomSidePanel'
 import RoomTile, { MediaElement } from './RoomTile'
 import RoomControlsBar from './RoomControlsBar'
 import RoomConfirmDialog from './RoomConfirmDialog'
+import RoomWaitingBanner from './RoomWaitingBanner'
+import { useChatUnread } from './useChatUnread'
+import { waitingParticipants } from './roomHelpers'
 import './room.css'
+import './room-alerts.css'
 
 type Props = {
   room: LiveKitRoomInfo
@@ -35,7 +39,7 @@ type Props = {
   onSendChat: (text: string) => Promise<void>
   onLeave: () => void
   onEndRoom?: () => void
-  onModerate?: (action: 'mute' | 'unmute' | 'remove' | 'ban' | 'admit' | 'deny', userId: string) => void
+  onModerate?: (action: ModerationAction, userId: string) => void
   onUpdateAccess?: (patch: { accessMode: RoomAccessMode; waitingRoomEnabled: boolean; allowStudentScreenshare: boolean }) => void
   whiteboardOpen?: boolean
   whiteboardHostActive?: boolean
@@ -65,6 +69,8 @@ export default function MeetingRoomView({
   const [confirmEnd, setConfirmEnd] = useState(false)
   const spotlightRef = useRef<HTMLDivElement | null>(null)
 
+  const waiting = role === 'host' ? waitingParticipants(dbParticipants) : []
+  const chatUnread = useChatUnread(chat, panelTab === 'chat')
   const screenTile = tiles.find((t) => Boolean(t.screenTrack)) ?? null
   const screenTrack = screenTile?.screenTrack ?? null
   const hasScreen = Boolean(screenTrack)
@@ -154,6 +160,17 @@ export default function MeetingRoomView({
         </div>
       )}
 
+      {onModerate && (
+        <RoomWaitingBanner waiting={waiting} onModerate={onModerate} onShowAll={() => setPanelTab('participants')} />
+      )}
+
+      {chatUnread.toast && (
+        <button type="button" className="room-chat-toast" aria-live="polite" onClick={() => { setMoreOpen(false); setPanelTab('chat') }}>
+          <strong>{chatUnread.toast.senderName}:</strong>
+          <span>{chatUnread.toast.text}</span>
+        </button>
+      )}
+
       {(hostMuted || notice) && (
         <div className="room-notice-banner" role="status" aria-live="polite">
           {notice ?? 'المعلمة كتمت صوتك'}
@@ -236,6 +253,7 @@ export default function MeetingRoomView({
               dbParticipants={dbParticipants}
               raisedHands={raisedHands}
               chat={chat}
+              unreadChat={chatUnread.unread}
               onSendChat={onSendChat}
               onModerate={onModerate}
             />
@@ -258,7 +276,8 @@ export default function MeetingRoomView({
         whiteboardHostActive={whiteboardHostActive}
         panelTab={panelTab}
         participantCount={tiles.length}
-        chatCount={chat.length}
+        unreadChat={chatUnread.unread}
+        waitingCount={waiting.length}
         moreOpen={moreOpen}
         copied={copied}
         onToggleMic={onToggleMic}

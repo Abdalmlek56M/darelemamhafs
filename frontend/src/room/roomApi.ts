@@ -1,6 +1,7 @@
 import { request } from '../services/apiClient'
 import type {
   LiveKitRoomInfo,
+  ModerationAction,
   RoomAccessMode,
   RoomMetaResponse,
   RoomParticipantRecord,
@@ -44,7 +45,7 @@ export const roomApi = {
 
   hostAction: (
     inviteCode: string,
-    action: 'mute' | 'unmute' | 'remove' | 'ban' | 'admit' | 'deny',
+    action: ModerationAction,
     targetUserId: string,
   ) => request<{ ok: boolean }>(`/api/v1/rooms/${encodeURIComponent(inviteCode)}/moderate`, {
     method: 'POST',

@@ -75,5 +75,7 @@ public static class LiveKitAccessEndpoints
         attendedSeconds = p.AttendedSeconds,
         attendedMinutes = (int)Math.Round(p.AttendedSeconds / 60.0, MidpointRounding.AwayFromZero),
         isConnected = p.IsConnected,
+        removed = p.Removed,
+        isWaiting = p.IsWaiting,
     };
 }

@@ -16,16 +16,21 @@ public sealed class LiveKitParticipantRepository(NpgsqlDataSource db)
     {
         var defaultStatus = role == "host" || !waitingRoomEnabled ? "admitted" : "pending";
         await using var cmd = db.CreateCommand("""
-            INSERT INTO livekit_room_participants(room_id, user_id, role, admission_status)
-            VALUES (@roomId, @userId, @role, @status)
+            INSERT INTO livekit_room_participants AS p (room_id, user_id, role, admission_status, last_requested_at)
+            VALUES (@roomId, @userId, @role, @status, now())
             ON CONFLICT (room_id, user_id) DO UPDATE
             SET role = EXCLUDED.role,
+                -- Order matters: a ban is final; a removed participant waits for the host;
+                -- otherwise a closed waiting room lets everyone in, including earlier denials.
                 admission_status = CASE
-                    WHEN livekit_room_participants.admission_status IN ('banned', 'denied') THEN livekit_room_participants.admission_status
+                    WHEN p.admission_status = 'banned' THEN 'banned'
                     WHEN EXCLUDED.role = 'host' THEN 'admitted'
+                    WHEN p.removed_at IS NOT NULL THEN p.admission_status
                     WHEN NOT @waitingRoom THEN 'admitted'
-                    ELSE livekit_room_participants.admission_status
+                    ELSE p.admission_status
                 END,
+                removed_at = CASE WHEN EXCLUDED.role = 'host' THEN NULL ELSE p.removed_at END,
+                last_requested_at = now(),
                 updated_at = now();
             """);
         cmd.Parameters.AddWithValue("roomId", roomId);
@@ -63,9 +68,10 @@ public sealed class LiveKitParticipantRepository(NpgsqlDataSource db)
         {
             "mute" => "muted_by_host = TRUE",
             "unmute" => "muted_by_host = FALSE",
-            "admit" => "admission_status = 'admitted'",
+            "admit" => "admission_status = 'admitted', removed_at = NULL",
             "deny" => "admission_status = 'denied', is_connected = FALSE",
-            "remove" => "is_connected = FALSE",
+            // Not waiting until they ask again, so the host is not alerted by the removal itself.
+            "remove" => "admission_status = 'pending', removed_at = now(), last_requested_at = NULL, is_connected = FALSE",
             "ban" => "admission_status = 'banned', is_connected = FALSE",
             _ => throw new ArgumentOutOfRangeException(nameof(action)),
         };

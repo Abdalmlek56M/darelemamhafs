@@ -3,6 +3,7 @@ import {
   PencilLine, Users, Video, VideoOff, X,
 } from 'lucide-react'
 import type { LiveKitRoomInfo, RoomAccessMode, RoomRole } from './roomTypes'
+import RoomCountBadge from './RoomCountBadge'
 
 const REACTIONS = ['👍', '❤️', '🤲', '👏']
 
@@ -21,7 +22,8 @@ type Props = {
   whiteboardHostActive: boolean
   panelTab: 'participants' | 'chat' | null
   participantCount: number
-  chatCount: number
+  unreadChat: number
+  waitingCount: number
   moreOpen: boolean
   copied: boolean
   onToggleMic: () => void
@@ -40,12 +42,15 @@ type Props = {
 export default function RoomControlsBar({
   room, role, micOn, cameraOn, screenOn, handRaised, hostMuted,
   canUnmuteMic, canUseCamera, canShareScreen,
-  whiteboardOpen, whiteboardHostActive, panelTab, participantCount, chatCount,
+  whiteboardOpen, whiteboardHostActive, panelTab, participantCount, unreadChat, waitingCount,
   moreOpen, copied,
   onToggleMic, onToggleCamera, onToggleScreenShare, onToggleHand,
   onToggleWhiteboard, onTogglePanel, onToggleMore, onCloseMore,
   onSendReaction, onCopyInvite, onUpdateAccess,
 }: Props) {
+  const waitingBadge = <RoomCountBadge count={waitingCount} label="في غرفة الانتظار" tone="waiting" />
+  const chatBadge = <RoomCountBadge count={unreadChat} label="رسائل جديدة" tone="chat" />
+
   return (
     <>
       <footer className="room-controls" aria-label="أدوات التحكم">
@@ -114,6 +119,7 @@ export default function RoomControlsBar({
         >
           <Users size={18} />
           <span>المشاركون ({participantCount})</span>
+          {waitingBadge}
         </button>
 
         <button
@@ -122,19 +128,20 @@ export default function RoomControlsBar({
           onClick={() => onTogglePanel('chat')}
         >
           <MessageSquare size={18} />
-          <span>المحادثة ({chatCount})</span>
+          <span>المحادثة</span>
+          {chatBadge}
         </button>
 
         <button
           type="button"
           className={`room-ctrl-btn ${moreOpen ? 'primary-button' : 'secondary-button'}`}
           aria-expanded={moreOpen}
-          aria-label="المزيد"
           onClick={onToggleMore}
         >
           <MoreHorizontal size={18} />
           <span>المزيد</span>
           {whiteboardHostActive && !whiteboardOpen && <span className="room-dot-badge" aria-hidden="true" />}
+          <span className="room-more-badges room-mobile-only">{chatBadge}{waitingBadge}</span>
         </button>
       </footer>
 
@@ -158,10 +165,10 @@ export default function RoomControlsBar({
                 </button>
               )}
               <button type="button" className="secondary-button" onClick={() => { onTogglePanel('participants'); onCloseMore() }}>
-                <Users size={18} /> المشاركون ({participantCount})
+                <Users size={18} /> المشاركون ({participantCount}) {waitingBadge}
               </button>
               <button type="button" className="secondary-button" onClick={() => { onTogglePanel('chat'); onCloseMore() }}>
-                <MessageSquare size={18} /> المحادثة ({chatCount})
+                <MessageSquare size={18} /> المحادثة {chatBadge}
               </button>
               <button type="button" className="secondary-button" onClick={onCopyInvite}>
                 <Copy size={18} /> {copied ? 'تم نسخ الرابط' : 'نسخ رابط الدعوة'}

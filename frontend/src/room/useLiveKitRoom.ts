@@ -16,7 +16,7 @@ type Options = {
   isChildren: boolean
   mutedByHost: boolean
   onRoomEnded: () => void
-  onRemoved: (message: string) => void
+  onRemoved: () => void
 }
 
 export function useLiveKitRoom(options: Options) {
@@ -195,7 +195,7 @@ export function useLiveKitRoom(options: Options) {
         onRoomEndedRef.current()
       } else if (outcome.kind === 'removed') {
         void room.disconnect().catch(() => undefined)
-        onRemovedRef.current(outcome.message)
+        onRemovedRef.current()
       }
     })
 

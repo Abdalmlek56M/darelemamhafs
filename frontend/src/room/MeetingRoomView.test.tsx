@@ -100,7 +100,7 @@ describe('MeetingRoomView', () => {
         ]}
         dbParticipants={[
           { userId: 's-1', username: 's1', displayName: 'سارة', role: 'participant', admissionStatus: 'admitted', mutedByHost: false, firstJoinedAt: null, lastJoinedAt: null, lastLeftAt: null, attendedSeconds: 60, attendedMinutes: 1, isConnected: true },
-          { userId: 'w-1', username: 'w1', displayName: 'زائرة منتظرة', role: 'participant', admissionStatus: 'pending', mutedByHost: false, firstJoinedAt: null, lastJoinedAt: null, lastLeftAt: null, attendedSeconds: 0, attendedMinutes: 0, isConnected: false },
+          { userId: 'w-1', username: 'w1', displayName: 'زائرة منتظرة', role: 'participant', admissionStatus: 'pending', mutedByHost: false, firstJoinedAt: null, lastJoinedAt: null, lastLeftAt: null, attendedSeconds: 0, attendedMinutes: 0, isConnected: false, isWaiting: true },
         ]}
         micOn={true}
         cameraOn={false}
@@ -124,22 +124,30 @@ describe('MeetingRoomView', () => {
       />,
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /المشاركون/ }))
+    fireEvent.click(screen.getByRole('button', { name: /المشاركون \(/ }))
+    const panel = within(screen.getByRole('complementary', { name: 'قائمة المشاركين' }))
 
-    fireEvent.click(screen.getByTitle('قبول'))
+    fireEvent.click(panel.getByRole('button', { name: 'قبول' }))
     expect(onModerate).toHaveBeenCalledWith('admit', 'w-1')
 
-    fireEvent.click(screen.getByTitle('رفض'))
+    fireEvent.click(panel.getByRole('button', { name: 'رفض' }))
     expect(onModerate).toHaveBeenCalledWith('deny', 'w-1')
 
-    fireEvent.click(screen.getByTitle('كتم الصوت'))
+    fireEvent.click(panel.getByRole('button', { name: 'كتم الصوت' }))
     expect(onModerate).toHaveBeenCalledWith('mute', 's-1')
 
-    fireEvent.click(screen.getByTitle('إزالة'))
-    expect(onModerate).toHaveBeenCalledWith('remove', 's-1')
+    // Remove and ban only happen after the confirmation dialog.
+    for (const [label, confirm, action] of [['إزالة', 'تأكيد الإزالة', 'remove'], ['حظر', 'تأكيد الحظر', 'ban']]) {
+      onModerate.mockClear()
+      fireEvent.click(panel.getByRole('button', { name: label }))
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'إلغاء' }))
+      expect(onModerate).not.toHaveBeenCalled()
 
-    fireEvent.click(screen.getByTitle('حظر'))
-    expect(onModerate).toHaveBeenCalledWith('ban', 's-1')
+      fireEvent.click(panel.getByRole('button', { name: label }))
+      expect(screen.getByRole('alertdialog').textContent).toContain('سارة')
+      fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: confirm }))
+      expect(onModerate).toHaveBeenCalledWith(action, 's-1')
+    }
 
     fireEvent.click(screen.getByRole('button', { name: 'إنهاء للجميع' }))
     const dialog = screen.getByRole('alertdialog')

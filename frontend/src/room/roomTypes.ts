@@ -28,11 +28,13 @@ export type RoomMetaResponse = {
   role: RoomRole
   admissionStatus: AdmissionStatus
   mutedByHost: boolean
+  removed?: boolean
 }
 
 export type RoomTokenResponse = {
   admitted: boolean
   admissionStatus: AdmissionStatus
+  removed?: boolean
   token?: string
   url?: string
   roomName?: string
@@ -56,7 +58,13 @@ export type RoomParticipantRecord = {
   attendedSeconds: number
   attendedMinutes: number
   isConnected: boolean
+  /** Removed by the host and not admitted again yet. */
+  removed?: boolean
+  /** Pending and asking to enter right now. */
+  isWaiting?: boolean
 }
+
+export type ModerationAction = 'mute' | 'unmute' | 'remove' | 'ban' | 'admit' | 'deny'
 
 export type LiveParticipantTile = {
   identity: string

@@ -37,7 +37,9 @@ public sealed record ParticipantStateRecord(
     DateTimeOffset? LastJoinedAt,
     DateTimeOffset? LastLeftAt,
     int AttendedSeconds,
-    bool IsConnected);
+    bool IsConnected,
+    bool Removed,
+    bool IsWaiting);
 
 /// <summary>
 /// Shared SQL fragments and data readers used by LiveKit repositories.
@@ -52,10 +54,15 @@ internal static class LiveKitRoomSql
         JOIN circles c ON c.id = r.circle_id
         """;
 
-    public const string ParticipantSelect = """
+    /// <summary>A pending participant counts as waiting only while their page keeps asking to enter.</summary>
+    public const int WaitingWindowSeconds = 90;
+
+    public static readonly string ParticipantSelect = $"""
         SELECT p.id, p.room_id, p.user_id, u.username, u.display_name, p.role, p.admission_status,
                p.muted_by_host, p.first_joined_at, p.last_joined_at, p.last_left_at,
-               p.attended_seconds, p.is_connected
+               p.attended_seconds, p.is_connected, p.removed_at IS NOT NULL,
+               COALESCE(p.admission_status = 'pending'
+                   AND p.last_requested_at > now() - interval '{WaitingWindowSeconds} seconds', FALSE)
         FROM livekit_room_participants p
         JOIN app_users u ON u.id = p.user_id
         """;
@@ -97,5 +104,7 @@ internal static class LiveKitRoomSql
         r.IsDBNull(9) ? null : r.GetFieldValue<DateTimeOffset>(9),
         r.IsDBNull(10) ? null : r.GetFieldValue<DateTimeOffset>(10),
         r.GetInt32(11),
-        r.GetBoolean(12));
+        r.GetBoolean(12),
+        r.GetBoolean(13),
+        r.GetBoolean(14));
 }
