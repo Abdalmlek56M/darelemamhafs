@@ -16,15 +16,17 @@ public static class LiveKitGuestRateLimits
     /// <summary>A waiting page asks 15 times a minute; this leaves room for a family or a class.</summary>
     public const int DefaultPollsPerMinute = 240;
 
-    public static IServiceCollection AddLiveKitGuestRateLimits(this IServiceCollection services, IConfiguration configuration)
+    public static IServiceCollection AddLiveKitGuestRateLimits(this IServiceCollection services)
     {
-        var joins = configuration.GetValue<int?>("Meet:GuestRateLimit:JoinsPerMinute") ?? DefaultJoinsPerMinute;
-        var polls = configuration.GetValue<int?>("Meet:GuestRateLimit:PollsPerMinute") ?? DefaultPollsPerMinute;
-        return services.Configure<RateLimiterOptions>(options =>
+        // Read when the limiter is first built, so every configuration source has been added.
+        services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((options, configuration) =>
         {
+            var joins = configuration.GetValue<int?>("Meet:GuestRateLimit:JoinsPerMinute") ?? DefaultJoinsPerMinute;
+            var polls = configuration.GetValue<int?>("Meet:GuestRateLimit:PollsPerMinute") ?? DefaultPollsPerMinute;
             options.AddPolicy(Join, context => PerAddress(context, joins));
             options.AddPolicy(Poll, context => PerAddress(context, polls));
         });
+        return services;
     }
 
     private static RateLimitPartition<string> PerAddress(HttpContext context, int permits) =>

@@ -40,7 +40,7 @@ public static class MeetModule
         services.AddHostedService<LiveKitEnforcementService>();
         services.AddScoped<LiveKitGuestRepository>();
         services.AddScoped<LiveKitGuestAccess>();
-        services.AddLiveKitGuestRateLimits(configuration);
+        services.AddLiveKitGuestRateLimits();
 
 
         return services;
