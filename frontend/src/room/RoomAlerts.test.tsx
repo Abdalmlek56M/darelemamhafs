@@ -6,7 +6,7 @@ import { blockedParticipants, waitingParticipants } from './roomHelpers'
 import type { LiveKitRoomInfo, RoomChatMessage, RoomParticipantRecord, RoomRole } from './roomTypes'
 import { CHAT_TOAST_MS } from './useChatUnread'
 
-afterEach(() => { cleanup(); vi.useRealTimers() })
+afterEach(() => { cleanup(); vi.useRealTimers(); window.localStorage.clear() })
 
 const room = { inviteCode: 'abc', title: 'حلقة', isChildren: false, waitingRoomEnabled: true, accessMode: 'private' } as LiveKitRoomInfo
 

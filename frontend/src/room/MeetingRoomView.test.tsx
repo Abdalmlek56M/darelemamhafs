@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import MeetingRoomView from './MeetingRoomView'
 import type { LiveKitRoomInfo } from './roomTypes'
 
-afterEach(() => { cleanup() })
+afterEach(() => { cleanup(); window.localStorage.clear() })
 
 const baseRoom: LiveKitRoomInfo = {
   id: 'r-1',

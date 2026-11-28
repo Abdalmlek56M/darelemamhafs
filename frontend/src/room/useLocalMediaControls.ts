@@ -20,6 +20,8 @@ type Params = {
   hostMuted: boolean
   setMediaNotice: (notice: string | null) => void
   syncParticipants: (room: Room) => void
+  /** The user's own mic/camera choice, kept for their next visit. */
+  remember: (choice: { micOn?: boolean; cameraOn?: boolean }) => void
 }
 
 /** Mic / camera / screen-share toggles with friendly, never-silent error handling. */
@@ -42,6 +44,8 @@ export function useLocalMediaControls(p: Params) {
     try {
       await apply(next)
       if (next) p.setMediaNotice(null)
+      if (kind === 'microphone') p.remember({ micOn: next })
+      if (kind === 'camera') p.remember({ cameraOn: next })
     } catch (err) {
       const notice = formatPublishError(kind, err, p.hostMuted)
       if (notice) p.setMediaNotice(notice)

@@ -10,6 +10,8 @@ import { useRaisedHands } from './useRaisedHands'
 import { useRoomMessaging } from './useRoomMessaging'
 import { useSpeakPermission } from './useSpeakPermission'
 import { useWhiteboard } from './useWhiteboard'
+import { saveRoomPrefs, type RoomPrefs } from './roomPrefs'
+import { restoreLocalMedia } from './restoreLocalMedia'
 
 type Options = {
   inviteCode: string
@@ -63,7 +65,8 @@ export function useLiveKitRoom(options: Options) {
   const selfId = useCallback(() => roomRef.current?.localParticipant.identity ?? null, [])
   const hands = useRaisedHands({ publish: publishPacket, selfId })
   const messaging = useRoomMessaging(roomRef, publishPacket)
-  const board = useWhiteboard(options.role, publishPacket)
+  const board = useWhiteboard(options.inviteCode, options.role, publishPacket)
+  const remember = useCallback((choice: Partial<RoomPrefs>) => saveRoomPrefs(options.inviteCode, choice), [options.inviteCode])
   const permission = useSpeakPermission({
     role: options.role,
     onlyHostCanUnmute: options.onlyHostCanUnmute,
@@ -75,6 +78,7 @@ export function useLiveKitRoom(options: Options) {
       const room = roomRef.current
       if (!room) return
       void room.localParticipant.setMicrophoneEnabled(true)
+        .then(() => remember({ micOn: true }))
         .catch(() => undefined)
         .then(() => syncParticipants(room))
     },
@@ -82,6 +86,7 @@ export function useLiveKitRoom(options: Options) {
       const room = roomRef.current
       if (!room) return
       setMicOn(false)
+      remember({ micOn: false })
       void room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
       syncParticipants(room)
     },
@@ -101,8 +106,8 @@ export function useLiveKitRoom(options: Options) {
   }, [canUnmuteMic, micOn])
 
   // The connection effect must not reconnect when a handler changes, so it reads them here.
-  const latestRef = useRef({ options, hands, messaging, board, permission })
-  latestRef.current = { options, hands, messaging, board, permission }
+  const latestRef = useRef({ options, hands, messaging, board, permission, canUseCamera })
+  latestRef.current = { options, hands, messaging, board, permission, canUseCamera }
 
   useEffect(() => {
     if (!options.url || !options.token) return
@@ -147,7 +152,7 @@ export function useLiveKitRoom(options: Options) {
         const packet = JSON.parse(new TextDecoder().decode(payload)) as RoomDataPacket
         const sender = participant?.identity ?? 'unknown'
         const { hands: handState, messaging: talk, board: wb, permission: speak } = latest()
-        if (talk.receive(packet, sender) || wb.receive(packet)) return
+        if (talk.receive(packet, sender) || wb.receive(packet, isHostParticipant(participant))) return
         if (packet.type === 'hand') {
           handState.receiveHand(sender, packet.raised, packet.ageMs)
         } else if (packet.type === 'host-mute' && isHostParticipant(participant)
@@ -179,13 +184,17 @@ export function useLiveKitRoom(options: Options) {
         await room.connect(options.url!, options.token!)
         if (!active) { await room.disconnect(); return }
         localMutePendingRef.current = true
-        // Rules: camera and microphone are always auto-muted on join.
+        // Camera and microphone start off; only this device's own recent choice turns them back on.
         await room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
         await room.localParticipant.setCameraEnabled(false).catch(() => undefined)
         localMutePendingRef.current = false
+        await restoreLocalMedia(room.localParticipant, options.inviteCode, {
+          mic: latest().permission.canUnmuteMic, camera: latest().canUseCamera,
+        })
+        if (!active) return
         setConnected(true)
         syncParticipants(room)
-        if (isStudent) void publishPacket({ type: 'wb-sync-request' }).catch(() => undefined)
+        latest().board.restore()
         await roomApi.attendanceEvent(options.inviteCode, 'join').catch(() => undefined)
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : 'تعذر الاتصال بغرفة الاجتماع.')
@@ -216,7 +225,7 @@ export function useLiveKitRoom(options: Options) {
   const { toggleMic, toggleCamera, toggleScreenShare } = useLocalMediaControls({
     roomRef, localMutePendingRef, micOn, cameraOn, screenOn,
     canUnmuteMic, canUseCamera, canShareScreen, hostMuted,
-    setMediaNotice: permission.setMediaNotice, syncParticipants,
+    setMediaNotice: permission.setMediaNotice, syncParticipants, remember,
   })
 
   const notifyHostMute = (targetIdentity: string, muted: boolean) =>

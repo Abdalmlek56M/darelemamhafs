@@ -1,4 +1,5 @@
 import { useCallback, useRef, useState } from 'react'
+import { readRoomPrefs, saveRoomPrefs } from './roomPrefs'
 import type { RoomDataPacket, RoomRole, WhiteboardStroke } from './roomTypes'
 
 type Publish = (packet: RoomDataPacket) => Promise<void>
@@ -6,20 +7,21 @@ type Publish = (packet: RoomDataPacket) => Promise<void>
 const MAX_STROKES = 300
 
 /** The shared whiteboard: the host opens it for everyone; strokes travel as data packets. */
-export function useWhiteboard(role: RoomRole, publish: Publish) {
+export function useWhiteboard(inviteCode: string, role: RoomRole, publish: Publish) {
   const [strokes, setStrokes] = useState<WhiteboardStroke[]>([])
   const [whiteboardOpen, setWhiteboardOpen] = useState(false)
   const [whiteboardHostActive, setWhiteboardHostActive] = useState(false)
   const strokesRef = useRef<WhiteboardStroke[]>([])
   const openRef = useRef(false)
+  const keepClosedRef = useRef(false)
   strokesRef.current = strokes
   openRef.current = whiteboardOpen
 
   const send = useCallback((packet: RoomDataPacket) => publish(packet).catch(() => undefined), [publish])
   const append = (stroke: WhiteboardStroke) => setStrokes((prev) => [...prev.slice(-MAX_STROKES), stroke])
 
-  const shareBoard = useCallback(() => {
-    void send({ type: 'wb-sync', open: openRef.current, strokes: strokesRef.current })
+  const shareBoard = useCallback((open: boolean = openRef.current) => {
+    void send({ type: 'wb-sync', open, strokes: strokesRef.current })
   }, [send])
 
   /** The host brings a newcomer up to date. */
@@ -27,8 +29,28 @@ export function useWhiteboard(role: RoomRole, publish: Publish) {
     if (role === 'host' && (openRef.current || strokesRef.current.length > 0)) shareBoard()
   }, [role, shareBoard])
 
+  /** Opening or closing the board is the user's choice, so it is remembered. */
+  const chooseOpen = useCallback((open: boolean) => {
+    keepClosedRef.current = false
+    setWhiteboardOpen(open)
+    saveRoomPrefs(inviteCode, { boardOpen: open })
+  }, [inviteCode])
+
+  /** After (re)joining: a returning host reopens the board; everyone asks for its drawing. */
+  const restore = useCallback(() => {
+    const saved = readRoomPrefs(inviteCode).boardOpen
+    keepClosedRef.current = role !== 'host' && saved === false
+    const reopen = role === 'host' && saved === true
+    if (reopen) {
+      setWhiteboardOpen(true)
+      setWhiteboardHostActive(true)
+      void send({ type: 'wb-state', open: true })
+    }
+    if (reopen || role !== 'host') void send({ type: 'wb-sync-request' })
+  }, [inviteCode, role, send])
+
   /** Returns true when the packet belonged to the whiteboard. */
-  const receive = useCallback((packet: RoomDataPacket) => {
+  const receive = useCallback((packet: RoomDataPacket, fromHost = false) => {
     switch (packet.type) {
       case 'wb-stroke':
         append(packet.stroke)
@@ -39,16 +61,19 @@ export function useWhiteboard(role: RoomRole, publish: Publish) {
         setStrokes([])
         return true
       case 'wb-state':
+        keepClosedRef.current = false
         setWhiteboardHostActive(packet.open)
         setWhiteboardOpen(packet.open)
         return true
       case 'wb-sync-request':
+        // A host who refreshed lost the drawing; anyone who still has it hands it back.
         if (role === 'host') shareBoard()
+        else if (fromHost && strokesRef.current.length > 0) shareBoard(true)
         return true
       case 'wb-sync':
         setStrokes(packet.strokes.slice(-MAX_STROKES))
         setWhiteboardHostActive(packet.open)
-        if (packet.open) setWhiteboardOpen(true)
+        if (packet.open && !keepClosedRef.current) setWhiteboardOpen(true)
         return true
       default:
         return false
@@ -57,7 +82,7 @@ export function useWhiteboard(role: RoomRole, publish: Publish) {
 
   const toggleWhiteboard = () => {
     const next = !openRef.current
-    setWhiteboardOpen(next)
+    chooseOpen(next)
     if (role !== 'host') return
     setWhiteboardHostActive(next)
     void send({ type: 'wb-state', open: next })
@@ -75,7 +100,7 @@ export function useWhiteboard(role: RoomRole, publish: Publish) {
   }
 
   return {
-    strokes, whiteboardOpen, whiteboardHostActive, setWhiteboardOpen,
-    toggleWhiteboard, addStroke, clearWhiteboard, welcome, receive,
+    strokes, whiteboardOpen, whiteboardHostActive, setWhiteboardOpen: chooseOpen,
+    toggleWhiteboard, addStroke, clearWhiteboard, welcome, restore, receive,
   }
 }

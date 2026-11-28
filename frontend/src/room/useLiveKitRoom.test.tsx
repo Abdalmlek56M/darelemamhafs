@@ -60,6 +60,7 @@ function emitRoomEvent(event: string, ...args: unknown[]) {
 
 describe('useLiveKitRoom', () => {
   beforeEach(() => {
+    window.localStorage.clear()
     mockState.listeners.clear()
     mockState.setMicMock.mockReset().mockResolvedValue(undefined)
     mockState.setScreenMock.mockReset().mockResolvedValue(undefined)

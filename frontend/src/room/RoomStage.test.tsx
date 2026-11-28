@@ -7,7 +7,7 @@ import RoomAudio from './RoomAudio'
 import { useRoomStage } from './useRoomStage'
 import type { LiveParticipantTile } from './roomTypes'
 
-afterEach(() => { cleanup() })
+afterEach(() => { cleanup(); window.localStorage.clear() })
 
 const track = () => ({ attach: vi.fn(), detach: vi.fn() }) as unknown as Track
 

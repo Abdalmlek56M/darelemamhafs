@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Volume2,
 } from 'lucide-react'
@@ -10,6 +10,7 @@ import RoomSidePanel from './RoomSidePanel'
 import RoomStage from './RoomStage'
 import RoomAudio from './RoomAudio'
 import { useRoomStage } from './useRoomStage'
+import { readRoomPrefs, saveRoomPrefs } from './roomPrefs'
 import RoomControlsBar from './RoomControlsBar'
 import RoomTopBar from './RoomTopBar'
 import { roomAppGuards } from './roomAppGuards'
@@ -64,13 +65,14 @@ export default function MeetingRoomView({
   whiteboardOpen = false, whiteboardHostActive = false, onToggleWhiteboard, whiteboardSlot,
   hostMuted = false, notice = null, audioBlocked = false, onStartAudio,
 }: Props) {
-  const [panelTab, setPanelTab] = useState<'participants' | 'chat' | null>(null)
+  const [panelTab, setPanelTab] = useState(() => readRoomPrefs(room.inviteCode).panelTab)
+  useEffect(() => { saveRoomPrefs(room.inviteCode, { panelTab }) }, [room.inviteCode, panelTab])
   const [moreOpen, setMoreOpen] = useState(false)
   const [copied, setCopied] = useState(false)
   const waiting = role === 'host' ? waitingParticipants(dbParticipants) : []
   const askingToSpeak = role === 'host' ? raisedHandQueue(tiles, raisedHands).filter((t) => !t.isLocal && !t.isHost) : []
   const chatUnread = useChatUnread(chat, panelTab === 'chat')
-  const stage = useRoomStage(tiles, whiteboardOpen)
+  const stage = useRoomStage(tiles, whiteboardOpen, room.inviteCode)
 
   const copyInvite = () => {
     const url = `${window.location.origin}/room/${room.inviteCode}`
