@@ -23,6 +23,7 @@
 - الفشل الوحيد `ScheduleOverlapConcurrencyTests.Reassigning_circle_to_teacher_with_overlapping_slot_fails`، ويفشل أيضًا على `8f54cde` قبل هذا التغيير.
 - suites ثابتة: docs-migration-count (47)، repo-secrets، backup-source، tier2-deploy، test-lib-guard.
 - Playwright على staging: سيناريو النقاط الست بثلاثة متصفحات، ثم اختبار الغرفة السابق (57 فحصًا) — نجحا؛ لا صفوف اختبار متبقية.
+- إصلاح لاحق: رقم العدّاد داخل شريط التحكم كان باهتًا بسبب قاعدة `footer span` العامة (تباين `1.05:1`)؛ صار `10.86:1` للانتظار و`4.83:1` للمحادثة (`tests/diagnostics/room-badge-contrast/`).
 
 ## لم يتم
 - `tests/run-regression.sh` الكامل لم يُشغّل (ينشئ أدوارًا superuser مؤقتة على cluster الـPostgreSQL المشترك مع الإنتاج).

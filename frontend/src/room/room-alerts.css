@@ -54,6 +54,8 @@
   font-weight: 700;
   line-height: 1;
 }
+/* The controls are a <footer>: the global `footer span` color and padding must not reach the number. */
+.room-count-badge span { color: inherit; padding: 0; }
 .room-count-badge.is-chat { background: #dc2626; color: #ffffff; }
 .room-count-badge.is-waiting { background: #fbbf24; color: #1f1400; }
 .room-more-badges { position: absolute; top: 2px; inset-inline-start: 4px; gap: 3px; }
