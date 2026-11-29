@@ -55,9 +55,16 @@ export function useRoomStage(
 
   const screens = tiles.filter((t) => Boolean(t.screenTrack))
   const order = useShareOrder(screens.map((t) => t.identity), () => takeStage('screen'))
+  // A board seen closed while in the room is opened anew later: that is not part of restoring.
+  const seenClosedRef = useRef(false)
   // Declared after the share effect, so the board wins when both appear together.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (boardOpen) takeStage('whiteboard') }, [boardOpen])
+  useEffect(() => {
+    if (!boardOpen) seenClosedRef.current ||= roomPin !== undefined
+    else if (seenClosedRef.current) setView('whiteboard')
+    else takeStage('whiteboard')
+    // The stage moves only when the board opens or the room's state first arrives.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [boardOpen, roomPin === undefined])
   // Declared last: the pin for everyone wins over a new share or board.
   useEffect(() => {
     if (pinKey === undefined || pinKey === seenPinRef.current) return

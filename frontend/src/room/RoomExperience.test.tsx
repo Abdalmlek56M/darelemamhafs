@@ -57,6 +57,17 @@ describe('pinning for everyone', () => {
   })
 })
 
+describe('a board opened while someone is inside', () => {
+  it('takes the stage even right after they came back', () => {
+    window.localStorage.setItem('dar-room:v1:abc', JSON.stringify({ view: 'grid', savedAt: Date.now() }))
+    const { result, rerender } = renderHook(
+      ({ open }) => useRoomStage([person('a')], open, 'abc', null), { initialProps: { open: false } },
+    )
+    rerender({ open: true })
+    expect(result.current.mode).toBe('whiteboard')
+  })
+})
+
 describe('permissions', () => {
   const rules = { isChildren: false, allowStudentScreenshare: true }
   it('mirrors the server rules for guests and children circles', () => {
