@@ -180,59 +180,32 @@ describe('useLiveKitRoom', () => {
     expect(result.current.tiles).toEqual([])
   })
 
-  it('broadcasts whiteboard state from host and auto-opens/syncs strokes for participants', async () => {
-    const { result: host } = renderHook(() => useLiveKitRoom({
-      inviteCode: 'abc',
-      url: 'wss://example.livekit.cloud',
-      token: 'tok-h',
-      role: 'host',
-      onlyHostCanUnmute: false,
-      allowStudentScreenshare: false,
-      isChildren: false,
-      mutedByHost: false,
-      onRoomEnded: vi.fn(),
-      onRemoved: vi.fn(),
+  it('takes chat and the shared room state only from the server', async () => {
+    const { result } = renderHook(() => useLiveKitRoom({
+      inviteCode: 'abc', url: 'wss://example.livekit.cloud', token: 'tok-s', role: 'participant',
+      onlyHostCanUnmute: false, allowStudentScreenshare: false, isChildren: false, mutedByHost: false,
+      onRoomEnded: vi.fn(), onRemoved: vi.fn(),
+    }))
+    await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+    const message = new TextEncoder().encode(JSON.stringify({
+      type: 'chat', id: 'm-1', senderIdentity: 'h-1', senderName: 'المعلمة', text: 'السلام عليكم', sentAt: '2026-11-29T10:00:00Z',
     }))
 
-    await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+    act(() => emitRoomEvent(RoomEvent.DataReceived, message, { identity: 'forger' }))
+    expect(result.current.chat).toEqual([])
+    act(() => emitRoomEvent(RoomEvent.DataReceived, message, undefined))
+    expect(result.current.chat).toHaveLength(1)
 
-    act(() => { host.current.toggleWhiteboard() })
-    expect(host.current.whiteboardOpen).toBe(true)
-    const sent = mockState.publishDataMock.mock.calls.map(([bytes]) => JSON.parse(new TextDecoder().decode(bytes as Uint8Array)))
-    expect(sent).toContainEqual({ type: 'wb-state', open: true })
+    act(() => emitRoomEvent(RoomEvent.RoomMetadataChanged, JSON.stringify({
+      version: 3, state: { board: { open: true, mode: 'everyone' }, pin: { identity: 'h-1', kind: 'person' } },
+    })))
+    expect(result.current.shared.state.board.open).toBe(true)
+    expect(result.current.shared.state.pin).toEqual({ identity: 'h-1', kind: 'person' })
+    expect(result.current.permissions.draw).toBe(true)
 
-    // Participant receives wb-state and wb-stroke
-    const { result: stud } = renderHook(() => useLiveKitRoom({
-      inviteCode: 'abc',
-      url: 'wss://example.livekit.cloud',
-      token: 'tok-s',
-      role: 'participant',
-      onlyHostCanUnmute: false,
-      allowStudentScreenshare: false,
-      isChildren: false,
-      mutedByHost: false,
-      onRoomEnded: vi.fn(),
-      onRemoved: vi.fn(),
-    }))
-
-    await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
-
-    await act(async () => {
-      emitRoomEvent(RoomEvent.DataReceived, new TextEncoder().encode(JSON.stringify({ type: 'wb-state', open: true })), { identity: 'h-1' })
-      emitRoomEvent(
-        RoomEvent.DataReceived,
-        new TextEncoder().encode(JSON.stringify({ type: 'wb-stroke', stroke: { id: 's-1', points: [10, 10, 80, 80], color: '#38bdf8', width: 3 } })),
-        { identity: 'h-1' },
-      )
-    })
-
-    expect(stud.current.whiteboardOpen).toBe(true)
-    expect(stud.current.whiteboardHostActive).toBe(true)
-    expect(stud.current.strokes).toHaveLength(1)
-
-    // Verify TrackUnpublished triggers participant/spotlight re-sync cleanly
-    const mockTrackListeners = mockState.listeners.get(RoomEvent.TrackUnpublished) ?? []
-    expect(mockTrackListeners.length).toBeGreaterThan(0)
+    // An older copy never replaces a newer one.
+    act(() => emitRoomEvent(RoomEvent.RoomMetadataChanged, JSON.stringify({ version: 2, state: {} })))
+    expect(result.current.shared.state.board.open).toBe(true)
   })
 
   const baseOptions = {

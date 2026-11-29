@@ -90,8 +90,8 @@ public sealed class LiveKitTests
     [Theory]
     // children, screen share setting, muted, allowed to speak => sources
     [InlineData(false, false, false, false, "camera,microphone")]
-    [InlineData(false, true, false, false, "camera,microphone,screen_share")]
-    [InlineData(false, true, true, false, "camera,screen_share")]
+    [InlineData(false, true, false, false, "camera,microphone,screen_share,screen_share_audio")]
+    [InlineData(false, true, true, false, "camera,screen_share,screen_share_audio")]
     [InlineData(false, false, true, true, "camera")]
     [InlineData(true, false, false, false, "")]
     [InlineData(true, true, false, true, "microphone")]

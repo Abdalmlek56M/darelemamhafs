@@ -1,8 +1,9 @@
 import type { RefObject } from 'react'
-import type { Room } from 'livekit-client'
+import { Track, type Room } from 'livekit-client'
 import {
   formatPublishError,
   getScreenShareSupport,
+  SCREEN_AUDIO_MISSING_NOTICE,
   HOST_MUTED_NOTICE,
   screenShareSupportNotice,
   type PublishKind,
@@ -42,8 +43,8 @@ export function useLocalMediaControls(p: Params) {
     const next = !currentOn
     if (kind === 'microphone' && !next) p.localMutePendingRef.current = true
     try {
-      await apply(next)
       if (next) p.setMediaNotice(null)
+      await apply(next)
       if (kind === 'microphone') p.remember({ micOn: next })
       if (kind === 'camera') p.remember({ cameraOn: next })
     } catch (err) {
@@ -78,7 +79,14 @@ export function useLocalMediaControls(p: Params) {
       p.screenOn,
       p.canShareScreen && support === 'ok',
       p.canShareScreen ? screenShareSupportNotice(support) : 'مشاركة الشاشة غير متاحة للمشاركين في هذه الحلقة.',
-      (next) => p.roomRef.current!.localParticipant.setScreenShareEnabled(next),
+      async (next) => {
+        const me = p.roomRef.current!.localParticipant
+        if (!next) return me.setScreenShareEnabled(false)
+        // Asks for the tab's or system's sound with the picture; not every browser can give it.
+        await me.setScreenShareEnabled(true, { audio: true, systemAudio: 'include' })
+        if (!me.getTrackPublication(Track.Source.ScreenShareAudio)) p.setMediaNotice(SCREEN_AUDIO_MISSING_NOTICE)
+        return undefined
+      },
     )
   }
 

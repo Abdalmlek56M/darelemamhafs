@@ -1,6 +1,9 @@
-import { Ban, Hand, Mic, MicOff, Shield, UserMinus } from 'lucide-react'
+import { useState } from 'react'
+import { Ban, Hand, Mic, MicOff, Shield, SlidersHorizontal, UserMinus } from 'lucide-react'
 import type { LiveParticipantTile, RoomParticipantRecord } from './roomTypes'
+import type { PermissionName, SeatPermissions } from './live/roomState'
 import RoomGuestTag from './RoomGuestTag'
+import RoomPermissionToggles from './RoomPermissionToggles'
 
 type Props = {
   tile: LiveParticipantTile
@@ -15,18 +18,32 @@ type Props = {
     remove: () => void
     ban: () => void
   }
+  /** The host's per-person permissions. */
+  grants?: {
+    permissions: SeatPermissions
+    /** Choices this person can never be given (guest or children circle). */
+    locked: PermissionName[]
+    onGrant: (permission: PermissionName, allowed: boolean) => void
+  }
 }
 
-export default function RoomParticipantRow({ tile, record, handOrder, onlyHostCanUnmute, actions }: Props) {
+export default function RoomParticipantRow({ tile, record, handOrder, onlyHostCanUnmute, actions, grants }: Props) {
+  const [open, setOpen] = useState(false)
   const canSpeak = !record?.mutedByHost && (!onlyHostCanUnmute || Boolean(record?.speakAllowed))
   return (
-    <div className={`room-participant-row${handOrder ? ' has-hand' : ''}`}>
+    <div className={`room-participant-row${handOrder ? ' has-hand' : ''}${tile.isSpeaking ? ' is-speaking' : ''}`}>
       <div className="room-participant-info">
         <strong className="room-person-name">{tile.name}{tile.isLocal ? ' (أنت)' : ''}<RoomGuestTag guest={tile.isGuest} /></strong>
         <small>
           {tile.isHost && <Shield size={12} />}
           {handOrder && <span className="room-hand-tag"><Hand size={12} /> رفع يده ({handOrder})</span>}
-          {tile.micEnabled ? <Mic size={12} /> : <MicOff size={12} />}
+          <span
+            className={`room-row-mic${tile.isSpeaking ? ' is-speaking' : ''}`}
+            role="img"
+            aria-label={tile.isSpeaking ? 'يتحدث الآن' : tile.micEnabled ? 'الميكروفون مفتوح' : 'الميكروفون مغلق'}
+          >
+            {tile.micEnabled ? <Mic size={13} /> : <MicOff size={13} />}
+          </span>
         </small>
       </div>
       {actions && (
@@ -41,6 +58,11 @@ export default function RoomParticipantRow({ tile, record, handOrder, onlyHostCa
               <MicOff size={14} /> {record?.speakAllowed ? 'كتم مرة أخرى' : 'كتم الصوت'}
             </button>
           )}
+          {grants && (
+            <button type="button" className="room-action-btn" aria-expanded={open} onClick={() => setOpen((v) => !v)}>
+              <SlidersHorizontal size={14} /> الصلاحيات
+            </button>
+          )}
           <button type="button" className="room-action-btn" onClick={actions.remove}>
             <UserMinus size={14} /> إزالة
           </button>
@@ -49,6 +71,7 @@ export default function RoomParticipantRow({ tile, record, handOrder, onlyHostCa
           </button>
         </div>
       )}
+      {actions && grants && open && <RoomPermissionToggles name={tile.name} {...grants} />}
     </div>
   )
 }

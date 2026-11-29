@@ -41,4 +41,8 @@ export const isHostParticipant = (participant: Marked) => metadataOf(participant
 /** Someone who joined by link without an account. */
 export const isGuestParticipant = (participant: Marked) => metadataOf(participant).guest === true
 
+/** The same rule the server uses: a children circle needs the host's permission to speak. */
+export const canUseMicrophone = (onlyHostCanUnmute: boolean, mutedByHost: boolean, speakAllowed: boolean) =>
+  !mutedByHost && (!onlyHostCanUnmute || speakAllowed)
+
 export const isMicrophone = (source: unknown) => source === Track.Source.Microphone

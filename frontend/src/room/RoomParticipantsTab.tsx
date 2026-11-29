@@ -5,6 +5,7 @@ import { blockedParticipants, raisedHandQueue, waitingParticipants } from './roo
 import RoomParticipantRow from './RoomParticipantRow'
 import RoomConfirmDialog from './RoomConfirmDialog'
 import RoomGuestTag from './RoomGuestTag'
+import { resolvePermissions, type PermissionName, type RoomRules, type RoomState } from './live/roomState'
 
 type Props = {
   role: RoomRole
@@ -13,6 +14,12 @@ type Props = {
   raisedHands: RaisedHands
   onlyHostCanUnmute: boolean
   onModerate?: (action: ModerationAction, userId: string) => void
+  /** The host's per-person permissions; absent for everyone else. */
+  permissions?: {
+    state: RoomState
+    rules: RoomRules
+    onGrant: (identity: string, permission: PermissionName, allowed: boolean) => void
+  }
 }
 
 type PendingAction = { action: 'remove' | 'ban'; userId: string; name: string }
@@ -22,7 +29,7 @@ const CONFIRM_COPY = {
   ban: { title: (name: string) => `حظر ${name}؟`, message: 'سيخرج من الاجتماع ولن يستطيع دخول هذه الغرفة مرة أخرى.', confirm: 'تأكيد الحظر' },
 }
 
-export default function RoomParticipantsTab({ role, tiles, dbParticipants, raisedHands, onlyHostCanUnmute, onModerate }: Props) {
+export default function RoomParticipantsTab({ role, tiles, dbParticipants, raisedHands, onlyHostCanUnmute, onModerate, permissions }: Props) {
   const [pending, setPending] = useState<PendingAction | null>(null)
   const waiting = waitingParticipants(dbParticipants)
   const blocked = blockedParticipants(dbParticipants)
@@ -61,6 +68,11 @@ export default function RoomParticipantsTab({ role, tiles, dbParticipants, raise
             mute: () => onModerate('mute', tile.identity),
             remove: () => setPending({ action: 'remove', userId: tile.identity, name: tile.name }),
             ban: () => setPending({ action: 'ban', userId: tile.identity, name: tile.name }),
+          } : undefined}
+          grants={permissions && !tile.isLocal && !tile.isHost ? {
+            permissions: resolvePermissions(permissions.state, tile, permissions.rules),
+            locked: tile.isGuest || permissions.rules.isChildren ? ['share', 'files'] : [],
+            onGrant: (permission, allowed) => permissions.onGrant(tile.identity, permission, allowed),
           } : undefined}
         />
       ))}

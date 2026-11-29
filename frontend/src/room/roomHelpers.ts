@@ -16,6 +16,8 @@ export const SPEAK_ALLOWED_NOTICE = 'المعلمة سمحت لك بالتحدث
 export const SPEAKING_NOW_NOTICE = 'المعلمة سمحت لك بالتحدث. الميكروفون مفتوح الآن.'
 export const SCREEN_SHARE_INSECURE_NOTICE =
   'مشاركة الشاشة تعمل فقط عبر اتصال آمن (HTTPS). افتح رابط الغرفة بعنوان يبدأ بـ https:// ثم حاول مرة أخرى.'
+export const SCREEN_AUDIO_MISSING_NOTICE =
+  'الشاشة تُشارَك بدون صوت. لمشاركة الصوت استخدم Chrome أو Edge على الحاسوب، واختر «تبويب» أو الشاشة كاملة وفعّل «مشاركة الصوت».'
 export const SCREEN_SHARE_UNSUPPORTED_NOTICE =
   'متصفحك لا يدعم مشاركة الشاشة. جرّب متصفح Chrome أو Edge على الحاسوب.'
 const SCREEN_SHARE_FAILED_NOTICE = 'تعذرت مشاركة الشاشة. تأكد من السماح بالمشاركة ثم حاول مرة أخرى.'
@@ -24,6 +26,7 @@ export function buildTile(p: Participant, isLocal: boolean): LiveParticipantTile
   const camPub = p.getTrackPublication(Track.Source.Camera)
   const micPub = p.getTrackPublication(Track.Source.Microphone)
   const screenPub = p.getTrackPublication(Track.Source.ScreenShare)
+  const screenAudio = p.getTrackPublication(Track.Source.ScreenShareAudio)
   return {
     identity: p.identity,
     name: p.name || p.identity,
@@ -38,6 +41,9 @@ export function buildTile(p: Participant, isLocal: boolean): LiveParticipantTile
       ? screenPub.track
       : null,
     audioTrack: !isLocal && micPub?.track && !micPub.isMuted ? micPub.track : null,
+    screenAudioTrack: !isLocal && screenAudio?.track && !screenAudio.isMuted ? screenAudio.track : null,
+    screenSid: screenPub?.trackSid,
+    isSpeaking: Boolean(p.isSpeaking && micPub && !micPub.isMuted),
   }
 }
 

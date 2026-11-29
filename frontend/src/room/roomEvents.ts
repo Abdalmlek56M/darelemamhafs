@@ -1,16 +1,18 @@
 import { DisconnectReason, RoomEvent, type Room } from 'livekit-client'
-import type { RoomDataPacket } from './roomTypes'
-import { isGuestParticipant, isHostParticipant, isMicrophone, microphoneChange } from './roomPermissions'
+import type { RoomDataPacket, ServerMessage } from './roomTypes'
+import { isHostParticipant, isMicrophone, microphoneChange } from './roomPermissions'
 import type { useRaisedHands } from './useRaisedHands'
 import type { useRoomMessaging } from './useRoomMessaging'
 import type { useSpeakPermission } from './useSpeakPermission'
-import type { useWhiteboard } from './useWhiteboard'
+import type { Board } from './board/useBoard'
+import type { RoomStateHandle } from './live/useRoomState'
 
 /** The hooks the room's events talk to, read fresh on every event. */
 export type RoomHandlers = {
   hands: ReturnType<typeof useRaisedHands>
   messaging: ReturnType<typeof useRoomMessaging>
-  board: ReturnType<typeof useWhiteboard>
+  board: Pick<Board, 'receive' | 'receiveLive' | 'sync'>
+  shared: Pick<RoomStateHandle, 'acceptMetadata' | 'refresh'>
   permission: ReturnType<typeof useSpeakPermission>
 }
 
@@ -27,27 +29,36 @@ type Binding = {
   onDisconnected: (reason?: DisconnectReason) => void
 }
 
-/** Every change that can alter who is in the room or what they publish. */
+/** Every change that can alter who is in the room, what they publish or who is speaking. */
 const LIST_EVENTS = [
   RoomEvent.TrackPublished, RoomEvent.TrackUnpublished, RoomEvent.TrackSubscribed, RoomEvent.TrackUnsubscribed,
   RoomEvent.TrackUnmuted, RoomEvent.LocalTrackPublished, RoomEvent.LocalTrackUnpublished,
   RoomEvent.TrackSubscriptionPermissionChanged, RoomEvent.ParticipantMetadataChanged,
-  RoomEvent.ParticipantNameChanged, RoomEvent.Connected,
+  RoomEvent.ParticipantNameChanged, RoomEvent.Connected, RoomEvent.ActiveSpeakersChanged,
 ] as const
 
-function receiveData(room: Room, latest: RoomHandlers, payload: Uint8Array, participant?: { identity: string; metadata?: string }) {
+type Sender = { identity: string; metadata?: string }
+
+function receiveData(room: Room, latest: RoomHandlers, payload: Uint8Array, participant?: Sender) {
   try {
-    const packet = JSON.parse(new TextDecoder().decode(payload)) as RoomDataPacket
-    const sender = participant?.identity ?? 'unknown'
-    const fromHost = isHostParticipant(participant)
-    // Guests cannot change the whiteboard; they may only ask to be sent its drawing.
-    if (packet.type.startsWith('wb-') && packet.type !== 'wb-sync-request' && isGuestParticipant(participant)) return
-    if (latest.messaging.receive(packet, sender) || latest.board.receive(packet, fromHost)) return
-    if (packet.type === 'hand') {
-      latest.hands.receiveHand(sender, packet.raised, packet.ageMs)
-    } else if (packet.type === 'host-mute' && fromHost && packet.targetIdentity === room.localParticipant.identity) {
-      if (packet.muted) latest.permission.revoke()
+    const packet = JSON.parse(new TextDecoder().decode(payload)) as RoomDataPacket | ServerMessage
+    // LiveKit names the sender of every participant's packet; only the server's have none.
+    if (!participant) {
+      if (packet.type === 'board') latest.board.receive(packet)
+      else latest.messaging.receiveServer(packet as ServerMessage)
+      return
+    }
+    const peer = packet as RoomDataPacket
+    if (peer.type === 'wb-live' || peer.type === 'wb-live-end' || peer.type === 'wb-laser') {
+      latest.board.receiveLive(peer, participant)
+    } else if (peer.type === 'hand') {
+      latest.hands.receiveHand(participant.identity, peer.raised, peer.ageMs)
+    } else if (peer.type === 'host-mute') {
+      if (!isHostParticipant(participant) || peer.targetIdentity !== room.localParticipant.identity) return
+      if (peer.muted) latest.permission.revoke()
       else latest.permission.grant()
+    } else {
+      latest.messaging.receive(peer)
     }
   } catch { /* ignore malformed data packets */ }
 }
@@ -58,7 +69,6 @@ export function bindRoomEvents(room: Room, b: Binding) {
 
   room.on(RoomEvent.ParticipantConnected, () => {
     refresh()
-    b.latest().board.welcome()
     b.latest().hands.announceMine()
   })
   room.on(RoomEvent.ParticipantDisconnected, (p) => {
@@ -79,7 +89,8 @@ export function bindRoomEvents(room: Room, b: Binding) {
     if (change === 'revoked') b.latest().permission.revoke()
     else if (change === 'granted') b.latest().permission.grant()
   })
-  room.on(RoomEvent.DataReceived, (payload, participant) => receiveData(room, b.latest(), payload, participant))
+  room.on(RoomEvent.DataReceived, (payload, participant) => { if (b.isActive()) receiveData(room, b.latest(), payload, participant) })
+  room.on(RoomEvent.RoomMetadataChanged, (metadata: string) => { if (b.isActive()) b.latest().shared.acceptMetadata(metadata) })
 
   const reconnecting = () => { if (b.isActive()) b.onReconnecting() }
   room.on(RoomEvent.Reconnecting, reconnecting)
@@ -88,6 +99,9 @@ export function bindRoomEvents(room: Room, b: Binding) {
     if (!b.isActive()) return
     b.onReconnected()
     refresh()
+    // Whatever was announced while the connection was down is read again.
+    void b.latest().shared.refresh()
+    void b.latest().board.sync()
   })
   room.on(RoomEvent.Disconnected, (reason?: DisconnectReason) => { if (b.isActive()) b.onDisconnected(reason) })
 }

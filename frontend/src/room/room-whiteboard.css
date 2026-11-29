@@ -1,15 +1,33 @@
-/* The shared whiteboard: the canvas fills its card; the sheet inside is larger than the screen. */
-.room-wb-canvas-wrap { position: relative; flex: 1 1 auto; min-height: 0; }
-.room-whiteboard-canvas {
-  position: absolute; inset: 0; display: block; width: 100%; height: 100%; border-radius: 10px;
-  /* Around the sheet's edge. */
-  background: #1e293b; cursor: crosshair;
+/* The shared whiteboard and drawing over a shared screen. */
+.room-wb-canvas-wrap { position: relative; flex: 1 1 auto; min-height: 0; border-radius: 10px; overflow: hidden; }
+.room-board-canvas {
+  position: absolute; inset: 0; display: block; width: 100%; height: 100%;
   /* The board handles pinch and drag itself. */
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.room-whiteboard-canvas.is-moving { cursor: grab; }
-.room-whiteboard-canvas.is-moving:active { cursor: grabbing; }
-.room-whiteboard-canvas:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+.room-board-canvas:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+
+.room-board-toolbar { flex-shrink: 0; display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 6px; scrollbar-width: thin; }
+.room-board-group { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); flex-shrink: 0; align-items: center; }
+.room-board-group button {
+  display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
+  border: 0; border-radius: 9px; background: transparent; color: #e2e8f0; cursor: pointer; flex-shrink: 0;
+}
+.room-board-group button[aria-pressed='true'] { background: #38bdf8; color: #06131f; }
+.room-board-group button:disabled { opacity: 0.35; }
+.room-board-group button.room-board-color { width: 28px; height: 28px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.35); margin: 0 2px; }
+.room-board-group button.room-board-color[aria-pressed='true'] { border-color: #38bdf8; box-shadow: 0 0 0 2px #38bdf8; }
+.room-board-picker { width: 32px; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer; }
+.room-board-dot { display: inline-block; border-radius: 999px; background: currentColor; }
+
+.room-board-note { flex-shrink: 0; margin: 0; padding: 4px 0 6px; font-size: 0.8rem; color: #94a3b8; text-align: center; }
+.room-board-settings { flex-shrink: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; padding: 8px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); }
+.room-board-file { position: relative; cursor: pointer; }
+.room-board-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.room-board-delete { position: absolute; z-index: 3; inset-block-start: 8px; inset-inline-start: 8px; }
+.room-board-text { position: absolute; z-index: 4; transform: translateX(-100%); display: flex; flex-direction: column; gap: 4px; width: min(260px, 80vw); direction: rtl; }
+.room-board-text textarea { width: 100%; resize: vertical; border: 2px solid; border-radius: 10px; padding: 6px 8px; background: #ffffff; color: #111827; font: inherit; user-select: text; -webkit-user-select: text; }
+.room-board-text > div { display: flex; gap: 4px; }
 
 .room-wb-nav {
   position: absolute; inset-block-end: 8px; inset-inline: 0; margin-inline: auto; width: max-content; max-width: calc(100% - 12px);
@@ -20,10 +38,9 @@
   display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 40px; height: 40px; padding: 0 6px;
   border: 0; border-radius: 999px; background: transparent; color: #e2e8f0; font: inherit; font-size: 0.82rem; cursor: pointer;
 }
-.room-wb-nav button[aria-pressed='true'] { background: #38bdf8; color: #06131f; }
 .room-wb-zoom { min-width: 42px; text-align: center; direction: ltr; font-size: 0.8rem; color: #cbd5e1; }
 
 @media (max-width: 480px) {
   .room-wb-nav button { min-width: 38px; padding: 0 4px; }
-  .room-wb-reset span { display: none; }
+  .room-wb-reset span, .room-board-file span { display: none; }
 }

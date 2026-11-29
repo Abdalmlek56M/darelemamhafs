@@ -4,6 +4,7 @@ import type { AttendanceKind } from './roomGateway'
 import { resolveDisconnectOutcome } from './roomHelpers'
 import { bindRoomEvents, type RoomHandlers } from './roomEvents'
 import { restoreLocalMedia } from './restoreLocalMedia'
+import { readDevices } from './prejoin/devicePrefs'
 
 export const HEARTBEAT_MS = 30000
 
@@ -21,6 +22,8 @@ type Params = {
   inviteCode: string
   url: string | null
   token: string | null
+  /** Changes when the user asks to connect again. */
+  attempt?: number
   isStudent: boolean
   roomRef: MutableRefObject<Room | null>
   localMutePendingRef: MutableRefObject<boolean>
@@ -33,7 +36,7 @@ type Params = {
 
 /** Owns one LiveKit connection per token: connect, follow its state, report attendance. */
 export function useRoomConnection(params: Params) {
-  const { inviteCode, url, token, isStudent, syncParticipants, watchAudio } = params
+  const { inviteCode, url, token, attempt = 0, isStudent, syncParticipants, watchAudio } = params
   const [link, setLink] = useState<RoomLink>('connecting')
   const [error, setError] = useState<string | null>(null)
   // The connection effect must not reconnect when a handler changes, so it reads them here.
@@ -44,7 +47,14 @@ export function useRoomConnection(params: Params) {
     if (!url || !token) return
     let active = true
     const { roomRef, localMutePendingRef } = latestRef.current
-    const room = new Room({ adaptiveStream: true, dynacast: true })
+    const devices = readDevices()
+    const room = new Room({
+      adaptiveStream: true,
+      dynacast: true,
+      ...(devices.micId ? { audioCaptureDefaults: { deviceId: devices.micId } } : {}),
+      ...(devices.cameraId ? { videoCaptureDefaults: { deviceId: devices.cameraId } } : {}),
+      ...(devices.speakerId ? { audioOutput: { deviceId: devices.speakerId } } : {}),
+    })
     roomRef.current = room
     const context = () => latestRef.current.context
     const report = (kind: AttendanceKind) => context().attendance(kind).catch(() => undefined)
@@ -59,7 +69,8 @@ export function useRoomConnection(params: Params) {
       onReconnected: () => setLink('online'),
       onDisconnected: (reason?: DisconnectReason) => {
         latestRef.current.reset()
-        void report('leave')
+        // After moving to another device that one carries on, so I have not left.
+        if (reason !== DisconnectReason.DUPLICATE_IDENTITY) void report('leave')
         if (reason === DisconnectReason.CLIENT_INITIATED) return
         const outcome = resolveDisconnectOutcome(reason)
         setLink(outcome.kind === 'duplicate' ? 'duplicate' : 'lost')
@@ -73,10 +84,7 @@ export function useRoomConnection(params: Params) {
 
     /** Camera and microphone start off; only this device's own recent choice turns them back on. */
     const prepareMedia = async () => {
-      localMutePendingRef.current = true
-      await room.localParticipant.setMicrophoneEnabled(false).catch(() => undefined)
-      await room.localParticipant.setCameraEnabled(false).catch(() => undefined)
-      localMutePendingRef.current = false
+      // Nothing is published unless it is switched on here: a forbidden device is never opened.
       await restoreLocalMedia(room.localParticipant, inviteCode, {
         mic: context().permission.canUnmuteMic, camera: context().canUseCamera,
       })
@@ -92,7 +100,9 @@ export function useRoomConnection(params: Params) {
         // Show who is here at once: a device permission prompt below can stay open indefinitely.
         setLink('online')
         syncParticipants(room)
-        context().board.restore()
+        context().shared.acceptMetadata(room.metadata)
+        void context().shared.refresh()
+        void context().board.sync()
         void report('join')
         await prepareMedia()
       } catch (err) {
@@ -115,7 +125,7 @@ export function useRoomConnection(params: Params) {
       void room.disconnect()
       roomRef.current = null
     }
-  }, [inviteCode, url, token, isStudent, syncParticipants, watchAudio])
+  }, [inviteCode, url, token, attempt, isStudent, syncParticipants, watchAudio])
 
   return { link, error, connected: link === 'online', connecting: link === 'connecting' }
 }

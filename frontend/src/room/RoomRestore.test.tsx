@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_PREFS, PREFS_MAX_AGE_MS, readRoomPrefs, saveRoomPrefs } from './roomPrefs'
 import { restoreLocalMedia } from './restoreLocalMedia'
 import { RESTORE_GRACE_MS, useRoomStage } from './useRoomStage'
-import { useWhiteboard } from './useWhiteboard'
-import type { LiveParticipantTile, RoomDataPacket } from './roomTypes'
+import { useSharedBoard } from './useSharedBoard'
+import { INITIAL_ROOM_STATE } from './live/roomState'
+import type { LiveParticipantTile } from './roomTypes'
 
 afterEach(() => { cleanup(); vi.useRealTimers(); window.localStorage.clear() })
 
@@ -92,38 +93,25 @@ describe('restoring the stage', () => {
 })
 
 describe('restoring the whiteboard', () => {
-  const stroke = { id: 's', points: [1, 1, 9, 9], color: '#fff', width: 3 }
-  const setup = (role: 'host' | 'participant') => {
-    const sent: RoomDataPacket[] = []
-    const publish = vi.fn(async (packet: RoomDataPacket) => { sent.push(packet) })
-    return { sent, ...renderHook(() => useWhiteboard('a', role, publish)) }
-  }
-
-  it('reopens a returning host’s board and asks the others for the drawing', () => {
-    saveRoomPrefs('a', { boardOpen: true })
-    const { result, sent } = setup('host')
-    act(() => result.current.restore())
-    expect(result.current.whiteboardOpen).toBe(true)
-    expect(sent.map((p) => p.type)).toEqual(['wb-state', 'wb-sync-request'])
+  const shared = (open: boolean) => ({
+    state: { ...INITIAL_ROOM_STATE, board: { ...INITIAL_ROOM_STATE.board, open } }, change: vi.fn(async () => undefined),
   })
 
-  it('hands the drawing back only to a host who asks', () => {
-    const { result, sent } = setup('participant')
-    act(() => { result.current.receive({ type: 'wb-stroke', stroke }) })
-    act(() => { result.current.receive({ type: 'wb-sync-request' }, false) })
-    expect(sent).toEqual([])
-    act(() => { result.current.receive({ type: 'wb-sync-request' }, true) })
-    expect(sent).toEqual([{ type: 'wb-sync', open: true, strokes: [stroke] }])
+  it('follows the room for the host, who opens and closes it for everyone', () => {
+    const room = shared(true)
+    const { result } = renderHook(() => useSharedBoard('a', 'host', room))
+    expect(result.current.open).toBe(true)
+    act(() => result.current.toggle?.())
+    expect(room.change).toHaveBeenCalledWith({ boardOpen: false })
   })
 
-  it('stays closed for a viewer who had closed it, until the host opens it again', () => {
+  it('stays hidden for a viewer who had hidden it, until the host opens it anew', () => {
     saveRoomPrefs('a', { boardOpen: false })
-    const { result } = setup('participant')
-    act(() => result.current.restore())
-    act(() => { result.current.receive({ type: 'wb-sync', open: true, strokes: [stroke] }) })
-    expect(result.current.whiteboardOpen).toBe(false)
-    expect(result.current.strokes).toHaveLength(1)
-    act(() => { result.current.receive({ type: 'wb-state', open: true }) })
-    expect(result.current.whiteboardOpen).toBe(true)
+    const { result, rerender } = renderHook(({ room }) => useSharedBoard('a', 'participant', room), { initialProps: { room: shared(true) } })
+    expect(result.current.open).toBe(false)
+    rerender({ room: shared(false) })
+    expect(result.current.toggle).toBeUndefined()
+    rerender({ room: shared(true) })
+    expect(result.current.open).toBe(true)
   })
 })

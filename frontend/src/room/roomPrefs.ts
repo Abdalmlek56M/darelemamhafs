@@ -8,6 +8,8 @@ export type RoomPrefs = {
   view: StageView
   pinnedId: string | null
   screenId: string | null
+  /** The pin for everyone that this device last followed. */
+  pinKey: string
   /** Null until the user opens or closes the whiteboard. */
   boardOpen: boolean | null
 }
@@ -16,7 +18,7 @@ export type RoomPrefs = {
 export const PREFS_MAX_AGE_MS = 12 * 60 * 60 * 1000
 
 export const DEFAULT_PREFS: RoomPrefs = {
-  micOn: false, cameraOn: false, panelTab: null, view: 'screen', pinnedId: null, screenId: null, boardOpen: null,
+  micOn: false, cameraOn: false, panelTab: null, view: 'screen', pinnedId: null, screenId: null, pinKey: '', boardOpen: null,
 }
 
 const keyOf = (inviteCode: string) => `dar-room:v1:${inviteCode}`
@@ -45,9 +47,10 @@ export function readRoomPrefs(inviteCode: string): RoomPrefs {
     micOn: raw.micOn === true,
     cameraOn: raw.cameraOn === true,
     panelTab: oneOf(raw.panelTab, ['participants', 'chat', null] as const, null),
-    view: oneOf(raw.view, ['screen', 'whiteboard', 'pinned'] as const, 'screen'),
+    view: oneOf(raw.view, ['screen', 'whiteboard', 'pinned', 'room', 'grid'] as const, 'screen'),
     pinnedId: text(raw.pinnedId),
     screenId: text(raw.screenId),
+    pinKey: text(raw.pinKey) ?? '',
     boardOpen: oneOf(raw.boardOpen, [true, false, null] as const, null),
   }
 }

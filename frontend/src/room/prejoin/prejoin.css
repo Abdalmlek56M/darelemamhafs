@@ -1,0 +1,21 @@
+/* The device check before entering a room. */
+.prejoin { min-height: 100dvh; display: flex; align-items: flex-start; justify-content: center; padding: 16px 14px calc(24px + env(safe-area-inset-bottom)); box-sizing: border-box; background: var(--bg, #080e19); color: var(--text, #eef3fc); }
+.prejoin *, .prejoin *::before, .prejoin *::after { box-sizing: border-box; }
+.prejoin-card { width: min(460px, 100%); margin-block: auto; display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 20px; }
+.prejoin-card h1 { margin: 0; font-size: 1.2rem; text-align: center; }
+.prejoin-room { margin: 0; text-align: center; color: var(--muted, #95a4ba); font-size: 0.9rem; overflow-wrap: anywhere; }
+.prejoin-preview { aspect-ratio: 16 / 10; max-height: 34dvh; width: 100%; display: grid; place-items: center; border-radius: 14px; overflow: hidden; background: #05080f; color: #94a3b8; font-size: 0.85rem; text-align: center; }
+.prejoin-preview video { width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
+.prejoin-preview span { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; }
+.prejoin-toggles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.prejoin-toggles button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-height: 68px; padding: 10px 6px; border-radius: 14px; border: 1px solid; font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+.prejoin-toggles button.is-on { border-color: #22c55e; background: rgba(34, 197, 94, 0.16); color: #bbf7d0; }
+.prejoin-toggles button.is-off { border-color: rgba(248, 113, 113, 0.6); background: rgba(248, 113, 113, 0.12); color: #fecaca; }
+.prejoin-toggles button:disabled { cursor: not-allowed; opacity: 0.75; }
+.prejoin-meter { height: 10px; border-radius: 999px; background: rgba(148, 163, 184, 0.22); overflow: hidden; direction: ltr; }
+.prejoin-meter span { display: block; height: 100%; background: linear-gradient(90deg, #22c55e, #facc15); transition: width 0.1s linear; }
+.prejoin-problem { margin: 0; color: #fecaca; font-size: 0.82rem; text-align: center; }
+.prejoin-devices { display: grid; gap: 8px; }
+.prejoin-confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.1); text-align: center; }
+.prejoin-confirm p { margin: 0; font-size: 0.9rem; }
+.prejoin-enter { min-height: 48px; }

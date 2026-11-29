@@ -5,6 +5,7 @@ import {
 import type { LiveKitRoomInfo, RoomAccessPatch, RoomRole } from './roomTypes'
 import RoomCountBadge from './RoomCountBadge'
 import RoomMoreSheet from './RoomMoreSheet'
+import type { HostSettings } from './RoomHostSettings'
 
 type Props = {
   room: LiveKitRoomInfo
@@ -38,6 +39,7 @@ type Props = {
   onSendReaction: (emoji: string) => void
   onCopyInvite: () => void
   onUpdateAccess?: (patch: RoomAccessPatch) => void
+  hostSettings?: HostSettings
 }
 
 export default function RoomControlsBar({
@@ -47,7 +49,7 @@ export default function RoomControlsBar({
   moreOpen, copied,
   onToggleMic, onToggleCamera, onToggleScreenShare, onToggleHand,
   onToggleWhiteboard, onTogglePanel, onToggleMore, onCloseMore,
-  onSendReaction, onCopyInvite, onUpdateAccess,
+  onSendReaction, onCopyInvite, onUpdateAccess, hostSettings,
 }: Props) {
   const waitingBadge = <RoomCountBadge count={waitingCount} label="في غرفة الانتظار" tone="waiting" />
   const chatBadge = <RoomCountBadge count={unreadChat} label="رسائل جديدة" tone="chat" />
@@ -166,6 +168,7 @@ export default function RoomControlsBar({
           onSendReaction={onSendReaction}
           onCopyInvite={onCopyInvite}
           onUpdateAccess={onUpdateAccess}
+          hostSettings={hostSettings}
         />
       )}
     </>

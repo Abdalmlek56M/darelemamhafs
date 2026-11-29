@@ -20,7 +20,7 @@ function redirectToLogin(inviteCode: string) {
 const isStatus = (err: unknown, status: number) => err instanceof ApiError && err.status === status
 
 /** Joining, waiting, removal and ban: everything that decides whether this person is in the room. */
-export function useRoomAccess(inviteCode: string) {
+export function useRoomAccess(inviteCode: string, { ready = true }: { ready?: boolean } = {}) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [room, setRoom] = useState<LiveKitRoomInfo | null>(null)
@@ -36,6 +36,8 @@ export function useRoomAccess(inviteCode: string) {
   /** Set while a visitor without an account still has to type a name. */
   const [guestEntry, setGuestEntry] = useState<LiveKitRoomInfo | null>(null)
   const gatewayRef = useRef(accountGateway(inviteCode))
+  const readyRef = useRef(ready)
+  readyRef.current = ready
 
   const end = useCallback((message: string) => setExit({ kind: 'ended', message }), [])
 
@@ -57,7 +59,8 @@ export function useRoomAccess(inviteCode: string) {
 
   /** `quiet` keeps the current screen when the request fails (the user can press again). */
   const requestJoinToken = useCallback(async (quiet = false) => {
-    if (!inviteCode) return
+    // Nothing is asked of the room until the person has checked their devices.
+    if (!inviteCode || !readyRef.current) return
     const gateway = gatewayRef.current
     try {
       const res = await gateway.requestToken()
@@ -123,6 +126,14 @@ export function useRoomAccess(inviteCode: string) {
     return () => { mounted = false }
   }, [inviteCode, showMeta, requestJoinToken, enterWithoutAccount, end])
 
+  // The device check just finished: ask to enter now.
+  const askedRef = useRef(ready)
+  useEffect(() => {
+    if (!ready || askedRef.current || loading || error || exit || guestEntry || !room) return
+    askedRef.current = true
+    void requestJoinToken()
+  }, [ready, loading, error, exit, guestEntry, room, requestJoinToken])
+
   /** Sends the guest's name; throws so the form can show why it was refused. */
   const joinAsGuest = useCallback(async (name: string) => {
     const { guestKey: key } = await guestApi.join(inviteCode, name)
@@ -167,10 +178,11 @@ export function useRoomAccess(inviteCode: string) {
   }, [requestJoinToken])
 
   const attendance = useCallback((kind: AttendanceKind) => gatewayRef.current.attendance(kind), [])
+  const liveHeaders = useCallback(() => gatewayRef.current.headers(), [])
 
   return {
     loading, error, room, setRoom, role, admissionStatus, removed, mutedByHost, speakAllowed,
-    token, livekitUrl, exit, isGuest, guestEntry, joinAsGuest, attendance,
+    token, livekitUrl, exit, isGuest, guestEntry, joinAsGuest, attendance, liveHeaders, mayCheck: !loading && !error && !exit && !guestEntry && Boolean(room),
     end, handleRemoved, requestReturn, rejoin,
   }
 }

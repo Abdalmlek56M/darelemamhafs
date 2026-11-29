@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { Copy, MessageSquare, MonitorUp, PencilLine, Users, X } from 'lucide-react'
 import type { LiveKitRoomInfo, RoomAccessPatch, RoomRole } from './roomTypes'
 import RoomAccessSettings from './RoomAccessSettings'
+import RoomHostSettings, { type HostSettings } from './RoomHostSettings'
 
 const REACTIONS = ['👍', '❤️', '🤲', '👏']
 
@@ -22,12 +23,14 @@ type Props = {
   onSendReaction: (emoji: string) => void
   onCopyInvite: () => void
   onUpdateAccess?: (patch: RoomAccessPatch) => void
+  hostSettings?: HostSettings
 }
 
 /** The "More" sheet: secondary actions, reactions and the host's entry settings. */
 export default function RoomMoreSheet({
   room, role, screenOn, canShareScreen, whiteboardOpen, participantCount, waitingBadge, chatBadge, copied,
   onToggleScreenShare, onToggleWhiteboard, onTogglePanel, onClose, onSendReaction, onCopyInvite, onUpdateAccess,
+  hostSettings,
 }: Props) {
   const thenClose = (action: () => void) => () => { action(); onClose() }
 
@@ -75,6 +78,7 @@ export default function RoomMoreSheet({
         {role === 'host' && !room.isChildren && onUpdateAccess && (
           <RoomAccessSettings room={room} onUpdateAccess={onUpdateAccess} />
         )}
+        {hostSettings && <RoomHostSettings {...hostSettings} />}
       </div>
     </div>
   )

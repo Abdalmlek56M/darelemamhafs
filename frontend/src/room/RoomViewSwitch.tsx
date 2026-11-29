@@ -1,4 +1,4 @@
-import { MonitorUp, PencilLine, Pin, type LucideIcon } from 'lucide-react'
+import { LayoutGrid, MonitorUp, PencilLine, Pin, Users, type LucideIcon } from 'lucide-react'
 import type { RoomStageState } from './useRoomStage'
 
 type Choice = { key: string; label: string; icon: LucideIcon; active: boolean; select: () => void }
@@ -15,13 +15,20 @@ function stageChoices(stage: RoomStageState, boardOpen: boolean): Choice[] {
   if (boardOpen) {
     choices.push({ key: 'board', label: 'السبورة', icon: PencilLine, active: stage.mode === 'whiteboard', select: () => stage.showView('whiteboard') })
   }
+  if (stage.roomPinTile) {
+    choices.unshift({ key: 'room', label: `مثبّت للجميع: ${stage.roomPinTile.name}`, icon: Users, active: stage.mode === 'room', select: () => stage.showView('room') })
+  }
   if (stage.pinnedTile) {
-    choices.push({ key: 'pinned', label: `المثبّت: ${stage.pinnedTile.name}`, icon: Pin, active: stage.mode === 'pinned', select: () => stage.showView('pinned') })
+    choices.push({ key: 'pinned', label: `تركيزي: ${stage.pinnedTile.name}`, icon: Pin, active: stage.mode === 'pinned', select: () => stage.showView('pinned') })
+  }
+  // The grid is worth offering whenever something else holds the stage.
+  if (stage.roomPinTile || stage.pinnedTile) {
+    choices.push({ key: 'grid', label: 'الشبكة', icon: LayoutGrid, active: stage.mode === 'grid', select: () => stage.showView('grid') })
   }
   return choices
 }
 
-/** Shown only when there is a real choice: several shares, or a share beside the board or a pin. */
+/** Shown only when there is a real choice: shares, the board, a pin or my own focus. */
 export default function RoomViewSwitch({ stage, boardOpen }: { stage: RoomStageState; boardOpen: boolean }) {
   const choices = stageChoices(stage, boardOpen)
   if (choices.length < 2) return null

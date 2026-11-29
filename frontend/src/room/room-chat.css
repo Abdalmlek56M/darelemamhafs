@@ -1,0 +1,19 @@
+/* The chat panel and its input. */
+.room-chat-system { margin: 2px auto; padding: 3px 12px; border-radius: 999px; background: rgba(148, 163, 184, 0.16); color: #cbd5e1; font-size: 0.76rem; text-align: center; }
+.room-chat-item p { white-space: pre-wrap; overflow-wrap: anywhere; }
+.room-chat-composer { flex-shrink: 0; position: relative; display: flex; flex-direction: column; gap: 6px; }
+.room-chat-composer .room-chat-form { display: flex; align-items: flex-end; gap: 8px; padding: 6px; border-radius: 22px; border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(255, 255, 255, 0.05); transition: border-color 0.18s ease, box-shadow 0.18s ease; }
+.room-chat-composer .room-chat-form:focus-within { border-color: #38bdf8; box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.22); }
+.room-chat-composer textarea {
+  flex: 1 1 auto; min-width: 0; max-height: 120px; resize: none; border: 0; outline: 0; background: transparent; color: inherit;
+  font: inherit; font-size: 16px; /* smaller text makes phones zoom the page */
+  line-height: 1.5; padding: 7px 10px; overflow-y: auto;
+}
+.room-chat-send { flex-shrink: 0; width: 40px; height: 40px; border: 0; border-radius: 999px; display: grid; place-items: center; background: #38bdf8; color: #06131f; }
+.room-chat-send svg { transform: scaleX(-1); }
+.room-chat-send:disabled { background: rgba(148, 163, 184, 0.25); color: #94a3b8; }
+.room-chat-closed { flex-shrink: 0; display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0; padding: 12px; border-radius: 22px; border: 1px dashed rgba(251, 191, 36, 0.55); color: #fde68a; font-size: 0.86rem; text-align: center; }
+.room-chat-hint { margin: 0; color: #fde68a; font-size: 0.76rem; text-align: center; }
+.room-command-menu { position: absolute; inset-block-end: calc(100% + 6px); inset-inline: 0; z-index: 3; list-style: none; margin: 0; padding: 4px; border-radius: 14px; background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.35); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); }
+.room-command-menu button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: #e2e8f0; font: inherit; font-size: 0.84rem; text-align: start; }
+.room-command-menu li[aria-selected='true'] button, .room-command-menu button:hover { background: rgba(56, 189, 248, 0.18); }

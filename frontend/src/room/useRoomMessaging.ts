@@ -1,33 +1,56 @@
 import { useCallback, useState, type RefObject } from 'react'
 import type { Room } from 'livekit-client'
-import type { RoomChatMessage, RoomDataPacket, RoomReaction } from './roomTypes'
+import type { LiveApi } from './live/liveApi'
+import type { RoomChatMessage, RoomDataPacket, RoomReaction, ServerMessage } from './roomTypes'
 
 const REACTION_MS = 3000
+const KEPT_MESSAGES = 100
 const newId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 6)}`
 
-/** In-meeting chat and quick reactions. */
-export function useRoomMessaging(roomRef: RefObject<Room | null>, publish: (packet: RoomDataPacket) => Promise<void>) {
+/**
+ * Chat goes through the server (which can close it) and quick reactions go straight to the
+ * others. A message I send appears at once and is taken back if the server refuses it.
+ */
+export function useRoomMessaging(
+  roomRef: RefObject<Room | null>,
+  publish: (packet: RoomDataPacket) => Promise<void>,
+  api: LiveApi,
+  onError: (message: string) => void,
+) {
   const [chat, setChat] = useState<RoomChatMessage[]>([])
   const [reactions, setReactions] = useState<RoomReaction[]>([])
 
-  const addMessage = (message: RoomChatMessage) => setChat((prev) => [...prev.slice(-99), message])
+  const addMessage = useCallback((message: RoomChatMessage) => setChat((prev) =>
+    (prev.some((m) => m.id === message.id) ? prev : [...prev.slice(1 - KEPT_MESSAGES), message])), [])
 
   const showReaction = (reaction: RoomReaction) => {
     setReactions((prev) => [...prev.slice(-4), reaction])
     window.setTimeout(() => setReactions((prev) => prev.filter((item) => item.id !== reaction.id)), REACTION_MS)
   }
 
-  /** Returns true when the packet was a message or a reaction. */
-  const receive = useCallback((packet: RoomDataPacket, sender: string) => {
-    if (packet.type === 'chat') {
-      addMessage({ id: packet.id, senderIdentity: sender, senderName: packet.senderName, text: packet.text, sentAt: packet.sentAt })
-    } else if (packet.type === 'reaction') {
-      showReaction({ id: packet.id, senderName: packet.senderName, emoji: packet.emoji })
-    } else {
-      return false
-    }
+  /** From another participant. Returns true when the packet was a reaction. */
+  const receive = useCallback((packet: RoomDataPacket) => {
+    if (packet.type !== 'reaction') return false
+    showReaction({ id: packet.id, senderName: packet.senderName, emoji: packet.emoji })
     return true
   }, [])
+
+  /** From the server. */
+  const receiveServer = useCallback((message: ServerMessage) => {
+    if (message.type === 'chat') {
+      addMessage({
+        id: message.id, senderIdentity: message.senderIdentity, senderName: message.senderName,
+        text: message.text, sentAt: message.sentAt,
+      })
+      return true
+    }
+    if (message.type !== 'chat-cleared') return false
+    setChat([{
+      id: `cleared-${message.at}`, senderIdentity: '', senderName: '', system: true,
+      text: `مسح ${message.by} المحادثة`, sentAt: message.at,
+    }])
+    return true
+  }, [addMessage])
 
   const sendReaction = async (emoji: string) => {
     const room = roomRef.current
@@ -37,20 +60,30 @@ export function useRoomMessaging(roomRef: RefObject<Room | null>, publish: (pack
     await publish({ type: 'reaction', ...reaction }).catch(() => undefined)
   }
 
-  const sendChat = async (text: string) => {
+  /** Resolves to false when the message was not delivered, so the text can be kept. */
+  const sendChat = async (text: string): Promise<boolean> => {
     const clean = text.trim()
     const room = roomRef.current
-    if (!clean || !room) return
-    const message: RoomChatMessage = {
-      id: newId(),
-      senderIdentity: room.localParticipant.identity,
-      senderName: room.localParticipant.name || 'أنا',
-      text: clean,
-      sentAt: new Date().toISOString(),
+    if (!clean || !room) return false
+    const id = newId()
+    addMessage({
+      id, senderIdentity: room.localParticipant.identity, senderName: room.localParticipant.name || 'أنا',
+      text: clean, sentAt: new Date().toISOString(),
+    })
+    try {
+      await api.sendChat(id, clean)
+      return true
+    } catch (error) {
+      setChat((prev) => prev.filter((message) => message.id !== id))
+      onError(error instanceof Error ? error.message : 'تعذر إرسال الرسالة.')
+      return false
     }
-    addMessage(message)
-    await publish({ type: 'chat', id: message.id, senderName: message.senderName, text: message.text, sentAt: message.sentAt }).catch(() => undefined)
   }
 
-  return { chat, reactions, receive, sendChat, sendReaction }
+  const runCommand = async (name: string) => {
+    await api.runCommand(name).catch((error: unknown) =>
+      onError(error instanceof Error ? error.message : 'تعذر تنفيذ الأمر.'))
+  }
+
+  return { chat, reactions, receive, receiveServer, sendChat, sendReaction, runCommand }
 }

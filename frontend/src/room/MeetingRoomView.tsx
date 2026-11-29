@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react'
-import {
-  Volume2,
-} from 'lucide-react'
+import { useEffect, useState, type ReactNode } from 'react'
 import type {
   LiveKitRoomInfo, LiveParticipantTile, ModerationAction, RoomAccessPatch,
   RaisedHands, RoomChatMessage, RoomParticipantRecord, RoomReaction, RoomRole,
 } from './roomTypes'
+import { INITIAL_ROOM_STATE, type RoomState, type RoomStateChange } from './live/roomState'
 import RoomSidePanel from './RoomSidePanel'
 import RoomStage from './RoomStage'
 import RoomAudio from './RoomAudio'
@@ -13,16 +11,19 @@ import { useRoomStage } from './useRoomStage'
 import { readRoomPrefs, saveRoomPrefs } from './roomPrefs'
 import RoomControlsBar from './RoomControlsBar'
 import RoomTopBar from './RoomTopBar'
+import RoomBanners from './RoomBanners'
 import { roomAppGuards } from './roomAppGuards'
 import RoomWaitingBanner from './RoomWaitingBanner'
 import { useChatUnread } from './useChatUnread'
 import { raisedHandQueue, waitingParticipants } from './roomHelpers'
 import RoomHandBanner from './RoomHandBanner'
-import RoomConnectionBanner from './RoomConnectionBanner'
+import ToastStack from './notices/ToastStack'
+import { useRoomToasts } from './notices/useRoomToasts'
 import type { RoomLink } from './useRoomConnection'
 import './room.css'
 import './room-alerts.css'
 import './room-app.css'
+import './room-experience.css'
 
 type Props = {
   room: LiveKitRoomInfo
@@ -44,15 +45,22 @@ type Props = {
   onToggleScreenShare: () => void
   onToggleHand: () => void
   onSendReaction: (emoji: string) => void
-  onSendChat: (text: string) => Promise<void>
+  onSendChat: (text: string) => Promise<boolean | void>
+  onRunCommand?: (name: string) => void
   onLeave: () => void
   onEndRoom?: () => void
   onModerate?: (action: ModerationAction, userId: string) => void
   onUpdateAccess?: (patch: RoomAccessPatch) => void
+  /** What the host decided for everyone; undefined until it arrives. */
+  roomState?: RoomState
+  /** The host's controls over that state. */
+  onChangeState?: (change: RoomStateChange) => void
   whiteboardOpen?: boolean
   whiteboardHostActive?: boolean
   onToggleWhiteboard?: () => void
-  whiteboardSlot?: React.ReactNode
+  whiteboardSlot?: ReactNode
+  screenOverlay?: (tile: LiveParticipantTile) => ReactNode
+  problem?: { text: string; at: number } | null
   hostMuted?: boolean
   notice?: string | null
   audioBlocked?: boolean
@@ -65,8 +73,9 @@ export default function MeetingRoomView({
   room, role, tiles, dbParticipants, micOn, cameraOn, screenOn, handRaised,
   canUnmuteMic, canUseCamera, canShareScreen, raisedHands, chat, reactions,
   onToggleMic, onToggleCamera, onToggleScreenShare, onToggleHand,
-  onSendReaction, onSendChat, onLeave, onEndRoom, onModerate, onUpdateAccess,
-  whiteboardOpen = false, whiteboardHostActive = false, onToggleWhiteboard, whiteboardSlot,
+  onSendReaction, onSendChat, onRunCommand = () => undefined, onLeave, onEndRoom, onModerate, onUpdateAccess,
+  roomState, onChangeState,
+  whiteboardOpen = false, whiteboardHostActive = false, onToggleWhiteboard, whiteboardSlot, screenOverlay, problem,
   hostMuted = false, notice = null, audioBlocked = false, onStartAudio,
   link = 'online', onRejoin = () => undefined,
 }: Props) {
@@ -74,10 +83,18 @@ export default function MeetingRoomView({
   useEffect(() => { saveRoomPrefs(room.inviteCode, { panelTab }) }, [room.inviteCode, panelTab])
   const [moreOpen, setMoreOpen] = useState(false)
   const [copied, setCopied] = useState(false)
-  const waiting = role === 'host' ? waitingParticipants(dbParticipants) : []
-  const askingToSpeak = role === 'host' ? raisedHandQueue(tiles, raisedHands).filter((t) => !t.isLocal && !t.isHost) : []
+  const isHost = role === 'host'
+  const state = roomState ?? INITIAL_ROOM_STATE
+  const waiting = isHost ? waitingParticipants(dbParticipants) : []
+  const askingToSpeak = isHost ? raisedHandQueue(tiles, raisedHands).filter((t) => !t.isLocal && !t.isHost) : []
   const chatUnread = useChatUnread(chat, panelTab === 'chat')
-  const stage = useRoomStage(tiles, whiteboardOpen, room.inviteCode)
+  const stage = useRoomStage(tiles, whiteboardOpen, room.inviteCode, roomState ? roomState.pin : undefined)
+  const toasts = useRoomToasts({
+    chat, reactions, problem, isHost,
+    chatOpen: panelTab === 'chat',
+    openChat: () => { setMoreOpen(false); setPanelTab('chat') },
+    chatLocked: state.chat.locked,
+  })
 
   const copyInvite = () => {
     const url = `${window.location.origin}/room/${room.inviteCode}`
@@ -88,56 +105,23 @@ export default function MeetingRoomView({
 
   return (
     <div className="room-shell" {...roomAppGuards}>
-      <RoomTopBar room={room} onLeave={onLeave} onEndRoom={role === 'host' ? onEndRoom : undefined} />
+      <RoomTopBar room={room} onLeave={onLeave} onEndRoom={isHost ? onEndRoom : undefined} />
 
-      <RoomConnectionBanner link={link} onRejoin={onRejoin} />
+      <RoomBanners
+        link={link} onRejoin={onRejoin} audioBlocked={audioBlocked} onStartAudio={onStartAudio}
+        notice={hostMuted || notice ? notice ?? 'المعلمة كتمت صوتك' : null}
+        onOpenBoard={whiteboardHostActive && !whiteboardOpen ? onToggleWhiteboard : undefined}
+      />
 
-      {audioBlocked && onStartAudio && (
-        <div className="room-audio-banner" role="alert">
-          <span>المتصفح منع تشغيل الصوت تلقائيًا.</span>
-          <button type="button" className="primary-button compact-button" onClick={onStartAudio}>
-            <Volume2 size={15} /> اضغط لتفعيل الصوت
-          </button>
-        </div>
-      )}
-
-      {onModerate && (
-        <RoomWaitingBanner waiting={waiting} onModerate={onModerate} onShowAll={() => setPanelTab('participants')} />
-      )}
-
-      {onModerate && (
-        <RoomHandBanner raised={askingToSpeak} onAllow={(userId) => onModerate('unmute', userId)} onShowAll={() => setPanelTab('participants')} />
-      )}
-
-      {chatUnread.toast && (
-        <button type="button" className="room-chat-toast" aria-live="polite" onClick={() => { setMoreOpen(false); setPanelTab('chat') }}>
-          <strong>{chatUnread.toast.senderName}:</strong>
-          <span>{chatUnread.toast.text}</span>
-        </button>
-      )}
-
-      {(hostMuted || notice) && (
-        <div className="room-notice-banner" role="status" aria-live="polite">
-          {notice ?? 'المعلمة كتمت صوتك'}
-        </div>
-      )}
-
-      {whiteboardHostActive && !whiteboardOpen && onToggleWhiteboard && (
-        <div className="room-wb-prompt" role="status">
-          <span>السبورة المشتركة مفتوحة الآن</span>
-          <button type="button" className="primary-button compact-button" onClick={onToggleWhiteboard}>
-            فتح السبورة
-          </button>
-        </div>
-      )}
-
-      {reactions.length > 0 && (
-        <div className="room-reaction-toast-row" aria-live="polite">
-          {reactions.map((r) => (
-            <span className="room-reaction-pill" key={r.id}>{r.emoji} {r.senderName}</span>
-          ))}
-        </div>
-      )}
+      <ToastStack
+        toasts={toasts}
+        requests={onModerate && (
+          <>
+            <RoomWaitingBanner waiting={waiting} onModerate={onModerate} onShowAll={() => setPanelTab('participants')} />
+            <RoomHandBanner raised={askingToSpeak} onAllow={(userId) => onModerate('unmute', userId)} onShowAll={() => setPanelTab('participants')} />
+          </>
+        )}
+      />
 
       <RoomAudio tiles={tiles} />
 
@@ -148,6 +132,10 @@ export default function MeetingRoomView({
           raisedHands={raisedHands}
           boardOpen={whiteboardOpen}
           whiteboardSlot={whiteboardSlot}
+          screenOverlay={screenOverlay}
+          onRoomPin={isHost && onChangeState
+            ? (pin) => onChangeState(pin ? { pin } : { unpin: true })
+            : undefined}
         />
 
         {panelTab && (
@@ -157,15 +145,16 @@ export default function MeetingRoomView({
               tab={panelTab}
               onTabChange={setPanelTab}
               onClose={() => setPanelTab(null)}
-              role={role}
-              onlyHostCanUnmute={room.onlyHostCanUnmute}
-              tiles={tiles}
-              dbParticipants={dbParticipants}
-              raisedHands={raisedHands}
-              chat={chat}
               unreadChat={chatUnread.unread}
-              onSendChat={onSendChat}
-              onModerate={onModerate}
+              participants={{
+                role, tiles, dbParticipants, raisedHands, onModerate, onlyHostCanUnmute: room.onlyHostCanUnmute,
+                permissions: isHost && onChangeState ? {
+                  state,
+                  rules: { isChildren: room.isChildren, allowStudentScreenshare: room.allowStudentScreenshare },
+                  onGrant: (identity, permission, allowed) => onChangeState({ grant: { identity, permission, allowed } }),
+                } : undefined,
+              }}
+              chat={{ messages: chat, isHost, locked: state.chat.locked, onSend: onSendChat, onCommand: onRunCommand }}
             />
           </>
         )}
@@ -202,6 +191,7 @@ export default function MeetingRoomView({
         onSendReaction={onSendReaction}
         onCopyInvite={copyInvite}
         onUpdateAccess={onUpdateAccess}
+        hostSettings={isHost && onChangeState ? { state, onChange: onChangeState } : undefined}
       />
     </div>
   )

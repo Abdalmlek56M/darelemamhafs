@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ConnectionState, Room, Track } from 'livekit-client'
 import type { LiveParticipantTile, RoomDataPacket, RoomRole } from './roomTypes'
 import { roomApi } from './roomApi'
@@ -10,7 +10,11 @@ import { useAudioUnlock } from './useAudioUnlock'
 import { useRaisedHands } from './useRaisedHands'
 import { useRoomMessaging } from './useRoomMessaging'
 import { useSpeakPermission } from './useSpeakPermission'
-import { useWhiteboard } from './useWhiteboard'
+import { useBoard } from './board/useBoard'
+import { isGuestParticipant, isHostParticipant } from './roomPermissions'
+import { createLiveApi } from './live/liveApi'
+import { useRoomState } from './live/useRoomState'
+import { resolvePermissions } from './live/roomState'
 import { saveRoomPrefs, type RoomPrefs } from './roomPrefs'
 
 type Options = {
@@ -23,6 +27,10 @@ type Options = {
   isChildren: boolean
   mutedByHost: boolean
   speakAllowed?: boolean
+  /** Changes when the user asks to connect again. */
+  attempt?: number
+  /** Proves who a guest is on the in-meeting routes. */
+  liveHeaders?: () => Record<string, string>
   /** How attendance is reported; guests report with their own key. */
   attendance?: (kind: AttendanceKind) => Promise<unknown>
   onRoomEnded: () => void
@@ -63,8 +71,25 @@ export function useLiveKitRoom(options: Options) {
 
   const selfId = useCallback(() => roomRef.current?.localParticipant.identity ?? null, [])
   const hands = useRaisedHands({ publish: publishPacket, selfId })
-  const messaging = useRoomMessaging(roomRef, publishPacket)
-  const board = useWhiteboard(options.inviteCode, options.role, publishPacket)
+  const headersRef = useRef(options.liveHeaders)
+  headersRef.current = options.liveHeaders
+  const api = useMemo(() => createLiveApi(options.inviteCode, () => headersRef.current?.() ?? {}), [options.inviteCode])
+  const [problem, setProblem] = useState<{ text: string; at: number } | null>(null)
+  const report = useCallback((text: string) => setProblem({ text, at: Date.now() }), [])
+  const messaging = useRoomMessaging(roomRef, publishPacket, api, report)
+  const shared = useRoomState(api, report)
+  const rules = { isChildren: options.isChildren, allowStudentScreenshare: options.allowStudentScreenshare }
+  const rulesRef = useRef(rules)
+  rulesRef.current = rules
+
+  /** Whether a participant's live drawing may be shown, by what the server says they may do. */
+  const mayShow = useCallback((sender: { identity: string; metadata?: string }, layer: string) => {
+    const seat = { identity: sender.identity, isHost: isHostParticipant(sender), isGuest: isGuestParticipant(sender) }
+    const permissions = resolvePermissions(shared.stateRef.current, seat, rulesRef.current)
+    return layer === 'board' ? permissions.draw : permissions.annotate
+  }, [shared.stateRef])
+  const boardSelf = useCallback(() => selfId() ?? 'me', [selfId])
+  const board = useBoard({ api, selfId: boardSelf, publish: publishPacket, allowed: mayShow, onError: report })
   const remember = useCallback((choice: Partial<RoomPrefs>) => saveRoomPrefs(options.inviteCode, choice), [options.inviteCode])
   const permission = useSpeakPermission({
     role: options.role,
@@ -91,7 +116,10 @@ export function useLiveKitRoom(options: Options) {
     },
   })
 
-  const canShareScreen = options.role === 'host' || (!options.isChildren && options.allowStudentScreenshare)
+  const myIdentity = tiles.find((tile) => tile.isLocal)?.identity ?? ''
+  const me = { identity: myIdentity, isHost: options.role === 'host', isGuest: tiles.find((tile) => tile.isLocal)?.isGuest }
+  const permissions = resolvePermissions(shared.state, me, rules)
+  const canShareScreen = permissions.share
   const canUseCamera = options.role === 'host' || !options.isChildren
   const { canUnmuteMic, hostMuted } = permission
 
@@ -116,11 +144,12 @@ export function useLiveKitRoom(options: Options) {
     inviteCode: options.inviteCode,
     url: options.url,
     token: options.token,
+    attempt: options.attempt,
     isStudent: options.role !== 'host',
     roomRef,
     localMutePendingRef,
     context: {
-      hands, messaging, board, permission, canUseCamera,
+      hands, messaging, board, shared, permission, canUseCamera,
       onRoomEnded: options.onRoomEnded, onRemoved: options.onRemoved, attendance,
     },
     syncParticipants,
@@ -153,9 +182,7 @@ export function useLiveKitRoom(options: Options) {
     toggleHandRaise: hands.toggleHandRaise,
     chat: messaging.chat, reactions: messaging.reactions,
     sendChat: messaging.sendChat, sendReaction: messaging.sendReaction,
-    strokes: board.strokes, whiteboardOpen: board.whiteboardOpen,
-    whiteboardHostActive: board.whiteboardHostActive, setWhiteboardOpen: board.setWhiteboardOpen,
-    toggleWhiteboard: board.toggleWhiteboard, addStroke: board.addStroke, clearWhiteboard: board.clearWhiteboard,
+    runCommand: messaging.runCommand, board, shared, permissions, problem, report,
     toggleMic, toggleCamera, toggleScreenShare, notifyHostMute, leaveRoom,
   }
 }

@@ -1,4 +1,5 @@
 import type { Track } from 'livekit-client'
+import type { BoardMessage, LivePacket } from './board/boardPackets'
 
 export type RoomRole = 'host' | 'participant'
 export type AdmissionStatus = 'pending' | 'admitted' | 'denied' | 'banned'
@@ -92,6 +93,10 @@ export type LiveParticipantTile = {
   videoTrack: Track | null
   screenTrack: Track | null
   audioTrack: Track | null
+  /** Sound shared together with the screen. */
+  screenAudioTrack?: Track | null
+  screenSid?: string
+  isSpeaking?: boolean
 }
 
 export type RoomChatMessage = {
@@ -100,6 +105,8 @@ export type RoomChatMessage = {
   senderName: string
   text: string
   sentAt: string
+  /** A line about the chat itself, such as "cleared". */
+  system?: boolean
 }
 
 export type RoomReaction = {
@@ -108,23 +115,18 @@ export type RoomReaction = {
   emoji: string
 }
 
-export type WhiteboardStroke = {
-  id: string
-  points: number[]
-  color: string
-  width: number
-}
-
 /** identity -> when the hand went up, on this device's clock. */
 export type RaisedHands = Record<string, number>
 
+/** Sent by participants straight to each other. */
 export type RoomDataPacket =
-  | { type: 'chat'; id: string; senderName: string; text: string; sentAt: string }
   | { type: 'hand'; raised: boolean; ageMs?: number }
   | { type: 'reaction'; id: string; senderName: string; emoji: string }
-  | { type: 'wb-stroke'; stroke: WhiteboardStroke }
-  | { type: 'wb-clear' }
-  | { type: 'wb-state'; open: boolean }
-  | { type: 'wb-sync-request' }
-  | { type: 'wb-sync'; open: boolean; strokes: WhiteboardStroke[]; append?: boolean }
   | { type: 'host-mute'; targetIdentity: string; muted: boolean }
+  | LivePacket
+
+/** Sent only by the server. */
+export type ServerMessage =
+  | { type: 'chat'; id: string; senderIdentity: string; senderName: string; text: string; sentAt: string }
+  | { type: 'chat-cleared'; at: string; by: string }
+  | BoardMessage

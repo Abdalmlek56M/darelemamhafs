@@ -31,14 +31,14 @@ describe('pinning', () => {
 
   it('puts the tapped person on the stage with the others in a strip, and a second tap unpins', () => {
     render(<Harness tiles={tiles} />)
-    tap('تثبيت مريم')
+    tap('تكبير مريم عندي')
     expect(large()).toBe('مريم')
     expect(stripNames()).toEqual(['سارة', 'هدى'])
 
-    tap('تثبيت هدى')
+    tap('تكبير هدى عندي')
     expect(large()).toBe('هدى')
 
-    tap('إلغاء تثبيت هدى')
+    tap('إلغاء التركيز على هدى')
     expect(large()).toBeNull()
     expect(document.querySelector('.room-stage')).toBeTruthy()
   })
@@ -46,11 +46,11 @@ describe('pinning', () => {
   it('wins over a shared screen until the viewer switches back, and survives the person leaving', () => {
     const shared = [person('المعلمة', { screenTrack: track() }), person('مريم')]
     const { rerender } = render(<Harness tiles={shared} />)
-    tap('تثبيت مريم')
+    tap('تكبير مريم عندي')
     expect(large()).toBe('مريم')
     fireEvent.click(screen.getByRole('tab', { name: /الشاشة المشتركة/ }))
     expect(shownScreen()).toBe('شاشة المعلمة')
-    fireEvent.click(screen.getByRole('tab', { name: /المثبّت: مريم/ }))
+    fireEvent.click(screen.getByRole('tab', { name: /تركيزي: مريم/ }))
 
     rerender(<Harness tiles={[shared[0]]} />)
     expect(shownScreen()).toBe('شاشة المعلمة')

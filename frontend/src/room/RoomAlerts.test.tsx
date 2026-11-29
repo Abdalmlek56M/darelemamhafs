@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import MeetingRoomView from './MeetingRoomView'
 import { blockedParticipants, waitingParticipants } from './roomHelpers'
 import type { LiveKitRoomInfo, RoomChatMessage, RoomParticipantRecord, RoomRole } from './roomTypes'
-import { CHAT_TOAST_MS } from './useChatUnread'
+import { LEAVE_MS, TOAST_MS } from './notices/useToasts'
 
 afterEach(() => { cleanup(); vi.useRealTimers(); window.localStorage.clear() })
 
@@ -96,7 +96,8 @@ describe('unread chat', () => {
     expect(moreButton().textContent).toContain('رسائل جديدة: 2')
     expect(screen.getByRole('button', { name: /سارة:.*جاهزين؟/ })).toBeTruthy()
 
-    act(() => { vi.advanceTimersByTime(CHAT_TOAST_MS) })
+    act(() => { vi.advanceTimersByTime(TOAST_MS) })
+    act(() => { vi.advanceTimersByTime(LEAVE_MS) })
     expect(screen.queryByRole('button', { name: /جاهزين؟/ })).toBeNull()
     expect(moreButton().textContent).toContain('رسائل جديدة: 2')
 
