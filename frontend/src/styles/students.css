@@ -121,3 +121,5 @@
 
 
 .students-table th.cell-center, .students-table td.cell-center { text-align: center; }
+/* The filters stay above the list card that follows them. */
+.student-filters { position:relative;z-index:2; }
