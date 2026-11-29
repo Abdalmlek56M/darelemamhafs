@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
-import { BookOpen, Eye, GraduationCap, Pencil, Plus, Search, Trash2, Users, Video, Wallet } from 'lucide-react'
+import { BookOpen, Eye, GraduationCap, Pencil, Plus, Search, Settings2, Trash2, Users, Video, Wallet } from 'lucide-react'
 import { money } from '../lib/formatters'
 import { circleTypeLabels } from '../domain/labels'
 import type { Circle } from '../domain/types'
 import { roomApi } from '../room/roomApi'
+import LiveRoomsPanel from '../liveRooms/LiveRoomsPanel'
+import CircleRoomSettingsDialog from '../liveRooms/CircleRoomSettingsDialog'
 import Empty from '../components/common/EmptyState'
 import Pager from '../components/common/Pager'
 import { requestPage } from '../services/apiClient'
@@ -18,6 +20,7 @@ type Props = { ctx: DarApplicationContext }
 export default function CirclesPage({ ctx }: Props) {
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
+  const [roomSettings, setRoomSettings] = useState<Circle | null>(null)
 
   const fetchCircles = useCallback(async (page: number, pageSize: number) => {
     const response = await requestPage<Circle[]>(`/api/circles${buildListQuery({ page, pageSize, search: appliedSearch })}`, undefined, ADMIN_PAGE_SIZE)
@@ -48,6 +51,7 @@ export default function CirclesPage({ ctx }: Props) {
       </label>
       <button type="button" className="secondary-button" onClick={() => setAppliedSearch(search.trim())}>بحث</button>
     </div>
+    <LiveRoomsPanel />
     <div className="circle-card-grid">
       {circlesPage.items.map((circle) => <article className="circle-card glass" key={circle.id}>
         <div className="circle-card-top"><span className="stat-icon"><BookOpen size={20}/></span><div className="circle-badges"><span className="status-pill">{circleTypeLabels[circle.circleType ?? 'group']}</span>{circle.isChildren && <span className="status-pill">أطفال</span>}<span className={`status-pill ${circle.isActive?'status-active':'status-archived'}`}>{circle.isActive?'نشطة':'متوقفة'}</span></div></div>
@@ -68,6 +72,7 @@ export default function CirclesPage({ ctx }: Props) {
           >
             <Video size={15}/> غرفة الحلقة
           </button>
+          {ctx.has('circles.edit')&&<button className="small-icon-button" onClick={()=>setRoomSettings(circle)} title="إعدادات الغرفة" aria-label={`إعدادات غرفة ${circle.name}`}><Settings2 size={15}/></button>}
           {ctx.has('circles.edit')&&<button className="small-icon-button" onClick={()=>ctx.openCircleEdit(circle)} title="تعديل"><Pencil size={15}/></button>}
           {ctx.has('circles.delete')&&<button className="small-icon-button danger-action" onClick={()=>void ctx.deleteCircle(circle)} title="حذف"><Trash2 size={15}/></button>}
         </div>
@@ -81,5 +86,6 @@ export default function CirclesPage({ ctx }: Props) {
       onPageChange={circlesPage.setPage}
       label="حلقة"
     />
+    {roomSettings&&<CircleRoomSettingsDialog circleId={roomSettings.id} circleName={roomSettings.name} onClose={()=>setRoomSettings(null)} onSaved={(message)=>ctx.notifySystem('success', message)}/>}
   </motion.section>
 }

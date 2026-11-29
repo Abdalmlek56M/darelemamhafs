@@ -34,7 +34,7 @@ describe('HomePage', () => {
   it('renders about section and unified login button without Google sign-in', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))
     render(<HomePage />)
-    expect(screen.getByText('عن الدار')).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'عن الدار' })).toBeTruthy()
     const loginLinks = screen.getAllByRole('link', { name: /تسجيل الدخول/ })
     expect(loginLinks.length).toBeGreaterThan(0)
     expect(loginLinks[0].getAttribute('href')).toBe('/login')

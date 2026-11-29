@@ -12,6 +12,7 @@ import LazyBoundary from '../components/common/LazyBoundary'
 const TeacherHome = lazy(() => import('./TeacherHome'))
 const TeacherCalendar = lazy(() => import('./TeacherCalendar'))
 const TeacherHistory = lazy(() => import('./TeacherHistory'))
+const LiveRoomsPanel = lazy(() => import('../liveRooms/LiveRoomsPanel'))
 const TeacherLive = lazy(() => import('./TeacherLive'))
 const TeacherRoster = lazy(() => import('./TeacherRoster'))
 const TeacherNotifications = lazy(() => import('./TeacherNotifications'))
@@ -132,6 +133,7 @@ export default function TeacherAppView(props: TeacherAppState) {
       <main className="teacher-main">
         <LazyBoundary key={page} label="جارٍ تحميل الصفحة…" page={PAGE_TITLES[page] || 'بوابة المعلمة'} onHome={() => setPage('home')}>
         {ZZErrorBomb && <ZZErrorBomb scope="page" />}
+        {page === 'home' && canTeacher && <LiveRoomsPanel />}
         {page === 'home' && canTeacher && (
           <TeacherHome
             today={today}
