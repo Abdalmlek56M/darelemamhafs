@@ -135,6 +135,20 @@ public sealed class RoomExperienceTests : IAsyncLifetime
         Assert.False((await seed.Participants.GetParticipantAsync(seed.RoomId, seed.UserId, default))!.IsConnected);
     }
 
+    [Theory]
+    [InlineData("1 minute", true)]
+    [InlineData("2 hours", false)]
+    public async Task ARecentlyEndedMeetingIsClosedAgainInLiveKit(string ago, bool closed)
+    {
+        if (seed.Db is null) return;
+        await ExecuteAsync($"UPDATE livekit_rooms SET status = 'ended', ended_at = now() - interval '{ago}' WHERE id = '{seed.RoomId}';");
+        var calls = new RecordingLiveKit();
+
+        await new LiveKitRoomJanitor(seed.Db, calls.Client()).DeleteEndedRoomsAsync(default);
+
+        Assert.Equal(closed, calls.Calls.Any(call => call.StartsWith("DeleteRoom") && call.Contains(seed.RoomName)));
+    }
+
     private async Task<Guid> SeedRunningSessionAsync()
     {
         var (teacher, slot, session) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());

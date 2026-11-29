@@ -29,7 +29,8 @@ public static class MeetModule
         services.AddHostedService<Workers.MeetSchedulerWorker>();
         services.AddHostedService<Workers.MeetAlertNotifier>();
         services.AddHttpClient("meet-telegram", client => client.Timeout = TimeSpan.FromSeconds(15));
-        services.AddHttpClient("livekit-server", client => client.Timeout = TimeSpan.FromSeconds(10));
+        // The sweep calls LiveKit every few seconds; failures are logged by the client itself.
+        services.AddHttpClient("livekit-server", client => client.Timeout = TimeSpan.FromSeconds(10)).RemoveAllLoggers();
         services.AddSingleton(_ => LiveKitOptions.FromConfiguration(configuration));
         services.AddSingleton<LiveKitTokenService>();
         services.AddSingleton<LiveKitServerClient>();

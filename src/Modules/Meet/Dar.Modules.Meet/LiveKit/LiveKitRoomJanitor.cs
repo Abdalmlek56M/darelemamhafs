@@ -10,6 +10,8 @@ public sealed class LiveKitRoomJanitor(NpgsqlDataSource db, LiveKitServerClient 
 {
     /// <summary>A page reports every 30 seconds; this allows for three missed reports.</summary>
     public const int StaleSeconds = 120;
+    /// <summary>How long after its end a meeting's room keeps being closed: tokens expire well within it.</summary>
+    public const int EndedWindowMinutes = 30;
 
     public async Task SweepAsync(CancellationToken ct)
     {
@@ -18,16 +20,17 @@ public sealed class LiveKitRoomJanitor(NpgsqlDataSource db, LiveKitServerClient 
     }
 
     /// <summary>
-    /// LiveKit creates a room again when someone connects with a token that has not expired, so
-    /// any running room whose meeting has ended is deleted, which also disconnects whoever is in it.
+    /// LiveKit creates a room again when someone connects with a token that has not expired, so a
+    /// recently ended meeting's room is deleted on every pass, which disconnects whoever returned.
+    /// Asking to delete a room that is not running costs nothing; listing rooms is not used
+    /// because a newly recreated one can take many seconds to appear in the list.
     /// </summary>
     public async Task DeleteEndedRoomsAsync(CancellationToken ct)
     {
-        var running = await server.ListRoomNamesAsync(ct);
-        if (running.Count == 0) return;
-        await using var cmd = db.CreateCommand(
-            "SELECT room_name FROM livekit_rooms WHERE status = 'ended' AND room_name = ANY(@names);");
-        cmd.Parameters.AddWithValue("names", running.ToArray());
+        await using var cmd = db.CreateCommand($"""
+            SELECT room_name FROM livekit_rooms
+            WHERE status = 'ended' AND ended_at > now() - interval '{EndedWindowMinutes} minutes';
+            """);
         var ended = new List<string>();
         await using (var reader = await cmd.ExecuteReaderAsync(ct))
         {

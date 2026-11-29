@@ -13,14 +13,6 @@ public sealed record LiveParticipantInfo(string Identity, bool CanPublish, IRead
         return [.. participants.EnumerateArray().Select(Parse)];
     }
 
-    /// <summary>Reads a RoomService ListRooms reply.</summary>
-    public static IReadOnlyList<string> ParseRoomNames(string json)
-    {
-        using var document = JsonDocument.Parse(json);
-        if (!document.RootElement.TryGetProperty("rooms", out var rooms)) return [];
-        return [.. rooms.EnumerateArray().Select(room => room.GetProperty("name").GetString() ?? string.Empty)];
-    }
-
     private static LiveParticipantInfo Parse(JsonElement item)
     {
         var identity = item.GetProperty("identity").GetString() ?? string.Empty;
