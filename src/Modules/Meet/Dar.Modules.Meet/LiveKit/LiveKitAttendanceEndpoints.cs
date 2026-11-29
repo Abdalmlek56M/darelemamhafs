@@ -38,7 +38,7 @@ public static class LiveKitAttendanceEndpoints
         group.MapGet("/session/{sessionId:guid}/attendance-suggestions", async Task<IResult> (
             Guid sessionId,
             ClaimsPrincipal principal,
-            LiveKitParticipantRepository participants,
+            LiveKitSessionAttendance attendance,
             CancellationToken ct) =>
         {
             var canRead = principal.HasClaim("permission", "teacher.attendance")
@@ -46,7 +46,7 @@ public static class LiveKitAttendanceEndpoints
                 || principal.HasClaim("permission", "supervisor.attendance.correct");
             if (!canRead) return Results.Forbid();
 
-            var (roomId, teacherMinutes, students) = await participants.GetSessionAttendanceSuggestionsAsync(sessionId, ct);
+            var (roomId, teacherMinutes, students) = await attendance.GetSuggestionsAsync(sessionId, ct);
             return Results.Ok(new
             {
                 roomId,

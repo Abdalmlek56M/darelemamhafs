@@ -27,6 +27,7 @@ public static class LiveKitHostControlEndpoints
             LiveKitRoomRepository repo,
             LiveKitParticipantRepository participants,
             LiveKitServerClient serverClient,
+            LiveKitSeatEnforcer enforcer,
             CancellationToken ct) =>
         {
             var action = request.Action?.Trim().ToLowerInvariant() ?? string.Empty;
@@ -52,10 +53,7 @@ public static class LiveKitHostControlEndpoints
             var identity = request.TargetUserId.ToString();
             if (action is "mute" or "unmute")
             {
-                var updated = (await participants.GetParticipantAsync(room.Id, request.TargetUserId, ct))!;
-                var sources = LiveKitRoomPolicy.ResolvePublishSources(
-                    isHost: false, room.IsChildren, room.AllowStudentScreenshare, updated.MutedByHost, updated.SpeakAllowed, updated.IsGuest);
-                await serverClient.SetPublishSourcesAsync(room.RoomName, identity, sources, ct);
+                await enforcer.PushAsync(room.Id, request.TargetUserId, ct);
             }
             else if (action is "remove" or "ban" or "deny")
             {

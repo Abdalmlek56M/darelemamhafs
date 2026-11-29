@@ -23,7 +23,7 @@ internal sealed class LiveKitRoomSeed
         if (string.IsNullOrWhiteSpace(connectionString)) return;
         ConnectionString = connectionString;
         Db = NpgsqlDataSource.Create(connectionString);
-        await using (var probe = Db.CreateCommand("SELECT to_regclass('livekit_room_guests') IS NULL;"))
+        await using (var probe = Db.CreateCommand("SELECT to_regclass('livekit_session_attendance') IS NULL;"))
         {
             if ((bool)(await probe.ExecuteScalarAsync())!)
                 await PostgresTestDatabase.ApplyMigrationsAsync(connectionString, CancellationToken.None);

@@ -52,6 +52,10 @@ public static class LiveKitRoomPolicy
             GuestAccess: requestedGuestAccess);
     }
 
+    /// <summary>The administration, as opposed to the teacher or supervisor hosting a circle.</summary>
+    public static bool IsAdminHost(ClaimsPrincipal principal) =>
+        new[] { "circles.edit", "users.manage", "meet.manage" }.Any(code => principal.HasClaim("permission", code));
+
     public static bool IsHostUser(ClaimsPrincipal principal, Guid? circleTeacherId, Guid? callerTeacherId)
     {
         if (AdminHostPermissions.Any(code => principal.HasClaim("permission", code)))
@@ -80,7 +84,8 @@ public static class LiveKitRoomPolicy
         bool allowStudentScreenshare,
         bool mutedByHost,
         bool speakAllowed,
-        bool isGuest = false)
+        bool isGuest = false,
+        bool? shareGrant = null)
     {
         if (isHost)
             return ["camera", "microphone", "screen_share", "screen_share_audio"];
@@ -88,7 +93,9 @@ public static class LiveKitRoomPolicy
         var sources = new List<string>();
         if (!isChildrenCircle) sources.Add("camera");
         if (CanUseMicrophone(isChildrenCircle, mutedByHost, speakAllowed)) sources.Add("microphone");
-        if (!isChildrenCircle && allowStudentScreenshare && !isGuest) sources.Add("screen_share");
+        // The host's personal choice for this person overrides the room's rule.
+        if (!isChildrenCircle && !isGuest && (shareGrant ?? allowStudentScreenshare))
+            sources.AddRange(["screen_share", "screen_share_audio"]);
         return [.. sources];
     }
 

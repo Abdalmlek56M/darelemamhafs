@@ -40,6 +40,7 @@ public static class LiveKitAccessEndpoints
             UpdateRoomAccessRequest request,
             ClaimsPrincipal principal,
             LiveKitRoomRepository repo,
+            LiveKitSeatEnforcer enforcer,
             CancellationToken ct) =>
         {
             var room = await repo.GetRoomByInviteCodeAsync(inviteCode, ct);
@@ -57,6 +58,8 @@ public static class LiveKitAccessEndpoints
                 request.GuestAccess);
 
             var updated = await repo.UpdateAccessSettingsAsync(room.Id, room.InviteCode, settings, ct);
+            if (settings.AllowStudentScreenshare != room.AllowStudentScreenshare)
+                await enforcer.PushAsync(room.Id, null, ct);
             return Results.Ok(LiveKitRoomEndpoints.ToRoomDto(updated ?? room));
         }).RequireAuthorization();
 

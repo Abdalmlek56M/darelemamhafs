@@ -25,6 +25,7 @@ public static class LiveKitRoomEndpoints
             ClaimsPrincipal principal,
             LiveKitOptions options,
             LiveKitRoomRepository repo,
+            CircleRoomRepository circles,
             CancellationToken ct) =>
         {
             if (!options.IsConfigured)
@@ -40,6 +41,9 @@ public static class LiveKitRoomEndpoints
 
             var sessionId = await repo.FindActiveSessionIdAsync(circle.Id, request.SessionId, ct);
             var existing = await repo.GetOpenRoomByCircleAsync(circle.Id, ct);
+            var running = existing is not null && await circles.CountConnectedAsync(existing.Id, ct) > 0;
+            if (!running && !await circles.MayStartNowAsync(circle.Id, ct))
+                return OutsideSchedule();
             if (existing is not null)
             {
                 if (sessionId.HasValue && existing.SessionId is null)
@@ -104,6 +108,8 @@ public static class LiveKitRoomEndpoints
             LiveKitTokenService tokens,
             LiveKitRoomRepository repo,
             LiveKitParticipantRepository participants,
+            CircleRoomRepository circles,
+            RoomStateRepository states,
             CancellationToken ct) =>
         {
             if (!options.IsConfigured)
@@ -121,6 +127,10 @@ public static class LiveKitRoomEndpoints
             if (!isHost && room.AccessMode == "private" && !await repo.IsCircleMemberAsync(userId, room.CircleId, ct))
                 return Results.Json(new { message = "هذه الغرفة خاصة بأعضاء الحلقة المسجلين فقط." }, statusCode: StatusCodes.Status403Forbidden);
 
+            // "Scheduled only" limits starting a meeting; one that is running can still be joined.
+            if (await circles.CountConnectedAsync(room.Id, ct) == 0 && !await circles.MayStartNowAsync(room.CircleId, ct))
+                return OutsideSchedule();
+
             var role = isHost ? "host" : "participant";
             var participant = await participants.UpsertParticipantOnTokenRequestAsync(room.Id, userId, role, room.WaitingRoomEnabled, ct);
 
@@ -137,8 +147,10 @@ public static class LiveKitRoomEndpoints
                 });
             }
 
+            var grant = (await states.GetAsync(room.Id, ct)).State.GrantFor(userId.ToString());
             var sources = LiveKitRoomPolicy.ResolvePublishSources(
-                isHost, room.IsChildren, room.AllowStudentScreenshare, participant.MutedByHost, participant.SpeakAllowed);
+                isHost, room.IsChildren, room.AllowStudentScreenshare, participant.MutedByHost, participant.SpeakAllowed,
+                shareGrant: grant.Share);
             var token = tokens.MintParticipantToken(room.RoomName, userId.ToString(), displayName, isHost, sources);
 
             return Results.Ok(new
@@ -166,6 +178,10 @@ public static class LiveKitRoomEndpoints
         var teacherId = Guid.TryParse(principal.FindFirstValue("teacher_id"), out var tid) ? tid : (Guid?)null;
         return (userId, teacherId);
     }
+
+    private static IResult OutsideSchedule() => Results.Json(
+        new { message = "هذه الغرفة تفتح في مواعيد الحلقة الأسبوعية فقط. حاول في موعد الحلقة." },
+        statusCode: StatusCodes.Status403Forbidden);
 
     internal static IResult MeetingsDisabled() => Results.Json(
         new { message = "خدمة الاجتماعات غير مفعّلة حاليًا لعدم اكتمال إعدادات LiveKit على الخادم." },

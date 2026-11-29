@@ -52,6 +52,24 @@ public sealed class LiveKitServerClient(
             room = roomName,
         }, ct);
 
+    public Task SendDataAsync(string roomName, byte[] data, CancellationToken ct) =>
+        PostTwirpAsync("SendData", roomName, new
+        {
+            room = roomName,
+            data = Convert.ToBase64String(data),
+            kind = "RELIABLE",
+        }, ct);
+
+    public Task UpdateRoomMetadataAsync(string roomName, string metadata, CancellationToken ct) =>
+        PostTwirpAsync("UpdateRoomMetadata", roomName, new { room = roomName, metadata }, ct);
+
+    /// <summary>The names of every room LiveKit is running now.</summary>
+    public async Task<IReadOnlyList<string>> ListRoomNamesAsync(CancellationToken ct)
+    {
+        var reply = await PostTwirpAsync("ListRooms", string.Empty, new { }, ct);
+        return reply is null ? [] : LiveParticipantInfo.ParseRoomNames(reply);
+    }
+
     /// <summary>The reply body on success; null otherwise. Failures are logged, never thrown.</summary>
     private async Task<string?> PostTwirpAsync(string method, string roomName, object body, CancellationToken ct)
     {

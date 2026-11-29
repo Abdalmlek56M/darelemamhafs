@@ -63,6 +63,7 @@ public sealed class LiveKitTokenService(LiveKitOptions options)
             {
                 roomAdmin = true,
                 roomCreate = true,
+                roomList = true,
                 room = roomName,
             },
         };

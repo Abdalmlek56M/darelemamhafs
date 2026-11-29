@@ -28,6 +28,16 @@ public sealed class LiveKitSeatEnforcer(LiveKitEnforcementRepository seats, Live
             : Verdict.Restrict;
     }
 
+    /// <summary>Gives connected people what their seat now allows, after the host changed a rule.</summary>
+    public async Task PushAsync(Guid roomId, Guid? identity, CancellationToken ct)
+    {
+        foreach (var seat in await seats.ListActiveSeatsAsync(roomId, ct))
+        {
+            if (seat.AdmissionStatus != "admitted" || (identity is { } only && seat.Identity != only)) continue;
+            await server.SetPublishSourcesAsync(seat.RoomName, seat.Identity.ToString(), seat.AllowedSources, ct);
+        }
+    }
+
     public async Task SweepAsync(CancellationToken ct)
     {
         var active = await seats.ListActiveSeatsAsync(null, ct);

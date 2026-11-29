@@ -98,7 +98,9 @@ public sealed class LiveKitParticipantRepository(NpgsqlDataSource db)
         };
         // Only someone admitted is counted as present; leaving is always recorded.
         var gate = kind == "leave" ? "" : " AND admission_status = 'admitted'";
+        // The session first: it needs the seat as it was before this event.
         var sql = $"""
+            {LiveKitSessionAttendance.AttributeSql(kind, gate.Replace("admission_status", "p.admission_status"))}
             WITH account AS (
                 UPDATE livekit_room_participants SET {change}, updated_at = now()
                 WHERE room_id = @rid AND user_id = @uid{gate} RETURNING attended_seconds
@@ -114,54 +116,5 @@ public sealed class LiveKitParticipantRepository(NpgsqlDataSource db)
         cmd.Parameters.AddWithValue("uid", userId);
         var result = await cmd.ExecuteScalarAsync(ct);
         return result is int seconds ? seconds : 0;
-    }
-
-    public async Task<(Guid? RoomId, int TeacherAttendedMinutes, IReadOnlyList<(Guid StudentId, Guid UserId, int AttendedMinutes, string SuggestedStatus)> Students)>
-        GetSessionAttendanceSuggestionsAsync(Guid sessionId, CancellationToken ct)
-    {
-        await using var roomCmd = db.CreateCommand("""
-            SELECT r.id
-            FROM livekit_rooms r
-            WHERE r.session_id = @sid
-            ORDER BY r.created_at DESC
-            LIMIT 1;
-            """);
-        roomCmd.Parameters.AddWithValue("sid", sessionId);
-        var roomObj = await roomCmd.ExecuteScalarAsync(ct);
-        if (roomObj is not Guid roomId)
-            return (null, 0, []);
-
-        var teacherSeconds = 0;
-        var students = new List<(Guid, Guid, int, string)>();
-        var partSql = $"""
-            SELECT p.role, p.user_id, u.student_id,
-                   p.attended_seconds + {LiveKitRoomSql.ElapsedSecondsExpr("p.")} AS effective_seconds
-            FROM livekit_room_participants p
-            JOIN app_users u ON u.id = p.user_id
-            WHERE p.room_id = @rid;
-            """;
-        await using var partCmd = db.CreateCommand(partSql);
-        partCmd.Parameters.AddWithValue("rid", roomId);
-        await using var reader = await partCmd.ExecuteReaderAsync(ct);
-        while (await reader.ReadAsync(ct))
-        {
-            var role = reader.GetString(0);
-            var userId = reader.GetGuid(1);
-            var studentId = reader.IsDBNull(2) ? (Guid?)null : reader.GetGuid(2);
-            var seconds = reader.GetInt32(3);
-            var minutes = (int)Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero);
-
-            if (role == "host")
-            {
-                teacherSeconds = Math.Max(teacherSeconds, seconds);
-            }
-            else if (studentId.HasValue)
-            {
-                students.Add((studentId.Value, userId, minutes, LiveKitRoomPolicy.SuggestAttendanceStatus(seconds)));
-            }
-        }
-
-        var teacherMinutes = (int)Math.Round(teacherSeconds / 60.0, MidpointRounding.AwayFromZero);
-        return (roomId, teacherMinutes, students);
     }
 }

@@ -41,6 +41,15 @@ public static class MeetModule
         services.AddScoped<LiveKitGuestRepository>();
         services.AddScoped<LiveKitGuestAccess>();
         services.AddLiveKitGuestRateLimits();
+        services.AddScoped<LiveKitSessionAttendance>();
+        services.AddScoped<LiveKitRoomJanitor>();
+        services.AddScoped<RoomStateRepository>();
+        services.AddScoped<RoomBroadcaster>();
+        services.AddScoped<RoomHostActions>();
+        services.AddScoped<RoomCallerResolver>();
+        services.AddScoped<BoardRepository>();
+        services.AddScoped<BoardAssetRepository>();
+        services.AddScoped<CircleRoomRepository>();
 
 
         return services;
@@ -64,6 +73,10 @@ public static class MeetModule
         app.MapLiveKitHostControlEndpoints();
         app.MapLiveKitAttendanceEndpoints();
         app.MapLiveKitGuestEndpoints();
+        app.MapRoomLiveEndpoints();
+        app.MapBoardEndpoints();
+        app.MapBoardAssetEndpoints();
+        app.MapCircleRoomEndpoints();
 
         return app;
     }

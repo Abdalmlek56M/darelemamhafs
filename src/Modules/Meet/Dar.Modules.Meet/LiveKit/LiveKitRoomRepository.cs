@@ -178,6 +178,9 @@ public sealed class LiveKitRoomRepository(NpgsqlDataSource db)
             await closeParts.ExecuteNonQueryAsync(ct);
         }
         await using (var endCmd = new NpgsqlCommand("""
+            -- Board content lives only as long as the meeting.
+            DELETE FROM livekit_board_objects WHERE room_id = @rid;
+            DELETE FROM livekit_board_assets WHERE room_id = @rid;
             UPDATE livekit_rooms
             SET status = 'ended', ended_at = COALESCE(ended_at, now())
             WHERE id = @rid;
