@@ -94,6 +94,21 @@ public static partial class AuthEndpoints
         }
     }
 
+    /// <summary>
+    /// SEC-03: one rule (Dar.Common AccountAuthority) for every change to another account: the actor
+    /// must hold every permission the target holds. Returns 403 otherwise; a missing target is left to the caller (404).
+    /// </summary>
+    private static async Task<IResult?> RequireAuthorityOverAsync(ClaimsPrincipal principal, NpgsqlDataSource db, Guid targetId, CancellationToken ct)
+    {
+        var actorId = GetActorId(principal);
+        if (actorId == targetId) return null;
+        var target = await LoadPermissions(db, targetId, ct);
+        var actor = principal.FindAll("permission").Select(claim => claim.Value);
+        return Dar.Common.Permissions.AccountAuthority.CanManage(actor, target)
+            ? null
+            : Results.Json(new { message = Dar.Common.Permissions.AccountAuthority.DeniedMessage }, statusCode: StatusCodes.Status403Forbidden);
+    }
+
     private static async Task<string[]> LoadPermissions(NpgsqlDataSource db, Guid id, CancellationToken ct)
     {
         var codes = new List<string>();

@@ -14,6 +14,7 @@ public interface IIdentityRepository
     Task<AuthUser?> FindByGoogleSubjectAsync(string subject, CancellationToken ct);
     Task<AuthUser?> FindByIdAsync(Guid id, CancellationToken ct);
 
+    Task<IReadOnlyList<string>> GetPermissionCodesAsync(Guid userId, CancellationToken ct);
     Task<bool> EmailExistsAsync(string email, Guid? excludeUserId, CancellationToken ct);
     Task<bool> UpdateEmailAsync(Guid userId, string email, Guid actorId, CancellationToken ct);
     Task UpdatePasswordAsync(Guid userId, string passwordHash, CancellationToken ct);

@@ -7,6 +7,14 @@ namespace DarEltahfeez.Api;
 
 public static partial class DomainEndpoints
 {
+    /// <summary>Permissions given to a new teacher account; the creator must hold all of them.</summary>
+    private static readonly string[] TeacherAccountPermissions =
+    [
+        "teacher.portal", "teacher.attendance", "teacher.earnings.self",
+        "teacher.students.read", "teacher.subscriptions.read", "teacher.notes.write",
+        "teacher.calendar", "teacher.history.self", "teacher.requests", "account.password.self"
+    ];
+
     private static void MapTeachers(WebApplication app)
     {
         var route = app.MapGroup("/api/teachers");
@@ -40,6 +48,9 @@ public static partial class DomainEndpoints
             if (wantsAccount)
             {
                 if (!principal.HasClaim("permission", "users.manage")) return Results.Forbid();
+                var notHeld = Dar.Common.Permissions.AccountAuthority.NotHeld(principal.FindAll("permission").Select(claim => claim.Value), TeacherAccountPermissions);
+                if (notHeld.Count > 0)
+                    return Results.Json(new { message = "لا يمكنك إنشاء حساب بصلاحيات لا تملكها: " + string.Join("، ", notHeld) }, statusCode: StatusCodes.Status403Forbidden);
                 var accountErrors = AuthEndpoints.ValidateLinkedAccountCredentials(request.Username, request.Password);
                 if (accountErrors is not null) return Results.ValidationProblem(accountErrors);
             }
@@ -54,15 +65,9 @@ public static partial class DomainEndpoints
                 var id=(Guid)(await cmd.ExecuteScalarAsync(ct) ?? throw new InvalidOperationException("لم يرجع سجل المعلمة."));
                 if (wantsAccount)
                 {
-                    string[] teacherPermissions =
-                    [
-                        "teacher.portal", "teacher.attendance", "teacher.earnings.self",
-                        "teacher.students.read", "teacher.subscriptions.read", "teacher.notes.write",
-                        "teacher.calendar", "teacher.history.self", "teacher.requests", "account.password.self"
-                    ];
                     await AuthEndpoints.CreateLinkedUserAccountAsync(
                         conn, tx, request.Username!, request.FullName.Trim(), request.Password!,
-                        teacherPermissions, teacherId: id, gender: NormalizeGender(request.Gender), ct: ct);
+                        TeacherAccountPermissions, teacherId: id, gender: NormalizeGender(request.Gender), ct: ct);
                 }
                 await tx.CommitAsync(ct);
                 return Results.Created($"/api/teachers/{id}", await LoadTeacher(db,id,CanReadFinance(principal),ct));

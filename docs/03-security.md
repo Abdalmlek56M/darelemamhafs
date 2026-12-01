@@ -390,6 +390,7 @@ The retired Windows desktop tooling was the only home of some operational checks
 - **A3:** `DELETE /api/admin/trash/{id}` يتطلب `trash.manage` + `users.manage`؛ move/restore كما هي.
 - **A9:** `users.manage` لا يمنح صلاحية لا يملكها؛ عند التعديل تُسمح الصلاحيات الموجودة مسبقًا
   على الهدف وتُرفض الجديدة غير المملوكة (403).
+- **A9 (تكملة، قرار O3):** `AccountAuthority` في `Dar.Common`: لا يعدّل حسابًا أو يعطّله أو يغيّر بريده أو نطاقه إلا من يملك كل صلاحيات ذلك الحساب (403 في الهوستين)؛ تغيير البريد يمسح ربط Google ويسجل البريد السابق؛ حزمة صلاحيات حساب المعلمة الجديد يجب أن يملكها المنشئ. الاختبار: `account-authority`.
 - Regression: `security-permissions` (14 حالة) + `tier2-history-fk`. **NOT VERIFIED:** live
   roles/production permission rows.
 

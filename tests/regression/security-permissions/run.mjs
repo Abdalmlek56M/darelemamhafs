@@ -132,7 +132,19 @@ const keepExisting = await req(OLD, limited, 'PUT', '/api/admin/users/' + financ
   username: 'sec_finance_holder', displayName: 'sec finance edited', password: null, isActive: true,
   permissionCodes: ['dashboard.read', 'finance.read'],
 });
-assert.equal(keepExisting.status, 200, 'editing a target without adding new permissions must be allowed: ' + keepExisting.text.slice(0, 240));
+// O3 (wave 2): the target holds finance.read, which the caller does not, so any edit is refused.
+assert.equal(keepExisting.status, 403, 'editing an account that holds more than the caller must be refused: ' + keepExisting.text.slice(0, 240));
+assert.match(keepExisting.text, /صلاحياته أعلى/, 'expected the authority message');
+const heldUserId = one(`SELECT id FROM app_users WHERE username='sec_held';`);
+const editLower = await req(OLD, limited, 'PUT', '/api/admin/users/' + heldUserId, {
+  username: 'sec_held', displayName: 'sec held edited', password: null, isActive: true,
+  permissionCodes: ['dashboard.read'],
+});
+assert.equal(editLower.status, 200, 'editing an account at or below the caller must stay allowed: ' + editLower.text.slice(0, 240));
+const accessHigher = await req(OLD, limited, 'PUT', '/api/admin/users/' + financeUserId + '/access', { teacherId: null, isLocked: false, lockReason: null });
+assert.equal(accessHigher.status, 403, 'the access screen must apply the same authority rule');
+const deleteHigher = await req(OLD, limited, 'DELETE', '/api/admin/users/' + financeUserId);
+assert.equal(deleteHigher.status, 403, 'deactivating a higher account must be refused');
 
 const addNew = await req(OLD, limited, 'PUT', '/api/admin/users/' + financeUserId, {
   username: 'sec_finance_holder', displayName: 'sec finance edited', password: null, isActive: true,
@@ -147,7 +159,7 @@ assert.ok(limitedSelf.length > 0, 'limited held user must be able to log in');
 console.log(JSON.stringify({
   suite: 'security-permissions',
   ok: true,
-  cases: 14,
+  cases: 18,
   scopedCirclea: circleOneName,
   limitedUser: limitedId,
 }));

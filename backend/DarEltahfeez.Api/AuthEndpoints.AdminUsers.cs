@@ -72,6 +72,8 @@ public static partial class AuthEndpoints
             if (permissionErrors is not null) return Results.ValidationProblem(permissionErrors);
             var grantError = await ValidateGrantablePermissionsAsync(principal, db, id, request.PermissionCodes, ct);
             if (grantError is not null) return grantError;
+            var authorityError = await RequireAuthorityOverAsync(principal, db, id, ct);
+            if (authorityError is not null) return authorityError;
             var actorId = GetActorId(principal);
             if (actorId == id && !request.IsActive)
                 return Results.Conflict(new { message = "لا يمكنك تعطيل حسابك الحالي. استخدم حساب مدير آخر." });
@@ -117,6 +119,8 @@ public static partial class AuthEndpoints
 
         users.MapPut("/{id:guid}/access", async Task<IResult> (Guid id, AdminUserAccessRequest request, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
+            var authorityError = await RequireAuthorityOverAsync(principal, db, id, ct);
+            if (authorityError is not null) return authorityError;
             var actorId = GetActorId(principal);
             if (actorId == id && request.IsLocked)
                 return Results.Conflict(new { message = "لا يمكنك قفل حسابك الحالي. استخدم حساب مدير آخر." });
@@ -237,6 +241,8 @@ public static partial class AuthEndpoints
         users.MapDelete("/{id:guid}", async Task<IResult> (Guid id, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
             if (GetActorId(principal) == id) return Results.Conflict(new { message = "لا يمكنك تعطيل حسابك الحالي." });
+            var authorityError = await RequireAuthorityOverAsync(principal, db, id, ct);
+            if (authorityError is not null) return authorityError;
             if (await IsActiveUserManagerAsync(db, id, ct) && !await HasOtherActiveUserManagerAsync(db, id, ct))
                 return Results.Conflict(new { message = "لا يمكن تعطيل آخر حساب مدير. أضف مديرًا آخر أولًا." });
             await using var cmd = db.CreateCommand("UPDATE app_users SET is_active=FALSE, session_version=session_version+1, updated_at=now() WHERE id=@id RETURNING id;");

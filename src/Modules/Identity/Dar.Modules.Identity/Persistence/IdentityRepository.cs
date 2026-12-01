@@ -173,6 +173,14 @@ public sealed class IdentityRepository(NpgsqlDataSource dataSource) : IIdentityR
             new { id });
     }
 
+    public async Task<IReadOnlyList<string>> GetPermissionCodesAsync(Guid userId, CancellationToken ct)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        var codes = await connection.QueryAsync<string>(
+            "SELECT permission_code FROM user_permissions WHERE user_id=@userId ORDER BY permission_code;", new { userId });
+        return codes.ToArray();
+    }
+
     public async Task<bool> EmailExistsAsync(string email, Guid? excludeUserId, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
@@ -200,9 +208,13 @@ public sealed class IdentityRepository(NpgsqlDataSource dataSource) : IIdentityR
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
 
+        // The old Google link belonged to the old address: clear it so it cannot sign in to this account.
+        // The previous e-mail is kept in the audit row.
+        var previous = await connection.ExecuteScalarAsync<string?>(
+            "SELECT email FROM app_users WHERE id=@userId FOR UPDATE;", new { userId }, transaction);
         var updated = await connection.ExecuteAsync("""
             UPDATE app_users
-            SET email=@email, session_version=session_version+1, updated_at=now()
+            SET email=@email, google_subject=NULL, session_version=session_version+1, updated_at=now()
             WHERE id=@userId AND is_active=TRUE;
             """, new { userId, email }, transaction);
 
@@ -215,8 +227,9 @@ public sealed class IdentityRepository(NpgsqlDataSource dataSource) : IIdentityR
         await connection.ExecuteAsync("""
             INSERT INTO audit_log(actor_user_id,action_code,entity_type,entity_id,details,request_path,http_method,can_restore)
             VALUES(@actorId,'user.email.update','app_user',@userId,
-                   jsonb_build_object('email',@email),'/api/v1/users/'||@userId||'/email','PUT',FALSE);
-            """, new { actorId, userId, email }, transaction);
+                   jsonb_build_object('email',@email,'previousEmail',@previous,'googleLinkCleared',TRUE),
+                   '/api/v1/users/'||@userId||'/email','PUT',FALSE);
+            """, new { actorId, userId, email, previous }, transaction);
 
         await transaction.CommitAsync(ct);
         return true;

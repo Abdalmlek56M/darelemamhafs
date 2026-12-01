@@ -1,6 +1,7 @@
 using System.Net.Mail;
 using System.Security.Claims;
 using Dar.Common.Domain;
+using Dar.Common.Permissions;
 using Dar.Modules.Identity.Abstractions;
 
 namespace Dar.Modules.Identity.Features.SetUserEmail;
@@ -13,6 +14,7 @@ public sealed class SetUserEmailHandler(IIdentityRepository repository)
         Guid userId,
         SetUserEmailRequest request,
         Guid actorId,
+        IReadOnlyCollection<string> actorPermissions,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(request.Email) ||
@@ -20,6 +22,11 @@ public sealed class SetUserEmailHandler(IIdentityRepository repository)
         {
             throw AppException.Validation("email", "اكتب بريدًا إلكترونيًا صحيحًا.");
         }
+
+        // SEC-03 / N-SEC-01: the e-mail decides who can sign in, so the same authority rule applies.
+        if (actorId != userId &&
+            !AccountAuthority.CanManage(actorPermissions, await repository.GetPermissionCodesAsync(userId, cancellationToken)))
+            throw AppException.Forbidden(AccountAuthority.DeniedMessage);
 
         var email = address.Address.Trim().ToLowerInvariant();
         if (await repository.EmailExistsAsync(email, userId, cancellationToken))
@@ -46,7 +53,8 @@ public static class SetUserEmailEndpoint
                     : Guid.Empty;
                 if (actorId == Guid.Empty) throw AppException.Unauthorized();
 
-                await handler.HandleAsync(id, request, actorId, cancellationToken);
+                var actorPermissions = principal.FindAll("permission").Select(claim => claim.Value).ToArray();
+                await handler.HandleAsync(id, request, actorId, actorPermissions, cancellationToken);
                 return Results.Ok(new { id, email = request.Email.Trim().ToLowerInvariant() });
             })
             .RequireAuthorization("users.manage")
