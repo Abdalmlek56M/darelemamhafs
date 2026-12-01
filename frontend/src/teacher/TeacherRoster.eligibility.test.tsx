@@ -144,7 +144,7 @@ describe('TeacherRoster B12 eligibility filtering', () => {
 
     // Confirm sheet renders cleanly after submit.
     const sheet = await screen.findByText('تم تسجيل الحلقة')
-    expect(within(sheet.closest('.t-sheet') as HTMLElement).getByText('2')).toBeTruthy()
+    expect(within(sheet.closest('[role="dialog"]') as HTMLElement).getByText('2')).toBeTruthy()
   })
 
   it('disables submit when all roster rows are ineligible', () => {

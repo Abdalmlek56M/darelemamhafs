@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import {
   AlertTriangle, BookOpen, CalendarDays, Clock3, GraduationCap, RefreshCw, UserRound, Users, Wallet,
 } from 'lucide-react'
+import Modal from '../components/common/Modal'
 import { teacherApi, TeacherApiError } from './teacherApi'
 import type { SupervisorAbsencesResponse, SupervisorLiveResponse, SupervisorSession, SupervisorUnpaidResponse } from './teacherTypes'
 import { money } from './teacherFormat'
@@ -251,9 +252,8 @@ function AdjustSheet({ session, canFinance, onClose, onSaved }: { session: Super
   }
 
   return (
-    <div className="t-sheet-backdrop" onClick={() => !busy && onClose()}>
-      <div className="t-sheet" onClick={(event) => event.stopPropagation()}>
-        <div className="t-sheet-head"><AlertTriangle size={22} /><div><strong>{canFinance ? 'تعديل الوقت والأجر' : 'تعديل الوقت'}</strong><small>{session.circleName} · {session.teacherName}</small></div></div>
+    <Modal title={canFinance ? 'تعديل الوقت والأجر' : 'تعديل الوقت'} subtitle={`${session.circleName} · ${session.teacherName}`} close={() => !busy && onClose()}>
+      <div className="t-sheet-body">
         <label className="t-label">المدة المحتسبة (دقيقة)</label>
         <input className="t-input" type="number" min={1} max={360} value={minutes} onChange={(event) => setMinutes(event.target.value)} />
         {canFinance && <label className="t-label">الأجر (اتركيه فارغًا للحساب التلقائي)</label>}
@@ -266,6 +266,6 @@ function AdjustSheet({ session, canFinance, onClose, onSaved }: { session: Super
           <button className="t-secondary" onClick={onClose} disabled={busy}>إلغاء</button>
         </div>
       </div>
-    </div>
+    </Modal>
   )
 }

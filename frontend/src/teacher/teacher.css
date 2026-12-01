@@ -117,12 +117,7 @@
 .t-textarea { resize: vertical; min-height: 66px; }
 .t-textarea:focus, .t-input:focus { border-color: rgba(230, 189, 106, .45); }
 
-.t-sheet-backdrop { position: fixed; inset: 0; z-index: 1300; background: rgba(0, 0, 0, .58); display: flex; align-items: flex-end; justify-content: center; }
-.t-sheet { width: min(100%, 520px); max-height: 92vh; overflow-y: auto; background: #111b2c; border: 1px solid var(--line); border-radius: 24px 24px 0 0; padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -20px 60px rgba(0, 0, 0, .3); display: flex; flex-direction: column; gap: 8px; }
-.t-sheet-head { display: flex; align-items: flex-start; gap: 9px; }
-.t-sheet-head svg { color: var(--accent); flex: 0 0 auto; margin-top: 2px; }
-.t-sheet-head strong { display: block; font-size: 16px; }
-.t-sheet-head small { display: block; color: var(--muted); font-size: 9px; line-height: 1.8; margin-top: 2px; }
+.t-sheet-body { display: flex; flex-direction: column; gap: 8px; }
 .t-sheet-actions { display: flex; flex-direction: column; gap: 7px; margin-top: 4px; }
 .t-mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
 .t-mini-grid div { border: 1px solid var(--line); border-radius: 13px; background: rgba(17, 27, 44, .55); padding: 9px 10px; }
@@ -286,7 +281,6 @@
   .teacher-app.teacher-shell .t-sticky { position: sticky; bottom: 0; }
   .teacher-app.teacher-shell .t-sticky .t-primary { width: auto; min-width: 280px; }
   .teacher-app.teacher-shell .t-login-card { width: min(100%, 460px); }
-  .teacher-app.teacher-shell .t-sheet { width: min(100%, 620px); }
   .teacher-app.teacher-shell .t-page.t-page-embedded { max-width: none; }
 }
 

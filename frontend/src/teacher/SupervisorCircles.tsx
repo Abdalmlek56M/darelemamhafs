@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, BookOpen, Plus, Search, Users } from 'lucide-react'
+import Modal from '../components/common/Modal'
 import { teacherApi, TeacherApiError } from './teacherApi'
 import type { SupervisorCircle, SupervisorCircleDetailResponse, SupervisorStudent } from './teacherTypes'
 import Pager from '../components/common/Pager'
@@ -249,9 +250,8 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
       )}
 
       {addOpen && (
-        <div className="t-sheet-backdrop" role="dialog" aria-modal="true">
-          <div className="t-sheet">
-            <div className="t-sheet-head"><Users size={20} /><div><strong>إضافة طالبات إلى {circle.name}</strong><small>اختر الطالبات من قائمة الطالبات المتاحة في نطاقك.</small></div></div>
+        <Modal title={`إضافة طالبات إلى ${circle.name}`} subtitle="اختر الطالبات من قائمة الطالبات المتاحة في نطاقك." close={() => !addBusy && setAddOpen(false)}>
+          <div className="t-sheet-body">
             <div className="t-search"><Search size={16} /><input value={addSearch} onChange={(event) => setAddSearch(event.target.value)} placeholder="ابحث بالاسم أو الكود" /></div>
             {addError && <p className="t-error">{addError}</p>}
             <div className="sup-add-student-list">
@@ -272,7 +272,7 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
               <button type="button" className="t-secondary" onClick={() => setAddOpen(false)} disabled={addBusy}>إلغاء</button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

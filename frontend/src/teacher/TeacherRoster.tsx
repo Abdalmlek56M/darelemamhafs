@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Check, Search, Users, WifiOff } from 'lucide-react'
+import { ArrowRight, Check, Search } from 'lucide-react'
+import Modal from '../components/common/Modal'
 import type { EndResponse, RosterResponse, RosterStudent, Slot } from './teacherTypes'
 import { enrollmentStatusLabel, money } from './teacherFormat'
 import { roomApi } from '../room/roomApi'
@@ -202,9 +203,8 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
       </div>
 
       {success && (
-        <div className="t-sheet-backdrop">
-          <div className="t-sheet">
-            <div className="t-sheet-head">{success.queued ? <WifiOff size={22} /> : <Users size={22} />}<div><strong>{success.queued ? 'تم حفظ الحضور على الجهاز' : 'تم تسجيل الحلقة'}</strong><small>{success.queued ? 'لا يوجد اتصال الآن؛ سيُرسل الحضور تلقائيًا عند عودة الشبكة.' : `${slot?.circleName ?? 'الحلقة'} · تم حفظ الحضور والأجر.`}</small></div></div>
+        <Modal title={success.queued ? 'تم حفظ الحضور على الجهاز' : 'تم تسجيل الحلقة'} subtitle={success.queued ? 'لا يوجد اتصال الآن؛ سيُرسل الحضور تلقائيًا عند عودة الشبكة.' : `${slot?.circleName ?? 'الحلقة'} · تم حفظ الحضور والأجر.`} close={onDone}>
+          <div className="t-sheet-body">
             <div className="t-mini-grid">
               <div><span>حاضر</span><strong>{success.present}</strong></div>
               <div><span>بعذر</span><strong>{success.excused}</strong></div>
@@ -218,7 +218,7 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
             {endResult?.note && <p className="t-note">ملاحظة الإنهاء: {endResult.note}</p>}
             <button className="t-primary" onClick={onDone}>تم</button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )

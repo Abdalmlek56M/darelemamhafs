@@ -1,6 +1,7 @@
 import { formatTime12 } from '../lib/dates'
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Clock3, Square, Video } from 'lucide-react'
+import { ArrowRight, Square, Video } from 'lucide-react'
+import Modal from '../components/common/Modal'
 import type { Slot } from './teacherTypes'
 import { localTime, money, timeRange } from './teacherFormat'
 import { teacherLivePayableMinutes } from './teacherLivePay'
@@ -106,9 +107,8 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
       {error && <p className="t-error">{error}</p>}
 
       {finishOpen && (
-        <div className="t-sheet-backdrop" onClick={() => !busy && setFinishOpen(false)}>
-          <div className="t-sheet" onClick={(event) => event.stopPropagation()}>
-            <div className="t-sheet-head"><Clock3 size={22} /><div><strong>إنهاء الحلقة</strong><small>راجعي الوقت وأضيفي ملاحظة قبل فتح قائمة الطالبات.</small></div></div>
+        <Modal title="إنهاء الحلقة" subtitle="راجعي الوقت وأضيفي ملاحظة قبل فتح قائمة الطالبات." close={() => !busy && setFinishOpen(false)}>
+          <div className="t-sheet-body">
             <div className="t-mini-grid">
               <div><span>الفعلية</span><strong>{actual} د</strong></div>
               <div><span>الأساسية</span><strong>{scheduledMinutes} د</strong></div>
@@ -123,7 +123,7 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
               <button className="t-secondary" onClick={() => setFinishOpen(false)} disabled={busy}>إلغاء</button>
             </div>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   )
