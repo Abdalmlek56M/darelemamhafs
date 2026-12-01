@@ -1,7 +1,8 @@
 # Room v2 batch C — status (1 Dec 2026)
 
 Merged to `main` and **deployed to production** on the owner's request (1 Dec 2026, `cea332a`,
-deploy `20261201-190308`, migrations `50/50`).
+deploy `20261201-190308`, migrations `50/50`). Review fixes followed (`0bdfec0`, see below); the
+latest deploy is recorded in `00-current-state.md`.
 Behaviour, routes and limits: [checkpoint](checkpoints/room-v2-batch-c-1.0.md).
 
 ## Done

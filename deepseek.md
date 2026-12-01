@@ -48,7 +48,7 @@
 **Backend:** .NET 10 / ASP.NET Core minimal API + Npgsql + Dapper
 **Hardening plan:** [docs/23-hardening-plan.md](docs/23-hardening-plan.md) وسجل التنفيذ [docs/OVERNIGHT-REPORT.md](docs/OVERNIGHT-REPORT.md)
 **Frontend:** React 19 + Vite + TypeScript — **نهائي**؛ قرار Next.js ملغي (ADR-0001).
-**Database:** PostgreSQL 17+ على نفس السيرفر — **42 migration في المستودع (001→041؛ 039 مقسمة 039a/039b)**
+**Database:** PostgreSQL 17+ على نفس السيرفر — عدد الترحيلات في `docs/00-current-state.md` (كتلة «الحالة الآن»).
 **Auth:** Email OTP + Google (Google deferred)؛ كلمة مرور/جلسة مؤقتة الآن، بدون SMS؛ قفل تدريجي لكل حساب + rate limit 5/min.
 **Language:** عربي فقط الآن (RTL)؛ الإنجليزية مؤجلة (ADR-0004).
 **Deploy:** Ubuntu 24.04 + Nginx + Certbot + systemd + host PostgreSQL 17 + Cloudflare DNS (Docker/Caddy stack متقاعد وملفاته حُذفت من الريبو).
@@ -67,9 +67,8 @@
 - **Phase 2.0–2.5-a:** Docs Reset + قرارات المالك، تأمين النشر/النسخ + healthcheck، تداخل المواعيد (012/025)، Reverse/Void (024/031)، Responsive 2.4-a/b، CI + SQL regression + schema drift.
 - **Meet 3.0–3.3b:** ADR-0006/0007، migrations 026/036/038، Calendar/Events، bot (Xvfb/PulseAudio/FFmpeg)، join + real recording، وضع audio-only — **منشورة على الإنتاج**.
 - **التحصين (24–27 Nov):** Tier 0/1 (`1.1–1.25` ما عدا BLOCKED)، **Z1 splits مكتملة**، Z2 server-money، Tier 2 (037/038/retention/2.15)، B7/ADR-0008 (كوكي نحيف + صلاحيات من DB)، B10 (Secure يتبع scheme)، إصلاحات UI (B1/B2/B4/B5/B9/B11)، staging environment، docs sync — **على `main` بدون نشر إنتاجي**.
-- **الإنتاج:** `a823b32` (22 Nov، ledger 26/26). **`main` متقدم عن الإنتاج** — لا تدّعِ سلوكًا إنتاجيًا جديدًا قبل نشر موثّق.
-- **الاختبارات:** backend unit + integration (Testcontainers) + 48 suite في `tests/run-regression.sh`؛ frontend **31 ملف / 89 اختبار Vitest** (Testing Library + jsdom). الأرقام الرسمية/SHA في `docs/OVERNIGHT-REPORT.md`.
-- **التالي:** نشر دفعة التحصين (staging ثم production بموافقة المالك)؛ Z2 المتبقي (audit-insert/permission dedup)؛ Tier 3؛ 2.4-c/2.5-b؛ Meet 3.4.
+- **الإنتاج ونقطة الاستئناف:** `docs/00-current-state.md` (كتلة «الحالة الآن»).
+- **الاختبارات:** backend unit + integration (Testcontainers) + `tests/run-regression.sh`؛ frontend Vitest (Testing Library + jsdom).
 - **Owner actions pending:** تغيير كلمة مرور supervisor المؤقتة إن وُجدت؛ اعتماد نشر دفعة التحصين؛ قرار Turnstile keys؛ قرار 3.8 LiveKit.
 - **UI gate:** لا UI implementation قبل موافقة المالك على sample مرئي.
 - **Git:** `origin` = `https://github.com/Abdalmlek56M/darelemamhafs.git`؛ `main` هو المصدر. كل checkpoint مكتمل = commit + push. لا force-push.
@@ -334,7 +333,7 @@ Date: DD Mon YYYY
 ## 12. Approved Master Plan (22 Nov 2026)
 
 > ⏸️ **المسار 2.x موقوف مؤقتًا** بطلب المالك لإضافة مميزات جديدة. نقطة التوقف الكاملة + المتبقي + طريقة الاستئناف في `docs/00-current-state.md` §12.
-> 🔧 **مسار التحصين (24–27 Nov) هو المسار النشط:** `docs/23-hardening-plan.md` + `docs/OVERNIGHT-REPORT.md` — والنشر هو الخطوة القادمة.
+> 🔧 **مسار التحصين (24–27 Nov):** `docs/23-hardening-plan.md` + `docs/OVERNIGHT-REPORT.md`. الحالي في `docs/00-current-state.md`.
 > ✅ **Meet 3.0–3.3b منفّذة ومنشورة** (ADR-0006/0007 + migrations 026/036/038). التوقف قبل 3.4 حتى قرار المالك.
 
 الخطة الثابتة المعتمدة بترتيب المراحل والقرارات الملزمة في `docs/17-master-plan.md`:
@@ -352,9 +351,11 @@ Date: DD Mon YYYY
 
 ---
 
-## Current hardening state (Nov 2026)
+## Hardening history (Nov 2026)
+
+> Historical. The current state is in `docs/00-current-state.md`.
 
 - Repo `main` includes the hardening work: Tier 0/1، **Z1 splits مكتملة** (AuthEndpoints/SystemAdminEndpoints/Requests/MeetCalendarRepository/MeetBotJobRepository/teacherTypes/TeacherApp/useDarApplication)، Z2 server-authoritative money، Tier 2 (037/038/retention/2.15)، B7/ADR-0008، B10، UI fixes. Migration files are now **001→041** — 42 files, with 039 split into `039a_…` + `039b_…` (`database/` is the source of truth).
 - Plan and decisions: [docs/23-hardening-plan.md](docs/23-hardening-plan.md)، [docs/OVERNIGHT-REPORT.md](docs/OVERNIGHT-REPORT.md)، [docs/03-security.md](docs/03-security.md).
-- **Production is not the same as `main`:** no deploy was performed during the hardening sessions (production is `a823b32`/ledger 26). Check the deployed SHA/backups before claiming any production behaviour.
-- **REMAINING:** Z2 audit-insert/permission dedup، Tier 3 (frontend/CSS/UI)، staging redeploy from `main`، production deploy + rollback rehearsal، E2E/contract (2.5-b). The live domain is configured only through `DAR_DOMAIN` in `deploy/.env` and must not be committed.
+- **Production:** do not infer it from `main`; read the current-state block and check the deployed SHA/backups.
+- **Remaining at the time:** Z2 audit-insert/permission dedup، Tier 3 (frontend/CSS/UI)، E2E/contract (2.5-b). The live domain is configured only through `DAR_DOMAIN` in `deploy/.env` and must not be committed.

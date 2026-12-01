@@ -2,8 +2,8 @@
 
 نظام إداري/مالي لدار تحفيظ قرآن — ليس منصة تعليمية. واجهة عربية RTL.
 
-**الحالة الحيّة:** `https://<deployment-host>` (الدومين الحقيقي في `DAR_DOMAIN` داخل `deploy/.env` غير المتتبع — لا تكتبه في الريبو). آخر نشر إنتاجي مسجل: 22 Nov 2026 (ledger **26/26**)؛ جلسات التحصين (24–27 Nov) لم تنشر إلى الإنتاج.
-**Git:** `main` هو المصدر؛ state الحالي في `docs/00-current-state.md` وسجل التحصين في `docs/OVERNIGHT-REPORT.md`.
+**الحالة الحيّة:** `https://<deployment-host>` (الدومين الحقيقي في `DAR_DOMAIN` داخل `deploy/.env` غير المتتبع — لا تكتبه في الريبو). آخر نشر ونقطة الاستئناف في `docs/00-current-state.md` (كتلة «الحالة الآن»).
+**Git:** `main` هو المصدر؛ سجل التحصين في `docs/OVERNIGHT-REPORT.md`.
 
 ## الـStack المعتمد
 
@@ -31,7 +31,7 @@
 
 ## الاختبارات والحالة
 
-- **الواجهة:** 73 ملف Vitest / **269 اختبار** (Testing Library + jsdom) عبر `npm test`.
+- **الواجهة:** Vitest (Testing Library + jsdom) عبر `npm test`.
 - **Backend:** مشاريع `tests/Dar.UnitTests` + `tests/Dar.IntegrationTests` (Testcontainers PostgreSQL 17). آخر أرقام full regression وPASS/SHA في `docs/OVERNIGHT-REPORT.md`.
 - لا Contract test ولا Playwright/E2E بعد؛ CI في `.github/workflows/ci.yml` (backend + meet-recorder + migrations + frontend + api-client + security).
 - **الحالة الحالية الكاملة:** `docs/00-current-state.md`.

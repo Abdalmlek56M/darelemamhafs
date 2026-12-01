@@ -59,6 +59,8 @@ jobs:
         # Fails when README.md / docs/00-current-state.md state a migration count (or 001→NNN
         # range) that differs from database/*.sql, or when migration numbers are duplicated.
         run: node tests/regression/docs-migration-count/run.mjs
+      - name: One current-state block in docs
+        run: node tests/regression/docs-current-state/run.mjs
       - name: Workflow structure
         run: node tests/regression/ci-workflows/run.mjs
       - name: Deploy script behaviour (media setup, backup, restore drill; fake tools)

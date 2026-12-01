@@ -17,7 +17,7 @@ backend/DarEltahfeez.Api  ASP.NET Core 10 minimal API — legacy domain/admin AP
 src/Host/Dar.Api          ASP.NET Core 10 minimal API — /api/v1 on 5081 (composition root)
 src/Modules/*             Identity + Secretariat + Teaching + Meet (128 C# files)
 src/Common/*              AppException, PagedResult, Money, PermissionCodes, Messages
-database/*.sql            42 SQL migrations (public schema), ledger = web_schema_migrations
+database/*.sql            ordered SQL migrations (public schema), ledger = web_schema_migrations
 tests/                    xUnit Unit/Integration (Testcontainers) + node/bash regression suites
 services/meet-recorder/   Node 24 + Playwright bot (Xvfb/PulseAudio/FFmpeg) — separate systemd service
 PostgreSQL 17             host PostgreSQL on 127.0.0.1:5432
@@ -100,7 +100,7 @@ src/Modules/<Module>/
 
 - PostgreSQL 17+؛ one database، **one `public` schema**؛ module boundaries in code.
 - **Npgsql + Dapper** (لا EF Core): الـSQL الحالي هو السلوك المُثبت؛ إعادة كتابة EF = مخاطرة بلا قيمة.
-- SQL migrations هي المصدر المرتّب: **42 ملفًا (001→041)** في `database/` — 039 مقسمة `039a_enrollment_status_history_table` + `039b_enrollment_status_history_backfill`، و040 (pg_trgm GIN indexes للبحث)، و041 (blob file storage) أحدث ملف؛ **الإنتاج متأخر على 26/26** حتى النشر القادم.
+- SQL migrations هي المصدر المرتّب: ملفات `database/` بترتيب أرقامها (039 مقسمة `039a_enrollment_status_history_table` + `039b_enrollment_status_history_backfill`)؛ حالة الإنتاج في `docs/00-current-state.md` (كتلة «الحالة الآن»).
 - `MigrationRunner` (`dotnet run --project src/Host/Dar.Api -- --migrate`) هو المسؤول الوحيد: checksums + advisory lock + تبنّي ledger القديم.
 - `web_schema_migrations` هو الـledger الفعلي؛ `schema_migrations` القديم متوقف عند 16؛ `DatabaseInitializer` القديم مقيّد بـDevelopment فقط (إزالته ضمن التنظيف 2.8).
 - Do **not** auto-apply migrations in Production؛ backup قبل أي migration إنتاجية.
@@ -361,12 +361,12 @@ systemd timers: dar-backup, dar-healthcheck, dar-restore-drill, certbot
 | Frontend | React 19 + Vite SPA واحدة + lazy pages/manualChunks؛ 82 ts + 98 tsx؛ **89 Vitest** |
 | Backend (legacy) | `backend/DarEltahfeez.Api` — 77 ملف C#، **105 route mapping** على 5080، يخدم الـSPA + كل الدومين/الإدارة/المالية |
 | Backend (new) | `src/` — 128 ملف C#، **82 route mapping** على 5081: Identity + Secretariat + Teaching + Meet |
-| Database | PostgreSQL 17 — **42 migration** (001→041)؛ الإنتاج 26/26؛ ledger `web_schema_migrations`؛ `schema_migrations` متوقف عند 16 |
+| Database | PostgreSQL 17 — ledger `web_schema_migrations`؛ `schema_migrations` متوقف عند 16 |
 | Auth | password + cookie sessions على الـhostين (ADR-0006/0008)؛ lockout لكل حساب + rate limit 5/min؛ OTP path جاهز، Google مؤجل |
 | Tests | backend unit + integration (Testcontainers) + SQL/node regression في CI؛ frontend 31 ملف/89؛ لا Contract/Playwright |
 | CI | 6 jobs في `.github/workflows/ci.yml`؛ لا deploy/rollback؛ أول run غير متحقق |
 | Deployment | Ubuntu + Nginx + Certbot + systemd + PostgreSQL 17 + dar-meet-bot؛ Docker/Caddy متقاعد/محذوف |
-| Live | `https://<deployment-host>` — آخر نشر `a823b32` (ledger 26/26)؛ `main` يحمل التحصين حتى `4166fd0`+ |
+| Live | `https://<deployment-host>` — آخر نشر في `docs/00-current-state.md` (كتلة «الحالة الآن») |
 
 **Legacy tables (25):**
 `app_users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `user_permissions`, `students`, `teachers`, `circles`, `circle_enrollments`, `monthly_charges`, `payments`, `student_notes`, `teacher_notes`, `circle_schedule_slots`, `teacher_attendance`, `student_attendance`, `advertising_expenses`, `operating_expenses`, `school_settings`, `audit_log`, `trash_items`, `system_backups`, `collection_reports`, `schema_migrations`.

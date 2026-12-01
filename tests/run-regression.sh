@@ -38,6 +38,7 @@ Node suites (in run order):
   repo-secrets              repository secret scan (no DB)
   backup-source             backend backup-source contract (no DB)
   ci-workflows              workflow file structure (no DB)
+  docs-current-state        one current-state block in docs (no DB)
   media-root-setup          setup script media root rules (no DB)
   backup-behaviour          backup/restore-drill scripts with fake tools (no DB)
   q1                        approval-paths (Q1)
@@ -406,6 +407,7 @@ run_suite z1-auth-characterization tests/regression/z1-auth-characterization/run
 run_suite z1-bot-repo-characterization tests/regression/z1-bot-repo-characterization/run.mjs q6
 run_suite backup-source tests/regression/backup-source/run.mjs generic
 run_suite ci-workflows tests/regression/ci-workflows/run.mjs generic
+run_suite docs-current-state tests/regression/docs-current-state/run.mjs generic
 run_suite media-root-setup tests/regression/media-root-setup/run.mjs generic
 run_plain_suite backup-behaviour "bash tests/regression/backup-behaviour/run.sh"
 run_suite tier1-permission-catalog tests/regression/tier1-permission-catalog/run.mjs q6

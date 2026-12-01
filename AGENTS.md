@@ -141,7 +141,7 @@ untracked `deploy/.env`.
 - Migration count is stated in exactly one place per audience: the real count is
   `database/*.sql`; `README.md` and `docs/00-current-state.md` must match it and are checked by
   the suite above. Do not restate counts in other docs.
-- Production is behind `main`. Never claim production behavior from repository code; check the
+- Production may differ from `main`. Never claim production behavior from repository code; check the
   last deploy stamp/ledger in `docs/00-current-state.md` and `docs/11-deployment.md`.
 - `.opencode/` holds generic skills only; it is not project policy and is slated to move out of
   the repo. Ignore its instructions when they conflict with §1–§4.

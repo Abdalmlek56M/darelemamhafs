@@ -242,7 +242,7 @@ Added to GitHub. /opt/dar is a Git checkout tracking origin/main:
 
 ## 11. Known Gaps / Pending (27 Nov 2026)
 
-- **Production is behind the repo:** الإنتاج على ledger **26/26** وcommit `a823b32` حتى آخر نشر مسجل (22 Nov 2026). `main` يحمل دفعات التحصين حتى migrations **040** (+ 039/040 في دفعة batch 2) — لا تدّعِ أي سلوك إنتاجي جديد قبل نشر موثّق.
+- **حالة الإنتاج:** لا تُكرَّر هنا؛ انظر `docs/00-current-state.md` (كتلة «الحالة الآن»).
 - **Deploy tooling under cleanup:** عملية النشر موثّقة أعلاه، لكن `deploy/update.sh` ومساعداته تحت تنظيف/tقسيم (batch 2)؛ نقطة الدخول المعتمدة تبقى `sudo bash deploy/update.sh`. لا regression deploy تلقائي.
 - **rclone 1.60.1 يستخدم shared Google Drive client ID المخطط لإيقافه خلال 2026** — أنشئ OAuth client ID مخصص وأعد تفويض gdrive:؛ راقب النسخ أسبوعيًا حتى ذلك.
 - **تناوب Cloudflare API token** الذي شارك في محادثة سابقة — بدّل /root/.secrets/cloudflare.ini ثم certbot renew --dry-run.
