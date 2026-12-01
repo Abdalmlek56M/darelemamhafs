@@ -153,5 +153,15 @@ async function createUser(admin,user,perms){const r=await req(LEGACY,admin,'POST
  const attScoped=JSON.parse((await req(LEGACY,w33,'GET','/api/teacher-attendance?month=2026-11')).text);
  await check('teacher_attendance_list_scoped',attScoped.length>0&&attScoped.every(x=>x.circleId===circA),true);
  await check('student_roster_outside_403',(await req(LEGACY,w33,'GET','/api/student-attendance/roster?scheduleSlotId='+slotB+'&date=2026-11-02')).status,403);
+ // Wave 3.4: alerts carry their circle; a restricted account sees only its circles' alerts.
+ const w34User=await createUser(adminCookie,'q5_w34',['dashboard.read']);
+ one('INSERT INTO app_user_scopes(user_id,scope_type,scope_id) VALUES ('+q(w34User)+",'circle',"+q(circA)+') ON CONFLICT DO NOTHING;');
+ const noteA=randomUUID(),noteB=randomUUID();
+ one("INSERT INTO notifications(id,role_scope,category,status,severity,title,body,entity_type,entity_id,action_url,dedupe_key,scope_circle_id,scope_teacher_id) VALUES ("+q(noteA)+",'supervisor','attendance','open','info','Q5 note A','x','student_attendance',"+q(randomUUID())+",'/x','q5-note-a',"+q(circA)+","+q(ta)+"),("+q(noteB)+",'supervisor','attendance','open','info','Q5 note B','x','student_attendance',"+q(randomUUID())+",'/x','q5-note-b',"+q(circB)+","+q(tb)+");");
+ const w34=await login(LEGACY,'/api/auth/login','q5_w34');
+ const noteList=JSON.parse((await req(LEGACY,w34,'GET','/api/admin/notifications?status=all')).text).notifications;
+ await check('notifications_scoped',noteList.some(x=>x.id===noteA)&&!noteList.some(x=>x.id===noteB),true);
+ await check('notification_read_outside_404',(await req(LEGACY,w34,'POST','/api/admin/notifications/'+noteB+'/read')).status,404);
+ await check('notification_read_inside_200',(await req(LEGACY,w34,'POST','/api/admin/notifications/'+noteA+'/read')).status,200);
  console.log(JSON.stringify({ok:true,scenarioCount:results.length,results},null,2));console.log('Q5_SCOPE_PASS');
 })().catch(e=>{console.error('Q5_SCOPE_FAIL '+String(e&&e.stack||e));process.exit(1)});

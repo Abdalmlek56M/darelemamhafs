@@ -26,16 +26,19 @@ public static partial class SystemAdminEndpoints
             long total = 0;
             int openCount, unreadCount, resolvedCount;
             await using var connection = await db.OpenConnectionAsync(ct);
-            await using (var counts = new NpgsqlCommand("""
+            var scope = await LegacyScope.LoadAsync(db, principal, ct);
+            await using (var counts = new NpgsqlCommand(LegacyScope.Apply("""
                 SELECT COUNT(*) FILTER (WHERE n.status='open') AS open_count,
                        COUNT(*) FILTER (WHERE n.status='open' AND nr.read_at IS NULL) AS unread_count,
                        COUNT(*) FILTER (WHERE n.status='resolved') AS resolved_count
                 FROM notifications n
                 LEFT JOIN notification_reads nr ON nr.notification_id=n.id AND nr.user_id=@user
                 WHERE (n.user_id=@user OR n.role_scope IN ('supervisor','admin'))
-                  AND (n.category <> 'payment' OR @canFinance);
-                """, connection))
+                  AND (n.category <> 'payment' OR @canFinance)
+                  AND (n.scope_circle_id IS NULL OR {{CIRCLE:n.scope_circle_id}});
+                """), connection))
             {
+                LegacyScope.Bind(counts, scope);
                 counts.Parameters.AddWithValue("user", userId);
                 counts.Parameters.AddWithValue("canFinance", canFinance);
                 await using var reader = await counts.ExecuteReaderAsync(ct);
@@ -45,18 +48,20 @@ public static partial class SystemAdminEndpoints
                 resolvedCount = (int)reader.GetInt64(2);
             }
 
-            await using (var command = new NpgsqlCommand("""
+            await using (var command = new NpgsqlCommand(LegacyScope.Apply("""
                 SELECT n.id, n.category, n.status, n.severity, n.title, n.body, n.action_url,
                        n.created_at, n.resolved_at, n.resolution_note, nr.read_at, COUNT(*) OVER() AS total
                 FROM notifications n
                 LEFT JOIN notification_reads nr ON nr.notification_id=n.id AND nr.user_id=@user
                 WHERE (n.user_id=@user OR n.role_scope IN ('supervisor','admin'))
                   AND (n.category <> 'payment' OR @canFinance)
+                  AND (n.scope_circle_id IS NULL OR {{CIRCLE:n.scope_circle_id}})
                   AND (@status='all' OR n.status=@status)
                 ORDER BY (n.status='open') DESC, n.created_at DESC, n.id
                 LIMIT @take OFFSET @skip;
-                """, connection))
+                """), connection))
             {
+                LegacyScope.Bind(command, scope);
                 command.Parameters.AddWithValue("user", userId);
                 command.Parameters.AddWithValue("canFinance", canFinance);
                 command.Parameters.AddWithValue("status", filter);
@@ -108,14 +113,15 @@ public static partial class SystemAdminEndpoints
         {
             if (ActorId(principal) is not Guid userId) return Results.Unauthorized();
             var canFinance = CanReadFinance(principal);
-            await using var command = db.CreateCommand("""
+            await using var command = await LegacyScope.CommandAsync(db, principal, """
                 INSERT INTO notification_reads(notification_id,user_id)
                 SELECT n.id,@user FROM notifications n
                 WHERE (n.user_id=@user OR n.role_scope IN ('supervisor','admin'))
                   AND (n.category <> 'payment' OR @canFinance)
+                  AND (n.scope_circle_id IS NULL OR {{CIRCLE:n.scope_circle_id}})
                   AND n.status='open'
                 ON CONFLICT (notification_id,user_id) DO NOTHING;
-                """);
+                """, ct);
             command.Parameters.AddWithValue("user", userId);
             command.Parameters.AddWithValue("canFinance", canFinance);
             var count = await command.ExecuteNonQueryAsync(ct);
@@ -330,14 +336,15 @@ public static partial class SystemAdminEndpoints
     private static async Task<bool> IsNotificationVisibleAsync(NpgsqlDataSource db, Guid id, ClaimsPrincipal principal, CancellationToken ct)
     {
         if (ActorId(principal) is not Guid userId) return false;
-        await using var command = db.CreateCommand("""
+        await using var command = await LegacyScope.CommandAsync(db, principal, """
             SELECT EXISTS(
                 SELECT 1 FROM notifications n
                 WHERE n.id=@id
                   AND (n.user_id=@user OR n.role_scope IN ('supervisor','admin'))
                   AND (n.category <> 'payment' OR @canFinance)
+                  AND (n.scope_circle_id IS NULL OR {{CIRCLE:n.scope_circle_id}})
             );
-            """);
+            """, ct);
         command.Parameters.AddWithValue("id", id);
         command.Parameters.AddWithValue("user", userId);
         command.Parameters.AddWithValue("canFinance", CanReadFinance(principal));

@@ -402,6 +402,8 @@ The retired Windows desktop tooling was the only home of some operational checks
 
 - **Wave 3.3:** باقي قوائم legacy تتبع نفس القاعدة (`LegacyScope.CommandAsync` مع رموز `{{CIRCLE:col}}`/`{{TEACHER:col}}`/`{{STUDENT:col}}`): الحلقات والمعلمات وحضور المعلمات والطلاب وكشف الحلقة وملخص الجلسات والتحصيل والإعلانات والمصروفات وملاحظات المعلمات وتدقيق الأسعار وخيارات إدخال المالية. التصدير وسجل التدقيق وتقارير التحصيل المحفوظة وملخص الربح (بيانات الدار كلها) مغلقة على الحساب المقيّد (403)؛ `users.manage` وبلا صفوف نطاق = كما كان. قائمة المهملات للحساب المقيّد: قرار مالك، ما زالت بلا تصفية.
 
+- **Wave 3.4:** تنبيهات legacy (القائمة والقراءة وقراءة الكل والإغلاق) تتصفى بحلقة التنبيه؛ التنبيه بلا حلقة يبقى عامًا. تنبيه غياب الطالبة يُنشأ الآن بحلقته ومعلمته، والترحيل `050_notification_scope_backfill.sql` يملأ حلقة التنبيهات القديمة (اشتراك، طلب، غياب، جلسة) بلا حذف أو تعديل أي عمود آخر.
+
 ## Meeting rooms: hosting and limits (1 Dec 2026)
 
 - A `supervisor.*` permission makes someone a host only of circles inside their `app_user_scopes` (no rows = all circles, the documented rule above). Administration and the circle's teacher are unchanged.

@@ -32,9 +32,6 @@
     "GET /api/admin/backups/{id:guid}/download": "whole-system permission (needs owner: confirm it stays admin-only)"
   },
   "pending": {
-    "GET /api/admin/trash": { "task": "3.3" },
-    "GET /api/admin/notifications": { "task": "3.4" },
-    "POST /api/admin/notifications/{id:guid}/read": { "task": "3.4" },
-    "POST /api/admin/notifications/read-all": { "task": "3.4" }
+    "GET /api/admin/trash": { "task": "3.3" }
   }
 }

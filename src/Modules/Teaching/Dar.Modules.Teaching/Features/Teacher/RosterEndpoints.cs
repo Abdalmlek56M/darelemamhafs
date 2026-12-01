@@ -210,7 +210,8 @@ public static class RosterEndpoints
                 await TeachingNotifications.OpenAsync(connection, transaction, null, "supervisor", "attendance", "warning",
                     mark.Status == "excused" ? "طالبة غائبة بعذر" : "طالبة غائبة بدون عذر",
                     $"{studentName} — {session.Date:yyyy-MM-dd}. تحتاج متابعة.",
-                    "student_attendance", attendanceId, "/supervisor/absences", $"absence:{attendanceId}", ct);
+                    "student_attendance", attendanceId, "/supervisor/absences", $"absence:{attendanceId}", ct,
+                    session.CircleId, teacherId);
             }
         }
 

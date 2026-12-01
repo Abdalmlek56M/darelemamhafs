@@ -33,7 +33,7 @@ internal static partial class LegacyScope
         _ => StudentVisible(match.Groups[2].Value),
     });
 
-    [System.Text.RegularExpressions.GeneratedRegex(@"{{(CIRCLE|TEACHER|STUDENT):([A-Za-z_.]+)}}")]
+    [System.Text.RegularExpressions.GeneratedRegex(@"\{\{(CIRCLE|TEACHER|STUDENT):([A-Za-z_.]+)\}\}")]
     private static partial System.Text.RegularExpressions.Regex Tokens();
 
     /// <summary>A command whose scope tokens are replaced and whose scope parameters are bound.</summary>

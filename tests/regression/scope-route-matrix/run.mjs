@@ -48,6 +48,15 @@ for (const key of [...Object.keys(matrix.pending), ...Object.keys(matrix.global)
   if (!seen.has(key)) fail(`matrix.json lists ${key} but no such route is registered`);
 }
 
+// Notifications: every alert carries its circle, and old rows are filled by an additive migration.
+const roster = readFileSync(join(here, '..', '..', '..', 'src', 'Modules', 'Teaching', 'Dar.Modules.Teaching', 'Features', 'Teacher', 'RosterEndpoints.cs'), 'utf8');
+if (!/"absence:\{attendanceId\}", ct,\s*session\.CircleId, teacherId\)/.test(roster)) fail('absence alerts are created without circle and teacher scope');
+const backfill = readFileSync(join(here, '..', '..', '..', 'database', '050_notification_scope_backfill.sql'), 'utf8');
+for (const type of ['monthly_charge', 'attendance_request', 'student_attendance', 'teacher_session']) {
+  if (!backfill.includes("n.entity_type = '" + type + "'")) fail('notification scope backfill does not cover ' + type);
+}
+if (/\b(DROP|DELETE|TRUNCATE)\b/i.test(backfill)) fail('notification scope backfill must be additive');
+
 console.log(`routes: ${routes.length}, routes pending a scope check: ${open.length}`);
 for (const line of open) console.log(`  open: ${line}`);
 if (strict && open.length) fail(`${open.length} routes still have no scope check (strict mode)`);
