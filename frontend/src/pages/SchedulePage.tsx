@@ -16,6 +16,7 @@ import StudentAttendanceDialog from '../components/dialogs/StudentAttendanceDial
 import TeacherSubstitutionDialog from '../components/dialogs/TeacherSubstitutionDialog'
 import PayrollLockPanel from '../components/PayrollLockPanel'
 import Pager from '../components/common/Pager'
+import LoadState, { LoadFailure } from '../components/common/LoadState'
 import WeeklyScheduleView from '../components/WeeklyScheduleView'
 
 const SCHEDULE_PAGE_SIZE = 25
@@ -100,7 +101,9 @@ export default function SchedulePage({ ctx }: Props) {
       render: (item) => {
         const meta = sessionMeta(item)
         const total = Math.max(meta.summary?.totalStudents ?? 0, ctx.circles.find((circle) => circle.id === item.slot.circleId)?.activeStudentCount ?? 0)
-        return <>{meta.summary ? `${meta.summary.presentStudents} من ${total}` : `0 من ${total}`}<small className="sub-cell">الحاضر / إجمالي طلاب الحلقة</small></>
+        const summaryState = ctx.loadStatus.studentSummaries
+        const summaryText = meta.summary ? `${meta.summary.presentStudents} من ${total}` : summaryState.error ? 'تعذر التحميل' : summaryState.loading && !summaryState.loadedOnce ? '…' : `0 من ${total}`
+        return <>{summaryText}<small className="sub-cell">الحاضر / إجمالي طلاب الحلقة</small></>
       },
     },
     ...(canReadFinance ? [{
@@ -174,6 +177,7 @@ export default function SchedulePage({ ctx }: Props) {
 </div>
           <PayrollLockPanel month={ctx.currentMonthValue} canLock={ctx.has('finance.edit')} canUnlock={ctx.has('users.manage')} onChange={setPayrollLocked} />
           {(ctx.has('attendance.read')||ctx.has('attendance.edit'))&&<>
+{ctx.loadStatus.attendance.error&&<LoadFailure what="سجل الحضور" message={ctx.loadStatus.attendance.error} onRetry={()=>void ctx.loadAttendance(ctx.currentMonthValue).catch(()=>undefined)}/>}
 <div className="table-card glass">
 <div className="table-heading">
 <div>
@@ -263,16 +267,18 @@ export default function SchedulePage({ ctx }: Props) {
 <span>{visibleSlots.filter(slot=>slot.isActive&&slot.circleIsActive!==false).length} موعد نشط{visibleSlots.some(slot=>!slot.isActive)?` · ${visibleSlots.filter(slot=>!slot.isActive).length} موعد تاريخي`:''} · تنبيه قبل الموعد بـ10 دقائق وعند البداية</span>
 </div>
 </div>
+<LoadState what="المواعيد" loading={ctx.loadStatus.scheduleSlots.loading} error={ctx.loadStatus.scheduleSlots.error} hasData={visibleSlots.length > 0} onRetry={() => void ctx.loadScheduleSlots().catch(() => undefined)}>
 <ResponsiveTable
           caption="المواعيد الأسبوعية المسجلة"
           rows={visibleSlots}
           columns={slotColumns}
           rowKey={(slot) => slot.id}
-          empty={<Empty icon={<CalendarClock size={20}/>} title="لم تسجل مواعيد بعد" text="أضف موعدًا واحدًا أو أكثر لكل حلقة من النموذج بالأعلى."/>}
+          empty={<Empty icon={<CalendarClock size={20}/>} title="لم تسجل مواعيد بعد" text="اختر الحلقة واليوم والوقت من النموذج بالأعلى ثم اضغط «حفظ الموعد الأسبوعي»."/>}
           actions={(slot) => slot.isActive && ctx.has('schedule.edit') && ctx.has('trash.manage')
             ? <button className="small-icon-button danger-action" title="نقل الموعد إلى سلة المهملات" onClick={() => void ctx.removeScheduleSlot(slot)}><Trash2 size={14}/></button>
             : null}
         />
+</LoadState>
 </div>
           <section className="section-heading">
 <div>

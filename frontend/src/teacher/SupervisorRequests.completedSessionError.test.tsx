@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import SupervisorRequests from './SupervisorRequests'
 import { teacherApi, TeacherApiError } from './teacherApi'
 import { defaultMeta } from '../lib/pagination'
+import * as confirmService from '../components/common/confirmService'
 
 afterEach(() => {
   cleanup()
@@ -39,6 +40,7 @@ describe('SupervisorRequests B13 completed session error display', () => {
       meta: defaultMeta(1, 1, 20),
     })
 
+    vi.spyOn(confirmService, 'confirmAction').mockResolvedValue(true)
     const reviewSpy = vi
       .spyOn(teacherApi, 'reviewRequest')
       .mockRejectedValueOnce(new TeacherApiError(conflictMessage, 409))

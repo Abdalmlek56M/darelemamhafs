@@ -14,6 +14,8 @@ import type { AdExpense, CollectionRow, OperatingExpense } from '../domain/types
 import FinanceEntryCreateOnlyPanel from '../components/FinanceEntryCreateOnlyPanel'
 import ChargeAuditPanel from '../components/ChargeAuditPanel'
 import Pager from '../components/common/Pager'
+import LoadState from '../components/common/LoadState'
+import { useReloadOnChange } from '../hooks/useReloadOnChange'
 import { requestPage } from '../services/apiClient'
 import { usePagedResource } from '../hooks/usePagedResource'
 import { ADMIN_PAGE_SIZE } from '../lib/pagination'
@@ -29,7 +31,8 @@ export default function PaymentsPage({ ctx }: Props) {
     const response = await requestPage<CollectionRow[]>(`/api/collections${buildListQuery({ page, pageSize, month: ctx.currentMonthValue })}`, undefined, ADMIN_PAGE_SIZE)
     return { items: response.data, meta: response.meta }
   }, [ctx.currentMonthValue])
-  const collectionsPage = usePagedResource<CollectionRow>({ fetcher: fetchCollections, deps: [ctx.currentMonthValue], pageSize: ADMIN_PAGE_SIZE })
+  const collectionsPage = usePagedResource<CollectionRow>({ fetcher: fetchCollections, deps: [ctx.currentMonthValue], pageSize: ADMIN_PAGE_SIZE, enabled: canReadFinance })
+  useReloadOnChange(ctx.collections, collectionsPage.reload)
 
   const collectionColumns: ResponsiveColumn<CollectionRow>[] = [
     {
@@ -115,15 +118,16 @@ export default function PaymentsPage({ ctx }: Props) {
         <div className="table-heading">
           <div>
             <h3>الاستحقاقات والدفعات</h3>
-            <span>{collectionsPage.meta.total} التحاق ظاهر في شهر {ctx.currentMonthValue} · الإلغاء (Void) يحفظ السجل ولا يحذفه</span>
+            <span>{collectionsPage.error || (collectionsPage.loading && collectionsPage.items.length === 0) ? 'شهر ' + ctx.currentMonthValue : collectionsPage.meta.total + ' التحاق ظاهر في شهر ' + ctx.currentMonthValue} · الإلغاء يحفظ السجل ولا يحذفه</span>
           </div>
         </div>
+        <LoadState what="الاستحقاقات والدفعات" loading={collectionsPage.loading} error={collectionsPage.error} hasData={collectionsPage.items.length > 0} onRetry={collectionsPage.reload}>
         <ResponsiveTable
           caption="الاستحقاقات والدفعات"
           rows={collectionsPage.items}
           columns={collectionColumns}
           rowKey={(row) => row.enrollmentId}
-          empty={<Empty icon={<Wallet size={25}/>} title="لا توجد التحاقات نشطة لهذا الشهر" text="أنشئ حلقات وألحق الطلاب بها أولًا. وبعدها حدّد الاستحقاقات للشهر الذي تختاره."/>}
+          empty={<Empty icon={<Wallet size={25}/>} title="لا توجد التحاقات نشطة لهذا الشهر" text="ألحق الطلاب بالحلقات من صفحة الطلاب، أو اختر شهرًا آخر من الأعلى."/>}
           actions={(row) => <>
             {!row.chargeId && ctx.has('finance.create') && <button className="secondary-button compact-button" onClick={() => ctx.openChargeCreate(row)}><Plus size={13}/> تحديد الاستحقاق</button>}
             {row.chargeId && row.balance > 0 && ctx.has('finance.create') && <button className="primary-button compact-button" onClick={() => ctx.openPaymentCreate(row)}><Wallet size={13}/> تسجيل تحصيل</button>}
@@ -131,6 +135,7 @@ export default function PaymentsPage({ ctx }: Props) {
             {row.chargeId && ctx.has('finance.void') && <button className="small-icon-button" title="إلغاء الاستحقاق (Void) مع الاحتفاظ بالسجل" aria-label="إلغاء الاستحقاق (Void)" onClick={() => ctx.openVoidCharge(row.chargeId!, 'استحقاق ' + row.studentName + ' · ' + row.circleName + ' · ' + ctx.currentMonthValue, row.studentId)}><Ban size={14}/></button>}
           </>}
         />
+        </LoadState>
         <Pager page={collectionsPage.page} pageSize={collectionsPage.pageSize} total={collectionsPage.meta.total} onPageChange={collectionsPage.setPage} label="التحاق" />
       </div>
       : !ctx.has('finance.create') ? <div className="panel glass permission-note"><p>عرض الاستحقاقات والدفعات والتقارير المحفوظة يتطلب صلاحية <strong>finance.read</strong>.</p></div>
@@ -157,7 +162,7 @@ export default function PaymentsPage({ ctx }: Props) {
         <Field label="ملاحظات" wide><textarea rows={2} maxLength={5000} value={ctx.adExpenseForm.note} onChange={(event) => ctx.setAdExpenseForm((form) => ({ ...form, note: event.target.value }))}/></Field>
         <div className="schedule-save-row"><button className="primary-button" type="submit" disabled={ctx.saving || !ctx.adExpenseForm.circleId}><Plus size={15}/> {ctx.editingAdExpenseId ? 'حفظ التعديل' : 'حفظ مصروف الإعلان'}</button>{ctx.editingAdExpenseId && <button type="button" className="secondary-button" onClick={ctx.resetAdExpenseForm} disabled={ctx.saving}>إلغاء التعديل</button>}</div>
       </form>}
-      {canReadFinance && <ResponsiveTable
+      {canReadFinance && <LoadState what="الإعلانات" loading={ctx.loadStatus.advertisingExpenses.loading} error={ctx.loadStatus.advertisingExpenses.error} hasData={ctx.advertisingExpenses.length > 0} onRetry={() => void ctx.loadAdvertisingExpenses(ctx.currentMonthValue).catch(() => undefined)}><ResponsiveTable
         caption="إعلانات كل حلقة"
         className="ad-expenses-list"
         rows={ctx.advertisingExpenses}
@@ -168,7 +173,7 @@ export default function PaymentsPage({ ctx }: Props) {
           {ctx.has('finance.edit') && ctx.has('finance.read') && <button className="small-icon-button" title="تعديل الإعلان" aria-label={"تعديل إعلان " + ad.circleName} onClick={() => ctx.openAdExpenseEdit(ad)}><Pencil size={14}/></button>}
           {ctx.has('finance.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل إعلان إلى سلة المهملات" onClick={() => void ctx.deleteAdExpense(ad)}><Trash2 size={14}/></button>}
         </>}
-      />}
+      /></LoadState>}
     </div>
 
     <div className="panel glass operating-expenses-panel">
@@ -192,7 +197,7 @@ export default function PaymentsPage({ ctx }: Props) {
           {ctx.editingOperatingExpenseId && <button className="secondary-button" type="button" onClick={ctx.resetOperatingExpenseForm}>إلغاء التعديل</button>}
         </div>
       </form>}
-      {canReadFinance && <ResponsiveTable
+      {canReadFinance && <LoadState what="المصروفات" loading={ctx.loadStatus.operatingExpenses.loading} error={ctx.loadStatus.operatingExpenses.error} hasData={ctx.operatingExpenses.length > 0} onRetry={() => void ctx.loadOperatingExpenses(ctx.currentMonthValue).catch(() => undefined)}><ResponsiveTable
         caption="المصروفات التشغيلية"
         className="ad-expenses-list"
         rows={ctx.operatingExpenses}
@@ -203,11 +208,12 @@ export default function PaymentsPage({ ctx }: Props) {
           {ctx.has('finance.edit') && <button className="small-icon-button" title="تعديل المصروف" onClick={() => ctx.editOperatingExpense(expense)}><Pencil size={14}/></button>}
           {ctx.has('finance.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل المصروف إلى سلة المهملات" onClick={() => void ctx.deleteOperatingExpense(expense)}><Trash2 size={14}/></button>}
         </>}
-      />}
+      /></LoadState>}
     </div>
 
     {canReadFinance && <div className="table-card glass saved-reports">
       <div className="table-heading"><div><h3>التقارير المحفوظة</h3><span>لقطات ثابتة قابلة للعرض والتنزيل</span></div></div>
+      <LoadState what="التقارير المحفوظة" loading={ctx.loadStatus.reports.loading} error={ctx.loadStatus.reports.error} hasData={ctx.reports.length > 0} onRetry={() => void ctx.loadReports(ctx.currentMonthValue).catch(() => undefined)}>
       <div className="saved-report-list">
         {ctx.reports.map((report) => <div className="saved-report-row" key={report.id}>
           <span className="report-file-icon"><FileText size={18}/></span>
@@ -215,8 +221,9 @@ export default function PaymentsPage({ ctx }: Props) {
           <button className="secondary-button" onClick={() => void ctx.openSavedReport(report)}><Eye size={15}/> عرض</button>
           {ctx.has('finance.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل التقرير إلى سلة المهملات" onClick={() => void ctx.deleteReport(report)}><Trash2 size={14}/></button>}
         </div>)}
-        {ctx.reports.length === 0 && <div className="empty-inline">لم يتم حفظ تقارير لهذا الشهر بعد.</div>}
+        {ctx.reports.length === 0 && <div className="empty-inline">لم يتم حفظ تقارير لهذا الشهر بعد. اضغط «حفظ تقرير التحصيل» في أعلى الصفحة لحفظ أول تقرير.</div>}
       </div>
+      </LoadState>
     </div>}
   </motion.section>
 }

@@ -3,6 +3,7 @@ import { AlertCircle, ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Database,
 import Stat from '../components/common/Stat'
 import { money } from '../lib/formatters'
 import Empty from '../components/common/EmptyState'
+import LoadState from '../components/common/LoadState'
 import MonthPicker from '../components/common/MonthPicker'
 import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
 import { weekDays } from '../domain/defaults'
@@ -78,7 +79,7 @@ export default function DashboardPage({ ctx }: Props) {
 </label>{(ctx.has('attendance.read')||ctx.has('attendance.edit'))&&<button className="secondary-button" onClick={ctx.downloadProfitSummary}>
 <Download size={15}/> تنزيل ملخص الشهر</button>}</div>
 </div>
-            {(ctx.has('attendance.read')||ctx.has('attendance.edit'))?<>
+            {(ctx.has('attendance.read')||ctx.has('attendance.edit'))?<LoadState what="الملخص المالي" loading={ctx.profitState.loading} error={ctx.profitState.error} hasData={Boolean(ctx.serverProfit)} onRetry={ctx.profitState.reload}>{ctx.serverProfit&&<>
 <div className="dashboard-profit-main">
 <div className={`profit-result-card ${ctx.dashboardProfit.net>=0?'profit-positive':'profit-negative'}`}>
 <span>صافي التشغيل التقديري</span>
@@ -154,7 +155,7 @@ export default function DashboardPage({ ctx }: Props) {
                 />
 </div>
               <p className="profit-footnote">الحساب يعتمد على استحقاقات التحصيل التي سجلتها، والحضور المؤكد، والإعلانات والمصروفات المسجلة لهذا الشهر. المحصل الفعلي معروض منفصلًا؛ هذه ليست سيولة نقدية متاحة وليست حسابًا محاسبيًا نهائيًا.</p>
-            </>:<div className="profit-permission-note">
+            </>}</LoadState>:<div className="profit-permission-note">
 <ShieldCheck size={18}/> لا يمكن حساب صافي التشغيل الكامل لحسابك قبل منحه صلاحية قراءة حضور المعلمات وأجورهن.</div>}
           </section>}
           <section className="bottom-grid">

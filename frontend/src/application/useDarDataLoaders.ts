@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 import type {
   AdminUser,
   AdExpense,
@@ -16,6 +16,10 @@ import type {
   Teacher,
 } from '../domain/types'
 import { request } from '../services/apiClient'
+import { initialLoadStatus, loadFailureMessage, type LoadStatusMap } from '../lib/loadStatus'
+
+export const TRACKED_LOADS = ['advertisingExpenses', 'operatingExpenses', 'reports', 'attendance', 'studentSummaries', 'scheduleSlots'] as const
+export type TrackedLoad = (typeof TRACKED_LOADS)[number]
 
 type HealthState = 'checking' | 'connected' | 'down'
 
@@ -66,6 +70,23 @@ export default function useDarDataLoaders({
   setUsers,
   setPermissions,
 }: DarDataLoadersOptions) {
+  const [loadStatus, setLoadStatus] = useState<LoadStatusMap<TrackedLoad>>(() => initialLoadStatus(TRACKED_LOADS))
+  const mark = useCallback((key: TrackedLoad, patch: Partial<LoadStatusMap<TrackedLoad>[TrackedLoad]>) => {
+    setLoadStatus(current => ({ ...current, [key]: { ...current[key], ...patch } }))
+  }, [])
+  /** Runs a loader and records loading / failed / loaded for `key`; the error still reaches the caller. */
+  const track = useCallback(async <T,>(key: TrackedLoad, run: () => Promise<T>): Promise<T> => {
+    mark(key, { loading: true, error: null })
+    try {
+      const result = await run()
+      mark(key, { loading: false, loadedOnce: true })
+      return result
+    } catch (error) {
+      mark(key, { loading: false, error: loadFailureMessage(error) })
+      throw error
+    }
+  }, [mark])
+
   const checkHealth = useCallback(async () => {
     try {
       const result = await request<{ status?: string; database?: string }>('/health')
@@ -90,29 +111,30 @@ export default function useDarDataLoaders({
 
   const loadScheduleSlots = useCallback(async () => {
     if (!session?.permissionCodes.some(code => ['schedule.read', 'schedule.edit', 'attendance.read', 'attendance.edit'].includes(code))) return
-    setScheduleSlots(await request<ScheduleSlot[]>('/api/schedule-slots'))
-  }, [session, setScheduleSlots])
+    setScheduleSlots(await track('scheduleSlots', () => request<ScheduleSlot[]>('/api/schedule-slots')))
+  }, [session, setScheduleSlots, track])
 
   const loadAttendance = useCallback(async (month = currentMonthValue) => {
     if (!session?.permissionCodes.some(code => code === 'attendance.read' || code === 'attendance.edit')) return
-    const [teacherRows, studentSummaries] = await Promise.all([
-      request<AttendanceRow[]>(`/api/teacher-attendance?month=${encodeURIComponent(month)}`),
-      request<StudentAttendanceSummary[]>(`/api/student-attendance/session-summary?month=${encodeURIComponent(month)}`)
-        .catch(() => [] as StudentAttendanceSummary[]),
-    ])
+    const summaries = track('studentSummaries', () => request<StudentAttendanceSummary[]>(`/api/student-attendance/session-summary?month=${encodeURIComponent(month)}`))
+      .catch(() => null)
+    const teacherRows = await track('attendance', () => request<AttendanceRow[]>(`/api/teacher-attendance?month=${encodeURIComponent(month)}`))
     setAttendanceRows(teacherRows)
-    setStudentAttendanceSummaries(studentSummaries)
-  }, [session, currentMonthValue, setAttendanceRows, setStudentAttendanceSummaries])
+    // A failed summary keeps the old numbers out of the screen: the page reads loadStatus.studentSummaries.
+    const studentSummaries = await summaries
+    if (studentSummaries) setStudentAttendanceSummaries(studentSummaries)
+  }, [session, currentMonthValue, setAttendanceRows, setStudentAttendanceSummaries, track])
 
+  // retry targets for LoadState (re-run with the month the screen shows)
   const loadAdvertisingExpenses = useCallback(async (month = currentMonthValue) => {
     if (!session?.permissionCodes.includes('finance.read')) return
-    setAdvertisingExpenses(await request<AdExpense[]>(`/api/advertising-expenses?month=${encodeURIComponent(month)}`))
-  }, [session, currentMonthValue, setAdvertisingExpenses])
+    setAdvertisingExpenses(await track('advertisingExpenses', () => request<AdExpense[]>(`/api/advertising-expenses?month=${encodeURIComponent(month)}`)))
+  }, [session, currentMonthValue, setAdvertisingExpenses, track])
 
   const loadOperatingExpenses = useCallback(async (month = currentMonthValue) => {
     if (!session?.permissionCodes.includes('finance.read')) return
-    setOperatingExpenses(await request<OperatingExpense[]>(`/api/operating-expenses?month=${encodeURIComponent(month)}`))
-  }, [session, currentMonthValue, setOperatingExpenses])
+    setOperatingExpenses(await track('operatingExpenses', () => request<OperatingExpense[]>(`/api/operating-expenses?month=${encodeURIComponent(month)}`)))
+  }, [session, currentMonthValue, setOperatingExpenses, track])
 
   const loadCollections = useCallback(async (month = currentMonthValue) => {
     if (!session?.permissionCodes.includes('finance.read')) return
@@ -121,8 +143,8 @@ export default function useDarDataLoaders({
 
   const loadReports = useCallback(async (month = currentMonthValue) => {
     if (!session?.permissionCodes.includes('finance.read')) return
-    setReports(await request<SavedReport[]>(`/api/collection-reports?month=${encodeURIComponent(month)}`))
-  }, [session, currentMonthValue, setReports])
+    setReports(await track('reports', () => request<SavedReport[]>(`/api/collection-reports?month=${encodeURIComponent(month)}`)))
+  }, [session, currentMonthValue, setReports, track])
 
   const loadUsers = useCallback(async () => {
     if (!session?.permissionCodes.includes('users.manage')) return
@@ -180,5 +202,6 @@ export default function useDarDataLoaders({
     loadReports,
     loadUsers,
     refreshAll,
+    loadStatus,
   }
 }

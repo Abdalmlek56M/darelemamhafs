@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useState } from 'react'
 import { motion } from 'framer-motion'
 import { BookOpen, Eye, GraduationCap, Pencil, Plus, Search, Settings2, Trash2, Users, Video, Wallet } from 'lucide-react'
 import { money } from '../lib/formatters'
@@ -9,6 +9,8 @@ import LiveRoomsPanel from '../liveRooms/LiveRoomsPanel'
 import CircleRoomSettingsDialog from '../liveRooms/CircleRoomSettingsDialog'
 import Empty from '../components/common/EmptyState'
 import Pager from '../components/common/Pager'
+import LoadState from '../components/common/LoadState'
+import { useReloadOnChange } from '../hooks/useReloadOnChange'
 import { requestPage } from '../services/apiClient'
 import { usePagedResource } from '../hooks/usePagedResource'
 import { ADMIN_PAGE_SIZE } from '../lib/pagination'
@@ -31,13 +33,7 @@ export default function CirclesPage({ ctx }: Props) {
     deps: [appliedSearch],
     pageSize: ADMIN_PAGE_SIZE,
   })
-  const prevCirclesRef = useRef(ctx.circles)
-  useEffect(() => {
-    if (prevCirclesRef.current !== ctx.circles) {
-      prevCirclesRef.current = ctx.circles
-      circlesPage.reload()
-    }
-  }, [ctx.circles, circlesPage.reload])
+  useReloadOnChange(ctx.circles, circlesPage.reload)
 
   return <motion.section key="circles" className="students-page" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}}>
     <div className="page-toolbar">
@@ -52,6 +48,7 @@ export default function CirclesPage({ ctx }: Props) {
       <button type="button" className="secondary-button" onClick={() => setAppliedSearch(search.trim())}>بحث</button>
     </div>
     <LiveRoomsPanel />
+    <LoadState what="الحلقات" loading={circlesPage.loading} error={circlesPage.error} hasData={circlesPage.items.length > 0} onRetry={circlesPage.reload}>
     <div className="circle-card-grid">
       {circlesPage.items.map((circle) => <article className="circle-card glass" key={circle.id}>
         <div className="circle-card-top"><span className="stat-icon"><BookOpen size={20}/></span><div className="circle-badges"><span className="status-pill">{circleTypeLabels[circle.circleType ?? 'group']}</span>{circle.isChildren && <span className="status-pill">أطفال</span>}<span className={`status-pill ${circle.isActive?'status-active':'status-archived'}`}>{circle.isActive?'نشطة':'متوقفة'}</span></div></div>
@@ -77,8 +74,9 @@ export default function CirclesPage({ ctx }: Props) {
           {ctx.has('circles.delete')&&<button className="small-icon-button danger-action" onClick={()=>void ctx.deleteCircle(circle)} title="حذف"><Trash2 size={15}/></button>}
         </div>
       </article>)}
-      {circlesPage.items.length===0&&<div className="panel glass"><Empty icon={<BookOpen size={25}/>} title="لا توجد حلقات" text="أنشئ حلقة وحدد معلمتها والرسوم والمواعيد، ثم ابدأ إلحاق الطلاب بها."/>{ctx.has('circles.create')&&<button className="primary-button" onClick={ctx.openCircleCreate}><Plus size={16}/> إنشاء أول حلقة</button>}</div>}
+      {circlesPage.items.length===0&&!circlesPage.loading&&!circlesPage.error&&<div className="panel glass"><Empty icon={<BookOpen size={25}/>} title="لا توجد حلقات" text="أنشئ حلقة وحدد معلمتها والرسوم والمواعيد، ثم ابدأ إلحاق الطلاب بها."/>{ctx.has('circles.create')&&<button className="primary-button" onClick={ctx.openCircleCreate}><Plus size={16}/> إنشاء أول حلقة</button>}</div>}
     </div>
+    </LoadState>
     <Pager
       page={circlesPage.page}
       pageSize={circlesPage.pageSize}

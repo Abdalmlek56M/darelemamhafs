@@ -134,7 +134,7 @@ export function useDarApplicationState() {
     enableNotifications,
   } = useScheduleNotifications({ gate, scheduleSlots, setToast })
   const has = useCallback((code: string) => !!session?.permissionCodes.includes(code), [session])
-  const serverProfit = useProfitSummary(currentMonthValue, gate === 'ready' && Boolean(session) && has('finance.read'))
+  const profitState = useProfitSummary(currentMonthValue, gate === 'ready' && Boolean(session) && has('finance.read'))
   const canOpenPage = useCallback((id: Page, codes: string[]) => {
     if (id === 'dashboard') return codes.includes('dashboard.read')
     if (id === 'members') return ['students.read', 'teachers.read', 'users.manage'].some(code => codes.includes(code))
@@ -155,7 +155,7 @@ export function useDarApplicationState() {
 
   const {
     checkHealth, loadStudents, loadTeachers, loadCircles, loadScheduleSlots, loadAttendance,
-    loadAdvertisingExpenses, loadOperatingExpenses, loadCollections, loadReports, loadUsers, refreshAll,
+    loadAdvertisingExpenses, loadOperatingExpenses, loadCollections, loadReports, loadUsers, refreshAll, loadStatus,
   } = useDarDataLoaders({
     session, currentMonthValue, busy, setBusy, setToast, setHealth,
     setStudents, setTeachers, setCircles, setScheduleSlots, setAttendanceRows, setStudentAttendanceSummaries,
@@ -201,6 +201,7 @@ export function useDarApplicationState() {
     billed: 0, collected: 0, balance: 0, advertising: 0, teacherPay: 0,
     otherExpenses: 0, net: 0, withoutChargeCount: 0, unmarkedPastSessions: 0,
   }
+  const serverProfit = profitState.data
   const dashboardProfit = serverProfit?.dashboard ?? emptyDashboardProfit
   const teacherPaySummary = serverProfit?.teachers ?? []
   const circleProfitSummary = serverProfit?.circles ?? []
@@ -252,7 +253,7 @@ export function useDarApplicationState() {
     loadUsers, refreshAll, clearSessionData, setup,
     setSetup, login, setLogin, doSetup,
     doLogin, quickLogin, logout, dashboardProfit,
-    teacherPaySummary, circleProfitSummary,
+    teacherPaySummary, circleProfitSummary, loadStatus, profitState,
     stopNotificationAudio: stopNotificationAudioNow,
   }
 }

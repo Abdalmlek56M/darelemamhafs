@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { request } from '../services/apiClient'
+import { loadFailureMessage } from '../lib/loadStatus'
 
 export type ProfitDashboardSummary = {
   billed: number
@@ -41,16 +42,27 @@ export type ProfitSummary = {
   circles: ProfitCircleSummary[]
 }
 
-/** FINAL 0.3: the dashboard and profit reports read the server calculation. */
-export default function useProfitSummary(month: string, enabled: boolean) {
+export type ProfitSummaryState = { data: ProfitSummary | null; loading: boolean; error: string | null; reload: () => void }
+
+/**
+ * FINAL 0.3: the dashboard and profit reports read the server calculation.
+ * `data` stays null while loading or after a failure: screens must show the loading or error
+ * state then, never zeros (UI-03).
+ */
+export default function useProfitSummary(month: string, enabled: boolean): ProfitSummaryState {
   const [data, setData] = useState<ProfitSummary | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const reload = useCallback(() => setAttempt((value) => value + 1), [])
   useEffect(() => {
-    if (!enabled) { setData(null); return }
+    if (!enabled) { setData(null); setLoading(false); setError(null); return }
     let active = true
+    setData(null); setLoading(true); setError(null)
     request<ProfitSummary>(`/api/summary/profit?month=${encodeURIComponent(month)}`)
-      .then((value) => { if (active) setData(value) })
-      .catch(() => { if (active) setData(null) })
+      .then((value) => { if (active) { setData(value); setLoading(false) } })
+      .catch((failure: unknown) => { if (active) { setError(loadFailureMessage(failure)); setLoading(false) } })
     return () => { active = false }
-  }, [month, enabled])
-  return data
+  }, [month, enabled, attempt])
+  return { data, loading, error, reload }
 }

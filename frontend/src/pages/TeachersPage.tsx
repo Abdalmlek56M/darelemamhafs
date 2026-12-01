@@ -6,6 +6,8 @@ import { teacherStatusLabels } from '../domain/labels'
 import type { Teacher, TeacherStatus } from '../domain/types'
 import Empty from '../components/common/EmptyState'
 import Pager from '../components/common/Pager'
+import LoadState from '../components/common/LoadState'
+import { useReloadOnChange } from '../hooks/useReloadOnChange'
 import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
 import { requestPage } from '../services/apiClient'
 import { usePagedResource } from '../hooks/usePagedResource'
@@ -35,7 +37,9 @@ export default function TeachersPage({ ctx }: Props) {
     deps: [appliedSearch, statusFilter],
     pageSize: ADMIN_PAGE_SIZE,
   })
-  const rows = ctx.has('teachers.read') ? teachersPage.items : []
+  useReloadOnChange(ctx.teachers, teachersPage.reload)
+  const canRead = ctx.has('teachers.read')
+  const rows = canRead ? teachersPage.items : []
 
   const columns: ResponsiveColumn<Teacher>[] = [
     {
@@ -81,21 +85,23 @@ export default function TeachersPage({ ctx }: Props) {
     </div>
     <div className="table-card glass">
       <div className="table-heading">
-        <div><h3>سجل المعلمات</h3><span>{teachersPage.meta.total} معلمة</span></div>
+        <div><h3>سجل المعلمات</h3><span>{teachersPage.error || (teachersPage.loading && rows.length === 0) ? 'المعلمات المسجلات' : teachersPage.meta.total + ' معلمة'}</span></div>
       </div>
+      <LoadState what="المعلمات" loading={canRead && teachersPage.loading} error={canRead ? teachersPage.error : null} hasData={rows.length > 0} onRetry={teachersPage.reload}>
       <ResponsiveTable
         caption="قائمة المعلمات"
         rows={rows}
         columns={columns}
         rowKey={(teacher) => teacher.id}
         empty={ctx.has('teachers.read')
-          ? <Empty icon={<GraduationCap size={25}/>} title="لا توجد معلمات مسجلات" text="أضف المعلمات أولًا، ثم اختَر المعلمة المسؤولة عند إنشاء الحلقة."/>
+          ? <Empty icon={<GraduationCap size={25}/>} title="لا توجد معلمات مسجلات" text={teachersPage.meta.total ? 'غيّر البحث أو فلتر الحالة.' : 'أضف أول معلمة، ثم اختَرها عند إنشاء الحلقة.'} action={!teachersPage.meta.total && ctx.has('teachers.create') ? <button type="button" className="primary-button" onClick={ctx.openTeacherCreate}><Plus size={17}/> إضافة معلمة</button> : undefined}/>
           : <Empty icon={<LockKeyhole size={22}/>} title="عرض السجلات غير مسموح" text="يمكنك تنفيذ العمليات التي منحك المدير صلاحيتها دون استعراض قائمة المعلمات."/>}
         actions={(teacher) => <>
           {ctx.has('teachers.edit') && <button className="small-icon-button" title="تعديل بيانات المعلمة" onClick={() => ctx.openTeacherEdit(teacher)}><Pencil size={15}/></button>}
           {ctx.has('teachers.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل المعلمة إلى سلة المهملات" onClick={() => void ctx.deleteTeacher(teacher)}><Trash2 size={15}/></button>}
         </>}
       />
+      </LoadState>
       <Pager
         page={teachersPage.page}
         pageSize={teachersPage.pageSize}

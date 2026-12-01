@@ -7,6 +7,8 @@ import { demoRequests } from './supervisorDemo'
 import Pager from '../components/common/Pager'
 import { usePagedResource } from '../hooks/usePagedResource'
 import { defaultMeta } from '../lib/pagination'
+import { confirmAction } from '../components/common/confirmService'
+import LoadState from '../components/common/LoadState'
 
 type Props = { demo: boolean; onReviewed?: () => void }
 type Status = 'pending' | 'all'
@@ -35,7 +37,6 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
   }, [demo, appliedStatus])
   const requestsPage = usePagedResource<SupervisorAttendanceRequest>({ fetcher: fetchRequests, deps: [demo, appliedStatus] })
   const requests = requestsPage.items
-  const error = actionError ?? requestsPage.error
 
   const changeStatus = (next: Status) => {
     setStatus(next)
@@ -44,6 +45,10 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
 
   const review = async (request: SupervisorAttendanceRequest, approve: boolean) => {
     if (demo) { setActionError('الوضع التجريبي للعرض فقط — المراجعة معطلة.'); return }
+    const confirmed = await confirmAction(approve
+      ? { title: 'اعتماد الطلب', message: `اعتماد طلب ${request.teacherName} (${request.circleName})؟ سيتغير سجل الحضور حسب نوع الطلب.`, confirmLabel: 'اعتماد' }
+      : { title: 'رفض الطلب', message: `رفض طلب ${request.teacherName} (${request.circleName})؟ ستصلها النتيجة.`, confirmLabel: 'رفض الطلب', danger: true })
+    if (!confirmed) return
     setBusy(request.id)
     setActionError(null)
     try {
@@ -69,9 +74,9 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
         <button className={status === 'all' ? 'active' : ''} onClick={() => changeStatus('all')}>الكل</button>
       </div>
 
-      {error && <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={requestsPage.reload}>إعادة المحاولة</button></div>}
-      {requestsPage.loading && requests.length === 0 && <div className="t-empty">جارٍ تحميل الطلبات…</div>}
-      {!requestsPage.loading && requests.length === 0 && <div className="t-empty">لا توجد طلبات في هذا التصنيف.</div>}
+      {actionError && <div className="t-error-card"><p>{actionError}</p></div>}
+      <LoadState what="الطلبات" loading={requestsPage.loading} error={requestsPage.error} hasData={requests.length > 0} onRetry={requestsPage.reload}>
+      {requests.length === 0 && !requestsPage.loading && !requestsPage.error && <div className="t-empty">{status === 'pending' ? 'لا توجد طلبات تنتظر المراجعة الآن. ستظهر هنا فور وصولها.' : 'لم تصل أي طلبات بعد.'}</div>}
 
       <div className="sup-list">
         {requests.map((request) => (
@@ -94,6 +99,7 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
           </article>
         ))}
       </div>
+      </LoadState>
 
       <Pager
         page={requestsPage.page}

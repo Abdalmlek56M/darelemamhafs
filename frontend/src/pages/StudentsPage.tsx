@@ -6,6 +6,8 @@ import { statusLabels } from '../domain/labels'
 import type { Student, StudentStatus } from '../domain/types'
 import Empty from '../components/common/EmptyState'
 import Pager from '../components/common/Pager'
+import LoadState from '../components/common/LoadState'
+import { useReloadOnChange } from '../hooks/useReloadOnChange'
 import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
 import { requestPage } from '../services/apiClient'
 import { usePagedResource } from '../hooks/usePagedResource'
@@ -35,7 +37,10 @@ export default function StudentsPage({ ctx }: Props) {
     deps: [appliedSearch, statusFilter],
     pageSize: ADMIN_PAGE_SIZE,
   })
-  const rows = ctx.has('students.read') ? studentsPage.items : []
+  useReloadOnChange(ctx.students, studentsPage.reload)
+  const canRead = ctx.has('students.read')
+  const rows = canRead ? studentsPage.items : []
+  const listFailedOrLoading = Boolean(studentsPage.error) || (studentsPage.loading && rows.length === 0)
 
   const columns: ResponsiveColumn<Student>[] = [
     {
@@ -90,17 +95,18 @@ export default function StudentsPage({ ctx }: Props) {
       <div className="table-heading">
         <div>
           <h3>الطلاب المسجلون</h3>
-          <span>{ctx.has('students.read') ? studentsPage.meta.total + ' سجل · حالة تحصيل الشهر الحالي' : 'لا تملك صلاحية عرض قائمة الطلاب'}</span>
+          <span>{!canRead ? 'لا تملك صلاحية عرض قائمة الطلاب' : listFailedOrLoading ? 'حالة تحصيل الشهر الحالي' : studentsPage.meta.total + ' سجل · حالة تحصيل الشهر الحالي'}</span>
         </div>
         <span className="table-heading-note"><Database size={14}/> تحميل بصفحات</span>
       </div>
+      <LoadState what="الطلاب" loading={canRead && studentsPage.loading} error={canRead ? studentsPage.error : null} hasData={rows.length > 0} onRetry={studentsPage.reload}>
       <ResponsiveTable
         caption="قائمة الطلاب"
         rows={rows}
         columns={columns}
         rowKey={(student) => student.id}
         empty={ctx.has('students.read')
-          ? <Empty icon={<Users size={25}/>} title={studentsPage.meta.total ? 'لا توجد نتائج مطابقة' : 'لا يوجد طلاب حتى الآن'} text={studentsPage.meta.total ? 'غيّر البحث أو فلتر الحالة.' : 'ابدأ بإضافة الطلاب وربطهم بالحلقات عند الحاجة.'}/>
+          ? <Empty icon={<Users size={25}/>} title={studentsPage.meta.total ? 'لا توجد نتائج مطابقة' : 'لا يوجد طلاب حتى الآن'} text={studentsPage.meta.total ? 'غيّر البحث أو فلتر الحالة.' : 'ابدأ بإضافة أول طالب ثم ألحقه بحلقة.'} action={!studentsPage.meta.total && ctx.has('students.create') ? <button type="button" className="primary-button" onClick={ctx.openStudentCreate}><Plus size={17}/> إضافة طالب</button> : undefined}/>
           : <Empty icon={<LockKeyhole size={22}/>} title="عرض السجلات غير مسموح" text="يمكنك تنفيذ العمليات التي منحك المدير صلاحيتها، لكن لا يمكنك تصفح سجل الطلاب."/>}
         actions={(student) => <>
           {ctx.has('students.edit') && <button className="small-icon-button" title="تعديل" onClick={() => ctx.openStudentEdit(student)}><Pencil size={15}/></button>}
@@ -112,6 +118,7 @@ export default function StudentsPage({ ctx }: Props) {
           </select>
         </>}
       />
+      </LoadState>
       <Pager
         page={studentsPage.page}
         pageSize={studentsPage.pageSize}
