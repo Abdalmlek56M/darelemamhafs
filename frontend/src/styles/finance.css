@@ -37,3 +37,10 @@
 .profit-circle-table{min-width:800px}
 @media(max-width:760px){.dashboard-finance-actions{width:100%;justify-content:stretch}.dashboard-finance-actions .month-picker{flex:1;min-width:0}.dashboard-finance-actions .secondary-button{width:100%;justify-content:center}.profit-circle-heading{flex-direction:column}}
 
+
+/* Phones: four finance numbers fit on one screen (label and value only; a failure still shows in the card above). */
+@media (max-width: 600px) {
+  .finance-stats .stat-card p, .finance-stats .stat-dash { display: none; }
+  .finance-stats .stat-top { margin-bottom: 6px; }
+  .finance-stats .stat-value { font-size: 18px; margin: 2px 0 0; }
+}
