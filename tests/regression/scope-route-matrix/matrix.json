@@ -32,14 +32,6 @@
     "GET /api/admin/backups/{id:guid}/download": "whole-system permission (needs owner: confirm it stays admin-only)"
   },
   "pending": {
-    "GET /api/students": { "task": "3.2" },
-    "GET /api/students/{id:guid}": { "task": "3.2" },
-    "GET /api/students/{id:guid}/history": { "task": "3.2" },
-    "GET /api/schedule-slots": { "task": "3.2" },
-    "POST /api/schedule-slots": { "task": "3.2" },
-    "PUT /api/schedule-slots/{id:guid}": { "task": "3.2" },
-    "GET /api/summary/teacher-attendance": { "task": "3.2" },
-    "GET /api/payments/{id:guid}/receipt": { "task": "3.2" },
     "GET /api/admin/export": { "task": "3.3" },
     "GET /api/admin/audit-log": { "task": "3.3" },
     "GET /api/admin/trash": { "task": "3.3" },

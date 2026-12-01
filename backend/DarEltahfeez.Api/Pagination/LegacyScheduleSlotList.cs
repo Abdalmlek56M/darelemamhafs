@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Dar.Common.Pagination;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 
 namespace DarEltahfeez.Api;
@@ -7,7 +8,7 @@ namespace DarEltahfeez.Api;
 public static partial class DomainEndpoints
 {
     internal static async Task<IResult> LoadLegacyScheduleSlotsAsync(
-        int? page, int? pageSize, HttpContext http,
+        ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http,
         NpgsqlDataSource db, CancellationToken ct)
     {
         var paging = LegacyPaging(page, pageSize, out var paged);
@@ -16,13 +17,15 @@ public static partial class DomainEndpoints
                    COUNT(*) OVER() AS total
             FROM circle_schedule_slots ss JOIN circles c ON c.id=ss.circle_id
             LEFT JOIN teachers t ON t.id=c.teacher_id
-            WHERE ss.is_trashed=FALSE AND c.is_trashed=FALSE
+            WHERE ss.is_trashed=FALSE AND c.is_trashed=FALSE AND {{CIRCLE_SCOPE}}
               AND (ss.is_active=TRUE OR EXISTS(SELECT 1 FROM teacher_attendance ta WHERE ta.schedule_slot_id=ss.id AND ta.is_trashed=FALSE)
                 OR EXISTS(SELECT 1 FROM student_attendance sa WHERE sa.schedule_slot_id=ss.id AND sa.is_trashed=FALSE))
             ORDER BY ss.is_active DESC,ss.day_of_week,ss.starts_at,c.name,ss.id
             """;
         if (paged) query += " LIMIT @take OFFSET @skip";
-        await using var command = db.CreateCommand(query);
+        var scope = await LegacyScope.LoadAsync(db, principal, ct);
+        await using var command = db.CreateCommand(query.Replace("{{CIRCLE_SCOPE}}", LegacyScope.CircleVisible("c.id")));
+        LegacyScope.Bind(command, scope);
         if (paged)
         {
             command.Parameters.AddWithValue("take", paging.PageSize);

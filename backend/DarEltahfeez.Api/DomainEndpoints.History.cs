@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using Dar.Common.Pagination;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -143,14 +144,16 @@ public static partial class DomainEndpoints
         var paging = new PageRequest(page, pageSize);
         var paged = page is not null || pageSize is not null;
         var take = paged ? paging.PageSize : 0;
+        var denied=await LegacyScope.RequireStudentAsync(db,principal,id,ct);if(denied is not null)return denied;
+        var scope=await LegacyScope.LoadAsync(db,principal,ct);
         var student=await LoadStudent(db,id,financeVisible,ct);if(student is null)return Results.NotFound();
         var enrollments=new List<object>();
         await using(var cmd=db.CreateCommand("""
           SELECT ce.id,ce.circle_id,c.name,COALESCE(t.full_name,''),ce.starts_on,ce.ends_on,ce.agreed_monthly_fee,ce.status
           FROM circle_enrollments ce JOIN circles c ON c.id=ce.circle_id LEFT JOIN teachers t ON t.id=c.teacher_id
-          WHERE ce.student_id=@id AND ce.is_trashed=FALSE ORDER BY ce.starts_on DESC;
-          """))
-        {cmd.Parameters.AddWithValue("id",id);await using var reader=await cmd.ExecuteReaderAsync(ct);while(await reader.ReadAsync(ct))enrollments.Add(new{id=reader.GetGuid(0),circleId=reader.GetGuid(1),circleName=reader.GetString(2),teacherName=reader.GetString(3),startsOn=reader.GetFieldValue<DateOnly>(4),endsOn=reader.IsDBNull(5)?(DateOnly?)null:reader.GetFieldValue<DateOnly>(5),agreedMonthlyFee=financeVisible ? reader.GetDecimal(6) : (decimal?)null,status=reader.GetString(7)});}
+          WHERE ce.student_id=@id AND ce.is_trashed=FALSE AND {{CIRCLE_SCOPE}} ORDER BY ce.starts_on DESC;
+          """.Replace("{{CIRCLE_SCOPE}}",LegacyScope.CircleVisible("ce.circle_id"))))
+        {LegacyScope.Bind(cmd,scope);cmd.Parameters.AddWithValue("id",id);await using var reader=await cmd.ExecuteReaderAsync(ct);while(await reader.ReadAsync(ct))enrollments.Add(new{id=reader.GetGuid(0),circleId=reader.GetGuid(1),circleName=reader.GetString(2),teacherName=reader.GetString(3),startsOn=reader.GetFieldValue<DateOnly>(4),endsOn=reader.IsDBNull(5)?(DateOnly?)null:reader.GetFieldValue<DateOnly>(5),agreedMonthlyFee=financeVisible ? reader.GetDecimal(6) : (decimal?)null,status=reader.GetString(7)});}
         var charges=new Dictionary<Guid,ChargeHistoryBuilder>();
         if (financeVisible)
         {
@@ -167,10 +170,10 @@ public static partial class DomainEndpoints
               FROM circle_enrollments ce JOIN circles c ON c.id=ce.circle_id
               JOIN students s ON s.id=ce.student_id
               JOIN monthly_charges mc ON mc.enrollment_id=ce.id
-              LEFT JOIN payments p ON p.monthly_charge_id=mc.id AND p.is_trashed=FALSE WHERE ce.student_id=@id AND ce.is_trashed=FALSE AND mc.is_trashed=FALSE
+              LEFT JOIN payments p ON p.monthly_charge_id=mc.id AND p.is_trashed=FALSE WHERE ce.student_id=@id AND ce.is_trashed=FALSE AND mc.is_trashed=FALSE AND {{CIRCLE_SCOPE}}
               ORDER BY mc.billing_month DESC,p.paid_at DESC;
-              """))
-            {cmd.Parameters.AddWithValue("id",id);await using var reader=await cmd.ExecuteReaderAsync(ct);while(await reader.ReadAsync(ct)){
+              """.Replace("{{CIRCLE_SCOPE}}",LegacyScope.CircleVisible("ce.circle_id"))))
+            {LegacyScope.Bind(cmd,scope);cmd.Parameters.AddWithValue("id",id);await using var reader=await cmd.ExecuteReaderAsync(ct);while(await reader.ReadAsync(ct)){
                 var chargeId=reader.GetGuid(0);if(!charges.TryGetValue(chargeId,out var charge)){charge=new ChargeHistoryBuilder(chargeId,reader.GetFieldValue<DateOnly>(1),reader.GetDecimal(2),reader.IsDBNull(3)?null:reader.GetString(3),reader.GetString(4),reader.IsDBNull(12)?(DateTimeOffset?)null:reader.GetFieldValue<DateTimeOffset>(12),reader.IsDBNull(13)?null:reader.GetString(13));charges.Add(chargeId,charge);}
                 if(!reader.IsDBNull(5))charge.Payments.Add(new PaymentHistory(reader.GetGuid(5),reader.GetDecimal(6),reader.GetFieldValue<DateTimeOffset>(7),reader.IsDBNull(8)?null:reader.GetString(8),reader.IsDBNull(9)?null:reader.GetString(9),reader.IsDBNull(10)?null:reader.GetString(10),reader.GetBoolean(11),reader.IsDBNull(14)?(DateTimeOffset?)null:reader.GetFieldValue<DateTimeOffset>(14),reader.IsDBNull(15)?null:reader.GetString(15),reader.IsDBNull(16)?null:reader.GetString(16)));
               }}

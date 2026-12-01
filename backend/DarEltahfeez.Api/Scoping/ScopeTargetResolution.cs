@@ -26,6 +26,12 @@ internal static class ScopeTargetResolution
             return await TeacherAttendanceScopeResolver.ResolveMarkAsync(connection, context.Arguments.FirstOrDefault(arg => arg is TeacherAttendanceMarkRequest) as TeacherAttendanceMarkRequest);
         if (path == "/api/student-attendance" && http.Request.Method == "POST")
             return await StudentAttendanceScopeResolver.ResolveAsync(connection, context.Arguments.FirstOrDefault(arg => arg is StudentAttendanceMarkRequest) as StudentAttendanceMarkRequest);
+        if (path == "/api/schedule-slots" && http.Request.Method == "POST")
+            return await AcademicScopeResolver.ResolveEnrollmentWriteAsync(connection, context, "ScheduleSlotWriteRequest");
+        if (path.StartsWith("/api/schedule-slots/") && http.Request.Method == "PUT" && id is not null)
+            return await AuditTrashScopeResolver.EntityTargetAsync(connection, "schedule-slot", id.Value);
+        if (path.StartsWith("/api/payments/") && path.EndsWith("/receipt") && http.Request.Method == "GET" && id is not null)
+            return await AuditTrashScopeResolver.EntityTargetAsync(connection, "payment", id.Value);
         if (path == "/api/charges" && http.Request.Method == "POST")
             return await FinanceScopeResolver.ResolveChargeWriteAsync(connection, context);
         if (path.Contains("/api/charges/") && id is not null && (http.Request.Method == "PUT" || path.EndsWith("/void")))

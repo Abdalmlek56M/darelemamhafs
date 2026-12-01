@@ -398,6 +398,8 @@ The retired Windows desktop tooling was the only home of some operational checks
 
 - **Scope matrix (wave 3):** الاختبار `scope-route-matrix` يقرأ تسجيلات مسارات legacy ويفشل إذا ظهر مسار بلا فحص نطاق وبلا تصنيف في `tests/regression/scope-route-matrix/matrix.json`؛ المسارات المعلقة تُزال من القائمة عند إضافة الفحص (`--strict` يفشل ما دام أي مسار معلقًا).
 
+- **Wave 3.2 (نطاق القراءة في legacy):** `LegacyScope` (في `Scoping/`) قاعدة واحدة: بلا صفوف نطاق أو مع `users.manage` = كل شيء كما كان؛ الحساب المقيّد يرى طلاب حلقاته فقط (قائمة الطلاب والتفاصيل والسجل، وسجل الطالب يعرض التحاقات نطاقه فقط)، ومواعيد حلقاته، ويضيف/يعدّل مواعيد حلقاته فقط، ويحمّل إيصالات حلقاته فقط، وملخص أجور المعلمات يُحسب داخل النطاق والمبلغ `null` بلا `finance.read`. الطالب بلا أي التحاق لا يظهر للحساب المقيّد (قرار المالك مطلوب).
+
 ## Meeting rooms: hosting and limits (1 Dec 2026)
 
 - A `supervisor.*` permission makes someone a host only of circles inside their `app_user_scopes` (no rows = all circles, the documented rule above). Administration and the circle's teacher are unchanged.

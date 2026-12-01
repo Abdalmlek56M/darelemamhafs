@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Dar.Common.Pagination;
 using Dar.Common.Search;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -24,6 +25,7 @@ public static partial class DomainEndpoints
               AND (@search = '' OR s.full_name ILIKE @like OR s.student_code ILIKE @like OR COALESCE(s.phone,'') ILIKE @like
                    OR COALESCE(s.guardian_name,'') ILIKE @like OR COALESCE(s.guardian_phone,'') ILIKE @like)
               AND (@status = '' OR s.status = @status)
+              AND {{STUDENT_SCOPE}}
         ),
         counted AS (SELECT count(*) AS n FROM filtered),
         page AS (
@@ -82,7 +84,9 @@ public static partial class DomainEndpoints
         var finance = CanReadFinance(principal);
         var term = (search ?? string.Empty).Trim();
         var statusFilter = (status ?? string.Empty).Trim();
-        await using var cmd = db.CreateCommand(LegacyStudentListSql);
+        var scope = await LegacyScope.LoadAsync(db, principal, ct);
+        await using var cmd = db.CreateCommand(LegacyStudentListSql.Replace("{{STUDENT_SCOPE}}", LegacyScope.StudentVisible("s.id")));
+        LegacyScope.Bind(cmd, scope);
         cmd.Parameters.AddWithValue("search", term);
         // FINAL 2.2: the raw term is still needed for the empty-search guard; the LIKE
         // pattern additionally escapes %, _ and \ so those characters match literally.

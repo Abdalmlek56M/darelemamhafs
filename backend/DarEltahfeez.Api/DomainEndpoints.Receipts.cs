@@ -140,6 +140,6 @@ public static partial class DomainEndpoints
             context.Response.Headers["Cache-Control"] = "private, no-store";
             context.Response.Headers["X-Content-Type-Options"] = "nosniff";
             return Results.File(data, responseContentType);
-        }).RequireAuthorization("finance.read");
+        }).RequireAuthorization("finance.read").AddEndpointFilter<ScopedAccessEndpointFilter>();
     }
 }

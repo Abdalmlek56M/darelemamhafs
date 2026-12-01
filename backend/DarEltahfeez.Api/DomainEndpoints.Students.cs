@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -14,6 +15,8 @@ public static partial class DomainEndpoints
 
         route.MapGet("/{id:guid}", async Task<IResult> (Guid id, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
+            var denied = await LegacyScope.RequireStudentAsync(db, principal, id, ct);
+            if (denied is not null) return denied;
             await using var cmd = db.CreateCommand(StudentProjection + " WHERE s.id=@id AND s.is_trashed=FALSE;");
             cmd.Parameters.AddWithValue("id", id);
             await using var reader = await cmd.ExecuteReaderAsync(ct);

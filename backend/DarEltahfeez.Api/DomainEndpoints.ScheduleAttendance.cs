@@ -9,7 +9,7 @@ public static partial class DomainEndpoints
 {
     private static void MapScheduleAndAttendance(WebApplication app)
     {
-        app.MapGet("/api/schedule-slots", (int? page, int? pageSize, HttpContext http, NpgsqlDataSource db, CancellationToken ct) => LoadLegacyScheduleSlotsAsync(page, pageSize, http, db, ct)).RequireAuthorization("schedule.access");
+        app.MapGet("/api/schedule-slots", (ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http, NpgsqlDataSource db, CancellationToken ct) => LoadLegacyScheduleSlotsAsync(principal, page, pageSize, http, db, ct)).RequireAuthorization("schedule.access");
 
         app.MapPost("/api/schedule-slots", async Task<IResult> (ScheduleSlotWriteRequest request, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
@@ -44,7 +44,7 @@ public static partial class DomainEndpoints
             { return Results.Conflict(new { message = "توجد حصة أخرى للمعلمة نفسها تتداخل مع هذا الموعد. اختر وقتًا غير متداخل؛ يُسمح بالمواعيد المتتالية." }); }
             catch (PostgresException ex) when (ex.SqlState == "0A000")
             { return Results.Conflict(new { message = "تعديل جدول المواعيد يتطلب مستوى العزل READ COMMITTED لضمان فحص التداخل بعد القفل." }); }
-        }).RequireAuthorization("schedule.edit");
+        }).RequireAuthorization("schedule.edit").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
 
         app.MapPut("/api/schedule-slots/{id:guid}", async Task<IResult> (Guid id, ScheduleSlotUpdateRequest request, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
@@ -132,7 +132,7 @@ public static partial class DomainEndpoints
                 await tx.RollbackAsync(ct);
                 return Results.Conflict(new { message = "تعديل جدول المواعيد يتطلب مستوى العزل READ COMMITTED لضمان فحص التداخل بعد القفل." });
             }
-        }).RequireAuthorization("schedule.edit");
+        }).RequireAuthorization("schedule.edit").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
 
         app.MapGet("/api/teacher-attendance", (string? month, ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http, NpgsqlDataSource db, CancellationToken ct) => LoadLegacyTeacherAttendanceListAsync(month, principal, page, pageSize, http, db, ct)).RequireAuthorization("attendance.access");
