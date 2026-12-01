@@ -37,7 +37,7 @@ const LIST_EVENTS = [
   RoomEvent.ParticipantNameChanged, RoomEvent.Connected, RoomEvent.ActiveSpeakersChanged,
 ] as const
 
-type Sender = { identity: string; metadata?: string }
+type Sender = { identity: string; name?: string; metadata?: string }
 
 function receiveData(room: Room, latest: RoomHandlers, payload: Uint8Array, participant?: Sender) {
   try {
@@ -52,13 +52,14 @@ function receiveData(room: Room, latest: RoomHandlers, payload: Uint8Array, part
     if (peer.type === 'wb-live' || peer.type === 'wb-live-end' || peer.type === 'wb-laser') {
       latest.board.receiveLive(peer, participant)
     } else if (peer.type === 'hand') {
-      latest.hands.receiveHand(participant.identity, peer.raised, peer.ageMs)
+      const age = Number.isFinite(peer.ageMs) ? peer.ageMs : 0
+      latest.hands.receiveHand(participant.identity, peer.raised === true, age)
     } else if (peer.type === 'host-mute') {
       if (!isHostParticipant(participant) || peer.targetIdentity !== room.localParticipant.identity) return
       if (peer.muted) latest.permission.revoke()
       else latest.permission.grant()
     } else {
-      latest.messaging.receive(peer)
+      latest.messaging.receive(peer, participant.name || 'مشارك')
     }
   } catch { /* ignore malformed data packets */ }
 }

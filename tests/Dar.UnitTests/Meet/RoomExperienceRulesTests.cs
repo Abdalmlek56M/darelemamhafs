@@ -106,13 +106,28 @@ public sealed class RoomExperienceRulesTests
     private static BoardOperation Put(string json, string layer = "board", string id = "a1") =>
         new("put", id, layer, JsonDocument.Parse(json).RootElement.Clone());
 
+    private const string Path = """{"type":"path","tool":"pen","color":"#000","width":4,"points":[1,2]}""";
+    private const string Rect = """{"type":"rect","color":"#000","width":4,"x1":0,"y1":0,"x2":9,"y2":9}""";
+
+    [Theory]
+    [InlineData("""{"type":"path","tool":"pen","color":"#000","width":4}""")]
+    [InlineData("""{"type":"path","tool":"pen","color":"#000","width":4,"points":[1]}""")]
+    [InlineData("""{"type":"path","tool":"pen","color":"#000","width":4,"points":[1,"2"]}""")]
+    [InlineData("""{"type":"path","tool":"spray","color":"#000","width":4,"points":[1,2]}""")]
+    [InlineData("""{"type":"rect","color":"#000","width":4,"x1":0,"y1":0,"x2":9}""")]
+    [InlineData("""{"type":"rect","color":"#000","width":4,"x1":1e300,"y1":0,"x2":9,"y2":9}""")]
+    [InlineData("""{"type":"line","color":"#000","width":0,"x1":0,"y1":0,"x2":9,"y2":9}""")]
+    [InlineData("""{"type":"text","color":"#000","size":20,"x":0,"y":0,"text":7}""")]
+    [InlineData("""{"type":"image","assetId":"2b0f7a34-1111-4222-8333-944455556666","x":0,"y":0,"w":-1,"h":5}""")]
+    public void AnObjectThatCannotBeDrawnIsRefused(string json) => Assert.NotNull(BoardRules.Validate([Put(json)]));
+
     [Fact]
     public void TheBoardAcceptsKnownObjectsOnKnownLayers()
     {
-        Assert.Null(BoardRules.Validate([Put("""{"type":"path","points":[1,2]}"""), new BoardOperation("delete", "a2")]));
-        Assert.Null(BoardRules.Validate([Put("""{"type":"rect"}""", "screen:TR_abc")]));
+        Assert.Null(BoardRules.Validate([Put(Path), new BoardOperation("delete", "a2")]));
+        Assert.Null(BoardRules.Validate([Put(Rect, "screen:TR_abc")]));
         Assert.NotNull(BoardRules.Validate([Put("""{"type":"script"}""")]));
-        Assert.NotNull(BoardRules.Validate([Put("""{"type":"rect"}""", "elsewhere")]));
+        Assert.NotNull(BoardRules.Validate([Put(Rect, "elsewhere")]));
         Assert.NotNull(BoardRules.Validate([Put("""{"type":"image","assetId":"nope"}""")]));
         Assert.NotNull(BoardRules.Validate([Put($$"""{"type":"text","text":"{{new string('a', 1001)}}"}""")]));
         Assert.NotNull(BoardRules.Validate([]));

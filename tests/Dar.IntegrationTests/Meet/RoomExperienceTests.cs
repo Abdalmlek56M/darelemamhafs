@@ -16,8 +16,36 @@ public sealed class RoomExperienceTests : IAsyncLifetime
 
     public Task DisposeAsync() => seed.DisposeAsync();
 
-    private static BoardOperation Put(string id, string json = """{"type":"rect"}""") =>
+    private const string Rect = """{"type":"rect","color":"#000","width":4,"x1":0,"y1":0,"x2":9,"y2":9}""";
+
+    private static BoardOperation Put(string id, string json = Rect) =>
         new("put", id, "board", JsonDocument.Parse(json).RootElement.Clone());
+
+    [Fact]
+    public async Task TurningADrawingIntoAPictureNeedsTheFilesPermission()
+    {
+        if (seed.Db is null) return;
+        var board = new BoardRepository(seed.Db);
+        var states = new RoomStateRepository(seed.Db);
+        var student = await CallerAsync(host: false);
+        await states.UpdateAsync(seed.RoomId, s => RoomStateRules.Apply(s, new RoomStateChange(DrawMode: "everyone")), default);
+        var asset = await new BoardAssetRepository(seed.Db).AddAsync(seed.RoomId, seed.UserId, "image/png", [1], default);
+        var picture = $$"""{"type":"image","assetId":"{{asset}}","x":0,"y":0,"w":10,"h":10}""";
+        await board.ApplyAsync(student, [Put("mine")], default);
+
+        var swapped = await board.ApplyAsync(student, [Put("mine", picture)], default);
+        await states.UpdateAsync(seed.RoomId, s => RoomStateRules.Apply(
+            s, new RoomStateChange(Grant: new GrantChange(seed.UserId.ToString(), "files", true))), default);
+        var allowed = await board.ApplyAsync(student, [Put("mine", picture)], default);
+        await states.UpdateAsync(seed.RoomId, s => RoomStateRules.Apply(
+            s, new RoomStateChange(Grant: new GrantChange(seed.UserId.ToString(), "files", false))), default);
+        // Moving a picture already placed is drawing, not sharing another file.
+        var moved = await board.ApplyAsync(student, [Put("mine", picture.Replace("\"x\":0", "\"x\":5"))], default);
+
+        Assert.Equal(BoardRefusal.NotAllowed, swapped.Refusal);
+        Assert.Null(allowed.Refusal);
+        Assert.Null(moved.Refusal);
+    }
 
     private async Task<RoomCaller> CallerAsync(bool host)
     {

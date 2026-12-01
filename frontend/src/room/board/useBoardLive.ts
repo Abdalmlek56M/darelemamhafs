@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LASER_MS, LIVE_INTERVAL_MS, livePacket, mergeLive, PREVIEW_MS, type Laser, type LivePacket } from './boardPackets'
 import type { Shape } from './model'
+import { isLivePacket, isShape } from './shapeCheck'
 
 /** The participant LiveKit says a packet came from. */
 export type Sender = { identity: string; metadata?: string }
@@ -33,14 +34,18 @@ export function useBoardLive({ publish, allowed }: Params) {
   })
 
   const receive = useCallback((packet: LivePacket, sender: Sender) => {
-    if (!latest.current.allowed(sender, packet.layer)) return
+    if (!isLivePacket(packet) || !latest.current.allowed(sender, packet.layer)) return
     if (packet.type === 'wb-laser') {
       setLasers((current) => new Map(current).set(sender.identity, { layer: packet.layer, x: packet.x, y: packet.y, at: Date.now() }))
       return
     }
     const { id, layer, data } = packet
     const from = packet.type === 'wb-live' ? packet.from : 0
-    setPreview(id, (old) => ({ id, layer, data: mergeLive(old?.data, data, from), at: Date.now() }))
+    setPreview(id, (old) => {
+      const merged = mergeLive(old?.data, data, from)
+      // An incomplete or malformed drawing is ignored.
+      return isShape(merged) ? { id, layer, data: merged, at: Date.now() } : old ?? null
+    })
   }, [])
 
   /** Sends my stroke as it grows, at most once per interval. */

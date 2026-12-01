@@ -1,6 +1,7 @@
 import { useCallback, useState, type RefObject } from 'react'
 import type { Room } from 'livekit-client'
 import type { LiveApi } from './live/liveApi'
+import { isText } from './board/shapeCheck'
 import type { RoomChatMessage, RoomDataPacket, RoomReaction, ServerMessage } from './roomTypes'
 
 const REACTION_MS = 3000
@@ -29,9 +30,10 @@ export function useRoomMessaging(
   }
 
   /** From another participant. Returns true when the packet was a reaction. */
-  const receive = useCallback((packet: RoomDataPacket) => {
-    if (packet.type !== 'reaction') return false
-    showReaction({ id: packet.id, senderName: packet.senderName, emoji: packet.emoji })
+  const receive = useCallback((packet: RoomDataPacket, senderName: string) => {
+    if (packet.type !== 'reaction' || !isText(packet.id, 64) || !isText(packet.emoji, 8)) return false
+    // Named by the room, not by the packet, so nobody reacts under another name.
+    showReaction({ id: packet.id, senderName, emoji: packet.emoji })
     return true
   }, [])
 

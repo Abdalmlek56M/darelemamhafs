@@ -26,7 +26,9 @@ internal sealed class BoardWriter(
         var layer = existing?.Layer ?? op.Layer!;
         var data = op.Data!.Value;
         var isImage = BoardRules.TypeOf(data) == "image";
-        if (!BoardRules.MayWrite(permissions, layer) || (isImage && existing is null && !permissions.Files))
+        // Putting a picture where there was none, or another picture, is sharing a file.
+        var addsPicture = isImage && existing?.Asset != BoardRules.AssetOf(data);
+        if (!BoardRules.MayWrite(permissions, layer) || (addsPicture && !permissions.Files))
             return (null, BoardRefusal.NotAllowed);
         if (isImage && !await HasAssetAsync(BoardRules.AssetOf(data)!.Value, ct))
             return (null, BoardRefusal.MissingImage);
@@ -46,13 +48,18 @@ internal sealed class BoardWriter(
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    private async Task<(Guid Author, string Layer)?> FindAsync(string id, CancellationToken ct)
+    private async Task<(Guid Author, string Layer, Guid? Asset)?> FindAsync(string id, CancellationToken ct)
     {
         await using var cmd = Command(
-            "SELECT author, layer FROM livekit_board_objects WHERE room_id = @rid AND object_id = @id;");
+            """
+            SELECT author, layer, CASE WHEN data->>'type' = 'image' THEN data->>'assetId' END
+            FROM livekit_board_objects WHERE room_id = @rid AND object_id = @id;
+            """);
         cmd.Parameters.AddWithValue("id", id);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
-        return await reader.ReadAsync(ct) ? (reader.GetGuid(0), reader.GetString(1)) : null;
+        if (!await reader.ReadAsync(ct)) return null;
+        Guid? asset = reader.IsDBNull(2) ? null : Guid.Parse(reader.GetString(2));
+        return (reader.GetGuid(0), reader.GetString(1), asset);
     }
 
     private async Task<bool> HasAssetAsync(Guid assetId, CancellationToken ct)

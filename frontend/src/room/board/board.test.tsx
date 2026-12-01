@@ -8,6 +8,7 @@ import type { BoardItem, BoardOperation, PathShape, Shape } from './model'
 import { beginSelect, wordGroup } from './tools'
 import { useBoardDocument } from './useBoardDocument'
 import { containedRect } from './ScreenAnnotation'
+import { isLivePacket, isShape } from './shapeCheck'
 import { panBy, toBoard, zoomAt } from './view'
 import Whiteboard from './Whiteboard'
 import { INITIAL_ROOM_STATE } from '../live/roomState'
@@ -63,6 +64,18 @@ describe('board objects', () => {
     expect(second.packet).toMatchObject({ from: 4, data: { points: [3, 3] } })
     const a = mergeLive(undefined, path([1, 1, 2, 2]), 0)
     expect((mergeLive(a, path([3, 3]), 4) as PathShape).points).toEqual([1, 1, 2, 2, 3, 3])
+  })
+})
+
+describe('drawing received from others', () => {
+  it('draws only what is complete', () => {
+    expect(isShape(path([1, 1]))).toBe(true)
+    for (const broken of [
+      null, { type: 'path', tool: 'pen', color: '#000', width: 4 }, path([1]), { ...path([1, 1]), width: 'x' },
+      { type: 'rect', color: '#000', width: 4, x1: 0, y1: 0, x2: 9 }, { type: 'script' },
+    ]) expect(isShape(broken)).toBe(false)
+    expect(isLivePacket({ type: 'wb-laser', layer: 'board', x: Number.NaN, y: 0 })).toBe(false)
+    expect(isLivePacket({ type: 'wb-live', layer: 'board', id: 's', from: -1, data: path([1, 1]) })).toBe(false)
   })
 })
 

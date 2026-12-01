@@ -50,8 +50,6 @@ public static partial class BoardRules
         var type = TypeOf(data);
         if (type is null || !Types.Contains(type)) return "نوع العنصر غير مدعوم.";
         if (data.GetRawText().Length > MaxObjectBytes) return "العنصر أكبر من المسموح.";
-        if (type == "image" && AssetOf(data) is null) return "الصورة غير موجودة.";
-        if (data.TryGetProperty("text", out var text) && text.ToString().Length > MaxTextLength) return "النص أطول من المسموح.";
-        return null;
+        return BoardShapes.IsComplete(type, data) ? null : "العنصر ناقص أو غير صحيح.";
     }
 }
