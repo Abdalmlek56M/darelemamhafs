@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useBackGuard } from '../lib/urlTab'
 import { LogOut, PhoneOff, ShieldAlert } from 'lucide-react'
 import type { LiveKitRoomInfo } from './roomTypes'
 import RoomConfirmDialog from './RoomConfirmDialog'
@@ -12,6 +13,9 @@ type Props = {
 
 export default function RoomTopBar({ room, onLeave, onEndRoom }: Props) {
   const [confirmEnd, setConfirmEnd] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  // Phone Back (or a slip of the thumb on the leave button) asks first instead of dropping out of the class.
+  useBackGuard(true, () => setConfirmLeave(true))
   return (
     <>
       <header className="room-topbar">
@@ -22,7 +26,7 @@ export default function RoomTopBar({ room, onLeave, onEndRoom }: Props) {
           )}
         </div>
         <div className="room-top-actions">
-          <button type="button" className="secondary-button compact-button" onClick={onLeave}>
+          <button type="button" className="secondary-button compact-button" onClick={() => setConfirmLeave(true)}>
             <LogOut size={15} /> مغادرة
           </button>
           {onEndRoom && (
@@ -35,6 +39,17 @@ export default function RoomTopBar({ room, onLeave, onEndRoom }: Props) {
           )}
         </div>
       </header>
+
+      {confirmLeave && (
+        <RoomConfirmDialog
+          title="مغادرة الغرفة؟"
+          message="ستخرج من الغرفة وتقدر ترجع لها من نفس الرابط."
+          confirmLabel="مغادرة"
+          cancelLabel="البقاء"
+          onCancel={() => setConfirmLeave(false)}
+          onConfirm={() => { setConfirmLeave(false); onLeave() }}
+        />
+      )}
 
       {confirmEnd && (
         <RoomConfirmDialog

@@ -7,6 +7,10 @@ import type {
 import { loginErrorMessage } from '../lib/userMessages'
 import { useTeacherOutbox } from './useTeacherOutbox'
 import { roomApi } from '../room/roomApi'
+import { useUrlTabSync } from '../lib/urlTab'
+
+/** Screens a refresh may return to. A running class or roster is not restored (it needs its live state). */
+const restorablePages: Page[] = ['home', 'notifications', 'subscriptions', 'account', 'requests', 'calendar', 'history', 'supervisor']
 
 function has(session: TeacherSession | null, permission: string) {
   return !!session?.permissionCodes.includes(permission)
@@ -351,6 +355,8 @@ export function useTeacherAppState(mode: 'teacher' | 'supervisor') {
     }
     setPage('home')
   }
+
+  useUrlTabSync<Page>({ key: 'view', value: page, restorable: restorablePages, fallback: mode === 'supervisor' ? 'supervisor' : 'home', onChange: setPage, enabled: Boolean(session) })
 
   useEffect(() => {
     if (!session) return

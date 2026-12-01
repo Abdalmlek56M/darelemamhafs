@@ -1,4 +1,5 @@
 import { lazy, useEffect, useMemo, useState } from 'react'
+import { useUrlTabSync } from '../lib/urlTab'
 import {
   AlertTriangle, Bell, BookOpen, CalendarDays, ClipboardCheck, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText, Sparkles,
   UserRound, Users, Wallet, X,
@@ -105,6 +106,9 @@ export default function SupervisorWorkspace(props: Props) {
     setFocus(null)
     setMoreOpen(false)
   }
+
+  // The open section lives in the address (?tab=...): refresh keeps it and Back returns to the previous one.
+  useUrlTabSync<Section>({ value: section, restorable: navItems.map((item) => item.id), fallback: 'overview', onChange: (next) => { setSection(next); setFocus(null) } })
 
   const openTeacher = (id: string) => {
     setFocus({ section: 'teachers', id })

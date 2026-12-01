@@ -13,6 +13,7 @@ import PersonalReminderCenter from './components/common/PersonalReminderCenter'
 import LazyBoundary from './components/common/LazyBoundary'
 import DialogErrorBoundary from './components/common/DialogErrorBoundary'
 import { request } from './services/apiClient'
+import { useUrlTabSync } from './lib/urlTab'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
@@ -134,6 +135,9 @@ export default function App() {
     return picked
   })()
   const morePages = visiblePages.filter((item) => !primaryPages.some((entry) => entry.id === item.id))
+
+  // The open page lives in the address (?page=...): refresh keeps the place and Back goes to the previous page.
+  useUrlTabSync({ key: 'page', value: page, restorable: visiblePages.map((item) => item.id), fallback: visiblePages[0]?.id ?? 'dashboard', onChange: changePage, enabled: gate === 'ready' && Boolean(session) })
 
   if (gate === 'checking') return <ConnectionCheckingView branding={branding} />
   if (gate === 'setup' || gate === 'login') return <AuthPage mode={gate} branding={branding} setup={setup} setSetup={setSetup} login={login} setLogin={setLogin} saving={saving} onSetup={doSetup} onLogin={doLogin} onQuickLogin={quickLogin} toast={toast} clearToast={() => setToast(null)} />
