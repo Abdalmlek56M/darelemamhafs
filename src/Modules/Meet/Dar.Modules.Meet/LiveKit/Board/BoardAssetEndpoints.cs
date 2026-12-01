@@ -11,10 +11,12 @@ public static class BoardAssetEndpoints
 
         group.MapPost("/assets", async Task<IResult> (
             string inviteCode, ClaimsPrincipal principal, HttpRequest http,
-            RoomCallerResolver callers, RoomStateRepository states, BoardAssetRepository assets, CancellationToken ct) =>
+            RoomCallerResolver callers, RoomStateRepository states, BoardAssetRepository assets,
+            LiveUserRateLimits limits, CancellationToken ct) =>
         {
             var (caller, refusal) = await callers.ResolveAsync(inviteCode, principal, http, ct);
             if (caller is null) return refusal!;
+            if (!limits.TryUploadAsset(caller.Identity)) return LiveUserRateLimits.Refused();
             if (!caller.PermissionsIn((await states.GetAsync(caller.Room.Id, ct)).State).Files)
                 return Results.Json(new { message = "المضيف لم يسمح لك بمشاركة الملفات." }, statusCode: StatusCodes.Status403Forbidden);
             var content = await ReadLimitedAsync(http, ct);
@@ -29,10 +31,11 @@ public static class BoardAssetEndpoints
 
         group.MapGet("/assets/{assetId:guid}", async Task<IResult> (
             string inviteCode, Guid assetId, ClaimsPrincipal principal, HttpContext context,
-            RoomCallerResolver callers, BoardAssetRepository assets, CancellationToken ct) =>
+            RoomCallerResolver callers, BoardAssetRepository assets, LiveUserRateLimits limits, CancellationToken ct) =>
         {
             var (caller, refusal) = await callers.ResolveAsync(inviteCode, principal, context.Request, ct);
             if (caller is null) return refusal!;
+            if (!limits.TryReadAsset(caller.Identity)) return LiveUserRateLimits.Refused();
             var asset = await assets.GetAsync(caller.Room.Id, assetId, ct);
             if (asset is null) return Results.NotFound(new { message = "الصورة غير موجودة." });
             context.Response.Headers.CacheControl = "private, max-age=3600";

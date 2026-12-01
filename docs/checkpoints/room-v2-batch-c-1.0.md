@@ -52,6 +52,8 @@
 20 صفحة PDF، رسالة 500 حرف، 3000 طلب/دقيقة لكل عنوان لمسارات `live/*` و120 لـ`home`.
 ولكل مشارك في الدقيقة: 30 رسالة شات، و600 حفظ للسبورة، و600 قراءة لها
 (`Meet:LiveRateLimit:ChatPerUserPerMinute` / `BoardWritesPerUserPerMinute` / `BoardReadsPerUserPerMinute`).
+وأيضًا لكل مشارك: 120 قراءة و120 تعديل لحالة الغرفة (`/state`)، و60 أمرًا (`/command`)، و20 رفع صورة و300 قراءة صورة (`/assets`)
+(`StateReadsPerUserPerMinute` / `StateWritesPerUserPerMinute` / `CommandsPerUserPerMinute` / `AssetUploadsPerUserPerMinute` / `AssetReadsPerUserPerMinute`).
 
 ## قواعد الحضور والمواعيد
 - «في المواعيد فقط» يقيّد **بدء** الاجتماع (ربع ساعة قبل الموعد وبعده، بتوقيت القاهرة)؛ اجتماع جارٍ يُدخل إليه.

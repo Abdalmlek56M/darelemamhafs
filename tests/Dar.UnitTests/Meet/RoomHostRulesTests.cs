@@ -71,4 +71,28 @@ public sealed class RoomHostRulesTests
         Assert.False(limits.TryWriteBoard(first));
         Assert.True(limits.TryReadBoard(first));
     }
+
+    [Fact]
+    public void StateCommandsAndAssetsAreCountedPerSeat()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Meet:LiveRateLimit:StateReadsPerUserPerMinute"] = "1",
+            ["Meet:LiveRateLimit:StateWritesPerUserPerMinute"] = "1",
+            ["Meet:LiveRateLimit:CommandsPerUserPerMinute"] = "1",
+            ["Meet:LiveRateLimit:AssetUploadsPerUserPerMinute"] = "1",
+            ["Meet:LiveRateLimit:AssetReadsPerUserPerMinute"] = "1",
+        }).Build();
+        using var limits = new LiveUserRateLimits(configuration);
+        var (noisy, quiet) = (Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.True(limits.TryReadState(noisy)); Assert.False(limits.TryReadState(noisy));
+        Assert.True(limits.TryWriteState(noisy)); Assert.False(limits.TryWriteState(noisy));
+        Assert.True(limits.TryCommand(noisy)); Assert.False(limits.TryCommand(noisy));
+        Assert.True(limits.TryUploadAsset(noisy)); Assert.False(limits.TryUploadAsset(noisy));
+        Assert.True(limits.TryReadAsset(noisy)); Assert.False(limits.TryReadAsset(noisy));
+        // Only the noisy seat is refused.
+        Assert.True(limits.TryReadState(quiet));
+        Assert.True(limits.TryCommand(quiet));
+    }
 }

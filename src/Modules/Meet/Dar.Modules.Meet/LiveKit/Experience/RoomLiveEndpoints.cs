@@ -25,20 +25,22 @@ public static class RoomLiveEndpoints
 
         group.MapGet("/state", async Task<IResult> (
             string inviteCode, ClaimsPrincipal principal, HttpRequest http,
-            RoomCallerResolver callers, RoomStateRepository states, CancellationToken ct) =>
+            RoomCallerResolver callers, RoomStateRepository states, LiveUserRateLimits limits, CancellationToken ct) =>
         {
             var (caller, refusal) = await callers.ResolveAsync(inviteCode, principal, http, ct);
             if (caller is null) return refusal!;
+            if (!limits.TryReadState(caller.Identity)) return LiveUserRateLimits.Refused();
             var current = await states.GetAsync(caller.Room.Id, ct);
             return Results.Ok(new { version = current.Version, state = current.State });
         });
 
         group.MapPost("/state", async Task<IResult> (
             string inviteCode, RoomStateChange change, ClaimsPrincipal principal, HttpRequest http,
-            RoomCallerResolver callers, RoomHostActions actions, CancellationToken ct) =>
+            RoomCallerResolver callers, RoomHostActions actions, LiveUserRateLimits limits, CancellationToken ct) =>
         {
             var (caller, refusal) = await callers.ResolveAsync(inviteCode, principal, http, ct);
             if (caller is null) return refusal!;
+            if (!limits.TryWriteState(caller.Identity)) return LiveUserRateLimits.Refused();
             if (!caller.IsHost) return RoomCallerResolver.HostOnly();
             if (RoomStateRules.Validate(change) is { } problem) return Results.BadRequest(new { message = problem });
             var updated = await actions.ChangeAsync(caller.Room, change, ct);
@@ -74,10 +76,11 @@ public static class RoomLiveEndpoints
 
         group.MapPost("/command", async Task<IResult> (
             string inviteCode, ChatCommandRequest request, ClaimsPrincipal principal, HttpRequest http,
-            RoomCallerResolver callers, RoomHostActions actions, CancellationToken ct) =>
+            RoomCallerResolver callers, RoomHostActions actions, LiveUserRateLimits limits, CancellationToken ct) =>
         {
             var (caller, refusal) = await callers.ResolveAsync(inviteCode, principal, http, ct);
             if (caller is null) return refusal!;
+            if (!limits.TryCommand(caller.Identity)) return LiveUserRateLimits.Refused();
             if (RoomCommands.Find(request.Name) is not { } command)
                 return Results.NotFound(new { message = "أمر غير معروف." });
             if (command.HostOnly && !caller.IsHost) return RoomCallerResolver.HostOnly();

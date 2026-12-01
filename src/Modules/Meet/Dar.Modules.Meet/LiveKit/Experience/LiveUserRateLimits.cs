@@ -14,6 +14,11 @@ public sealed class LiveUserRateLimits(IConfiguration configuration) : IDisposab
     public const int DefaultBoardWritesPerMinute = 600;
     public const int DefaultBoardReadsPerMinute = 600;
     public const int DefaultChatPerMinute = 30;
+    public const int DefaultStateReadsPerMinute = 120;
+    public const int DefaultStateWritesPerMinute = 120;
+    public const int DefaultCommandsPerMinute = 60;
+    public const int DefaultAssetUploadsPerMinute = 20;
+    public const int DefaultAssetReadsPerMinute = 300;
 
     private readonly PartitionedRateLimiter<Guid> writes =
         Create(configuration, "BoardWritesPerUserPerMinute", DefaultBoardWritesPerMinute);
@@ -21,10 +26,25 @@ public sealed class LiveUserRateLimits(IConfiguration configuration) : IDisposab
         Create(configuration, "BoardReadsPerUserPerMinute", DefaultBoardReadsPerMinute);
     private readonly PartitionedRateLimiter<Guid> chat =
         Create(configuration, "ChatPerUserPerMinute", DefaultChatPerMinute);
+    private readonly PartitionedRateLimiter<Guid> stateReads =
+        Create(configuration, "StateReadsPerUserPerMinute", DefaultStateReadsPerMinute);
+    private readonly PartitionedRateLimiter<Guid> stateWrites =
+        Create(configuration, "StateWritesPerUserPerMinute", DefaultStateWritesPerMinute);
+    private readonly PartitionedRateLimiter<Guid> commands =
+        Create(configuration, "CommandsPerUserPerMinute", DefaultCommandsPerMinute);
+    private readonly PartitionedRateLimiter<Guid> assetUploads =
+        Create(configuration, "AssetUploadsPerUserPerMinute", DefaultAssetUploadsPerMinute);
+    private readonly PartitionedRateLimiter<Guid> assetReads =
+        Create(configuration, "AssetReadsPerUserPerMinute", DefaultAssetReadsPerMinute);
 
     public bool TryWriteBoard(Guid user) => Try(writes, user);
     public bool TryReadBoard(Guid user) => Try(reads, user);
     public bool TryChat(Guid user) => Try(chat, user);
+    public bool TryReadState(Guid user) => Try(stateReads, user);
+    public bool TryWriteState(Guid user) => Try(stateWrites, user);
+    public bool TryCommand(Guid user) => Try(commands, user);
+    public bool TryUploadAsset(Guid user) => Try(assetUploads, user);
+    public bool TryReadAsset(Guid user) => Try(assetReads, user);
 
     public static IResult Refused() => Results.Json(
         new { message = "طلبات كثيرة في وقت قصير. انتظر قليلًا ثم حاول مرة أخرى." },
@@ -35,6 +55,11 @@ public sealed class LiveUserRateLimits(IConfiguration configuration) : IDisposab
         writes.Dispose();
         reads.Dispose();
         chat.Dispose();
+        stateReads.Dispose();
+        stateWrites.Dispose();
+        commands.Dispose();
+        assetUploads.Dispose();
+        assetReads.Dispose();
     }
 
     private static bool Try(PartitionedRateLimiter<Guid> limiter, Guid user)
