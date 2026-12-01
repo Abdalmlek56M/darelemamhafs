@@ -1,6 +1,6 @@
-import { lazy, useEffect, useRef, useState, type FormEvent } from 'react'
+import { lazy, useEffect, useState, type FormEvent } from 'react'
 import { AnimatePresence, m as motion } from 'framer-motion'
-import { BookOpen, KeyRound, LockKeyhole, LogOut, Menu, Moon, MoreHorizontal, RefreshCw, Sun, X } from 'lucide-react'
+import { BookOpen, KeyRound, LockKeyhole, LogOut, Moon, RefreshCw, Sun } from 'lucide-react'
 import SocialLinks from './components/common/SocialLinks'
 import AuthPage from './pages/AuthPage'
 import ConnectionCheckingView from './pages/ConnectionCheckingView'
@@ -12,6 +12,8 @@ import ModalActions from './components/common/ModalActions'
 import PersonalReminderCenter from './components/common/PersonalReminderCenter'
 import LazyBoundary from './components/common/LazyBoundary'
 import DialogErrorBoundary from './components/common/DialogErrorBoundary'
+import AdminMobileNav from './components/layout/AdminMobileNav'
+import { useAdminBadge } from './hooks/useAdminBadge'
 import { request } from './services/apiClient'
 import { useUrlTabSync } from './lib/urlTab'
 import MotionRoot from './components/common/MotionRoot'
@@ -32,39 +34,11 @@ const UsersPage = lazy(() => import('./pages/UsersPage'))
 const SystemPage = lazy(() => import('./pages/SystemPage'))
 const ZZErrorBomb = import.meta.env.VITE_ZZ_TEST_ERRORS === '1' ? lazy(() => import('./test/ErrorBomb')) : null
 
-// Short labels for the fixed mobile bottom navigation (the drawer keeps the full labels).
-const mobileNavLabels: Record<string, string> = {
-  dashboard: 'الرئيسية',
-  notifications: 'الإشعارات',
-  requests: 'الطلبات',
-  members: 'الأعضاء',
-  students: 'الطلاب',
-  teachers: 'المعلمات',
-  'teacher-notes': 'ملاحظات',
-  circles: 'الحلقات',
-  schedule: 'المواعيد',
-  payments: 'التحصيل',
-  meet: 'التسجيل',
-  users: 'الحسابات',
-  system: 'النظام',
-}
-
-function focusableIn(container: HTMLElement | null): HTMLElement[] {
-  if (!container) return []
-  return Array.from(container.querySelectorAll<HTMLElement>('button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'))
-    .filter((element) => element.getClientRects().length > 0)
-}
-
 function AdminShell() {
   const ctx = useDarApplication()
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
   const [passwordChanging, setPasswordChanging] = useState(false)
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
-  const [mobileNavOpen, setMobileNavOpen] = useState(false)
-  const [moreSheetOpen, setMoreSheetOpen] = useState(false)
-  const drawerRef = useRef<HTMLDivElement>(null)
-  const moreSheetRef = useRef<HTMLDivElement>(null)
-  const overlayOpenerRef = useRef<HTMLElement | null>(null)
   const closePasswordDialog = () => { if (passwordChanging) return; setPasswordDialogOpen(false); setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' }) }
   const submitPasswordChange = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -86,57 +60,8 @@ function AdminShell() {
     document.documentElement.dataset.theme = theme
   }, [theme])
 
-  // Mobile navigation overlays: background scroll lock, Escape, focus trap and focus restore.
-  useEffect(() => {
-    if (!mobileNavOpen && !moreSheetOpen) return
-    overlayOpenerRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    document.body.classList.add('admin-overlay-open')
-    const container = mobileNavOpen ? drawerRef.current : moreSheetRef.current
-    focusableIn(container)[0]?.focus()
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        setMobileNavOpen(false)
-        setMoreSheetOpen(false)
-        return
-      }
-      if (event.key !== 'Tab') return
-      const list = focusableIn(container)
-      if (list.length === 0) return
-      const first = list[0]
-      const last = list[list.length - 1]
-      const active = document.activeElement
-      if (event.shiftKey && (active === first || !container?.contains(active))) { event.preventDefault(); last.focus() }
-      else if (!event.shiftKey && active === last) { event.preventDefault(); first.focus() }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.removeEventListener('keydown', onKeyDown)
-      document.body.classList.remove('admin-overlay-open')
-      const opener = overlayOpenerRef.current
-      if (opener?.isConnected) opener.focus()
-    }
-  }, [mobileNavOpen, moreSheetOpen])
-
-  const navigate = (next: Parameters<typeof changePage>[0]) => {
-    changePage(next)
-    setMobileNavOpen(false)
-    setMoreSheetOpen(false)
-  }
-  const openMobileNav = () => { setMoreSheetOpen(false); setMobileNavOpen(true) }
-  const toggleMoreSheet = () => { setMobileNavOpen(false); setMoreSheetOpen((current) => !current) }
-  const primaryPageIds = ['dashboard', 'students', 'circles', 'schedule']
-  const primaryPages = (() => {
-    const picked = primaryPageIds
-      .map((id) => visiblePages.find((item) => item.id === id))
-      .filter((item): item is (typeof visiblePages)[number] => Boolean(item))
-    for (const item of visiblePages) {
-      if (picked.length >= 4) break
-      if (!picked.some((entry) => entry.id === item.id)) picked.push(item)
-    }
-    return picked
-  })()
-  const morePages = visiblePages.filter((item) => !primaryPages.some((entry) => entry.id === item.id))
+  const navigate = (next: Parameters<typeof changePage>[0]) => changePage(next)
+  const waiting = useAdminBadge(has, gate === 'ready' && Boolean(session), page)
 
   // The open page lives in the address (?page=...): refresh keeps the place and Back goes to the previous page.
   useUrlTabSync({ key: 'page', value: page, restorable: visiblePages.map((item) => item.id), fallback: visiblePages[0]?.id ?? 'dashboard', onChange: changePage, enabled: gate === 'ready' && Boolean(session) })
@@ -161,7 +86,6 @@ function AdminShell() {
 
     <main className="main-content">
       <header className="topbar">
-        <button className="icon-button mobile-menu-button" aria-label="فتح قائمة الأقسام" aria-expanded={mobileNavOpen} aria-controls="admin-mobile-drawer" onClick={openMobileNav}><Menu size={20} /></button>
         <div className="welcome"><span className="eyebrow">مساحة إدارية خاصة</span><h1>{currentTitle}</h1><p>{branding.brandName}</p></div>
         <div className="top-actions">
           <button className="icon-button refresh-button" data-tour="admin.topbar.refresh" title={busy ? 'جارٍ تحديث القوائم' : 'تحديث كل القوائم'} aria-label="تحديث كل القوائم" aria-busy={busy} disabled={busy} onClick={() => { void refreshAll(); window.dispatchEvent(new Event('dar:refresh-system')) }}><RefreshCw size={17} /></button>
@@ -193,54 +117,7 @@ function AdminShell() {
       <footer className="app-footer"><div>© 2026 جميع الحقوق محفوظة <span>•</span> {branding.brandName} <span>•</span> لوحة الإدارة الداخلية</div><SocialLinks branding={branding} /></footer>
     </main>
 
-    {visiblePages.length > 0 && <nav className="admin-mobile-nav" aria-label="التنقل السريع">
-      {primaryPages.map((item) => {
-        const Icon = item.icon
-        const isActive = page === item.id
-        return <button key={item.id} type="button" data-tour={'admin.bottomnav.' + item.id} className={isActive ? 'active' : ''} aria-current={isActive ? 'page' : undefined} onClick={() => navigate(item.id)}><Icon size={20} /><span>{mobileNavLabels[item.id] ?? item.label}</span></button>
-      })}
-      <button type="button" data-tour="admin.bottomnav.more" className={moreSheetOpen ? 'active' : ''} aria-current={moreSheetOpen ? 'page' : undefined} aria-expanded={moreSheetOpen} aria-controls="admin-more-sheet" onClick={toggleMoreSheet}><MoreHorizontal size={20} /><span>المزيد</span></button>
-    </nav>}
-
-    {mobileNavOpen && <div className="admin-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMobileNavOpen(false) }}>
-      <div className="admin-drawer" id="admin-mobile-drawer" role="dialog" aria-modal="true" aria-label="قائمة أقسام لوحة الإدارة" ref={drawerRef}>
-        <div className="admin-drawer-head">
-          <div className="admin-drawer-brand"><span className="brand-mark">{branding.logoDataUrl ? <img src={branding.logoDataUrl} alt="" /> : <BookOpen size={20} />}</span><div><strong>{branding.brandName}</strong><small>لوحة الإدارة الداخلية</small></div></div>
-          <button className="icon-button" aria-label="إغلاق القائمة" onClick={() => setMobileNavOpen(false)}><X size={18} /></button>
-        </div>
-        <nav className="admin-drawer-nav" aria-label="أقسام لوحة الإدارة">{visiblePages.map((item) => navButton(item, () => navigate(item.id), 'drawer-'))}</nav>
-        <div className="admin-drawer-footer">
-          <div className="admin-drawer-account"><span className="avatar">{avatarAvailable && <img src={'/api/auth/profile/avatar?v=' + avatarVersion} alt="" onError={() => setAvatarAvailable(false)} onLoad={() => setAvatarAvailable(true)} />}{!avatarAvailable && session.displayName.slice(0, 1)}</span><div><strong>{session.displayName}</strong><small>@{session.username}</small></div></div>
-          <div className="admin-drawer-actions">
-            <button type="button" className="secondary-button" onClick={() => { setMobileNavOpen(false); setPasswordDialogOpen(true) }}><KeyRound size={16} /> كلمة المرور</button>
-            <button type="button" className="secondary-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} المظهر</button>
-            <button type="button" className="secondary-button admin-drawer-logout" onClick={() => void logout()}><LogOut size={16} /> تسجيل الخروج</button>
-          </div>
-        </div>
-      </div>
-    </div>}
-
-    {moreSheetOpen && <div className="admin-more-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMoreSheetOpen(false) }}>
-      <div className="admin-more-sheet" id="admin-more-sheet" role="dialog" aria-modal="true" aria-label="كل الأقسام" ref={moreSheetRef}>
-        <div className="admin-more-head"><strong>كل الأقسام</strong><button className="icon-button" aria-label="إغلاق" onClick={() => setMoreSheetOpen(false)}><X size={18} /></button></div>
-        <div className="admin-more-grid">
-          {morePages.length === 0 && <p className="admin-more-empty">كل الأقسام المتاحة موجودة في شريط التنقل السفلي.</p>}
-          {morePages.map((item) => {
-            const Icon = item.icon
-            const isActive = page === item.id
-            return <button key={item.id} type="button" className={isActive ? 'active' : ''} aria-current={isActive ? 'page' : undefined} onClick={() => navigate(item.id)}><Icon size={20} /><span>{item.label}</span></button>
-          })}
-        </div>
-        <div className="admin-more-account">
-          <div className="admin-drawer-account"><span className="avatar">{avatarAvailable && <img src={'/api/auth/profile/avatar?v=' + avatarVersion} alt="" onError={() => setAvatarAvailable(false)} onLoad={() => setAvatarAvailable(true)} />}{!avatarAvailable && session.displayName.slice(0, 1)}</span><div><strong>{session.displayName}</strong><small>@{session.username}</small></div></div>
-          <div className="admin-drawer-actions">
-            <button type="button" className="secondary-button" onClick={() => { setMoreSheetOpen(false); setPasswordDialogOpen(true) }}><KeyRound size={16} /> كلمة المرور</button>
-            <button type="button" className="secondary-button" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />} المظهر</button>
-            <button type="button" className="secondary-button admin-drawer-logout" onClick={() => void logout()}><LogOut size={16} /> تسجيل الخروج</button>
-          </div>
-        </div>
-      </div>
-    </div>}
+    {visiblePages.length > 0 && <AdminMobileNav pages={visiblePages} page={page} waiting={{ requests: waiting.requests, notifications: waiting.notifications }} account={{ displayName: session.displayName, username: session.username, avatarUrl: avatarAvailable ? '/api/auth/profile/avatar?v=' + avatarVersion : null, initial: session.displayName.slice(0, 1), theme }} onNavigate={navigate} onAvatarError={() => setAvatarAvailable(false)} onPassword={() => setPasswordDialogOpen(true)} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} onLogout={() => void logout()} />}
 
     <DialogErrorBoundary page={currentTitle || 'لوحة الإدارة'} onHome={() => navigate('dashboard')}>
     {ZZErrorBomb && <ZZErrorBomb scope="dialog" />}

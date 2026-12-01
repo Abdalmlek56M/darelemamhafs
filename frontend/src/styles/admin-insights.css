@@ -114,7 +114,7 @@
   .admin-notes-teacher-filter select { flex: 1; }
 }
 
-/* Mobile navigation lives in foundation.css (bottom nav + drawer + more sheet). */
+/* Mobile navigation lives in foundation.css (bottom nav; the "more" sheet is a shared Modal). */
 
 /* Bulk enrollment with per-student agreed fee (owner request 24 Nov 2026). */
 .bulk-list-heading { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin: 4px 0 8px; }
