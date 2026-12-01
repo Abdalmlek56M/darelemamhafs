@@ -15,36 +15,38 @@ public static class CircleRoomEndpoints
 
         group.MapGet("/circle/{circleId:guid}/settings", async Task<IResult> (
             Guid circleId, ClaimsPrincipal principal, LiveKitRoomRepository rooms,
-            CircleRoomRepository circles, CancellationToken ct) =>
+            CircleRoomRepository circles, RoomHostAuthority hosts, CancellationToken ct) =>
         {
-            if (await HostedCircleAsync(circleId, principal, rooms, ct) is not { } circle) return Refused();
-            return Results.Ok(ToDto(await circles.GetSettingsAsync(circle.Id, ct), principal));
+            if (await HostedCircleAsync(circleId, principal, rooms, hosts, ct) is not { } circle) return Refused();
+            return Results.Ok(ToDto(await circles.GetSettingsAsync(circle.Id, ct), principal, circle));
         }).RequireAuthorization();
 
         group.MapPut("/circle/{circleId:guid}/settings", async Task<IResult> (
             Guid circleId, CircleRoomSettingsRequest request, ClaimsPrincipal principal,
-            LiveKitRoomRepository rooms, CircleRoomRepository circles, CancellationToken ct) =>
+            LiveKitRoomRepository rooms, CircleRoomRepository circles, RoomHostAuthority hosts, CancellationToken ct) =>
         {
-            if (await HostedCircleAsync(circleId, principal, rooms, ct) is not { } circle) return Refused();
+            if (await HostedCircleAsync(circleId, principal, rooms, hosts, ct) is not { } circle) return Refused();
             var current = await circles.GetSettingsAsync(circle.Id, ct);
             var mode = request.RoomMode ?? current.RoomMode;
             if (mode is not (CircleRoomSettings.Open or CircleRoomSettings.Scheduled))
                 return Results.BadRequest(new { message = "نوع الغرفة غير صحيح." });
-            var listed = request.ListedOnHome ?? current.ListedOnHome;
-            if (listed != current.ListedOnHome && !MayList(principal))
+            if (circle.IsChildren && request.ListedOnHome == true)
+                return Results.BadRequest(new { message = "حلقات الأطفال لا تظهر في الصفحة الرئيسية." });
+            if (request.ListedOnHome is { } wanted && wanted != current.ListedOnHome && !MayList(principal))
                 return Results.Json(new { message = "إظهار الغرف في الصفحة الرئيسية متاح للإدارة فقط." }, statusCode: StatusCodes.Status403Forbidden);
 
+            var listed = !circle.IsChildren && (request.ListedOnHome ?? current.ListedOnHome);
             var next = new CircleRoomSettings(mode, listed);
             await circles.SaveSettingsAsync(circle.Id, next, LiveKitRoomEndpoints.ReadCaller(principal).UserId, ct);
-            return Results.Ok(ToDto(next, principal));
+            return Results.Ok(ToDto(next, principal, circle));
         }).RequireAuthorization();
 
         group.MapGet("/live", async Task<IResult> (
-            ClaimsPrincipal principal, CircleRoomRepository circles, CancellationToken ct) =>
+            ClaimsPrincipal principal, CircleRoomRepository circles, RoomHostAuthority hosts, CancellationToken ct) =>
         {
-            var teacherId = LiveKitRoomEndpoints.ReadCaller(principal).TeacherId;
+            var rights = await hosts.LoadAsync(principal, ct);
             var hosted = (await circles.ListLiveAsync(null, ct))
-                .Where(room => LiveKitRoomPolicy.IsHostUser(principal, room.TeacherId, teacherId));
+                .Where(room => rights.Hosts(room.CircleId, room.TeacherId));
             return Results.Ok(new
             {
                 rooms = hosted.Select(room => new
@@ -60,17 +62,18 @@ public static class CircleRoomEndpoints
 
         group.MapGet("/home", async Task<IResult> (
             ClaimsPrincipal principal, LiveKitOptions options, LiveKitRoomRepository rooms,
-            CircleRoomRepository circles, CancellationToken ct) =>
+            CircleRoomRepository circles, RoomHostAuthority hosts, CancellationToken ct) =>
         {
             if (!options.IsConfigured) return Results.Ok(new { rooms = Array.Empty<object>() });
-            var (userId, teacherId) = LiveKitRoomEndpoints.ReadCaller(principal);
+            var userId = LiveKitRoomEndpoints.ReadCaller(principal).UserId;
+            var rights = await hosts.LoadAsync(principal, ct);
             var signedIn = principal.Identity?.IsAuthenticated == true;
             var list = new List<object>();
             foreach (var room in await circles.ListLiveAsync(null, ct, listedOnly: true))
             {
                 var mayEnter = signedIn
                     ? room.AccessMode == "public"
-                        || LiveKitRoomPolicy.IsHostUser(principal, room.TeacherId, teacherId)
+                        || rights.Hosts(room.CircleId, room.TeacherId)
                         || await rooms.IsCircleMemberAsync(userId, room.CircleId, ct)
                     : room.GuestAccess;
                 // The invitation code is given only to someone who may use it.
@@ -91,19 +94,20 @@ public static class CircleRoomEndpoints
 
     private static bool MayList(ClaimsPrincipal principal) => LiveKitRoomPolicy.IsAdminHost(principal);
 
-    private static object ToDto(CircleRoomSettings settings, ClaimsPrincipal principal) => new
+    private static object ToDto(CircleRoomSettings settings, ClaimsPrincipal principal, CircleMeta circle) => new
     {
         roomMode = settings.RoomMode,
-        listedOnHome = settings.ListedOnHome,
-        canChangeListing = MayList(principal),
+        listedOnHome = !circle.IsChildren && settings.ListedOnHome,
+        canChangeListing = !circle.IsChildren && MayList(principal),
+        isChildren = circle.IsChildren,
     };
 
     private static async Task<CircleMeta?> HostedCircleAsync(
-        Guid circleId, ClaimsPrincipal principal, LiveKitRoomRepository rooms, CancellationToken ct)
+        Guid circleId, ClaimsPrincipal principal, LiveKitRoomRepository rooms,
+        RoomHostAuthority hosts, CancellationToken ct)
     {
         var circle = await rooms.GetCircleAsync(circleId, ct);
-        var teacherId = LiveKitRoomEndpoints.ReadCaller(principal).TeacherId;
-        return circle is not null && LiveKitRoomPolicy.IsHostUser(principal, circle.TeacherId, teacherId) ? circle : null;
+        return circle is not null && await hosts.IsHostAsync(principal, circle.Id, circle.TeacherId, ct) ? circle : null;
     }
 
     private static IResult Refused() =>

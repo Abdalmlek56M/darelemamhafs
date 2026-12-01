@@ -66,7 +66,7 @@ export default function CircleRoomSettingsDialog({ circleId, circleName, onClose
               />
               <span>
                 <strong>إظهارها في الصفحة الرئيسية وهي مباشرة</strong>
-                <small>{settings.canChangeListing ? 'يظهر اسم الحلقة للزوار؛ الدخول لمن يملك صلاحيته فقط.' : 'هذا الاختيار للإدارة فقط.'}</small>
+                <small>{settings.isChildren ? 'حلقات الأطفال لا تظهر في الصفحة الرئيسية.' : settings.canChangeListing ? 'يظهر اسم الحلقة للزوار؛ الدخول لمن يملك صلاحيته فقط.' : 'هذا الاختيار للإدارة فقط.'}</small>
               </span>
             </label>
           </>

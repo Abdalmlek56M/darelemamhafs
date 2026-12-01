@@ -28,6 +28,7 @@ public static class LiveKitHostControlEndpoints
             LiveKitParticipantRepository participants,
             LiveKitServerClient serverClient,
             LiveKitSeatEnforcer enforcer,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             var action = request.Action?.Trim().ToLowerInvariant() ?? string.Empty;
@@ -38,8 +39,7 @@ public static class LiveKitHostControlEndpoints
             if (room is null) return Results.NotFound(new { message = "الغرفة غير موجودة." });
             if (room.Status != "open") return Results.Conflict(new { message = "تم إنهاء هذا الاجتماع." });
 
-            var (_, teacherId) = LiveKitRoomEndpoints.ReadCaller(principal);
-            if (!LiveKitRoomPolicy.IsHostUser(principal, room.CircleTeacherId, teacherId))
+            if (!await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct))
                 return Results.Json(new { message = "إدارة المشاركين متاحة للمضيف فقط." }, statusCode: StatusCodes.Status403Forbidden);
 
             var target = await participants.GetParticipantAsync(room.Id, request.TargetUserId, ct);
@@ -68,13 +68,13 @@ public static class LiveKitHostControlEndpoints
             ClaimsPrincipal principal,
             LiveKitRoomRepository repo,
             LiveKitServerClient serverClient,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             var room = await repo.GetRoomByInviteCodeAsync(inviteCode, ct);
             if (room is null) return Results.NotFound(new { message = "الغرفة غير موجودة." });
 
-            var (_, teacherId) = LiveKitRoomEndpoints.ReadCaller(principal);
-            if (!LiveKitRoomPolicy.IsHostUser(principal, room.CircleTeacherId, teacherId))
+            if (!await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct))
                 return Results.Json(new { message = "إنهاء الاجتماع متاح للمضيف فقط." }, statusCode: StatusCodes.Status403Forbidden);
 
             await repo.EndRoomAsync(room.Id, ct);

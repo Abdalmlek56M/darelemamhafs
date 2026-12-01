@@ -89,7 +89,8 @@ export function useLiveKitRoom(options: Options) {
     return layer === 'board' ? permissions.draw : permissions.annotate
   }, [shared.stateRef])
   const boardSelf = useCallback(() => selfId() ?? 'me', [selfId])
-  const board = useBoard({ api, selfId: boardSelf, publish: publishPacket, allowed: mayShow, onError: report })
+  const restores = useCallback(() => options.role === 'host', [options.role])
+  const board = useBoard({ api, selfId: boardSelf, publish: publishPacket, allowed: mayShow, onError: report, canRestore: restores })
   const remember = useCallback((choice: Partial<RoomPrefs>) => saveRoomPrefs(options.inviteCode, choice), [options.inviteCode])
   const permission = useSpeakPermission({
     role: options.role,

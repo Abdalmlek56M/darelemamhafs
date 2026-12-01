@@ -54,7 +54,7 @@ public sealed class CircleRoomRepository(NpgsqlDataSource db)
         if ((await GetSettingsAsync(circleId, ct)).RoomMode != CircleRoomSettings.Scheduled) return true;
         await using var cmd = db.CreateCommand("""
             SELECT day_of_week, starts_at, duration_minutes FROM circle_schedule_slots
-            WHERE circle_id = @cid AND is_active;
+            WHERE circle_id = @cid AND is_active AND is_trashed = FALSE;
             """);
         cmd.Parameters.AddWithValue("cid", circleId);
         var slots = new List<WeeklySlot>();
@@ -69,8 +69,9 @@ public sealed class CircleRoomRepository(NpgsqlDataSource db)
 
     public async Task<IReadOnlyList<LiveRoomSummary>> ListLiveAsync(Guid? roomId, CancellationToken ct, bool listedOnly = false)
     {
+        // The home page is public: a children circle is never on it, whatever was saved.
         var listed = listedOnly
-            ? "JOIN livekit_circle_settings cs ON cs.circle_id = r.circle_id AND cs.listed_on_home"
+            ? "JOIN livekit_circle_settings cs ON cs.circle_id = r.circle_id AND cs.listed_on_home AND NOT c.is_children"
             : string.Empty;
         var fresh = $"is_connected AND updated_at > now() - interval '{FreshSeconds} seconds'";
         var one = roomId is null ? string.Empty : "AND r.id = @rid";

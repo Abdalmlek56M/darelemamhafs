@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Dar.Common.Permissions;
 
 namespace Dar.Modules.Meet.LiveKit;
 
@@ -56,19 +57,24 @@ public static class LiveKitRoomPolicy
     public static bool IsAdminHost(ClaimsPrincipal principal) =>
         new[] { "circles.edit", "users.manage", "meet.manage" }.Any(code => principal.HasClaim("permission", code));
 
-    public static bool IsHostUser(ClaimsPrincipal principal, Guid? circleTeacherId, Guid? callerTeacherId)
+    public static bool IsSupervisor(ClaimsPrincipal principal) =>
+        principal.FindAll("permission").Any(c => c.Value.StartsWith("supervisor.", StringComparison.Ordinal));
+
+    /// <summary>
+    /// The administration hosts every room and a teacher the rooms of their circle. A supervisor
+    /// hosts only the circles inside <paramref name="supervised"/>; without it, none.
+    /// </summary>
+    public static bool IsHostUser(
+        ClaimsPrincipal principal, Guid circleId, Guid? circleTeacherId, Guid? callerTeacherId,
+        AccessScope? supervised)
     {
         if (AdminHostPermissions.Any(code => principal.HasClaim("permission", code)))
-            return true;
-
-        if (principal.HasClaim("permission", "supervisor.portal") ||
-            principal.FindAll("permission").Any(c => c.Value.StartsWith("supervisor.", StringComparison.Ordinal)))
             return true;
 
         if (circleTeacherId.HasValue && callerTeacherId.HasValue && circleTeacherId.Value == callerTeacherId.Value)
             return true;
 
-        return false;
+        return IsSupervisor(principal) && supervised?.AllowsCircle(circleId) == true;
     }
 
     /// <summary>

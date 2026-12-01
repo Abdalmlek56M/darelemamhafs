@@ -48,6 +48,8 @@ public static class MeetModule
         services.AddScoped<RoomBroadcaster>();
         services.AddScoped<RoomHostActions>();
         services.AddScoped<RoomCallerResolver>();
+        services.AddScoped<RoomHostAuthority>();
+        services.AddSingleton<LiveUserRateLimits>();
         services.AddScoped<BoardRepository>();
         services.AddScoped<BoardAssetRepository>();
         services.AddScoped<CircleRoomRepository>();

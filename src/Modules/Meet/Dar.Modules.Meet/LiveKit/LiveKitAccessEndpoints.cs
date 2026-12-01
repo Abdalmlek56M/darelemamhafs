@@ -19,13 +19,13 @@ public static class LiveKitAccessEndpoints
             ClaimsPrincipal principal,
             LiveKitRoomRepository repo,
             LiveKitParticipantRepository participants,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             var room = await repo.GetRoomByInviteCodeAsync(inviteCode, ct);
             if (room is null) return Results.NotFound(new { message = "الغرفة غير موجودة." });
 
-            var (_, teacherId) = LiveKitRoomEndpoints.ReadCaller(principal);
-            if (!LiveKitRoomPolicy.IsHostUser(principal, room.CircleTeacherId, teacherId))
+            if (!await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct))
                 return Results.Json(new { message = "عرض قائمة المشاركين متاح للمضيف فقط." }, statusCode: StatusCodes.Status403Forbidden);
 
             var all = await participants.ListParticipantsAsync(room.Id, ct);
@@ -41,13 +41,13 @@ public static class LiveKitAccessEndpoints
             ClaimsPrincipal principal,
             LiveKitRoomRepository repo,
             LiveKitSeatEnforcer enforcer,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             var room = await repo.GetRoomByInviteCodeAsync(inviteCode, ct);
             if (room is null) return Results.NotFound(new { message = "الغرفة غير موجودة." });
 
-            var (_, teacherId) = LiveKitRoomEndpoints.ReadCaller(principal);
-            if (!LiveKitRoomPolicy.IsHostUser(principal, room.CircleTeacherId, teacherId))
+            if (!await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct))
                 return Results.Json(new { message = "تعديل إعدادات الدخول متاح للمضيف فقط." }, statusCode: StatusCodes.Status403Forbidden);
 
             var settings = LiveKitRoomPolicy.ResolveSettings(

@@ -21,12 +21,13 @@ public sealed record RoomCallerResult(RoomCaller? Caller, IResult? Refusal);
 public sealed class RoomCallerResolver(
     LiveKitRoomRepository rooms,
     LiveKitParticipantRepository seats,
-    LiveKitGuestAccess guests)
+    LiveKitGuestAccess guests,
+    RoomHostAuthority hosts)
 {
     public async Task<RoomCallerResult> ResolveAsync(
         string inviteCode, ClaimsPrincipal principal, HttpRequest http, CancellationToken ct)
     {
-        var (userId, teacherId) = LiveKitRoomEndpoints.ReadCaller(principal);
+        var userId = LiveKitRoomEndpoints.ReadCaller(principal).UserId;
         var signedIn = principal.Identity?.IsAuthenticated == true && userId != Guid.Empty;
         var room = signedIn
             ? await rooms.GetRoomByInviteCodeAsync(inviteCode, ct)
@@ -37,7 +38,7 @@ public sealed class RoomCallerResolver(
         var seat = signedIn
             ? await seats.GetParticipantAsync(room.Id, userId, ct)
             : await guests.FindSeatAsync(room, http, ct);
-        var isHost = signedIn && LiveKitRoomPolicy.IsHostUser(principal, room.CircleTeacherId, teacherId);
+        var isHost = signedIn && await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct);
         if (seat is null || (!isHost && seat.AdmissionStatus != "admitted"))
             return Refuse("لست داخل هذا الاجتماع.", StatusCodes.Status403Forbidden);
         return new RoomCallerResult(new RoomCaller(room, seat, isHost), null);

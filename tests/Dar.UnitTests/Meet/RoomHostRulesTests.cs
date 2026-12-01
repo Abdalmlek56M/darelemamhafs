@@ -1,0 +1,74 @@
+using System.Security.Claims;
+using Dar.Common.Permissions;
+using Dar.Modules.Meet.LiveKit;
+using Microsoft.Extensions.Configuration;
+
+namespace Dar.UnitTests.Meet;
+
+public sealed class RoomHostRulesTests
+{
+    private static readonly Guid Circle = Guid.NewGuid();
+    private static readonly Guid Teacher = Guid.NewGuid();
+
+    private static ClaimsPrincipal With(params string[] permissions) => new(new ClaimsIdentity(
+        permissions.Select(code => new Claim("permission", code)), "test"));
+
+    private static AccessScope Only(Guid circle) => new(false, [circle], []);
+
+    private static bool Hosts(ClaimsPrincipal who, AccessScope? scope, Guid? callerTeacher = null) =>
+        LiveKitRoomPolicy.IsHostUser(who, Circle, Teacher, callerTeacher, scope);
+
+    [Theory]
+    [InlineData("supervisor.portal")]
+    [InlineData("supervisor.students.read")]
+    [InlineData("supervisor.attendance.correct")]
+    public void ASupervisorHostsOnlyTheCirclesTheySupervise(string permission)
+    {
+        Assert.True(Hosts(With(permission), Only(Circle)));
+        Assert.False(Hosts(With(permission), Only(Guid.NewGuid())));
+        Assert.False(Hosts(With(permission), new AccessScope(false, [], [])));
+        Assert.False(Hosts(With(permission), null));
+    }
+
+    [Fact]
+    public void ASupervisorWithoutScopeRows_SupervisesEveryCircle() =>
+        Assert.True(Hosts(With("supervisor.portal"), AccessScope.AllScope));
+
+    [Theory]
+    [InlineData("circles.edit")]
+    [InlineData("attendance.edit")]
+    [InlineData("users.manage")]
+    [InlineData("meet.manage")]
+    public void TheAdministrationHostsEveryRoom(string permission) =>
+        Assert.True(Hosts(With(permission), null));
+
+    [Fact]
+    public void TheTeacherHostsTheirOwnCircle_AndNobodyElseDoes()
+    {
+        Assert.True(Hosts(With("teacher.portal"), null, Teacher));
+        Assert.False(Hosts(With("teacher.portal"), null, Guid.NewGuid()));
+        // A scope alone, without a supervisor permission, gives nothing.
+        Assert.False(Hosts(With("account.password.self"), AccessScope.AllScope));
+    }
+
+    [Fact]
+    public void EachPersonHasTheirOwnAllowance()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Meet:LiveRateLimit:ChatPerUserPerMinute"] = "2",
+            ["Meet:LiveRateLimit:BoardWritesPerUserPerMinute"] = "1",
+        }).Build();
+        using var limits = new LiveUserRateLimits(configuration);
+        var (first, second) = (Guid.NewGuid(), Guid.NewGuid());
+
+        Assert.True(limits.TryChat(first));
+        Assert.True(limits.TryChat(first));
+        Assert.False(limits.TryChat(first));
+        Assert.True(limits.TryChat(second));
+        // Drawing is counted apart from chatting, and reading apart from saving.
+        Assert.True(limits.TryWriteBoard(first));
+        Assert.False(limits.TryWriteBoard(first));
+        Assert.True(limits.TryReadBoard(first));
+    }
+}

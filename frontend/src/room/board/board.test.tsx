@@ -84,6 +84,7 @@ describe('saving the board', () => {
     saveBoard, readBoard: vi.fn(async () => ({ rev: 0, objects: [] })), clearBoard: vi.fn(),
   }) as unknown as LiveApi
   const self = () => 'me'
+  const host = () => true
 
   it('shows a change at once and takes it back when the server refuses it', async () => {
     let refuse: (reason: Error) => void = () => undefined
@@ -97,16 +98,54 @@ describe('saving the board', () => {
     expect(onError).toHaveBeenCalled()
   })
 
-  it('keeps an accepted change, undoes and redoes it', async () => {
+  it('keeps an accepted change, and the host restores it under the same id', async () => {
     const save = vi.fn(async () => ({ rev: 1 }))
     const server = api(save)
-    const { result } = renderHook(() => useBoardDocument(server, self, vi.fn()))
+    const { result } = renderHook(() => useBoardDocument(server, self, vi.fn(), host))
     await act(async () => { result.current.perform([put('a', path([1, 1]))]) })
     await act(async () => { result.current.undo() })
     expect(result.current.items.has('a')).toBe(false)
     await act(async () => { result.current.redo() })
     expect(result.current.items.has('a')).toBe(true)
     expect(save).toHaveBeenCalledTimes(3)
+  })
+
+  it('gives a participant their redone and undeleted drawing back as a new object', async () => {
+    const saved: BoardOperation[][] = []
+    const server = api(vi.fn(async (ops: BoardOperation[]) => { saved.push(ops); return { rev: saved.length } }))
+    const { result } = renderHook(() => useBoardDocument(server, self, vi.fn()))
+    await act(async () => { result.current.perform([put('a', path([1, 1]))]) })
+    await act(async () => { result.current.undo() })
+    await act(async () => { result.current.redo() })
+    const [again] = [...result.current.items.keys()]
+    expect(again).not.toBe('a')
+    // The history follows the object to its new id.
+    await act(async () => { result.current.undo() })
+    expect(saved.at(-1)).toEqual([{ op: 'delete', id: again }])
+    expect(result.current.items.size).toBe(0)
+
+    await act(async () => { result.current.perform([put('b', path([2, 2]))]) })
+    await act(async () => { result.current.perform([{ op: 'delete', id: 'b' }]) })
+    await act(async () => { result.current.undo() })
+    expect(saved.at(-1)?.[0]).toMatchObject({ op: 'put' })
+    expect(saved.at(-1)?.[0].id).not.toBe('b')
+  })
+
+  it('cannot undo a participant back into what someone else removed', async () => {
+    const save = vi.fn(async () => ({ rev: 1 }))
+    const server = api(save)
+    const { result } = renderHook(() => useBoardDocument(server, self, vi.fn()))
+    await act(async () => { result.current.perform([put('a', path([1, 1]))]) })
+    await act(async () => { result.current.perform([put('a', path([5, 5]))]) })
+    await act(async () => {
+      result.current.receive({ type: 'board', rev: 1, objects: [
+        { id: 'a', layer: 'board', author: 'me', position: 1, data: path([5, 5]), deleted: true },
+      ] })
+    })
+    expect(result.current.canUndo).toBe(false)
+    await act(async () => { result.current.undo() })
+    expect(result.current.items.size).toBe(0)
+    expect(save).toHaveBeenCalledTimes(2)
   })
 
   it('reads what it missed when a message skips a revision', async () => {

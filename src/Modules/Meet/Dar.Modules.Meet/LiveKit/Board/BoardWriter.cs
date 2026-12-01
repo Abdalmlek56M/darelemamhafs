@@ -15,6 +15,9 @@ internal sealed class BoardWriter(
         var existing = await FindAsync(op.Id!, ct);
         if (existing is { } found && !caller.IsHost && found.Author != caller.Identity)
             return (null, BoardRefusal.NotYours);
+        // Otherwise anyone could bring back, by its id, what the host deleted or cleared.
+        if (op.Op != "delete" && existing is { Deleted: true } && !caller.IsHost)
+            return (null, BoardRefusal.Removed);
         if (op.Op == "delete")
         {
             if (existing is null) return (null, null);
@@ -48,18 +51,18 @@ internal sealed class BoardWriter(
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    private async Task<(Guid Author, string Layer, Guid? Asset)?> FindAsync(string id, CancellationToken ct)
+    private async Task<(Guid Author, string Layer, Guid? Asset, bool Deleted)?> FindAsync(string id, CancellationToken ct)
     {
         await using var cmd = Command(
             """
-            SELECT author, layer, CASE WHEN data->>'type' = 'image' THEN data->>'assetId' END
+            SELECT author, layer, CASE WHEN data->>'type' = 'image' THEN data->>'assetId' END, deleted
             FROM livekit_board_objects WHERE room_id = @rid AND object_id = @id;
             """);
         cmd.Parameters.AddWithValue("id", id);
         await using var reader = await cmd.ExecuteReaderAsync(ct);
         if (!await reader.ReadAsync(ct)) return null;
         Guid? asset = reader.IsDBNull(2) ? null : Guid.Parse(reader.GetString(2));
-        return (reader.GetGuid(0), reader.GetString(1), asset);
+        return (reader.GetGuid(0), reader.GetString(1), asset, reader.GetBoolean(3));
     }
 
     private async Task<bool> HasAssetAsync(Guid assetId, CancellationToken ct)

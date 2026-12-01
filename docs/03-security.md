@@ -392,3 +392,9 @@ The retired Windows desktop tooling was the only home of some operational checks
   على الهدف وتُرفض الجديدة غير المملوكة (403).
 - Regression: `security-permissions` (14 حالة) + `tier2-history-fk`. **NOT VERIFIED:** live
   roles/production permission rows.
+
+## Meeting rooms: hosting and limits (1 Dec 2026)
+
+- A `supervisor.*` permission makes someone a host only of circles inside their `app_user_scopes` (no rows = all circles, the documented rule above). Administration and the circle's teacher are unchanged.
+- Only a host restores a deleted board object; chat and board routes are also limited per participant, not only per address.
+- Tests: `RoomHostRulesTests`, `RoomHostApiTests`, `RoomBoardAndListingTests`.

@@ -1,16 +1,20 @@
 import { useCallback, useMemo, useRef, useState } from 'react'
 import type { LiveApi } from '../live/liveApi'
-import { applyObjects, applyOperations, emptyHistory, invert, record, redoStep, undoStep, type History, type Items } from './boardStore'
+import { applyObjects, applyOperations, asNewObjects, emptyHistory, forget, invert, record, redoStep, undoStep, type History, type Items } from './boardStore'
 import type { BoardMessage } from './boardPackets'
-import type { BoardOperation } from './model'
+import { newItemId, type BoardObject, type BoardOperation } from './model'
 
 export const MAX_BATCH = 200
+const participant = () => false
 
 /**
  * The saved drawing as this device knows it: what the server confirmed, plus this device's
  * changes still being saved. A refused change simply falls away.
  */
-export function useBoardDocument(api: LiveApi, selfId: () => string, onError: (message: string) => void) {
+export function useBoardDocument(
+  api: LiveApi, selfId: () => string, onError: (message: string) => void,
+  canRestore: () => boolean = participant,
+) {
   const [confirmed, setConfirmed] = useState<Items>(() => new Map())
   const [pending, setPending] = useState<BoardOperation[]>([])
   const [history, setHistory] = useState<History>(emptyHistory)
@@ -25,24 +29,35 @@ export function useBoardDocument(api: LiveApi, selfId: () => string, onError: (m
   const historyRef = useRef(history)
   historyRef.current = history
 
+  /** An object that vanishes while still shown here was removed by someone else. */
+  const dropRemoved = useCallback((objects: BoardObject[]) => {
+    if (canRestore()) return
+    const removed = new Set(objects.filter((object) => object.deleted && itemsRef.current.has(object.id)).map((object) => object.id))
+    if (removed.size === 0) return
+    historyRef.current = forget(historyRef.current, removed)
+    setHistory(historyRef.current)
+  }, [canRestore])
+
   /** Fetches whatever this device has not seen. */
   const sync = useCallback((): Promise<void> => {
     syncingRef.current ??= (async () => {
       const since = revRef.current
       const changes = await api.readBoard(since)
       revRef.current = Math.max(revRef.current, changes.rev)
+      dropRemoved(changes.objects)
       setConfirmed((current) => applyObjects(since === 0 ? new Map() : current, changes.objects))
     })().catch(() => undefined).finally(() => { syncingRef.current = null })
     return syncingRef.current
-  }, [api])
+  }, [api, dropRemoved])
 
   const receive = useCallback((message: BoardMessage) => {
     if (message.rev <= revRef.current) return
     const { objects } = message
     if (!objects || message.rev !== revRef.current + 1) { void sync(); return }
     revRef.current = message.rev
+    dropRemoved(objects)
     setConfirmed((current) => applyObjects(current, objects))
-  }, [sync])
+  }, [sync, dropRemoved])
 
   /** Saves one batch at a time, so the server applies them in the order they were made. */
   const flush = useCallback(async () => {
@@ -79,11 +94,13 @@ export function useBoardDocument(api: LiveApi, selfId: () => string, onError: (m
   }, [send])
 
   const step = useCallback((move: typeof undoStep) => {
-    const { history: next, ops } = move(historyRef.current)
+    const moved = move(historyRef.current)
+    const { history: next, ops } = canRestore()
+      ? moved : asNewObjects(moved.history, moved.ops, itemsRef.current, newItemId)
     historyRef.current = next
     setHistory(next)
     send(ops)
-  }, [send])
+  }, [send, canRestore])
 
   const clear = useCallback((layer: string) => {
     setHistory(emptyHistory())

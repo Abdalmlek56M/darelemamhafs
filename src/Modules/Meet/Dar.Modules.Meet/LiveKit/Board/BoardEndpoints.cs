@@ -17,18 +17,22 @@ public static class BoardEndpoints
 
         group.MapGet("/board", async Task<IResult> (
             string inviteCode, long? since, ClaimsPrincipal principal, HttpRequest http,
-            RoomCallerResolver callers, BoardRepository board, CancellationToken ct) =>
+            RoomCallerResolver callers, BoardRepository board, LiveUserRateLimits limits, CancellationToken ct) =>
         {
             var (caller, refusal) = await callers.ResolveAsync(inviteCode, principal, http, ct);
-            return caller is null ? refusal! : Results.Ok(await board.ReadSinceAsync(caller.Room.Id, since ?? 0, ct));
+            if (caller is null) return refusal!;
+            if (!limits.TryReadBoard(caller.Identity)) return LiveUserRateLimits.Refused();
+            return Results.Ok(await board.ReadSinceAsync(caller.Room.Id, since ?? 0, ct));
         });
 
         group.MapPost("/board", async Task<IResult> (
             string inviteCode, BoardOperationsRequest request, ClaimsPrincipal principal, HttpRequest http,
-            RoomCallerResolver callers, BoardRepository board, RoomBroadcaster broadcaster, CancellationToken ct) =>
+            RoomCallerResolver callers, BoardRepository board, RoomBroadcaster broadcaster,
+            LiveUserRateLimits limits, CancellationToken ct) =>
         {
             var (caller, refusal) = await callers.ResolveAsync(inviteCode, principal, http, ct);
             if (caller is null) return refusal!;
+            if (!limits.TryWriteBoard(caller.Identity)) return LiveUserRateLimits.Refused();
             if (BoardRules.Validate(request.Ops) is { } problem) return Results.BadRequest(new { message = problem });
             var result = await board.ApplyAsync(caller, request.Ops!, ct);
             if (result.Changes is not { } changes) return Refused(result.Refusal!.Value);
@@ -68,6 +72,7 @@ public static class BoardEndpoints
     {
         BoardRefusal.NotYours => Deny("يمكنك تعديل ما رسمته أنت فقط."),
         BoardRefusal.NotAllowed => Deny("المضيف لم يسمح لك بهذا على السبورة."),
+        BoardRefusal.Removed => Deny("هذا العنصر محذوف، والمضيف وحده يستطيع استرجاعه."),
         BoardRefusal.MissingImage => Results.BadRequest(new { message = "الصورة غير موجودة." }),
         _ => Results.Conflict(new { message = "السبورة ممتلئة. امسح بعض العناصر أولًا." }),
     };

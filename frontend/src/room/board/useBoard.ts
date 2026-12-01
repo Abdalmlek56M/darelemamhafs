@@ -13,11 +13,13 @@ type Params = {
   publish: (packet: LivePacket) => Promise<unknown>
   allowed: (sender: Sender, layer: string) => boolean
   onError: (message: string) => void
+  /** Only the host may restore deleted objects. */
+  canRestore: () => boolean
 }
 
 /** One board engine for the whiteboard and for drawing over shared screens (separate layers). */
-export function useBoard({ api, selfId, publish, allowed, onError }: Params) {
-  const document = useBoardDocument(api, selfId, onError)
+export function useBoard({ api, selfId, publish, allowed, onError, canRestore }: Params) {
+  const document = useBoardDocument(api, selfId, onError, canRestore)
   const live = useBoardLive({ publish, allowed })
   const images = useBoardImages(api)
   const { receive: receiveSaved } = document

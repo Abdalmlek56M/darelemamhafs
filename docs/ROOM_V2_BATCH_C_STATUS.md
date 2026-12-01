@@ -36,8 +36,10 @@ On 1 Dec `pagination-admin`, `tier2-history` and `p17-supervisor-matrix` failed 
 - `tier2-history`: required `1400` compared days, more than exist early in a month; now `1100`.
 
 ## Open items
-- `ROOM-01` (1 Dec review): any `supervisor.*` permission makes someone a host of every room,
-  also on `main`. It is an access rule and needs the owner's decision; not changed here.
+- Fixed on `fix/room-batch-c-review`: `ROOM-01` (a supervisor hosts only circles in their scope;
+  an account with no scope rows keeps all circles, as in the supervisor portal), restoring deleted
+  drawings, trashed appointments, children circles on the home page, and per-person limits.
+- `GET rooms/session/{id}/attendance-suggestions` checks a permission but not the circle's scope.
 - GitHub CI on `main` is reported failing by the same review (`CI-01`, invalid YAML); not checked here.
 - The review's files are uncommitted in the working copy and are not part of this branch.
 

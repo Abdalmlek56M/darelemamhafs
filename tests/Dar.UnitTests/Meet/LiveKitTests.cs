@@ -54,25 +54,6 @@ public sealed class LiveKitTests
     }
 
     [Fact]
-    public void IsHostUser_grants_host_to_assigned_teacher_and_supervisor_only()
-    {
-        var teacherId = Guid.NewGuid();
-        var teacherPrincipal = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim("permission", "teacher.portal"),
-            new Claim("teacher_id", teacherId.ToString()),
-        ], "test"));
-        var studentPrincipal = new ClaimsPrincipal(new ClaimsIdentity(
-        [
-            new Claim("permission", "account.password.self"),
-        ], "test"));
-
-        Assert.True(LiveKitRoomPolicy.IsHostUser(teacherPrincipal, teacherId, teacherId));
-        Assert.False(LiveKitRoomPolicy.IsHostUser(teacherPrincipal, Guid.NewGuid(), teacherId));
-        Assert.False(LiveKitRoomPolicy.IsHostUser(studentPrincipal, teacherId, null));
-    }
-
-    [Fact]
     public void ResolveSettings_allows_public_link_and_screenshare_for_non_children_circles_when_requested()
     {
         var settings = LiveKitRoomPolicy.ResolveSettings(

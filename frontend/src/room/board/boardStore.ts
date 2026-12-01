@@ -46,6 +46,28 @@ export type Step = { undo: BoardOperation[]; redo: BoardOperation[] }
 export type History = { done: Step[]; undone: Step[] }
 
 export const emptyHistory = (): History => ({ done: [], undone: [] })
+
+const mapOps = (history: History, change: (ops: BoardOperation[]) => BoardOperation[]): History => {
+  const steps = (list: Step[]) => list
+    .map((step) => ({ undo: change(step.undo), redo: change(step.redo) }))
+    .filter((step) => step.undo.length > 0 || step.redo.length > 0)
+  return { done: steps(history.done), undone: steps(history.undone) }
+}
+
+/** Drops what can no longer be undone or redone, because someone else removed the object. */
+export const forget = (history: History, ids: ReadonlySet<string>): History =>
+  mapOps(history, (ops) => ops.filter((op) => !ids.has(op.id)))
+
+/**
+ * Only the host may bring a deleted object back under its id. Everyone else gets their own
+ * undone or redone drawing back as a new object, and the history follows it there.
+ */
+export function asNewObjects(history: History, ops: BoardOperation[], present: Items, newId: () => string) {
+  const ids = new Map(ops.flatMap((op): [string, string][] =>
+    op.op === 'put' && !present.has(op.id) ? [[op.id, newId()]] : []))
+  const rename = (list: BoardOperation[]) => list.map((op) => ({ ...op, id: ids.get(op.id) ?? op.id }))
+  return { history: mapOps(history, rename), ops: rename(ops) }
+}
 export const record = (history: History, step: Step): History =>
   ({ done: [...history.done.slice(-49), step], undone: [] })
 

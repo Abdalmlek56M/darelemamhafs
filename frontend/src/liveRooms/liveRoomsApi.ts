@@ -10,7 +10,7 @@ export type HomeLiveRoom = {
   joinPath: string | null
 }
 export type RoomMode = 'open' | 'scheduled'
-export type CircleRoomSettings = { roomMode: RoomMode; listedOnHome: boolean; canChangeListing: boolean }
+export type CircleRoomSettings = { roomMode: RoomMode; listedOnHome: boolean; canChangeListing: boolean; isChildren?: boolean }
 
 export const liveRoomsApi = {
   staff: () => request<{ rooms: StaffLiveRoom[] }>('/api/v1/rooms/live'),

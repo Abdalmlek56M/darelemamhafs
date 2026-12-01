@@ -4,7 +4,7 @@ using Npgsql;
 namespace Dar.Modules.Meet.LiveKit;
 
 /// <summary>Why a batch was refused; the whole batch is rolled back.</summary>
-public enum BoardRefusal { NotYours, NotAllowed, MissingImage, Full }
+public enum BoardRefusal { NotYours, NotAllowed, MissingImage, Full, Removed }
 
 public sealed record BoardApplyResult(BoardChanges? Changes, BoardRefusal? Refusal);
 

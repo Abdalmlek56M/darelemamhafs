@@ -26,6 +26,7 @@ public static class LiveKitRoomEndpoints
             LiveKitOptions options,
             LiveKitRoomRepository repo,
             CircleRoomRepository circles,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             if (!options.IsConfigured)
@@ -35,8 +36,8 @@ public static class LiveKitRoomEndpoints
             if (circle is null)
                 return Results.NotFound(new { message = "الحلقة غير موجودة." });
 
-            var (userId, teacherId) = ReadCaller(principal);
-            if (!LiveKitRoomPolicy.IsHostUser(principal, circle.TeacherId, teacherId))
+            var userId = ReadCaller(principal).UserId;
+            if (!await hosts.IsHostAsync(principal, circle.Id, circle.TeacherId, ct))
                 return Results.Json(new { message = "لا تملك صلاحية فتح غرفة لهذه الحلقة." }, statusCode: StatusCodes.Status403Forbidden);
 
             var sessionId = await repo.FindActiveSessionIdAsync(circle.Id, request.SessionId, ct);
@@ -77,14 +78,15 @@ public static class LiveKitRoomEndpoints
             LiveKitOptions options,
             LiveKitRoomRepository repo,
             LiveKitParticipantRepository participants,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             var room = await repo.GetRoomByInviteCodeAsync(inviteCode, ct);
             if (room is null)
                 return Results.NotFound(new { message = "الغرفة غير موجودة." });
 
-            var (userId, teacherId) = ReadCaller(principal);
-            var isHost = LiveKitRoomPolicy.IsHostUser(principal, room.CircleTeacherId, teacherId);
+            var userId = ReadCaller(principal).UserId;
+            var isHost = await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct);
             if (!isHost && room.AccessMode == "private" && !await repo.IsCircleMemberAsync(userId, room.CircleId, ct))
                 return Results.Json(new { message = "هذه الغرفة خاصة بأعضاء الحلقة المسجلين فقط." }, statusCode: StatusCodes.Status403Forbidden);
 
@@ -110,6 +112,7 @@ public static class LiveKitRoomEndpoints
             LiveKitParticipantRepository participants,
             CircleRoomRepository circles,
             RoomStateRepository states,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             if (!options.IsConfigured)
@@ -121,9 +124,9 @@ public static class LiveKitRoomEndpoints
             if (room.Status != "open")
                 return Results.Conflict(new { message = "تم إنهاء هذا الاجتماع." });
 
-            var (userId, teacherId) = ReadCaller(principal);
+            var userId = ReadCaller(principal).UserId;
             var displayName = principal.FindFirstValue("display_name") ?? principal.Identity?.Name ?? "مشارك";
-            var isHost = LiveKitRoomPolicy.IsHostUser(principal, room.CircleTeacherId, teacherId);
+            var isHost = await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct);
             if (!isHost && room.AccessMode == "private" && !await repo.IsCircleMemberAsync(userId, room.CircleId, ct))
                 return Results.Json(new { message = "هذه الغرفة خاصة بأعضاء الحلقة المسجلين فقط." }, statusCode: StatusCodes.Status403Forbidden);
 

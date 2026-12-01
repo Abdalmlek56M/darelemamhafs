@@ -47,10 +47,12 @@ public static class RoomLiveEndpoints
 
         group.MapPost("/chat", async Task<IResult> (
             string inviteCode, ChatMessageRequest request, ClaimsPrincipal principal, HttpRequest http,
-            RoomCallerResolver callers, RoomStateRepository states, RoomBroadcaster broadcaster, CancellationToken ct) =>
+            RoomCallerResolver callers, RoomStateRepository states, RoomBroadcaster broadcaster,
+            LiveUserRateLimits limits, CancellationToken ct) =>
         {
             var (caller, refusal) = await callers.ResolveAsync(inviteCode, principal, http, ct);
             if (caller is null) return refusal!;
+            if (!limits.TryChat(caller.Identity)) return LiveUserRateLimits.Refused();
             var text = request.Text?.Trim() ?? string.Empty;
             if (text.Length is 0 or > MaxChatLength || request.Id is not { Length: > 0 and <= 64 })
                 return Results.BadRequest(new { message = "الرسالة فارغة أو أطول من المسموح." });
