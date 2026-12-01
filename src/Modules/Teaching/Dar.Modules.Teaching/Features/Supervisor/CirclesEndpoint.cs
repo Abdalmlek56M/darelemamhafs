@@ -325,6 +325,10 @@ public static class CirclesEndpoint
             CROSS JOIN circles c
             WHERE s.id = ANY(@students) AND s.is_trashed = FALSE AND s.status = 'active'
               AND c.id = @circle AND c.is_trashed = FALSE AND c.is_active = TRUE
+              AND (@scopeAll
+                   OR NOT EXISTS (SELECT 1 FROM circle_enrollments live WHERE live.student_id = s.id AND live.is_trashed = FALSE)
+                   OR EXISTS (SELECT 1 FROM circle_enrollments mine WHERE mine.student_id = s.id AND mine.is_trashed = FALSE
+                              AND mine.circle_id = ANY(@scopeCircles)))
               AND NOT EXISTS (
                   SELECT 1 FROM circle_enrollments existing
                   WHERE existing.student_id = s.id AND existing.circle_id = c.id
@@ -336,6 +340,8 @@ public static class CirclesEndpoint
             command.Parameters.AddWithValue("students", studentIds);
             command.Parameters.AddWithValue("circle", id);
             command.Parameters.AddWithValue("today", CairoTime.Today());
+            command.Parameters.AddWithValue("scopeAll", scope.Inner.All);
+            command.Parameters.AddWithValue("scopeCircles", scope.Inner.CircleIds);
             await using var reader = await command.ExecuteReaderAsync(ct);
             while (await reader.ReadAsync(ct)) added.Add(reader.GetGuid(0));
         }

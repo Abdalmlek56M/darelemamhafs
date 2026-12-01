@@ -39,12 +39,20 @@ public static class LiveKitAttendanceEndpoints
             Guid sessionId,
             ClaimsPrincipal principal,
             LiveKitSessionAttendance attendance,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             var canRead = principal.HasClaim("permission", "teacher.attendance")
                 || principal.HasClaim("permission", "attendance.edit")
                 || principal.HasClaim("permission", "supervisor.attendance.correct");
             if (!canRead) return Results.Forbid();
+
+            // Only the teacher who ran the session or someone who may host its circle (inside their scope).
+            var owner = await attendance.GetSessionOwnerAsync(sessionId, ct);
+            if (owner is null) return Results.NotFound(new { message = "الحصة غير موجودة." });
+            var isOwnTeacher = LiveKitRoomEndpoints.ReadCaller(principal).TeacherId == owner.Value.SessionTeacherId;
+            if (!isOwnTeacher && !await hosts.IsHostAsync(principal, owner.Value.CircleId, owner.Value.CircleTeacherId, ct))
+                return Results.Json(new { message = "هذه الحصة خارج نطاقك." }, statusCode: StatusCodes.Status403Forbidden);
 
             var (roomId, teacherMinutes, students) = await attendance.GetSuggestionsAsync(sessionId, ct);
             return Results.Ok(new

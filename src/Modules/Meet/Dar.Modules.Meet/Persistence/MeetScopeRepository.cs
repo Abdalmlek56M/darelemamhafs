@@ -1,3 +1,4 @@
+using Dar.Modules.Meet.Application;
 using Dar.Modules.Meet.Domain;
 using Npgsql;
 
@@ -177,6 +178,7 @@ public sealed class MeetScopeRepository(NpgsqlDataSource dataSource)
             UPDATE meet_events
             SET recording_mode = @mode, updated_at = now()
             WHERE id = @event
+              AND (@all OR EXISTS (SELECT 1 FROM meet_event_links link WHERE link.event_id = meet_events.id AND link.circle_id = ANY(@circles)))
             RETURNING id;
             """, connection);
         command.Parameters.AddWithValue("event", eventId);
@@ -259,7 +261,7 @@ public sealed class MeetScopeRepository(NpgsqlDataSource dataSource)
     }
 
     /// <summary>Per-event access override; null restores the module default.</summary>
-    public async Task<bool> SetEventAccessAsync(Guid eventId, string? accessType, CancellationToken ct)
+    public async Task<bool> SetEventAccessAsync(Guid eventId, string? accessType, MeetAccessScope scope, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var command = new NpgsqlCommand("""
@@ -270,6 +272,8 @@ public sealed class MeetScopeRepository(NpgsqlDataSource dataSource)
             """, connection);
         command.Parameters.AddWithValue("event", eventId);
         command.Parameters.AddWithValue("access", (object?)accessType ?? DBNull.Value);
+        command.Parameters.AddWithValue("all", scope.All);
+        command.Parameters.AddWithValue("circles", scope.CircleIds);
         return await command.ExecuteScalarAsync(ct) is Guid;
     }
 }

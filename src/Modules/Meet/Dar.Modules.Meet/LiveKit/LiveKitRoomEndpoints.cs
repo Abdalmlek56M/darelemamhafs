@@ -65,11 +65,18 @@ public static class LiveKitRoomEndpoints
 
         group.MapGet("/circle/{circleId:guid}", async Task<IResult> (
             Guid circleId,
+            ClaimsPrincipal principal,
             LiveKitRoomRepository repo,
+            RoomHostAuthority hosts,
             CancellationToken ct) =>
         {
             var room = await repo.GetOpenRoomByCircleAsync(circleId, ct);
-            return room is null ? Results.NotFound(new { message = "لا توجد غرفة مفتوحة حاليًا لهذه الحلقة." }) : Results.Ok(ToRoomDto(room));
+            if (room is null) return Results.NotFound(new { message = "لا توجد غرفة مفتوحة حاليًا لهذه الحلقة." });
+            // The invite code is only handed to the circle's host, its members, or anyone when the room is public.
+            var isHost = await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct);
+            if (!isHost && room.AccessMode == "private" && !await repo.IsCircleMemberAsync(ReadCaller(principal).UserId, room.CircleId, ct))
+                return Results.Json(new { message = "هذه الغرفة خاصة بأعضاء الحلقة المسجلين فقط." }, statusCode: StatusCodes.Status403Forbidden);
+            return Results.Ok(ToRoomDto(room));
         }).RequireAuthorization();
 
         group.MapGet("/{inviteCode}", async Task<IResult> (

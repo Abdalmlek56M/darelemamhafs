@@ -3,6 +3,7 @@ using Dar.Modules.Meet.Application;
 using Dar.Modules.Meet.Infrastructure;
 using Dar.Modules.Meet.Persistence;
 using Microsoft.Extensions.Options;
+using Npgsql;
 
 namespace Dar.Modules.Meet.Features.Control;
 
@@ -32,13 +33,13 @@ public static class ControlEndpoints
 
     public static RouteGroupBuilder MapMeetControl(this RouteGroupBuilder group)
     {
-        group.MapPost("/bot/join", JoinAsync).RequireAuthorization(MeetPermissions.BotControl).WithName("MeetBotJoin");
-        group.MapGet("/bot/active", ActiveAsync).RequireAuthorization(MeetPermissions.BotControl).WithName("MeetBotActive");
-        group.MapPost("/jobs/{id:guid}/stop", StopAsync).RequireAuthorization(MeetPermissions.BotControl).WithName("MeetBotStop");
-        group.MapPost("/jobs/{id:guid}/pause", PauseAsync).RequireAuthorization(MeetPermissions.BotControl).WithName("MeetBotPause");
-        group.MapGet("/alerts", AlertsAsync).RequireAuthorization(MeetPermissions.View).WithName("MeetAlerts");
-        group.MapPost("/alerts/read", MarkReadAsync).RequireAuthorization(MeetPermissions.View).WithName("MeetAlertsRead");
-        group.MapPut("/settings", UpdateSettingsAsync).RequireAuthorization(MeetPermissions.BotControl).WithName("MeetSettingsUpdate");
+        group.MapPost("/bot/join", JoinAsync).RequireAuthorization(MeetPermissions.BotControl).AddEndpointFilter<UnrestrictedAccountsOnlyFilter>().WithName("MeetBotJoin");
+        group.MapGet("/bot/active", ActiveAsync).RequireAuthorization(MeetPermissions.BotControl).AddEndpointFilter<UnrestrictedAccountsOnlyFilter>().WithName("MeetBotActive");
+        group.MapPost("/jobs/{id:guid}/stop", StopAsync).RequireAuthorization(MeetPermissions.BotControl).AddEndpointFilter<UnrestrictedAccountsOnlyFilter>().WithName("MeetBotStop");
+        group.MapPost("/jobs/{id:guid}/pause", PauseAsync).RequireAuthorization(MeetPermissions.BotControl).AddEndpointFilter<UnrestrictedAccountsOnlyFilter>().WithName("MeetBotPause");
+        group.MapGet("/alerts", AlertsAsync).RequireAuthorization(MeetPermissions.View).AddEndpointFilter<UnrestrictedAccountsOnlyFilter>().WithName("MeetAlerts");
+        group.MapPost("/alerts/read", MarkReadAsync).RequireAuthorization(MeetPermissions.View).AddEndpointFilter<UnrestrictedAccountsOnlyFilter>().WithName("MeetAlertsRead");
+        group.MapPut("/settings", UpdateSettingsAsync).RequireAuthorization(MeetPermissions.BotControl).AddEndpointFilter<UnrestrictedAccountsOnlyFilter>().WithName("MeetSettingsUpdate");
         group.MapPost("/events/{id:guid}/access", SetEventAccessAsync).RequireAuthorization(MeetPermissions.Manage).WithName("MeetEventAccess");
         return group;
     }
@@ -199,6 +200,8 @@ public static class ControlEndpoints
     private static async Task<IResult> SetEventAccessAsync(
         Guid id,
         EventAccessRequest request,
+        HttpContext context,
+        NpgsqlDataSource dataSource,
         MeetScopeRepository repository,
         CancellationToken ct)
     {
@@ -207,7 +210,8 @@ public static class ControlEndpoints
             throw AppException.Validation("accessType", "نوع الوصول يجب أن يكون open أو trusted أو فارغًا.");
 
         var normalized = string.IsNullOrEmpty(value) ? null : value;
-        var ok = await repository.SetEventAccessAsync(id, normalized, ct);
+        var scope = await MeetAccessScope.LoadAsync(dataSource, context.User, ct);
+        var ok = await repository.SetEventAccessAsync(id, normalized, scope, ct);
         return ok
             ? Results.Ok(new { accessType = normalized })
             : throw AppException.NotFound("الحدث غير موجود.");

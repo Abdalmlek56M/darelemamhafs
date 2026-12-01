@@ -404,6 +404,8 @@ The retired Windows desktop tooling was the only home of some operational checks
 
 - **Wave 3.4:** تنبيهات legacy (القائمة والقراءة وقراءة الكل والإغلاق) تتصفى بحلقة التنبيه؛ التنبيه بلا حلقة يبقى عامًا. تنبيه غياب الطالبة يُنشأ الآن بحلقته ومعلمته، والترحيل `050_notification_scope_backfill.sql` يملأ حلقة التنبيهات القديمة (اشتراك، طلب، غياب، جلسة) بلا حذف أو تعديل أي عمود آخر.
 
+- **Wave 3.5 (قرار O5 الافتراضي):** الحساب المقيّد يلحق طالبًا بحلقته إذا كان الطالب داخل نطاقه أو بلا أي التحاق (legacy و`/api/v1/supervisor/circles/{id}/students`)؛ اقتراحات الحضور من الغرفة لمعلمة الحصة أو لمن يستضيف حلقتها داخل نطاقه؛ رمز الدعوة في `/rooms/circle/{id}` للمضيف وأعضاء الحلقة (والغرفة العامة لأي حساب)؛ أدوات Meet العامة (البوت والمهام والتنبيهات والإعدادات) مغلقة على الحساب المقيّد، وتغيير نوع وصول حدث يلزمه ربط الحدث بحلقة داخل النطاق.
+
 ## Meeting rooms: hosting and limits (1 Dec 2026)
 
 - A `supervisor.*` permission makes someone a host only of circles inside their `app_user_scopes` (no rows = all circles, the documented rule above). Administration and the circle's teacher are unchanged.

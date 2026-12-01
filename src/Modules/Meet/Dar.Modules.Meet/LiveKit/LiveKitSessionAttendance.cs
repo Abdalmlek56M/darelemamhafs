@@ -43,6 +43,20 @@ public sealed class LiveKitSessionAttendance(NpgsqlDataSource db)
             """;
     }
 
+    /// <summary>The circle, its teacher and the teacher who ran a teaching session; null when the session does not exist.</summary>
+    public async Task<(Guid CircleId, Guid? CircleTeacherId, Guid SessionTeacherId)?> GetSessionOwnerAsync(Guid sessionId, CancellationToken ct)
+    {
+        await using var cmd = db.CreateCommand("""
+            SELECT ts.circle_id, c.teacher_id, ts.teacher_id
+            FROM teacher_sessions ts JOIN circles c ON c.id = ts.circle_id
+            WHERE ts.id = @sid;
+            """);
+        cmd.Parameters.AddWithValue("sid", sessionId);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct)) return null;
+        return (reader.GetGuid(0), reader.IsDBNull(1) ? null : reader.GetGuid(1), reader.GetGuid(2));
+    }
+
     public async Task<(Guid? RoomId, int TeacherAttendedMinutes, IReadOnlyList<AttendanceSuggestion> Students)>
         GetSuggestionsAsync(Guid sessionId, CancellationToken ct)
     {

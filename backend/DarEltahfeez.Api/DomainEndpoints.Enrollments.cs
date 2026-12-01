@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -13,6 +14,8 @@ public static partial class DomainEndpoints
         {
             if (request.StudentId == Guid.Empty || request.CircleId == Guid.Empty || request.StartsOn == default)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["enrollment"] = ["حدد الطالب والحلقة وتاريخ الالتحاق."] });
+            var notYours = await LegacyScope.RequireEnrollableStudentsAsync(db, principal, [request.StudentId], ct);
+            if (notYours is not null) return notYours;
             var canReadFinance = CanReadFinance(principal);
             var canEditFinancials = CanEditFinancialValues(principal);
             if (!canEditFinancials && request.AgreedMonthlyFee is not null) return Results.Forbid();
@@ -77,6 +80,8 @@ public static partial class DomainEndpoints
                 .ToArray();
             if (requested.Length == 0)
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["students"] = ["اختر طالبة واحدة على الأقل."] });
+            var notYours = await LegacyScope.RequireEnrollableStudentsAsync(db, principal, requested.Select(item => item.StudentId).ToArray(), ct);
+            if (notYours is not null) return notYours;
 
             var fees = new decimal?[requested.Length];
             for (var index = 0; index < requested.Length; index++)

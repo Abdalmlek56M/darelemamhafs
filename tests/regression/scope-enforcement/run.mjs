@@ -163,5 +163,10 @@ async function createUser(admin,user,perms){const r=await req(LEGACY,admin,'POST
  await check('notifications_scoped',noteList.some(x=>x.id===noteA)&&!noteList.some(x=>x.id===noteB),true);
  await check('notification_read_outside_404',(await req(LEGACY,w34,'POST','/api/admin/notifications/'+noteB+'/read')).status,404);
  await check('notification_read_inside_200',(await req(LEGACY,w34,'POST','/api/admin/notifications/'+noteA+'/read')).status,200);
+ // Wave 3.5: a restricted account may enroll only its own students or unassigned ones.
+ await check('enroll_other_circle_student_403',(await req(LEGACY,scopedLegacy,'POST','/api/enrollments',{studentId:studentB,circleId:circA,startsOn:'2026-12-01',agreedMonthlyFee:0})).status,403);
+ await check('enroll_bulk_other_circle_student_403',(await req(LEGACY,scopedLegacy,'POST','/api/circle-enrollments/bulk',{circleId:circA,startsOn:'2026-12-01',studentIds:[studentB]})).status,403);
+ const freeStudent=randomUUID(); one("INSERT INTO students(id,student_code,full_name,status,joined_on) VALUES ("+q(freeStudent)+",'Q5-SF','Q5 Free Student','active',DATE '2026-01-01');");
+ const freeEnroll=await req(LEGACY,scopedLegacy,'POST','/api/enrollments',{studentId:freeStudent,circleId:circA,startsOn:'2026-12-01',agreedMonthlyFee:0}); await check('enroll_unassigned_student_not_blocked_by_scope',freeEnroll.status!==403,true);
  console.log(JSON.stringify({ok:true,scenarioCount:results.length,results},null,2));console.log('Q5_SCOPE_PASS');
 })().catch(e=>{console.error('Q5_SCOPE_FAIL '+String(e&&e.stack||e));process.exit(1)});

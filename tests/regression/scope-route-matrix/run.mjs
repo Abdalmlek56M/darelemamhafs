@@ -57,6 +57,27 @@ for (const type of ['monthly_charge', 'attendance_request', 'student_attendance'
 }
 if (/\b(DROP|DELETE|TRUNCATE)\b/i.test(backfill)) fail('notification scope backfill must be additive');
 
+// New-host routes and enrollment: scope checks that cannot be seen in the legacy route table.
+const repoRoot = join(here, '..', '..', '..');
+const read = (...parts) => readFileSync(join(repoRoot, ...parts), 'utf8');
+const meet = join('src', 'Modules', 'Meet', 'Dar.Modules.Meet');
+const attendanceRoutes = read(meet, 'LiveKit', 'LiveKitAttendanceEndpoints.cs');
+const ownerAt = attendanceRoutes.indexOf('GetSessionOwnerAsync');
+const suggestionsAt = attendanceRoutes.indexOf('GetSuggestionsAsync');
+if (ownerAt < 0 || suggestionsAt < 0 || ownerAt > suggestionsAt) fail('attendance suggestions must check the session owner before reading anything');
+const roomRoutes = read(meet, 'LiveKit', 'LiveKitRoomEndpoints.cs');
+const circleRoute = roomRoutes.slice(roomRoutes.indexOf('"/circle/{circleId:guid}"'), roomRoutes.indexOf('"/{inviteCode}"'));
+if (!circleRoute.includes('IsCircleMemberAsync')) fail('the room-by-circle route hands out the invite code without a membership check');
+const control = read(meet, 'Features', 'Control', 'ControlEndpoints.cs');
+for (const route of ['"/bot/join"', '"/bot/active"', '"/jobs/{id:guid}/stop"', '"/jobs/{id:guid}/pause"', '"/alerts"', '"/alerts/read"', '"/settings"']) {
+  const line = control.split('\n').find((l) => l.includes(route)) ?? '';
+  if (!line.includes('UnrestrictedAccountsOnlyFilter')) fail(`meet control route ${route} is open to restricted accounts`);
+}
+const circlesEndpoint = read('src', 'Modules', 'Teaching', 'Dar.Modules.Teaching', 'Features', 'Supervisor', 'CirclesEndpoint.cs');
+if (!circlesEndpoint.includes('live.student_id = s.id') || !circlesEndpoint.includes('@scopeCircles')) fail('circle enrollment accepts students outside the account scope');
+const legacyEnrollments = read('backend', 'DarEltahfeez.Api', 'DomainEndpoints.Enrollments.cs');
+if (legacyEnrollments.split('RequireEnrollableStudentsAsync').length - 1 < 2) fail('legacy enrollment routes do not check the student against the account scope');
+
 console.log(`routes: ${routes.length}, routes pending a scope check: ${open.length}`);
 for (const line of open) console.log(`  open: ${line}`);
 if (strict && open.length) fail(`${open.length} routes still have no scope check (strict mode)`);
