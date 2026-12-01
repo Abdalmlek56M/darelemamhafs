@@ -87,28 +87,28 @@ describe('host waiting-room signal', () => {
 })
 
 describe('unread chat', () => {
-  it('badges More and the chat entry, toasts the new message, and clears on opening chat', () => {
+  it('badges the chat button (own button on phones since 12.2), toasts the new message, and clears on opening chat', () => {
     vi.useFakeTimers()
     const { rerender } = render(view('participant'))
     rerender(view('participant', { chat: [message('1', 'السلام عليكم')] }))
     rerender(view('participant', { chat: [message('1', 'السلام عليكم'), message('2', 'جاهزين؟')] }))
 
-    expect(moreButton().textContent).toContain('رسائل جديدة: 2')
+    const chatButton = () => within(screen.getByLabelText('أدوات التحكم')).getByRole('button', { name: /^المحادثة/ })
+    expect(chatButton().textContent).toContain('رسائل جديدة: 2')
+    expect(moreButton().textContent).not.toContain('رسائل جديدة')
     expect(screen.getByRole('button', { name: /سارة:.*جاهزين؟/ })).toBeTruthy()
 
     act(() => { vi.advanceTimersByTime(TOAST_MS) })
     act(() => { vi.advanceTimersByTime(LEAVE_MS) })
     expect(screen.queryByRole('button', { name: /جاهزين؟/ })).toBeNull()
-    expect(moreButton().textContent).toContain('رسائل جديدة: 2')
+    expect(chatButton().textContent).toContain('رسائل جديدة: 2')
 
-    fireEvent.click(moreButton())
-    const sheet = within(screen.getByRole('dialog', { name: 'المزيد من الأدوات' }))
-    fireEvent.click(sheet.getByRole('button', { name: /المحادثة.*رسائل جديدة: 2/ }))
-    expect(moreButton().textContent).not.toContain('رسائل جديدة')
+    fireEvent.click(chatButton())
+    expect(chatButton().textContent).not.toContain('رسائل جديدة')
 
     // No toast or badge while the chat is open.
     rerender(view('participant', { chat: [message('1', 'السلام عليكم'), message('2', 'جاهزين؟'), message('3', 'تمام')] }))
-    expect(moreButton().textContent).not.toContain('رسائل جديدة')
+    expect(chatButton().textContent).not.toContain('رسائل جديدة')
     expect(screen.queryByRole('button', { name: /سارة:/ })).toBeNull()
   })
 

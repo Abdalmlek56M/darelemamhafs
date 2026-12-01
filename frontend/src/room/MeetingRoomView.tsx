@@ -24,6 +24,8 @@ import './room.css'
 import './room-alerts.css'
 import './room-app.css'
 import './room-experience.css'
+import './room-touch.css'
+import { useVisualViewportHeight } from './useVisualViewport'
 
 type Props = {
   room: LiveKitRoomInfo
@@ -110,6 +112,8 @@ export default function MeetingRoomView({
       onNotice?.(`تعذر نسخ الرابط تلقائيًا. انسخه يدويًا: ${url}`)
     }
   }
+
+  useVisualViewportHeight()
 
   return (
     <div className="room-shell" {...roomAppGuards}>

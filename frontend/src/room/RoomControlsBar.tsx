@@ -129,7 +129,8 @@ export default function RoomControlsBar({
 
         <button
           type="button"
-          className={`room-ctrl-btn room-desktop-only ${panelTab === 'chat' ? 'primary-button' : 'secondary-button'}`}
+          className={`room-ctrl-btn ${panelTab === 'chat' ? 'primary-button' : 'secondary-button'}`}
+          aria-pressed={panelTab === 'chat'}
           onClick={() => onTogglePanel('chat')}
         >
           <MessageSquare size={18} />
@@ -146,7 +147,7 @@ export default function RoomControlsBar({
           <MoreHorizontal size={18} />
           <span>المزيد</span>
           {whiteboardHostActive && !whiteboardOpen && <span className="room-dot-badge" aria-hidden="true" />}
-          <span className="room-more-badges room-mobile-only">{chatBadge}{peopleBadges}</span>
+          <span className="room-more-badges room-mobile-only">{peopleBadges}</span>
         </button>
       </footer>
 
