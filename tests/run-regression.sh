@@ -44,6 +44,7 @@ Node suites (in run order):
   account-authority         one rule: edit only accounts at or below your permissions (no DB)
   scope-route-matrix        every legacy route has a scope check or a reason (no DB)
   accounts-source-guard     wave 2 account and session rules present in code (no DB)
+  attendance-writers-characterization  pins what the teacher attendance/pay writers do today (no DB)
   backup-behaviour          backup/restore-drill scripts with fake tools (no DB)
   q1                        approval-paths (Q1)
   q2                        payroll-lock (Q2)
@@ -417,6 +418,7 @@ run_suite audit-redaction tests/regression/audit-redaction/run.mjs generic
 run_suite account-authority tests/regression/account-authority/run.mjs generic
 run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
 run_suite accounts-source-guard tests/regression/accounts-source-guard/run.mjs generic
+run_suite attendance-writers-characterization tests/regression/attendance-writers-characterization/run.mjs generic
 run_plain_suite backup-behaviour "bash tests/regression/backup-behaviour/run.sh"
 run_suite tier1-permission-catalog tests/regression/tier1-permission-catalog/run.mjs q6
 run_suite tier1-trash-purge tests/regression/tier1-trash-purge/run.mjs q6
