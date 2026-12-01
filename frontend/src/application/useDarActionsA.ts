@@ -222,7 +222,7 @@ export function useDarActionsA(state: DarApplicationState) {
     if (circle) await openCircleDetails(circle)
   }
   const pauseEnrollment = async (enrollmentId: string, studentId: string, studentName: string, circleName: string, circleId = selectedCircle?.id ?? '') => {
-    if (!(await confirmAction({ title: 'تأكيد تسجيل الحضور', message: `سيتم إيقاف التحاق ${studentName} في حلقة ${circleName} اعتبارًا من اليوم فقط. لن تتأثر التحاقاته في الحلقات الأخرى، وسيُمنع تسجيل حضور جديد لهذا الالتحاق خلال فترة الإيقاف. هل تريد المتابعة؟`, confirmLabel: 'متابعة' }))) return
+    if (!(await confirmAction({ title: 'إيقاف الالتحاق', danger: true, message: `سيتم إيقاف التحاق ${studentName} في حلقة ${circleName} اعتبارًا من اليوم فقط. لن تتأثر التحاقاته في الحلقات الأخرى، وسيُمنع تسجيل حضور جديد لهذا الالتحاق خلال فترة الإيقاف. هل تريد المتابعة؟`, confirmLabel: 'إيقاف' }))) return
     setSaving(true)
     try {
       await request(`/api/enrollments/${enrollmentId}/pause`, { method: 'PATCH', body: JSON.stringify({ effectiveOn: cairoToday(), reason: null }) })
@@ -232,7 +232,7 @@ export function useDarActionsA(state: DarApplicationState) {
     finally { setSaving(false) }
   }
   const resumeEnrollment = async (enrollmentId: string, studentId: string, studentName: string, circleName: string, circleId = selectedCircle?.id ?? '') => {
-    if (!(await confirmAction({ title: 'تأكيد العملية', message: `سيُستأنف التحاق ${studentName} في حلقة ${circleName} اعتبارًا من اليوم. لن تتأثر حالة التحاقه في الحلقات الأخرى. هل تريد المتابعة؟`, confirmLabel: 'متابعة' }))) return
+    if (!(await confirmAction({ title: 'استئناف الالتحاق', message: `سيُستأنف التحاق ${studentName} في حلقة ${circleName} اعتبارًا من اليوم. لن تتأثر حالة التحاقه في الحلقات الأخرى. هل تريد المتابعة؟`, confirmLabel: 'استئناف' }))) return
     setSaving(true)
     try {
       await request(`/api/enrollments/${enrollmentId}/resume`, { method: 'PATCH', body: JSON.stringify({ effectiveOn: cairoToday(), reason: null }) })

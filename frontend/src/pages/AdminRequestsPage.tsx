@@ -122,7 +122,7 @@ export default function AdminRequestsPage({ ctx }: Props) {
   }
 
   const reopen = async (item: AdminAttendanceRequest) => {
-    if (!(await confirmAction({ title: 'تأكيد العملية', message: 'إعادة الطلب للمراجعة ستعكس أثره على الحضور والأجر. هل تريد المتابعة؟', confirmLabel: 'متابعة' }))) return
+    if (!(await confirmAction({ title: 'إعادة الطلب للمراجعة', message: 'إعادة الطلب للمراجعة ستعكس أثره على الحضور والأجر. هل تريد المتابعة؟', confirmLabel: 'إعادة للمراجعة' }))) return
     setBusy(true)
     try {
       await api(`/api/admin/requests/${item.id}/reopen`, { method: 'POST' })
@@ -136,7 +136,7 @@ export default function AdminRequestsPage({ ctx }: Props) {
   }
 
   const remove = async (item: AdminAttendanceRequest) => {
-    if (!(await confirmAction({ title: 'تأكيد العملية', message: 'حذف الطلب من القائمة؟', confirmLabel: 'متابعة' }))) return
+    if (!(await confirmAction({ title: 'حذف الطلب', danger: true, message: 'حذف الطلب من القائمة؟', confirmLabel: 'حذف' }))) return
     setBusy(true)
     try {
       await api(`/api/admin/requests/${item.id}/delete`, { method: 'POST' })

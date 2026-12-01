@@ -35,6 +35,7 @@ export default function TeacherNav({ page, unread, canTeacher, canRequests, acti
         return (
           <button
             key={item.id}
+            data-tour={'teacher.nav.' + item.id}
             className={page === item.id ? 'active' : ''}
             aria-current={page === item.id ? 'page' : undefined}
             disabled={item.disabled}

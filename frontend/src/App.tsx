@@ -146,7 +146,7 @@ export default function App() {
 
   const navButton = (item: (typeof visiblePages)[number], onSelect: () => void, keyPrefix = '') => {
     const Icon = item.icon
-    return <button key={keyPrefix + item.id} type="button" className={'nav-item ' + (page === item.id ? 'active' : '')} aria-current={page === item.id ? 'page' : undefined} onClick={onSelect}><Icon size={18} />{item.label}{item.id === 'students' && students.length > 0 && <span className="nav-count">{students.length}</span>}</button>
+    return <button key={keyPrefix + item.id} type="button" data-tour={'admin.nav.' + item.id} className={'nav-item ' + (page === item.id ? 'active' : '')} aria-current={page === item.id ? 'page' : undefined} onClick={onSelect}><Icon size={18} />{item.label}{item.id === 'students' && students.length > 0 && <span className="nav-count">{students.length}</span>}</button>
   }
 
   return <div className={'app-shell ' + (busy ? 'is-refreshing-lists' : '')}>
@@ -162,7 +162,7 @@ export default function App() {
         <button className="icon-button mobile-menu-button" aria-label="فتح قائمة الأقسام" aria-expanded={mobileNavOpen} aria-controls="admin-mobile-drawer" onClick={openMobileNav}><Menu size={20} /></button>
         <div className="welcome"><span className="eyebrow">مساحة إدارية خاصة</span><h1>{currentTitle}</h1><p>{branding.brandName}</p></div>
         <div className="top-actions">
-          <button className="icon-button refresh-button" title={busy ? 'جارٍ تحديث القوائم' : 'تحديث كل القوائم'} aria-label="تحديث كل القوائم" aria-busy={busy} disabled={busy} onClick={() => { void refreshAll(); window.dispatchEvent(new Event('dar:refresh-system')) }}><RefreshCw size={17} /></button>
+          <button className="icon-button refresh-button" data-tour="admin.topbar.refresh" title={busy ? 'جارٍ تحديث القوائم' : 'تحديث كل القوائم'} aria-label="تحديث كل القوائم" aria-busy={busy} disabled={busy} onClick={() => { void refreshAll(); window.dispatchEvent(new Event('dar:refresh-system')) }}><RefreshCw size={17} /></button>
           <PersonalReminderCenter permission={ctx.notificationPermission} onEnableNotifications={ctx.enableNotifications} notify={ctx.notifySystem} />
           <button className="icon-button desktop-shell-action" aria-label="تغيير كلمة المرور" title="تغيير كلمة المرور" onClick={() => setPasswordDialogOpen(true)}><KeyRound size={17} /></button>
           <button className="icon-button theme-toggle desktop-shell-action" aria-label="تغيير المظهر" title={theme === 'dark' ? 'التحويل إلى الوضع الفاتح' : 'التحويل إلى الوضع الداكن'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
@@ -195,9 +195,9 @@ export default function App() {
       {primaryPages.map((item) => {
         const Icon = item.icon
         const isActive = page === item.id
-        return <button key={item.id} type="button" className={isActive ? 'active' : ''} aria-current={isActive ? 'page' : undefined} onClick={() => navigate(item.id)}><Icon size={20} /><span>{mobileNavLabels[item.id] ?? item.label}</span></button>
+        return <button key={item.id} type="button" data-tour={'admin.bottomnav.' + item.id} className={isActive ? 'active' : ''} aria-current={isActive ? 'page' : undefined} onClick={() => navigate(item.id)}><Icon size={20} /><span>{mobileNavLabels[item.id] ?? item.label}</span></button>
       })}
-      <button type="button" className={moreSheetOpen ? 'active' : ''} aria-current={moreSheetOpen ? 'page' : undefined} aria-expanded={moreSheetOpen} aria-controls="admin-more-sheet" onClick={toggleMoreSheet}><MoreHorizontal size={20} /><span>المزيد</span></button>
+      <button type="button" data-tour="admin.bottomnav.more" className={moreSheetOpen ? 'active' : ''} aria-current={moreSheetOpen ? 'page' : undefined} aria-expanded={moreSheetOpen} aria-controls="admin-more-sheet" onClick={toggleMoreSheet}><MoreHorizontal size={20} /><span>المزيد</span></button>
     </nav>}
 
     {mobileNavOpen && <div className="admin-drawer-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) setMobileNavOpen(false) }}>

@@ -44,3 +44,16 @@ describe('saving an account (SUP-02)', () => {
     expect((requestMock.mock.calls[0] as [string])[0]).toBe('/api/admin/users/u1')
   })
 })
+
+describe('confirmation names the action (UI-30)', () => {
+  it('disabling an account asks "تعطيل الحساب", not an attendance title', async () => {
+    const { confirmAction } = await import('../components/common/confirmService')
+    vi.mocked(confirmAction).mockResolvedValue(false)
+    const { hook } = run(form(), null)
+    await act(async () => { await hook.result.current.deactivateUser({ id: 'u1', displayName: 'مشرفة' } as never) })
+    const options = vi.mocked(confirmAction).mock.calls.at(-1)![0]
+    expect(options.title).toBe('تعطيل الحساب')
+    expect(options.confirmLabel).toBe('تعطيل')
+    expect(options.danger).toBe(true)
+  })
+})

@@ -75,7 +75,7 @@ export default function useUserActions({
   }
 
   const deactivateUser = async (user: AdminUser) => {
-    if (!(await confirmAction({ title: 'تأكيد تسجيل الحضور', message: `تعطيل حساب «${user.displayName}»؟ لن يستطيع تسجيل الدخول بعد ذلك.`, confirmLabel: 'متابعة' }))) return
+    if (!(await confirmAction({ title: 'تعطيل الحساب', danger: true, message: `تعطيل حساب «${user.displayName}»؟ لن يستطيع تسجيل الدخول بعد ذلك.`, confirmLabel: 'تعطيل' }))) return
     try {
       await request(`/api/admin/users/${user.id}`, { method: 'DELETE' })
       await loadUsers()

@@ -165,7 +165,7 @@ export default function SupervisorWorkspace(props: Props) {
           {navItems.map((item) => {
             const Icon = item.icon
             return (
-              <button key={item.id} className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
+              <button key={item.id} data-tour={'supervisor.nav.' + item.id} className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
                 <Icon size={18} /><span>{item.label}</span>
               </button>
             )

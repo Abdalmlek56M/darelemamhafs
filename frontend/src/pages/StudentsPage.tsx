@@ -73,7 +73,7 @@ export default function StudentsPage({ ctx }: Props) {
         <h2>سجل الطلاب</h2>
         <p>اضغط على اسم الطالب لعرض تاريخه الكامل، أو على اسم الحلقة لفتح سجلها.</p>
       </div>
-      <div className="toolbar-actions">{ctx.has('students.create') && <button className="primary-button" onClick={ctx.openStudentCreate}><Plus size={17}/> إضافة طالب</button>}</div>
+      <div className="toolbar-actions">{ctx.has('students.create') && <button className="primary-button" data-tour="admin.students.add" onClick={ctx.openStudentCreate}><Plus size={17}/> إضافة طالب</button>}</div>
     </div>
     <div className="student-filters glass">
       <label className="search-field">
