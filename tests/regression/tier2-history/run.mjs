@@ -111,7 +111,9 @@ const assertComparison = (label) => {
   assert.equal(result.statusMismatches, 0, label + ': status_at_date changed: ' + JSON.stringify(result));
   assert.equal(result.eligibleMismatches, 0, label + ': is_attendance_eligible changed: ' + JSON.stringify(result));
   assert.equal(result.monthMismatches, 0, label + ': has_active_day_in_month changed: ' + JSON.stringify(result));
-  assert.ok(result.dayCases >= 1400, label + ': day comparison unexpectedly small: ' + result.dayCases);
+  // Eleven shapes start three months back (89 days at least) and are padded by ten more, so the
+  // floor holds on the first day of any month; the one-day shape only adds to it.
+  assert.ok(result.dayCases >= 1100, label + ': day comparison unexpectedly small: ' + result.dayCases);
   assert.ok(result.monthCases >= 70, label + ': month comparison unexpectedly small: ' + result.monthCases);
   return result;
 };

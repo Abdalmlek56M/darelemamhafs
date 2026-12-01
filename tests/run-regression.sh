@@ -254,6 +254,11 @@ prep_p17() {
   mkuser p17_supervisor_fin '"supervisor.portal","supervisor.live","supervisor.unpaid","supervisor.students.read","finance.read"' || return 1
 }
 
+prep_p17_supervisor() {
+  prep_p17 || return 1
+  sudo -u postgres psql -X -q -v ON_ERROR_STOP=1 -d "$DB" -f - < "$ROOT/tests/regression/finance-permission-matrix/seed-current-month.sql" >/dev/null || return 1
+}
+
 prep_p21r() {
   prep_legacy_admin p21r_admin 'P21R-StrongPass!' || return 1
   psql_db -c "INSERT INTO students(id,student_code,full_name,status,joined_on) VALUES (gen_random_uuid(),'P21R-STUDENT','P21R Student','active',DATE '2026-01-01');
@@ -430,7 +435,7 @@ run_suite integrity-sql tests/regression/integrity-sql/run.mjs generic
 
 # --- P1-7 finance permission matrix (fixtures: seed.sql + 7 accounts) ------------------
 run_suite p17-api-matrix tests/regression/finance-permission-matrix/api-matrix.mjs generic prep_p17
-run_suite p17-supervisor-matrix tests/regression/finance-permission-matrix/supervisor-matrix.mjs generic prep_p17
+run_suite p17-supervisor-matrix tests/regression/finance-permission-matrix/supervisor-matrix.mjs generic prep_p17_supervisor
 
 # --- SQL verification suites (real objects, internal FAIL gates) -----------------------
 run_sql_suite sql-financial-void tests/regression/sql/financial_void_verify.sql

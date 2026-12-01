@@ -46,13 +46,15 @@ function keyOf(path) {
   return null;
 }
 
+// The student page and the charge audit are read for the current (Cairo) month, so the charge is too.
+const billingMonth = one("SELECT to_char(now() AT TIME ZONE 'Africa/Cairo','YYYY-MM');");
 one(`INSERT INTO students(id,student_code,full_name,status,joined_on)
   VALUES (gen_random_uuid(),'ADM-1','Admin Paging Student','active',DATE '2026-01-01');`);
 const seededStudent = one(`SELECT id FROM students WHERE student_code='ADM-1';`);
 const seededEnrollment = one(`INSERT INTO circle_enrollments(id,student_id,circle_id,starts_on,agreed_monthly_fee,status)
   VALUES (gen_random_uuid(),${q(seededStudent)},${q(c.circleId)},DATE '2026-01-01',0,'active') RETURNING id;`);
 one(`INSERT INTO monthly_charges(id,enrollment_id,billing_month,amount_due)
-  VALUES (gen_random_uuid(),${q(seededEnrollment)},date_trunc('month',current_date)::date,10);`);
+  VALUES (gen_random_uuid(),${q(seededEnrollment)},${q(billingMonth + '-01')},10);`);
 
 one(`INSERT INTO teacher_attendance(id,schedule_slot_id,circle_id,teacher_id,session_date,scheduled_start,duration_minutes,
   status,hourly_rate_snapshot,payable_amount,note,marked_by,actual_duration_minutes,pay_basis)
@@ -103,10 +105,10 @@ assert.equal(teacherHistory.headers.get('X-Total-Count'), '7');
 assert.equal(teacherHistory.body.attendance.length, 2);
 assert.equal(teacherHistory.body.attendanceTotal, 7);
 
-const collectionsSummary = await getJson('/api/summary/collections?month=2026-11');
+const collectionsSummary = await getJson(`/api/summary/collections?month=${billingMonth}`);
 assert.equal(collectionsSummary.status, 200);
 const collectionPages = [];
-for (let page = 1; page <= 2; page += 1) collectionPages.push(await getJson(`/api/collections?month=2026-11&page=${page}&pageSize=2`));
+for (let page = 1; page <= 2; page += 1) collectionPages.push(await getJson(`/api/collections?month=${billingMonth}&page=${page}&pageSize=2`));
 const collectionRows = collectionPages.flatMap(item => item.body);
 assert.equal(collectionPages[0].headers.get('X-Total-Count'), String(collectionRows.length));
 const cents = value => Math.round(Number(value) * 100);
@@ -191,7 +193,7 @@ const subscriptions = await getNew('/api/v1/teacher/subscriptions?month=2026-10&
 assert.equal(subscriptions.status, 200);
 assert.equal(subscriptions.headers.get('X-Total-Count'), '1');
 assert.equal(subscriptions.body.students.length, 1);
-const chargeAudit = await getJson('/api/admin/charge-audit?month=2026-11&page=1&pageSize=2');
+const chargeAudit = await getJson(`/api/admin/charge-audit?month=${billingMonth}&page=1&pageSize=2`);
 assert.equal(chargeAudit.headers.get('X-Total-Count'), '1');
 assert.equal(chargeAudit.body.rows.length, 1);
 const scopeTotal = Number(one(`SELECT count(*) FROM app_users u WHERE u.is_active=TRUE
