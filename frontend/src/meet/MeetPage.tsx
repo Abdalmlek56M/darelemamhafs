@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { CalendarDays, Film, Plus, RefreshCw, Video } from 'lucide-react'
 import { confirmAction } from '../components/common/confirmService'
 import type { DarApplicationContext } from '../application/useDarApplication'

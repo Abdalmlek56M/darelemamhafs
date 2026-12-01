@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { BookOpen, Copy, Database, LockKeyhole, Pencil, Plus, Search, Trash2, UserRound, Users } from 'lucide-react'
 import { formatDate, money } from '../lib/formatters'
 import { statusLabels } from '../domain/labels'
@@ -37,7 +37,7 @@ export default function StudentsPage({ ctx }: Props) {
     deps: [appliedSearch, statusFilter],
     pageSize: ADMIN_PAGE_SIZE,
   })
-  useReloadOnChange(ctx.students, studentsPage.reload)
+  useReloadOnChange(ctx.listVersions.students, studentsPage.reload)
   const canRead = ctx.has('students.read')
   const rows = canRead ? studentsPage.items : []
   const listFailedOrLoading = Boolean(studentsPage.error) || (studentsPage.loading && rows.length === 0)

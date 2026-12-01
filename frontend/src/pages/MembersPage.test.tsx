@@ -104,6 +104,7 @@ vi.mock('../services/apiClient', () => ({
 
 function createCtx() {
   return {
+    listVersions: { students: 0, teachers: 0, circles: 0, collections: 0, users: 0 },
     has: () => true,
     openHistory: vi.fn(),
     openTeacherDetails: vi.fn(),

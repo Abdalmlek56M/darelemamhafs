@@ -11,7 +11,7 @@ afterEach(() => { cleanup(); vi.restoreAllMocks() })
 function ctxWith(codes: string[]): DarApplicationContext {
   return {
     has: (code: string) => codes.includes(code),
-    students: [], users: [], session: { id: 'u1', permissionCodes: codes },
+    listVersions: { students: 0, teachers: 0, circles: 0, collections: 0, users: 0 }, session: { id: 'u1', permissionCodes: codes },
     openStudentCreate: vi.fn(), openUserCreate: vi.fn(),
   } as unknown as DarApplicationContext
 }

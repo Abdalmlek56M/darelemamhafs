@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { GraduationCap, LockKeyhole, Search, ShieldCheck, UserCheck, UserRound, Users } from 'lucide-react'
 import Empty from '../components/common/EmptyState'
 import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
@@ -80,7 +80,7 @@ export default function MembersPage({ ctx }: Props) {
   useEffect(() => {
     void loadMembers()
   }, [loadMembers])
-  useReloadOnChange(ctx.students, () => void loadMembers())
+  useReloadOnChange(ctx.listVersions.students, () => void loadMembers())
 
   const allMembers = useMemo(
     () => buildUnifiedMembers(students, teachers, users),

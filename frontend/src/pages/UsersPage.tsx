@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { LockKeyhole, Pencil, Plus, ShieldCheck } from 'lucide-react'
 import { knownPermissionNames } from '../domain/permissions'
 import { formatDate } from '../lib/formatters'
@@ -26,7 +26,7 @@ export default function UsersPage({ ctx }: Props) {
     return { items: response.data, meta: response.meta }
   }, [])
   const usersPage = usePagedResource<AdminUser>({ fetcher: fetchUsers, deps: [], pageSize: ADMIN_PAGE_SIZE })
-  useReloadOnChange(ctx.users, usersPage.reload)
+  useReloadOnChange(ctx.listVersions.users, usersPage.reload)
   const rows = usersPage.items
 
   const columns: ResponsiveColumn<AdminUser>[] = [

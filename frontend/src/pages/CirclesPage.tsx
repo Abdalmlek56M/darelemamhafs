@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { BookOpen, Eye, GraduationCap, Pencil, Plus, Search, Settings2, Trash2, Users, Video, Wallet } from 'lucide-react'
 import { money } from '../lib/formatters'
 import { circleTypeLabels } from '../domain/labels'
@@ -33,7 +33,7 @@ export default function CirclesPage({ ctx }: Props) {
     deps: [appliedSearch],
     pageSize: ADMIN_PAGE_SIZE,
   })
-  useReloadOnChange(ctx.circles, circlesPage.reload)
+  useReloadOnChange(ctx.listVersions.circles, circlesPage.reload)
 
   return <motion.section key="circles" className="students-page" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}}>
     <div className="page-toolbar">

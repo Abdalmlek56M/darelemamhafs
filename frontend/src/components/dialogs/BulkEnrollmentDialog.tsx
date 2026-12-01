@@ -2,6 +2,7 @@ import { useMemo, useState, type FormEvent } from 'react'
 import { CheckCircle2, Search, Users, X } from 'lucide-react'
 import Modal from '../common/Modal'
 import Field from '../common/Field'
+import { LoadFailure, LoadingNote } from '../common/LoadState'
 import { request } from '../../services/apiClient'
 import { cairoToday } from '../../lib/cairoDate'
 import type { Circle } from '../../domain/types'
@@ -137,7 +138,9 @@ export default function BulkEnrollmentDialog({ ctx, circle, close }: Props) {
           </div>
 
           <div className="be-list" role="group" aria-label="الطالبات المتاحات">
-            {filtered.length === 0 && <div className="be-empty"><Users size={20}/><p>لا توجد طالبات متاحات لهذه الحلقة{search ? ' بهذا البحث' : ''}.</p></div>}
+            {ctx.loadStatus.students.error && <LoadFailure what="الطالبات" message={ctx.loadStatus.students.error} onRetry={() => void ctx.loadStudents(true).catch(() => undefined)} />}
+            {ctx.loadStatus.students.loading && ctx.students.length === 0 && <LoadingNote what="الطالبات" />}
+            {filtered.length === 0 && !ctx.loadStatus.students.error && !(ctx.loadStatus.students.loading && ctx.students.length === 0) && <div className="be-empty"><Users size={20}/><p>لا توجد طالبات متاحات لهذه الحلقة{search ? ' بهذا البحث' : ''}.</p></div>}
             {filtered.map(student => {
               const isSelected = selectedSet.has(student.id)
               const rawFee = feeFor(student.id)

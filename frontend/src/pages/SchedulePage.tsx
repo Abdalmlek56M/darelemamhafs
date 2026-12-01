@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { Archive, BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, Plus, Trash2, Wallet, X, CalendarClock, BellRing, BellOff, UserCheck, UsersRound, Pencil, Save } from 'lucide-react'
 import Field from '../components/common/Field'
 import { weekDays } from '../domain/defaults'
@@ -39,6 +39,8 @@ export default function SchedulePage({ ctx }: Props) {
   const duplicateSlotKeys = useMemo(() => { const counts = new Map<string, number>(); for (const slot of visibleSlots) if (slot.isActive) { const key = `${slot.circleId}|${slot.dayOfWeek}|${slot.startsAt.slice(0,5)}`; counts.set(key, (counts.get(key) ?? 0) + 1) } return new Set(Array.from(counts.entries()).filter(([,count]) => count > 1).map(([key]) => key)) }, [visibleSlots])
   const visibleNextSessions = useMemo(() => ctx.nextSessions.filter(slot => slot.circleIsActive !== false && matchesScheduleFilter(slot)), [ctx.nextSessions, matchesScheduleFilter])
   const visibleMonthSessions = useMemo(() => ctx.monthSessions.filter(item => (circleFilter === 'all' || item.slot.circleId === circleFilter) && (teacherFilter === 'all' || (item.attendance?.teacherId ?? item.slot.teacherId) === teacherFilter)), [ctx.monthSessions, circleFilter, teacherFilter])
+  // Numbers from the attendance list are only shown once it loaded; a dash (never 0) while loading or failed.
+  const attendanceReady = ctx.loadStatus.attendance.loadedOnce && !ctx.loadStatus.attendance.error && !ctx.loadStatus.attendance.loading
   const visibleAttendanceRows = useMemo(() => ctx.attendanceRows.filter(row => (circleFilter === 'all' || row.circleId === circleFilter) && (teacherFilter === 'all' || row.teacherId === teacherFilter)), [ctx.attendanceRows, circleFilter, teacherFilter])
   const safePage = Math.min(Math.max(page, 1), Math.max(1, Math.ceil(visibleMonthSessions.length / SCHEDULE_PAGE_SIZE)));
   const pagedMonthSessions = useMemo(() => visibleMonthSessions.slice((safePage - 1) * SCHEDULE_PAGE_SIZE, safePage * SCHEDULE_PAGE_SIZE), [visibleMonthSessions, safePage]);
@@ -186,8 +188,8 @@ export default function SchedulePage({ ctx }: Props) {
 </div>
 </div>
 <section className="stats-grid compact-stats attendance-pay-stats">
-<Stat icon={<UserCheck size={18}/>} label="الحصص التي تم تسجيل حضورها" value={String(visibleAttendanceRows.filter(a=>a.status==='present').length)} note="في الشهر المحدد"/>
-<Stat icon={<Clock3 size={18}/>} label="إجمالي ساعات الحضور" value={new Intl.NumberFormat('ar-EG-u-nu-latn',{maximumFractionDigits:2}).format(visibleAttendanceRows.filter(a=>a.status==='present').reduce((sum,a)=>sum+a.durationMinutes/60,0))} note="للحضور المسجل فقط"/>{canReadFinance && <Stat icon={<Wallet size={18}/>} label="إجمالي الأجر المستحق" value={money(visibleAttendanceRows.filter(a=>a.status==='present').reduce((sum,a)=>sum+(a.payableAmount ?? 0),0))} note="بناء على أجر الساعة المحفوظ وقت الحضور"/>}</section>
+<Stat icon={<UserCheck size={18}/>} label="الحصص التي تم تسجيل حضورها" value={attendanceReady ? String(visibleAttendanceRows.filter(a=>a.status==='present').length) : '—'} note="في الشهر المحدد"/>
+<Stat icon={<Clock3 size={18}/>} label="إجمالي ساعات الحضور" value={attendanceReady ? new Intl.NumberFormat('ar-EG-u-nu-latn',{maximumFractionDigits:2}).format(visibleAttendanceRows.filter(a=>a.status==='present').reduce((sum,a)=>sum+a.durationMinutes/60,0)) : '—'} note="للحضور المسجل فقط"/>{canReadFinance && <Stat icon={<Wallet size={18}/>} label="إجمالي الأجر المستحق" value={attendanceReady ? money(visibleAttendanceRows.filter(a=>a.status==='present').reduce((sum,a)=>sum+(a.payableAmount ?? 0),0)) : '—'} note="بناء على أجر الساعة المحفوظ وقت الحضور"/>}</section>
 <ResponsiveTable
           caption="حضور المعلمات والطلاب"
           tableClassName="students-table wide-table schedule-session-table"

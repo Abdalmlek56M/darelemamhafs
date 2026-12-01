@@ -24,6 +24,7 @@ vi.mock('../services/apiClient', () => ({
 describe('TeachersPage phone column alignment', () => {
   it('centers the phone column header and cell in the teachers table', async () => {
     const ctx = {
+      listVersions: { students: 0, teachers: 0, circles: 0, collections: 0, users: 0 },
       has: () => true,
       openTeacherDetails: vi.fn(),
       openTeacherCreate: vi.fn(),

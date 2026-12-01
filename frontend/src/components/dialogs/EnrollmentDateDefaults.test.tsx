@@ -36,6 +36,8 @@ function bulkCtx() {
   return {
     has: () => false,
     students: [],
+    loadStatus: { students: { loading: false, error: null, loadedOnce: true } },
+    loadStudents: vi.fn(() => Promise.resolve()),
     circleRoster: [],
     saving: false,
     notifySystem: vi.fn(),

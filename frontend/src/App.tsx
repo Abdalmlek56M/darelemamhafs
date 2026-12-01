@@ -1,5 +1,5 @@
 import { lazy, useEffect, useRef, useState, type FormEvent } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, m as motion } from 'framer-motion'
 import { BookOpen, KeyRound, LockKeyhole, LogOut, Menu, Moon, MoreHorizontal, RefreshCw, Sun, X } from 'lucide-react'
 import SocialLinks from './components/common/SocialLinks'
 import AuthPage from './pages/AuthPage'
@@ -14,6 +14,8 @@ import LazyBoundary from './components/common/LazyBoundary'
 import DialogErrorBoundary from './components/common/DialogErrorBoundary'
 import { request } from './services/apiClient'
 import { useUrlTabSync } from './lib/urlTab'
+import MotionRoot from './components/common/MotionRoot'
+import './styles/admin.css'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
@@ -53,7 +55,7 @@ function focusableIn(container: HTMLElement | null): HTMLElement[] {
     .filter((element) => element.getClientRects().length > 0)
 }
 
-export default function App() {
+function AdminShell() {
   const ctx = useDarApplication()
   const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
   const [passwordChanging, setPasswordChanging] = useState(false)
@@ -246,4 +248,8 @@ export default function App() {
     <AnimatePresence>{passwordDialogOpen && <Modal title="تغيير كلمة المرور" subtitle="اكتب كلمة المرور الحالية ثم اختر كلمة مرور جديدة لا تقل عن 6 أحرف." close={closePasswordDialog}><form onSubmit={submitPasswordChange} className="form-grid"><Field label="كلمة المرور الحالية *" wide><input type="password" autoComplete="current-password" required value={passwordForm.currentPassword} onChange={e => setPasswordForm(f => ({ ...f, currentPassword: e.target.value }))} /></Field><Field label="كلمة المرور الجديدة *" wide><input type="password" autoComplete="new-password" required minLength={6} maxLength={200} value={passwordForm.newPassword} onChange={e => setPasswordForm(f => ({ ...f, newPassword: e.target.value }))} /></Field><Field label="تأكيد كلمة المرور الجديدة *" wide><input type="password" autoComplete="new-password" required minLength={6} maxLength={200} value={passwordForm.confirmPassword} onChange={e => setPasswordForm(f => ({ ...f, confirmPassword: e.target.value }))} /></Field><div className="wide"><ModalActions saving={passwordChanging} onCancel={closePasswordDialog} saveLabel="حفظ كلمة المرور" /></div></form></Modal>}</AnimatePresence>
     </DialogErrorBoundary>
   </div>
+}
+
+export default function App() {
+  return <MotionRoot><AdminShell /></MotionRoot>
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState, type Dispatch, type FormEventHandler, type SetStateAction } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { BookOpen, LockKeyhole, RefreshCw, ShieldCheck, UserRound, X } from 'lucide-react'
 import type { Branding, LoginCredentials, Notice, SetupCredentials } from '../domain/types'
 import SocialLinks from '../components/common/SocialLinks'

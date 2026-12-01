@@ -7,7 +7,7 @@ import type { DarApplicationContext } from '../application/useDarApplication'
 
 afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
-const ctx = { has: (code: string) => code === 'students.read', students: [], openHistory: vi.fn() } as unknown as DarApplicationContext
+const ctx = { has: (code: string) => code === 'students.read', listVersions: { students: 0 }, openHistory: vi.fn() } as unknown as DarApplicationContext
 const student = (n: number) => ({ id: `s${n}`, studentCode: `S-${n}`, fullName: `طالب رقم ${n}`, status: 'active', guardianName: null, guardianPhone: null, phone: null, circleNames: null })
 
 describe('MembersPage (UI-04)', () => {

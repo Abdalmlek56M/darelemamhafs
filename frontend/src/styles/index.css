@@ -1,17 +1,8 @@
+/* Shared base: loaded for every route (home, login, portal, room, teacher, supervisor, admin). */
 @import './tokens.css';
 @import './foundation.css';
 @import './students.css';
 @import './administration.css';
 @import './schedule-attendance.css';
-@import './finance.css';
-@import './refresh.css';
-@import './system-admin.css';
-@import './admin-insights.css';
-
-@import './reminders.css';
-
-@import './desktop-preferences.css';
-@import './management-reports.css';
-@import './responsive-admin.css';
 @import './touch.css';
 @import './states.css';

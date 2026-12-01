@@ -6,7 +6,7 @@ import useDarApplication from './useDarApplication'
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
 
 const branding = { brandName: 'دار الإمام حفص', logoDataUrl: null, facebookUrl: null, tiktokUrl: null, whatsappUrl: null }
-const session = { id: 'u1', username: 'admin', displayName: 'المدير', permissionCodes: ['students.read'] }
+const session = { id: 'u1', username: 'admin', displayName: 'المدير', permissionCodes: ['circles.read'] }
 
 let expired = false
 
@@ -17,7 +17,7 @@ function stubFetch(meStatus: number) {
     if (url.includes('/api/setup/status')) return json({ needsInitialAdmin: false })
     if (url.includes('/api/auth/me')) return meStatus === 200 ? json(session) : json({ message: 'Unauthorized' }, 401)
     if (url.includes('/health')) return json({ status: 'ok', database: 'connected' })
-    if (url.includes('/api/students')) return expired ? json({ message: 'Unauthorized' }, 401) : json([])
+    if (url.includes('/api/circles')) return expired ? json({ message: 'Unauthorized' }, 401) : json([])
     return json({})
   }))
 }
@@ -39,10 +39,10 @@ describe('expired admin session (401)', () => {
     stubFetch(200)
     const { result } = renderHook(() => useDarApplication())
     await waitFor(() => expect(result.current.gate).toBe('ready'))
-    await waitFor(() => expect(result.current.students).toEqual([]))
+    await waitFor(() => expect(result.current.circles).toEqual([]))
 
     expired = true
-    await act(async () => { await result.current.loadStudents().catch(() => undefined) })
+    await act(async () => { await result.current.loadCircles().catch(() => undefined) })
 
     await waitFor(() => expect(result.current.gate).toBe('login'))
     expect(result.current.session).toBeNull()
@@ -53,7 +53,7 @@ describe('expired admin session (401)', () => {
     stubFetch(200)
     const { result } = renderHook(() => useDarApplication())
     await waitFor(() => expect(result.current.gate).toBe('ready'))
-    await waitFor(() => expect(result.current.students).toEqual([]))
+    await waitFor(() => expect(result.current.circles).toEqual([]))
 
     act(() => {
       result.current.setStudentModal(true)
@@ -68,7 +68,7 @@ describe('expired admin session (401)', () => {
     expect(result.current.studentModal).toBe(true)
 
     expired = true
-    await act(async () => { await result.current.loadStudents().catch(() => undefined) })
+    await act(async () => { await result.current.loadCircles().catch(() => undefined) })
     await waitFor(() => expect(result.current.gate).toBe('login'))
 
     expect(result.current.studentModal).toBe(false)

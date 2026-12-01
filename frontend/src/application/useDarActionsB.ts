@@ -246,7 +246,8 @@ export function useDarActionsB(state: DarApplicationState, actionsA: ReturnType<
   // FINAL Z2: the frontend no longer calculates money. It renders the server summary;
   // while the summary is loading/after an error the values are empty, never a local formula.
   const downloadProfitSummary = () => { if (!serverProfit) { setToast({ tone: 'error', text: 'الملخص المالي لم يُحمّل بعد، فلا يمكن تنزيله. حاول بعد ظهوره على الشاشة.' }); return }; exportProfitSummary({ brandName: branding.brandName, currentMonthValue, dashboardProfit, teacherPaySummary, circleProfitSummary }) }
-  const changePage = (next: Page) => { if (!visiblePages.some(item=>item.id===next)) { setToast({tone:'error',text:'حسابك لا يملك صلاحية فتح القسم المطلوب.'}); return }; setPage(next); if(next==='students'&&has('students.read'))void loadStudents();if(next==='teachers'&&has('teachers.read'))void loadTeachers();if(next==='circles'&&has('circles.read'))void loadCircles();if(next==='schedule'){if(has('schedule.read')||has('schedule.edit')||has('attendance.read')||has('attendance.edit'))void loadScheduleSlots();if(has('attendance.read')||has('attendance.edit'))void loadAttendance()}if(next==='payments'&&has('finance.read')){void loadCollections();void loadReports();void loadAdvertisingExpenses()}if(next==='users')void loadUsers() }
+  // changePage: each screen loads its own data; big lists load on demand (see useDarApplicationState).
+  const changePage = (next: Page) => { if (!visiblePages.some(item=>item.id===next)) { setToast({tone:'error',text:'حسابك لا يملك صلاحية فتح القسم المطلوب.'}); return }; setPage(next) }
 
   const notifySystem = useCallback((tone: 'success' | 'error' | 'info', text: string) => setToast({ tone, text }), [])
   const saveBranding = (next: Branding) => { setBranding(next); localStorage.setItem('dar-brand-name', next.brandName) }

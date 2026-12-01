@@ -1,25 +1,23 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useState, type MutableRefObject } from 'react'
 import type {
-  AdminUser,
-  AdExpense,
-  AttendanceRow,
-  Circle,
-  CollectionRow,
-  Notice,
-  OperatingExpense,
-  Permission,
-  SavedReport,
-  ScheduleSlot,
-  Session,
-  Student,
-  StudentAttendanceSummary,
-  Teacher,
+  AdminUser, AdExpense, AttendanceRow, Circle, CollectionRow, Notice, OperatingExpense, Permission,
+  SavedReport, ScheduleSlot, Session, Student, StudentAttendanceSummary, Teacher,
 } from '../domain/types'
 import { request } from '../services/apiClient'
 import { initialLoadStatus, loadFailureMessage, type LoadStatusMap } from '../lib/loadStatus'
 
-export const TRACKED_LOADS = ['advertisingExpenses', 'operatingExpenses', 'reports', 'attendance', 'studentSummaries', 'scheduleSlots'] as const
+export const TRACKED_LOADS = ['students', 'teachers', 'circles', 'scheduleSlots', 'advertisingExpenses', 'operatingExpenses', 'reports', 'attendance', 'studentSummaries'] as const
 export type TrackedLoad = (typeof TRACKED_LOADS)[number]
+
+/** Lists a screen pages by itself: after a save they only get a "stale" signal (see ListVersions). */
+export const VERSIONED_LISTS = ['students', 'teachers', 'circles', 'collections', 'users'] as const
+export type VersionedList = (typeof VERSIONED_LISTS)[number]
+export type ListVersions = Record<VersionedList, number>
+export const initialListVersions = (): ListVersions => ({ students: 0, teachers: 0, circles: 0, collections: 0, users: 0 })
+
+/** Lists that are only fetched while a screen or dialog that needs them is open (UI-36). */
+export type LazyList = 'students' | 'collections' | 'advertisingExpenses' | 'operatingExpenses' | 'reports' | 'users' | 'attendance'
+export type WantedLists = Partial<Record<LazyList, boolean>>
 
 type HealthState = 'checking' | 'connected' | 'down'
 
@@ -42,38 +40,34 @@ type DarDataLoadersOptions = {
   setReports: (value: SavedReport[]) => void
   setUsers: (value: AdminUser[]) => void
   setPermissions: (value: Permission[]) => void
+  /** When given, a lazy list is only fetched while its flag is true; otherwise it just reports "changed". */
+  wanted?: MutableRefObject<WantedLists>
 }
 
+const anyOf = (session: Session | null, codes: string[]) => Boolean(session?.permissionCodes.some(code => codes.includes(code)))
+const SCHEDULE_READ = ['schedule.read', 'schedule.edit', 'attendance.read', 'attendance.edit']
+const ATTENDANCE_READ = ['attendance.read', 'attendance.edit']
+const monthParam = (value: string) => encodeURIComponent(value)
+
 /**
- * Data loaders for the legacy dashboard. Every loader is permission-gated
- * here as well as on the API, so the UI never renders data the session
- * cannot read. `refreshAll` aggregates settled results and surfaces the
- * first failure instead of aborting the whole refresh.
+ * Data loaders for the legacy dashboard. Every loader is permission-gated here as well as on the API,
+ * so the UI never renders data the session cannot read.
+ *  - `loadBase` runs at sign-in: health plus the small lists every screen uses (teachers, circles, weekly slots).
+ *  - Big lists (students, collections, expenses, reports, users, attendance) load when a screen needs them.
+ *  - `refreshAll` is the refresh button: reloads the base and signals every open list to reload.
  */
 export default function useDarDataLoaders({
-  session,
-  currentMonthValue,
-  busy,
-  setBusy,
-  setToast,
-  setHealth,
-  setStudents,
-  setTeachers,
-  setCircles,
-  setScheduleSlots,
-  setAttendanceRows,
-  setStudentAttendanceSummaries,
-  setAdvertisingExpenses,
-  setOperatingExpenses,
-  setCollections,
-  setReports,
-  setUsers,
-  setPermissions,
+  session, currentMonthValue, busy, setBusy, setToast, setHealth,
+  setStudents, setTeachers, setCircles, setScheduleSlots, setAttendanceRows, setStudentAttendanceSummaries,
+  setAdvertisingExpenses, setOperatingExpenses, setCollections, setReports, setUsers, setPermissions, wanted,
 }: DarDataLoadersOptions) {
   const [loadStatus, setLoadStatus] = useState<LoadStatusMap<TrackedLoad>>(() => initialLoadStatus(TRACKED_LOADS))
+  const [listVersions, setListVersions] = useState<ListVersions>(initialListVersions)
   const mark = useCallback((key: TrackedLoad, patch: Partial<LoadStatusMap<TrackedLoad>[TrackedLoad]>) => {
     setLoadStatus(current => ({ ...current, [key]: { ...current[key], ...patch } }))
   }, [])
+  const touch = useCallback((key: VersionedList) => setListVersions(current => ({ ...current, [key]: current[key] + 1 })), [])
+  const isWanted = useCallback((key: LazyList) => !wanted || wanted.current[key] === true, [wanted])
   /** Runs a loader and records loading / failed / loaded for `key`; the error still reaches the caller. */
   const track = useCallback(async <T,>(key: TrackedLoad, run: () => Promise<T>): Promise<T> => {
     mark(key, { loading: true, error: null })
@@ -86,6 +80,7 @@ export default function useDarDataLoaders({
       throw error
     }
   }, [mark])
+  const can = useCallback((code: string) => Boolean(session?.permissionCodes.includes(code)), [session])
 
   const checkHealth = useCallback(async () => {
     try {
@@ -94,114 +89,100 @@ export default function useDarDataLoaders({
     } catch { setHealth('down') }
   }, [setHealth])
 
-  const loadStudents = useCallback(async () => {
-    if (!session?.permissionCodes.includes('students.read')) return
-    setStudents(await request<Student[]>('/api/students'))
-  }, [session, setStudents])
+  // `quiet` = the screen asked for the data itself (no "saved something" signal for the paged lists).
+  const loadStudents = useCallback(async (quiet = false) => {
+    if (!can('students.read')) return
+    if (isWanted('students')) setStudents(await track('students', () => request<Student[]>('/api/students')))
+    if (!quiet) touch('students')
+  }, [can, setStudents, isWanted, touch, track])
 
   const loadTeachers = useCallback(async () => {
-    if (!session?.permissionCodes.includes('teachers.read')) return
-    setTeachers(await request<Teacher[]>('/api/teachers'))
-  }, [session, setTeachers])
+    if (!can('teachers.read')) return
+    setTeachers(await track('teachers', () => request<Teacher[]>('/api/teachers')))
+    touch('teachers')
+  }, [can, setTeachers, track, touch])
 
   const loadCircles = useCallback(async () => {
-    if (!session?.permissionCodes.includes('circles.read')) return
-    setCircles(await request<Circle[]>('/api/circles'))
-  }, [session, setCircles])
+    if (!can('circles.read')) return
+    setCircles(await track('circles', () => request<Circle[]>('/api/circles')))
+    touch('circles')
+  }, [can, setCircles, track, touch])
 
   const loadScheduleSlots = useCallback(async () => {
-    if (!session?.permissionCodes.some(code => ['schedule.read', 'schedule.edit', 'attendance.read', 'attendance.edit'].includes(code))) return
+    if (!anyOf(session, SCHEDULE_READ)) return
     setScheduleSlots(await track('scheduleSlots', () => request<ScheduleSlot[]>('/api/schedule-slots')))
   }, [session, setScheduleSlots, track])
 
-  const loadAttendance = useCallback(async (month = currentMonthValue) => {
-    if (!session?.permissionCodes.some(code => code === 'attendance.read' || code === 'attendance.edit')) return
-    const summaries = track('studentSummaries', () => request<StudentAttendanceSummary[]>(`/api/student-attendance/session-summary?month=${encodeURIComponent(month)}`))
+  const loadAttendance = useCallback(async (target = currentMonthValue) => {
+    if (!anyOf(session, ATTENDANCE_READ) || !isWanted('attendance')) return
+    const summaries = track('studentSummaries', () => request<StudentAttendanceSummary[]>(`/api/student-attendance/session-summary?month=${monthParam(target)}`))
       .catch(() => null)
-    const teacherRows = await track('attendance', () => request<AttendanceRow[]>(`/api/teacher-attendance?month=${encodeURIComponent(month)}`))
-    setAttendanceRows(teacherRows)
-    // A failed summary keeps the old numbers out of the screen: the page reads loadStatus.studentSummaries.
+    setAttendanceRows(await track('attendance', () => request<AttendanceRow[]>(`/api/teacher-attendance?month=${monthParam(target)}`)))
+    // A failed summary keeps old numbers off the screen: the page reads loadStatus.studentSummaries.
     const studentSummaries = await summaries
     if (studentSummaries) setStudentAttendanceSummaries(studentSummaries)
-  }, [session, currentMonthValue, setAttendanceRows, setStudentAttendanceSummaries, track])
+  }, [session, currentMonthValue, setAttendanceRows, setStudentAttendanceSummaries, track, isWanted])
 
-  // retry targets for LoadState (re-run with the month the screen shows)
-  const loadAdvertisingExpenses = useCallback(async (month = currentMonthValue) => {
-    if (!session?.permissionCodes.includes('finance.read')) return
-    setAdvertisingExpenses(await track('advertisingExpenses', () => request<AdExpense[]>(`/api/advertising-expenses?month=${encodeURIComponent(month)}`)))
-  }, [session, currentMonthValue, setAdvertisingExpenses, track])
+  const loadAdvertisingExpenses = useCallback(async (target = currentMonthValue) => {
+    if (!can('finance.read') || !isWanted('advertisingExpenses')) return
+    setAdvertisingExpenses(await track('advertisingExpenses', () => request<AdExpense[]>(`/api/advertising-expenses?month=${monthParam(target)}`)))
+  }, [can, currentMonthValue, setAdvertisingExpenses, track, isWanted])
 
-  const loadOperatingExpenses = useCallback(async (month = currentMonthValue) => {
-    if (!session?.permissionCodes.includes('finance.read')) return
-    setOperatingExpenses(await track('operatingExpenses', () => request<OperatingExpense[]>(`/api/operating-expenses?month=${encodeURIComponent(month)}`)))
-  }, [session, currentMonthValue, setOperatingExpenses, track])
+  const loadOperatingExpenses = useCallback(async (target = currentMonthValue) => {
+    if (!can('finance.read') || !isWanted('operatingExpenses')) return
+    setOperatingExpenses(await track('operatingExpenses', () => request<OperatingExpense[]>(`/api/operating-expenses?month=${monthParam(target)}`)))
+  }, [can, currentMonthValue, setOperatingExpenses, track, isWanted])
 
-  const loadCollections = useCallback(async (month = currentMonthValue) => {
-    if (!session?.permissionCodes.includes('finance.read')) return
-    setCollections(await request<CollectionRow[]>(`/api/collections?month=${encodeURIComponent(month)}`))
-  }, [session, currentMonthValue, setCollections])
+  const loadCollections = useCallback(async (target = currentMonthValue, quiet = false) => {
+    if (!can('finance.read')) return
+    if (isWanted('collections')) setCollections(await request<CollectionRow[]>(`/api/collections?month=${monthParam(target)}`))
+    if (!quiet) touch('collections')
+  }, [can, currentMonthValue, setCollections, isWanted, touch])
 
-  const loadReports = useCallback(async (month = currentMonthValue) => {
-    if (!session?.permissionCodes.includes('finance.read')) return
-    setReports(await track('reports', () => request<SavedReport[]>(`/api/collection-reports?month=${encodeURIComponent(month)}`)))
-  }, [session, currentMonthValue, setReports, track])
+  const loadReports = useCallback(async (target = currentMonthValue) => {
+    if (!can('finance.read') || !isWanted('reports')) return
+    setReports(await track('reports', () => request<SavedReport[]>(`/api/collection-reports?month=${monthParam(target)}`)))
+  }, [can, currentMonthValue, setReports, track, isWanted])
 
-  const loadUsers = useCallback(async () => {
-    if (!session?.permissionCodes.includes('users.manage')) return
-    const [accountRows, permissionRows] = await Promise.all([
-      request<AdminUser[]>('/api/admin/users'),
-      request<Permission[]>('/api/admin/permissions'),
-    ])
-    setUsers(accountRows)
-    setPermissions(permissionRows)
-  }, [session, setUsers, setPermissions])
+  const loadUsers = useCallback(async (quiet = false) => {
+    if (!can('users.manage')) return
+    if (isWanted('users')) {
+      const [accountRows, permissionRows] = await Promise.all([
+        request<AdminUser[]>('/api/admin/users'),
+        request<Permission[]>('/api/admin/permissions'),
+      ])
+      setUsers(accountRows)
+      setPermissions(permissionRows)
+    }
+    if (!quiet) touch('users')
+  }, [can, setUsers, setPermissions, isWanted, touch])
+
+  /** Sign-in load: only what every screen needs. Failures are recorded per list and shown by the screens. */
+  const loadBase = useCallback(async () => {
+    const results = await Promise.allSettled([checkHealth(), loadTeachers(), loadCircles(), loadScheduleSlots()])
+    const failure = results.find((result): result is PromiseRejectedResult => result.status === 'rejected')
+    if (failure) setToast({ tone: 'error', text: failure.reason instanceof Error ? failure.reason.message : 'تعذر تحميل بعض البيانات.' })
+  }, [checkHealth, loadTeachers, loadCircles, loadScheduleSlots, setToast])
 
   const refreshAll = useCallback(async () => {
     if (busy) return
-    const refreshStartedAt = Date.now()
     setBusy(true)
-    const jobs: Promise<unknown>[] = [checkHealth()]
-    if (session?.permissionCodes.includes('students.read')) jobs.push(loadStudents())
-    if (session?.permissionCodes.includes('teachers.read')) jobs.push(loadTeachers())
-    if (session?.permissionCodes.includes('circles.read')) jobs.push(loadCircles())
-    if (session?.permissionCodes.some(code => ['schedule.read', 'schedule.edit', 'attendance.read', 'attendance.edit'].includes(code))) jobs.push(loadScheduleSlots())
-    if (session?.permissionCodes.some(code => code === 'attendance.read' || code === 'attendance.edit')) jobs.push(loadAttendance())
-    if (session?.permissionCodes.includes('finance.read')) {
-      jobs.push(loadCollections())
-      jobs.push(loadReports())
-      jobs.push(loadAdvertisingExpenses())
-      jobs.push(loadOperatingExpenses())
-    }
-    if (session?.permissionCodes.includes('users.manage')) jobs.push(loadUsers())
+    const jobs: Promise<unknown>[] = [checkHealth(), loadTeachers(), loadCircles(), loadScheduleSlots(), loadStudents(), loadAttendance(),
+      loadCollections(), loadReports(), loadAdvertisingExpenses(), loadOperatingExpenses(), loadUsers()]
     try {
       const results = await Promise.allSettled(jobs)
       const failures = results.filter(result => result.status === 'rejected') as PromiseRejectedResult[]
       if (failures.length) {
-        setToast({
-          tone: 'error',
-          text: failures[0].reason instanceof Error ? failures[0].reason.message : 'تعذر تحديث بعض البيانات.',
-        })
+        setToast({ tone: 'error', text: failures[0].reason instanceof Error ? failures[0].reason.message : 'تعذر تحديث بعض البيانات.' })
       }
     } finally {
-      const visibleDuration = Date.now() - refreshStartedAt
-      if (visibleDuration < 1150) await new Promise(resolve => window.setTimeout(resolve, 1150 - visibleDuration))
       setBusy(false)
     }
-  }, [busy, checkHealth, loadStudents, loadTeachers, loadCircles, loadScheduleSlots, loadAttendance, loadAdvertisingExpenses, loadOperatingExpenses, loadCollections, loadReports, loadUsers, session, setBusy, setToast])
+  }, [busy, checkHealth, loadTeachers, loadCircles, loadScheduleSlots, loadStudents, loadAttendance, loadAdvertisingExpenses, loadOperatingExpenses, loadCollections, loadReports, loadUsers, setBusy, setToast])
 
   return {
-    checkHealth,
-    loadStudents,
-    loadTeachers,
-    loadCircles,
-    loadScheduleSlots,
-    loadAttendance,
-    loadAdvertisingExpenses,
-    loadOperatingExpenses,
-    loadCollections,
-    loadReports,
-    loadUsers,
-    refreshAll,
-    loadStatus,
+    checkHealth, loadStudents, loadTeachers, loadCircles, loadScheduleSlots, loadAttendance,
+    loadAdvertisingExpenses, loadOperatingExpenses, loadCollections, loadReports, loadUsers,
+    loadBase, refreshAll, loadStatus, listVersions,
   }
 }

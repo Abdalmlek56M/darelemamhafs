@@ -103,7 +103,6 @@ export default function SystemAdminView({ permissions, branding, onBrandingSaved
 
   const loadTab = useCallback(async (requested: Tab = tab) => {
     setLoading(true); setRefreshing(true)
-    const minimumFeedback = new Promise(resolve => window.setTimeout(resolve, 1000))
     try {
       if (requested === 'settings' && can('settings.manage')) {
         const loaded = await api<AdminSettings>('/api/admin/settings')
@@ -122,7 +121,7 @@ export default function SystemAdminView({ permissions, branding, onBrandingSaved
       if (requested === 'backups' && can('backup.manage')) setBackupRows(await api<BackupRecord[]>('/api/admin/backups'))
       if (requested === 'reset' && can('trash.manage') && can('backup.manage')) setResetCandidates(await api<ResetCandidates>('/api/admin/reset-candidates'))
     } catch (error) { notify('error', error instanceof Error ? error.message : 'تعذر تحميل بيانات قسم النظام.') }
-    finally { await minimumFeedback; setLoading(false); setRefreshing(false) }
+    finally { setLoading(false); setRefreshing(false) }
   }, [tab, can, notify, auditMonth, auditPage, trashPage])
   useEffect(() => { void loadTab(tab) }, [tab, loadTab])
 

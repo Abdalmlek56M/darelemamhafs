@@ -11,7 +11,7 @@ import { request, requestForm } from '../services/apiClient'
 import { idempotencyHeaders, newIdempotencyKey } from '../lib/idempotency'
 import { navItems } from '../domain/navigation'
 import useScheduleNotifications from './useScheduleNotifications'
-import useDarDataLoaders from './useDarDataLoaders'
+import useDarDataLoaders, { type WantedLists } from './useDarDataLoaders'
 import useDarAuth from './useDarAuth'
 import useStudentActions from './useStudentActions'
 import useTeacherActions from './useTeacherActions'
@@ -153,13 +153,23 @@ export function useDarApplicationState() {
     if (gate === 'ready' && session && visiblePages.length > 0 && !visiblePages.some(item => item.id === page)) setPage(visiblePages[0].id)
   }, [gate, session, page, visiblePages])
 
+  // Screens (and the dialogs they open) that need a big list. Everything else is not fetched at sign-in (UI-36).
+  const wantedLists = useRef<WantedLists>({})
+  const needsStudents = enrollmentModal || selectedCircle !== null || page === 'system'
+  const needsFinance = page === 'payments' || chargeModal || paymentModal
+  const needsUsers = page === 'users' || userModal
+  const needsAttendance = page === 'schedule'
+  wantedLists.current = {
+    students: needsStudents, collections: needsFinance, advertisingExpenses: needsFinance, operatingExpenses: needsFinance,
+    reports: page === 'payments', users: needsUsers, attendance: needsAttendance,
+  }
   const {
     checkHealth, loadStudents, loadTeachers, loadCircles, loadScheduleSlots, loadAttendance,
-    loadAdvertisingExpenses, loadOperatingExpenses, loadCollections, loadReports, loadUsers, refreshAll, loadStatus,
+    loadAdvertisingExpenses, loadOperatingExpenses, loadCollections, loadReports, loadUsers, refreshAll, loadStatus, loadBase, listVersions,
   } = useDarDataLoaders({
     session, currentMonthValue, busy, setBusy, setToast, setHealth,
     setStudents, setTeachers, setCircles, setScheduleSlots, setAttendanceRows, setStudentAttendanceSummaries,
-    setAdvertisingExpenses, setOperatingExpenses, setCollections, setReports, setUsers, setPermissions,
+    setAdvertisingExpenses, setOperatingExpenses, setCollections, setReports, setUsers, setPermissions, wanted: wantedLists,
   })
 
   const clearSessionData = () => {
@@ -192,9 +202,23 @@ export function useDarApplicationState() {
     setSession, setFirstPage, setGate, setPage, setSaving, setToast, setBranding,
     setHistory, setSelectedStudent, setSelectedStudentPreview, onSessionCleared: clearSessionData,
   })
-  useEffect(() => { if (gate === 'ready' && session) void refreshAll() }, [gate, session?.id])
-  useEffect(() => { if (gate !== 'ready' || !session) return; if (has('finance.read')) { void loadCollections(currentMonthValue); void loadAdvertisingExpenses(currentMonthValue); void loadOperatingExpenses(currentMonthValue); if (page === 'payments') void loadReports(currentMonthValue) } }, [gate, session?.id, page, currentMonthValue, has, loadCollections, loadReports, loadAdvertisingExpenses, loadOperatingExpenses])
-  useEffect(() => { if (gate !== 'ready' || !session) return; if (page === 'schedule' && (has('schedule.read')||has('schedule.edit')||has('attendance.read')||has('attendance.edit'))) void loadScheduleSlots(); if (has('attendance.read')||has('attendance.edit')) void loadAttendance(currentMonthValue) }, [gate, session?.id, page, currentMonthValue, has, loadScheduleSlots, loadAttendance])
+  const signedIn = gate === 'ready' && Boolean(session)
+  const ignore = () => undefined // failures are recorded per list (loadStatus) and shown by the screens
+  useEffect(() => { if (signedIn) void loadBase() }, [signedIn, session?.id])
+  useEffect(() => { if (signedIn && needsStudents) void loadStudents(true).catch(ignore) }, [signedIn, needsStudents])
+  useEffect(() => { if (signedIn && needsUsers) void loadUsers(true).catch(ignore) }, [signedIn, needsUsers])
+  useEffect(() => {
+    if (!signedIn || !needsFinance || !has('finance.read')) return
+    void loadCollections(currentMonthValue, true).catch(ignore)
+    void loadAdvertisingExpenses(currentMonthValue).catch(ignore)
+    void loadOperatingExpenses(currentMonthValue).catch(ignore)
+  }, [signedIn, needsFinance, currentMonthValue, has, loadCollections, loadAdvertisingExpenses, loadOperatingExpenses])
+  useEffect(() => { if (signedIn && page === 'payments' && has('finance.read')) void loadReports(currentMonthValue).catch(ignore) }, [signedIn, page, currentMonthValue, has, loadReports])
+  useEffect(() => {
+    if (!signedIn || page !== 'schedule') return
+    void loadScheduleSlots().catch(ignore)
+    void loadAttendance(currentMonthValue).catch(ignore)
+  }, [signedIn, page, currentMonthValue, loadScheduleSlots, loadAttendance])
   useEffect(() => { if (paymentReceiptPreview) return () => URL.revokeObjectURL(paymentReceiptPreview) }, [paymentReceiptPreview])
 
   const emptyDashboardProfit: ProfitDashboardSummary = {
@@ -253,7 +277,7 @@ export function useDarApplicationState() {
     loadUsers, refreshAll, clearSessionData, setup,
     setSetup, login, setLogin, doSetup,
     doLogin, quickLogin, logout, dashboardProfit,
-    teacherPaySummary, circleProfitSummary, loadStatus, profitState,
+    teacherPaySummary, circleProfitSummary, loadStatus, profitState, listVersions,
     stopNotificationAudio: stopNotificationAudioNow,
   }
 }

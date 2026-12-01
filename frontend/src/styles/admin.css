@@ -1,0 +1,9 @@
+/* Admin dashboard only: imported by App.tsx, so the home, login, room and teacher routes do not download it (UI-39). */
+@import './finance.css';
+@import './refresh.css';
+@import './system-admin.css';
+@import './admin-insights.css';
+@import './reminders.css';
+@import './desktop-preferences.css';
+@import './management-reports.css';
+@import './responsive-admin.css';

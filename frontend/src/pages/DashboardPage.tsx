@@ -1,9 +1,10 @@
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { AlertCircle, ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Database, Download, GraduationCap, ShieldCheck, Users, Wallet, CircleDollarSign, CalendarClock, BellRing } from 'lucide-react'
 import Stat from '../components/common/Stat'
 import { money } from '../lib/formatters'
 import Empty from '../components/common/EmptyState'
 import LoadState from '../components/common/LoadState'
+import useDashboardCounts from '../application/useDashboardCounts'
 import MonthPicker from '../components/common/MonthPicker'
 import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
 import { weekDays } from '../domain/defaults'
@@ -15,6 +16,10 @@ import { findTeacherCircleByName } from '../application/selectors'
 type Props = { ctx: DarApplicationContext }
 
 export default function DashboardPage({ ctx }: Props) {
+  const counts = useDashboardCounts(ctx.has('students.read'))
+  const teachersLoaded = ctx.loadStatus.teachers.loadedOnce
+  const circlesLoaded = ctx.loadStatus.circles.loadedOnce
+  const dash = '—' // shown instead of a zero while a number is loading or failed
   const circleColumns: ResponsiveColumn<(typeof ctx.circleProfitSummary)[number]>[] = [
     { key: 'circle', header: 'الحلقة', primary: true, render: (row) => <><strong>{row.circleName}</strong>{row.uncharged > 0 && <small className="sub-cell">{row.uncharged} التحاق بلا استحقاق</small>}</> },
     { key: 'billed', header: 'الاستحقاق المسجل', render: (row) => money(row.billed) },
@@ -60,10 +65,10 @@ export default function DashboardPage({ ctx }: Props) {
 <span className={`data-note ${ctx.health==='connected'?'text-success':''}`}>{ctx.health==='connected'?'البيانات متصلة بقاعدة PostgreSQL':'الاتصال غير متاح'}</span>
 </section>
           <section className="stats-grid">
-            {ctx.has('students.read')&&<Stat icon={<Users size={20}/>} label="الطلاب" value={String(ctx.students.length)} note="إجمالي السجلات المسجلة"/>}
-            {ctx.has('teachers.read')&&<Stat icon={<GraduationCap size={20}/>} label="المعلمات النشطات" value={String(ctx.teachers.filter(t=>t.status==='active').length)} note="الأجر بالساعة والحلقات المسندة"/>}
-            {ctx.has('circles.read')&&<Stat icon={<BookOpen size={20}/>} label="الحلقات النشطة" value={String(ctx.circles.filter(c=>c.isActive).length)} note="معلمات ورسوم مخصصة لكل حلقة"/>}
-            {ctx.has('finance.read')&&<Stat icon={<Wallet size={20}/>} label="تحصيل الشهر" value={money(ctx.currentMonthTotals.paid)} note={`المتبقي ${money(ctx.currentMonthTotals.balance)}`}/>}
+            {ctx.has('students.read')&&<Stat icon={<Users size={20}/>} label="الطلاب" value={counts.total === null ? dash : String(counts.total)} note={counts.error ? 'تعذر تحميل العدد' : 'إجمالي السجلات المسجلة'}/>}
+            {ctx.has('teachers.read')&&<Stat icon={<GraduationCap size={20}/>} label="المعلمات النشطات" value={teachersLoaded ? String(ctx.teachers.filter(t=>t.status==='active').length) : dash} note={ctx.loadStatus.teachers.error ? 'تعذر تحميل العدد' : 'الأجر بالساعة والحلقات المسندة'}/>}
+            {ctx.has('circles.read')&&<Stat icon={<BookOpen size={20}/>} label="الحلقات النشطة" value={circlesLoaded ? String(ctx.circles.filter(c=>c.isActive).length) : dash} note={ctx.loadStatus.circles.error ? 'تعذر تحميل العدد' : 'معلمات ورسوم مخصصة لكل حلقة'}/>}
+            {ctx.has('finance.read')&&<Stat icon={<Wallet size={20}/>} label="تحصيل الشهر" value={ctx.serverProfit ? money(ctx.serverProfit.dashboard.collected) : dash} note={ctx.serverProfit ? `المتبقي ${money(ctx.serverProfit.dashboard.balance)}` : ctx.profitState.error ? 'تعذر تحميل المبلغ' : 'جارٍ التحميل…'}/>}
           </section>
           {ctx.has('finance.read')&&<section className="dashboard-profit glass">
 <div className="dashboard-finance-heading">

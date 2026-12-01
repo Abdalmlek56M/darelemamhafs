@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { Clock3, GraduationCap, LockKeyhole, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { money } from '../lib/formatters'
 import { teacherStatusLabels } from '../domain/labels'
@@ -37,7 +37,7 @@ export default function TeachersPage({ ctx }: Props) {
     deps: [appliedSearch, statusFilter],
     pageSize: ADMIN_PAGE_SIZE,
   })
-  useReloadOnChange(ctx.teachers, teachersPage.reload)
+  useReloadOnChange(ctx.listVersions.teachers, teachersPage.reload)
   const canRead = ctx.has('teachers.read')
   const rows = canRead ? teachersPage.items : []
 

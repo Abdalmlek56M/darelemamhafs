@@ -1,5 +1,5 @@
 import { useCallback } from 'react'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { Ban, CalendarDays, CheckCircle2, Download, Eye, FileImage, FileText, Pencil, Plus, Trash2, Wallet, CircleDollarSign, Megaphone } from 'lucide-react'
 import Stat from '../components/common/Stat'
 import { formatDate, formatDateTime, money } from '../lib/formatters'
@@ -14,7 +14,7 @@ import type { AdExpense, CollectionRow, OperatingExpense } from '../domain/types
 import FinanceEntryCreateOnlyPanel from '../components/FinanceEntryCreateOnlyPanel'
 import ChargeAuditPanel from '../components/ChargeAuditPanel'
 import Pager from '../components/common/Pager'
-import LoadState from '../components/common/LoadState'
+import LoadState, { LoadFailure } from '../components/common/LoadState'
 import { useReloadOnChange } from '../hooks/useReloadOnChange'
 import { requestPage } from '../services/apiClient'
 import { usePagedResource } from '../hooks/usePagedResource'
@@ -26,13 +26,17 @@ type Props = { ctx: DarApplicationContext }
 
 export default function PaymentsPage({ ctx }: Props) {
   const canReadFinance = ctx.has('finance.read')
+  // Month totals come from the server calculation; a dash (never 0) while it loads or failed.
+  const totals = ctx.serverProfit?.dashboard
+  const totalOrDash = (value: number | undefined) => value === undefined ? '—' : money(value)
+  const totalsNote = (note: string) => totals ? note : ctx.profitState.error ? 'تعذر تحميل المبلغ' : 'جارٍ التحميل…'
 
   const fetchCollections = useCallback(async (page: number, pageSize: number) => {
     const response = await requestPage<CollectionRow[]>(`/api/collections${buildListQuery({ page, pageSize, month: ctx.currentMonthValue })}`, undefined, ADMIN_PAGE_SIZE)
     return { items: response.data, meta: response.meta }
   }, [ctx.currentMonthValue])
   const collectionsPage = usePagedResource<CollectionRow>({ fetcher: fetchCollections, deps: [ctx.currentMonthValue], pageSize: ADMIN_PAGE_SIZE, enabled: canReadFinance })
-  useReloadOnChange(ctx.collections, collectionsPage.reload)
+  useReloadOnChange(ctx.listVersions.collections, collectionsPage.reload)
 
   const collectionColumns: ResponsiveColumn<CollectionRow>[] = [
     {
@@ -95,11 +99,12 @@ export default function PaymentsPage({ ctx }: Props) {
       </div>
     </div>
 
+    {canReadFinance && ctx.profitState.error && <LoadFailure what="ملخص الشهر" message={ctx.profitState.error} onRetry={ctx.profitState.reload}/>}
     {canReadFinance && <section className="stats-grid compact-stats finance-stats">
-      <Stat icon={<CircleDollarSign size={19}/>} label="إجمالي الاستحقاق" value={money(ctx.currentMonthTotals.due)} note="حسب الاستحقاقات المحددة"/>
-      <Stat icon={<CheckCircle2 size={19}/>} label="إجمالي المحصل" value={money(ctx.currentMonthTotals.paid)} note="كل الدفعات المسجلة"/>
-      <Stat icon={<Wallet size={19}/>} label="المتبقي" value={money(ctx.currentMonthTotals.balance)} note="المستحق ناقص المدفوع"/>
-      <Stat icon={<Megaphone size={19}/>} label="تكلفة إعلانات الشهر" value={money(ctx.advertisingExpenses.reduce((sum, ad) => sum + ad.monthAmount, 0))} note="إجمالي الحملات المرتبطة بالحلقات"/>
+      <Stat icon={<CircleDollarSign size={19}/>} label="إجمالي الاستحقاق" value={totalOrDash(totals?.billed)} note={totalsNote('حسب الاستحقاقات المحددة')}/>
+      <Stat icon={<CheckCircle2 size={19}/>} label="إجمالي المحصل" value={totalOrDash(totals?.collected)} note={totalsNote('كل الدفعات المسجلة')}/>
+      <Stat icon={<Wallet size={19}/>} label="المتبقي" value={totalOrDash(totals?.balance)} note={totalsNote('المستحق ناقص المدفوع')}/>
+      <Stat icon={<Megaphone size={19}/>} label="تكلفة إعلانات الشهر" value={totalOrDash(totals?.advertising)} note={totalsNote('إجمالي الحملات المرتبطة بالحلقات')}/>
     </section>}
 
     {canReadFinance && <ChargeAuditPanel ctx={ctx} />}

@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { BellRing, ImagePlus, MonitorCog, Play, UserRound, VolumeX } from 'lucide-react'
 import SystemAdminView from '../SystemAdminView'
 import type { DarApplicationContext } from '../application/useDarApplication'

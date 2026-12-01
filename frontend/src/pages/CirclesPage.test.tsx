@@ -34,13 +34,14 @@ const circleB: Circle = {
 }
 
 describe('CirclesPage live refresh after circle creation (F3)', () => {
-  it('reloads the circles list when ctx.circles updates without a page reload', async () => {
+  it('reloads the circles list when the circles version changes without a page reload', async () => {
     requestPageMock
       .mockResolvedValueOnce({ data: [circleA], meta: { page: 1, pageSize: 50, total: 1, truncated: false } })
       .mockResolvedValueOnce({ data: [circleA, circleB], meta: { page: 1, pageSize: 50, total: 2, truncated: false } })
 
     const makeCtx = (circles: Circle[]) => ({
       circles,
+      listVersions: { students: 0, teachers: 0, circles: circles.length, collections: 0, users: 0 },
       has: () => true,
       openCircleCreate: vi.fn(),
       openCircleDetails: vi.fn(),

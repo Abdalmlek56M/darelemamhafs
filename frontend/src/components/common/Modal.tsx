@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { motion } from 'framer-motion'
+import { m as motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { isTopModal, MODAL_BASE_Z, prefersTouchInput, pushModal } from './modalStack'
 
