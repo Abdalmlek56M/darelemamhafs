@@ -2,6 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Megaphone, MessageSquareText, RefreshCw } from 'lucide-react'
 import { api } from '../system/api'
 import { requestPage } from '../services/apiClient'
+import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
+import LoadState from '../components/common/LoadState'
 import Pager from '../components/common/Pager'
 import { ADMIN_PAGE_SIZE } from '../lib/pagination'
 import { formatDate } from '../lib/formatters'
@@ -43,6 +45,15 @@ export default function TeacherNotesPage() {
   const teachers = data?.teachers ?? []
   const teacherOptions = useMemo(() => [...teachers].sort((a, b) => a.name.localeCompare(b.name, 'ar')), [teachers])
 
+  const columns: ResponsiveColumn<AdminTeacherNote>[] = [
+    { key: 'date', header: 'التاريخ', render: (item) => formatDate(item.date) },
+    { key: 'teacher', header: 'المعلمة', primary: true, render: (item) => <strong>{item.teacherName}</strong> },
+    { key: 'circle', header: 'الحلقة', render: (item) => item.circleName },
+    { key: 'kind', header: 'النوع', render: (item) => <span className={`admin-note-kind kind-${item.kind}`}><MessageSquareText size={12} /> {item.kind === 'session' ? 'حصة' : 'طالبة'}</span> },
+    { key: 'student', header: 'الطالبة', render: (item) => item.studentName ? <>{item.studentName}<small className="sub-cell">{item.studentCode}</small></> : '—' },
+    { key: 'note', header: 'الملاحظة', className: 'admin-note-text', render: (item) => item.note },
+  ]
+
   return (
     <section className="admin-insights-page">
       <div className="page-toolbar">
@@ -77,46 +88,20 @@ export default function TeacherNotesPage() {
         <span className="admin-insight-count">{notes.length} ملاحظة</span>
       </div>
 
-      {error && <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={() => void load(kind, teacherId)}>إعادة المحاولة</button></div>}
-      {loading && notes.length === 0 && <div className="empty-inline">جارٍ تحميل الملاحظات…</div>}
-      {!loading && notes.length === 0 && <div className="empty-inline">لا توجد ملاحظات في هذا التصنيف.</div>}
-
-      {notes.length > 0 && (
+      <LoadState what="ملاحظات المعلمات" loading={loading} error={error} hasData={notes.length > 0} onRetry={() => void load(kind, teacherId)}>
         <div className="system-panel glass admin-notes-panel">
-          <div className="table-scroll">
-            <table className="students-table wide-table admin-notes-table">
-              <thead><tr><th>التاريخ</th><th>المعلمة</th><th>الحلقة</th><th>النوع</th><th>الطالبة</th><th>الملاحظة</th></tr></thead>
-              <tbody>
-                {notes.map((item, index) => (
-                  <tr key={`${item.date}-${item.teacherId}-${index}`}>
-                    <td>{formatDate(item.date)}</td>
-                    <td><strong>{item.teacherName}</strong></td>
-                    <td>{item.circleName}</td>
-                    <td><span className={`admin-note-kind kind-${item.kind}`}><MessageSquareText size={12} /> {item.kind === 'session' ? 'حصة' : 'طالبة'}</span></td>
-                    <td>{item.studentName ? <>{item.studentName}<small className="sub-cell">{item.studentCode}</small></> : '—'}</td>
-                    <td className="admin-note-text">{item.note}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ResponsiveTable cardsBelow="laptop"
+            caption="ملاحظات المعلمات"
+            tableClassName="students-table wide-table admin-notes-table"
+            rows={notes}
+            columns={columns}
+            rowKey={(item) => `${item.date}-${item.teacherId}-${item.kind}-${item.studentCode ?? ''}-${item.note.slice(0, 24)}`}
+            empty={<div className="empty-inline">لا توجد ملاحظات في هذا التصنيف.</div>}
+          />
         </div>
-      )}
+      </LoadState>
 
       <Pager page={page} pageSize={ADMIN_PAGE_SIZE} total={total} onPageChange={setPage} label="ملاحظة" />
-      <div className="admin-note-cards">
-        {notes.map((item: AdminTeacherNote, index) => (
-          <article className="admin-note-card" key={`${item.date}-${item.teacherId}-${index}`}>
-            <div className="admin-note-card-head">
-              <span className={`admin-note-kind kind-${item.kind}`}><MessageSquareText size={12} /> {item.kind === 'session' ? 'ملاحظة حصة' : 'ملاحظة طالبة'}</span>
-              <time>{formatDate(item.date)}</time>
-            </div>
-            <strong>{item.teacherName} · {item.circleName}</strong>
-            {item.studentName && <small>{item.studentName} {item.studentCode ? `(${item.studentCode})` : ''}</small>}
-            <p>{item.note}</p>
-          </article>
-        ))}
-      </div>
     </section>
   )
 }

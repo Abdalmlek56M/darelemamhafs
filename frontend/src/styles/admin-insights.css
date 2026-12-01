@@ -88,7 +88,6 @@
 .admin-note-kind.kind-session { color: var(--accent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .admin-note-kind.kind-student { color: #b7c2ff; background: rgba(140, 157, 255, .1); }
 .admin-note-text { min-width: 240px; max-width: 520px; white-space: normal; line-height: 1.9; }
-.admin-note-cards { display: none; }
 
 @media (max-width: 760px) {
   .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -102,14 +101,6 @@
   .admin-insight-count { margin-right: 0; }
   .admin-notification-card { padding: 13px; }
   .admin-notification-top time { width: 100%; margin-right: 0; order: 5; }
-  .admin-notes-panel { display: none; }
-  .admin-note-cards { display: flex; flex-direction: column; gap: 8px; }
-  .admin-note-card { border: 1px solid var(--line); border-radius: 15px; background: color-mix(in srgb, var(--surface) 72%, transparent); padding: 12px 13px; }
-  .admin-note-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 5px; }
-  .admin-note-card-head time { color: var(--muted); font-size: 12px; }
-  .admin-note-card strong { display: block; font-size: 12px; }
-  .admin-note-card small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
-  .admin-note-card p { margin: 6px 0 0; color: var(--muted); font-size: 12px; line-height: 1.9; }
   .admin-notes-teacher-filter { width: 100%; justify-content: space-between; }
   .admin-notes-teacher-filter select { flex: 1; }
 }
