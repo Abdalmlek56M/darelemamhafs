@@ -17,24 +17,25 @@ Behaviour, routes and limits: [checkpoint](checkpoints/room-v2-batch-c-1.0.md).
 | Vitest | `3605306` content | `75` files, `285/285` |
 | Typecheck | `3605306` content | clean |
 | `npm run build` | `3605306` | built on the server during the staging deploy |
-| `tests/run-regression.sh` | `6d9a746` | unit pass; `59` of `62` suites pass, **3 fail** (below); `14` optional UI suites not run |
+| `tests/run-regression.sh` | `9b4ee41` | **pass**: unit `143/143`, `62` of `62` suites; `14` optional UI suites not run |
 | Browser checks on staging, ZZ-TEST data | `3605306` | `81/81`, no leftover rows |
 
-`3605306` differs from `6d9a746` only in frontend layout and one frontend test.
+`9b4ee41` differs from `3605306` only in documentation and regression test files.
 
 Whiteboard latency (3 strokes each run): before, a stroke appeared only after the pen was lifted
 (5.7–8.7 s, the length of the stroke). After, its start usually appears in 0.1–0.5 s (one run
 0.95 s) and it is complete 0–0.4 s after release.
 
-## The 3 regression failures
-`pagination-admin`, `tier2-history`, `p17-supervisor-matrix` fail the same way on `main`
-(`a8568c8`) run on the same day with the same assertions, so batch C does not cause them.
-All three passed on 28 Nov. Their fixtures use fixed or month-relative dates, so the likely
-cause is the move into December; this has not been proven or fixed.
+## The 3 date-dependent suites (fixed)
+On 1 Dec `pagination-admin`, `tier2-history` and `p17-supervisor-matrix` failed here and on `main`
+(`a8568c8`) alike. The tests depended on the calendar; application code was not changed.
+- `pagination-admin`: seeded a current-month charge but read November. Both use the Cairo month now.
+- `p17-supervisor-matrix`: the student page shows the current month, the fixture only November.
+  `seed-current-month.sql` adds the current month for this suite alone.
+- `tier2-history`: required `1400` compared days, more than exist early in a month; now `1100`.
 
 ## Not on `main`
-The batch rule is "push to `main` only on PASS"; the full regression is not a pass until the
-three suites above are fixed, and the owner asked for the work to stay on the `wip` branch.
+The full regression passes. The branch stays on `wip` until the owner asks for the merge.
 
 ## Open items
 - `ROOM-01` (1 Dec review): any `supervisor.*` permission makes someone a host of every room,
