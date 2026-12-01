@@ -22,7 +22,7 @@ html:has(.home-page) { scroll-behavior: smooth; }
 .home-brand strong { display: block; font-size: 14px; }
 .home-brand small { display: block; color: var(--muted); font-size: 12px; }
 .home-nav nav { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
-.home-nav nav a { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 8px 12px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700; }
+.home-nav nav a { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch, 44px); padding: 8px 12px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700; }
 .home-nav nav a:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .home-nav nav a.home-login-link { color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent); background: color-mix(in srgb, var(--accent) 9%, transparent); }
 
