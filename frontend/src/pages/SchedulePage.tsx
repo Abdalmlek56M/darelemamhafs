@@ -17,6 +17,7 @@ import TeacherSubstitutionDialog from '../components/dialogs/TeacherSubstitution
 import PayrollLockPanel from '../components/PayrollLockPanel'
 import Pager from '../components/common/Pager'
 import LoadState, { LoadFailure } from '../components/common/LoadState'
+import SubTabs from '../components/common/SubTabs'
 import WeeklyScheduleView from '../components/WeeklyScheduleView'
 
 const SCHEDULE_PAGE_SIZE = 25
@@ -32,6 +33,7 @@ export default function SchedulePage({ ctx }: Props) {
   const [circleFilter, setCircleFilter] = useState('all')
   const [teacherFilter, setTeacherFilter] = useState('all')
   const [page, setPage] = useState(1)
+  const [view, setView] = useState<'attendance' | 'pay' | 'slots'>(ctx.has('attendance.read') || ctx.has('attendance.edit') ? 'attendance' : 'slots')
   const circleOptions = useMemo(() => Array.from(new Map(ctx.scheduleSlots.filter(slot => teacherFilter === 'all' || slot.teacherId === teacherFilter).map(slot => [slot.circleId, { id: slot.circleId, name: slot.circleName }])).values()), [ctx.scheduleSlots, teacherFilter])
   const teacherOptions = useMemo(() => Array.from(new Map(ctx.scheduleSlots.filter(slot => circleFilter === 'all' || slot.circleId === circleFilter).filter(slot => slot.teacherId).map(slot => [slot.teacherId as string, { id: slot.teacherId as string, name: slot.teacherName }])).values()), [ctx.scheduleSlots, circleFilter])
   const matchesScheduleFilter = useCallback((slot: ScheduleSlot) => (circleFilter === 'all' || slot.circleId === circleFilter) && (teacherFilter === 'all' || slot.teacherId === teacherFilter), [circleFilter, teacherFilter])
@@ -157,6 +159,7 @@ export default function SchedulePage({ ctx }: Props) {
 <MonthPicker value={ctx.currentMonthValue} onChange={ctx.setCurrentMonthValue} ariaLabel="شهر المواعيد والحضور"/>
 </label>}</div>
 </div>
+          <SubTabs label="أقسام المواعيد" value={view} onChange={setView} tabs={[...(ctx.has('attendance.read') || ctx.has('attendance.edit') ? [{ id: 'attendance' as const, label: 'الحضور' }] : []), ...(canReadFinance ? [{ id: 'pay' as const, label: 'المستحق' }] : []), { id: 'slots', label: 'المواعيد' }]} />
           <div className="schedule-filter-bar glass">
 <div className="schedule-filter-title">
 <CalendarDays size={17}/>
@@ -177,10 +180,10 @@ export default function SchedulePage({ ctx }: Props) {
 </label>
 <button className="secondary-button compact-button" type="button" onClick={()=>{setCircleFilter('all');setTeacherFilter('all')}}>عرض الكل</button>
 </div>
-          <PayrollLockPanel month={ctx.currentMonthValue} canLock={ctx.has('finance.edit')} canUnlock={ctx.has('users.manage')} onChange={setPayrollLocked} />
+          {view==='attendance'&&<PayrollLockPanel month={ctx.currentMonthValue} canLock={ctx.has('finance.edit')} canUnlock={ctx.has('users.manage')} onChange={setPayrollLocked} />}
           {(ctx.has('attendance.read')||ctx.has('attendance.edit'))&&<>
-{ctx.loadStatus.attendance.error&&<LoadFailure what="سجل الحضور" message={ctx.loadStatus.attendance.error} onRetry={()=>void ctx.loadAttendance(ctx.currentMonthValue).catch(()=>undefined)}/>}
-<div className="table-card glass">
+{view!=='slots'&&ctx.loadStatus.attendance.error&&<LoadFailure what="سجل الحضور" message={ctx.loadStatus.attendance.error} onRetry={()=>void ctx.loadAttendance(ctx.currentMonthValue).catch(()=>undefined)}/>}
+{view==='attendance'&&<div className="table-card glass">
 <div className="table-heading">
 <div>
 <h3>حضور المعلمات والطلاب — {ctx.currentMonthValue}</h3>
@@ -212,8 +215,8 @@ export default function SchedulePage({ ctx }: Props) {
           }}
         />
         <Pager page={safePage} pageSize={SCHEDULE_PAGE_SIZE} total={visibleMonthSessions.length} onPageChange={setPage} label="حصة" />
-</div>
-          {canReadFinance && <div className="table-card glass">
+</div>}
+          {view==='pay' && canReadFinance && <div className="table-card glass">
 <div className="table-heading">
 <div>
 <h3>ملخص المستحق لكل معلمة</h3>
@@ -229,7 +232,7 @@ export default function SchedulePage({ ctx }: Props) {
           empty={<Empty icon={<Wallet size={20}/>} title="لا توجد أجور حضور مسجلة" text="سجّل حضور المعلمة بعد انعقاد الحصة لتظهر القيمة المستحقة هنا."/>}
         />
 </div>}</>}
-          {(ctx.has('schedule.edit'))&&<div className="panel glass schedule-form-panel">
+          {view==='slots'&&(ctx.has('schedule.edit'))&&<div className="panel glass schedule-form-panel">
 <div className="panel-heading">
 <div>
 <span className="eyebrow">مواعيد أسبوعية</span>
@@ -261,7 +264,7 @@ export default function SchedulePage({ ctx }: Props) {
 </div>
 </form>
 </div>}
-          {(ctx.has('schedule.read')||ctx.has('schedule.edit'))&&<>
+          {view==='slots'&&(ctx.has('schedule.read')||ctx.has('schedule.edit'))&&<>
 <WeeklyScheduleView slots={visibleSlots} />
 <div className="table-card glass">
 <div className="table-heading">
