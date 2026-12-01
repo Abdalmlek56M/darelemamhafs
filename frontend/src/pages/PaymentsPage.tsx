@@ -137,13 +137,13 @@ export default function PaymentsPage({ ctx }: Props) {
             {!row.chargeId && ctx.has('finance.create') && <button className="secondary-button compact-button" onClick={() => ctx.openChargeCreate(row)}><Plus size={13}/> تحديد الاستحقاق</button>}
             {row.chargeId && row.balance > 0 && ctx.has('finance.create') && <button className="primary-button compact-button" onClick={() => ctx.openPaymentCreate(row)}><Wallet size={13}/> تسجيل تحصيل</button>}
             {row.chargeId && ctx.has('students.read') && <button className="small-icon-button" title="تفاصيل الطالب والمدفوعات" onClick={() => void ctx.openHistory(row.studentId)}><Eye size={14}/></button>}
-            {row.chargeId && ctx.has('finance.void') && <button className="small-icon-button" title="إلغاء الاستحقاق (Void) مع الاحتفاظ بالسجل" aria-label="إلغاء الاستحقاق (Void)" onClick={() => ctx.openVoidCharge(row.chargeId!, 'استحقاق ' + row.studentName + ' · ' + row.circleName + ' · ' + ctx.currentMonthValue, row.studentId)}><Ban size={14}/></button>}
+            {row.chargeId && ctx.has('finance.void') && <button className="small-icon-button" title="إلغاء الاستحقاق مع الاحتفاظ بالسجل" aria-label="إلغاء الاستحقاق" onClick={() => ctx.openVoidCharge(row.chargeId!, 'استحقاق ' + row.studentName + ' · ' + row.circleName + ' · ' + ctx.currentMonthValue, row.studentId)}><Ban size={14}/></button>}
           </>}
         />
         </LoadState>
         <Pager page={collectionsPage.page} pageSize={collectionsPage.pageSize} total={collectionsPage.meta.total} onPageChange={collectionsPage.setPage} label="التحاق" />
       </div>
-      : !ctx.has('finance.create') ? <div className="panel glass permission-note"><p>عرض الاستحقاقات والدفعات والتقارير المحفوظة يتطلب صلاحية <strong>finance.read</strong>.</p></div>
+      : !ctx.has('finance.create') ? <div className="panel glass permission-note"><p>عرض الاستحقاقات والدفعات والتقارير المحفوظة يتطلب صلاحية «عرض الماليات».</p></div>
         : null}
 
     {!canReadFinance && ctx.has('finance.create') && <FinanceEntryCreateOnlyPanel ctx={ctx}/>}

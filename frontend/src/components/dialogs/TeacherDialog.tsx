@@ -5,6 +5,7 @@ import type { Gender, TeacherStatus } from '../../domain/types'
 import { genderLabels, teacherStatusLabels } from '../../domain/labels'
 import ModalActions from '../common/ModalActions'
 import type { DarApplicationContext } from '../../application/useDarApplication'
+import { MIN_PASSWORD_LENGTH, passwordHint } from '../../lib/passwordRules'
 
 
 type Props = { ctx: DarApplicationContext }
@@ -24,7 +25,7 @@ export default function TeacherDialog({ ctx }: Props) {
         <Field label="الحالة"><select value={ctx.teacherForm.status} onChange={e=>ctx.setTeacherForm(f=>({...f,status:e.target.value as TeacherStatus}))}>{Object.entries(teacherStatusLabels).map(([k,v])=><option key={k} value={k}>{String(v)}</option>)}</select></Field>
         {canCreateAccount && <>
           <Field label="اسم المستخدم (حساب المعلمة)"><input minLength={3} maxLength={100} autoComplete="off" value={ctx.teacherForm.username ?? ''} onChange={e=>ctx.setTeacherForm(f=>({...f,username:e.target.value}))} placeholder="اختياري — يُنشئ حسابًا مربوطًا بالمعلمة"/></Field>
-          <Field label="كلمة المرور (6 أحرف على الأقل)"><input type="password" minLength={6} maxLength={200} autoComplete="new-password" required={Boolean(ctx.teacherForm.username?.trim())} value={ctx.teacherForm.password ?? ''} onChange={e=>ctx.setTeacherForm(f=>({...f,password:e.target.value}))}/></Field>
+          <Field label={`كلمة المرور (${passwordHint()})`}><input type="password" minLength={MIN_PASSWORD_LENGTH} maxLength={200} autoComplete="new-password" required={Boolean(ctx.teacherForm.username?.trim())} value={ctx.teacherForm.password ?? ''} onChange={e=>ctx.setTeacherForm(f=>({...f,password:e.target.value}))}/></Field>
         </>}
         <Field label="ملاحظات" wide><textarea rows={3} value={ctx.teacherForm.notes} onChange={e=>ctx.setTeacherForm(f=>({...f,notes:e.target.value}))}/></Field>
       </div>

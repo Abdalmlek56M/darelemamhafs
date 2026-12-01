@@ -56,7 +56,7 @@ export default function UsersPage({ ctx }: Props) {
     </div>
     <div className="permissions-note glass">
       <ShieldCheck size={21}/>
-      <div><strong>الصلاحيات تُفرض على الخادم</strong><p>إخفاء القسم أو الزر في الواجهة ليس الحماية الوحيدة؛ كل عملية API تتحقق من صلاحية الحساب الحالي. يمكن تحديد الصلاحيات لكل حساب منفردًا.</p></div>
+      <div><strong>الصلاحيات تُفرض على الخادم</strong><p>إخفاء القسم أو الزر في الواجهة ليس الحماية الوحيدة؛ كل عملية يتحقق منها الخادم من صلاحية الحساب الحالي. يمكن تحديد الصلاحيات لكل حساب منفردًا.</p></div>
     </div>
     <div className="table-card glass">
       <div className="table-heading"><div><h3>حسابات لوحة الإدارة</h3><span>{usersPage.error || (usersPage.loading && rows.length === 0) ? 'حسابات اللوحة' : usersPage.meta.total + ' حساب'}</span></div></div>

@@ -81,6 +81,6 @@ export default function FinanceEntryCreateOnlyPanel({ ctx }: Props) {
     {loading && <div className="muted-text"><LoaderCircle className="spin" size={14}/> جارٍ تحميل بيانات الاختيار…</div>}
     {!loading && mode === 'charge' && !options?.enrollments.length && <div className="empty-inline">لا توجد التحاقات لها أيام نشاط مؤهلة في الشهر المحدد لتسجيل استحقاق جديد.</div>}
     {!loading && mode === 'payment' && !options?.charges.length && <div className="empty-inline">لا توجد استحقاقات متاحة للتحصيل في هذا الشهر.</div>}
-    <small className="sub-cell"><CheckCircle2 size={13}/> لن يعرض هذا الحساب كشف التحصيل أو المتبقي أو إجماليات المالية. النتائج التفصيلية تتطلب finance.read.</small>
+    <small className="sub-cell"><CheckCircle2 size={13}/> لن يعرض هذا الحساب كشف التحصيل أو المتبقي أو إجماليات المالية. النتائج التفصيلية تحتاج صلاحية عرض الماليات.</small>
   </section>
 }

@@ -62,7 +62,7 @@ export default function DashboardPage({ ctx }: Props) {
 <span className="eyebrow">ملخص فعلي</span>
 <h2>نظرة عامة</h2>
 </div>
-<span className={`data-note ${ctx.health==='connected'?'text-success':''}`}>{ctx.health==='connected'?'البيانات متصلة بقاعدة PostgreSQL':'الاتصال غير متاح'}</span>
+<span className={`data-note ${ctx.health==='connected'?'text-success':''}`}>{ctx.health==='connected'?'البيانات متصلة بقاعدة البيانات':'الاتصال غير متاح'}</span>
 </section>
           <section className="stats-grid">
             {ctx.has('students.read')&&<Stat icon={<Users size={20}/>} label="الطلاب" value={counts.total === null ? dash : String(counts.total)} note={counts.error ? 'تعذر تحميل العدد' : 'إجمالي السجلات المسجلة'}/>}
@@ -177,7 +177,7 @@ export default function DashboardPage({ ctx }: Props) {
 <ul className="principles">
 <li>لكل طالب ملف يجمع الحلقات القديمة والملاحظات والمدفوعات.</li>
 <li>التقارير المحفوظة هي لقطات ثابتة يمكن فتحها وتنزيلها لاحقًا.</li>
-<li>الحذف النهائي يحتاج تأكيدًا، والصلاحيات تُراجع داخل الـ API وليس في إخفاء الأزرار فقط.</li>
+<li>الحذف النهائي يحتاج تأكيدًا، والصلاحيات تُراجع في الخادم وليس في إخفاء الأزرار فقط.</li>
 </ul>
 </article>{ctx.has('finance.read')&&<article className="panel glass">
 <div className="panel-heading">

@@ -6,6 +6,7 @@ import type { Branding, LoginCredentials, Notice, Session, SetupCredentials } fr
 import { request } from '../services/apiClient'
 import { ApiError, loginErrorMessage } from '../lib/userMessages'
 import { resolvePortalPath, resolvePostLoginPath } from '../lib/roleRedirect'
+import { MIN_SETUP_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
 
 type V1Session = {
   id: string
@@ -94,8 +95,8 @@ export default function UnifiedLoginPage() {
 
   const onSetup = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (setup.password.length < 12) {
-      setToast({ tone: 'error', text: 'كلمة مرور المدير يجب ألا تقل عن 12 حرفًا.' })
+    if (setup.password.length < MIN_SETUP_PASSWORD_LENGTH) {
+      setToast({ tone: 'error', text: passwordTooShort(MIN_SETUP_PASSWORD_LENGTH) })
       return
     }
     if (setup.password !== setup.confirmPassword) {
@@ -120,6 +121,7 @@ export default function UnifiedLoginPage() {
 
   return (
     <AuthPage
+      eyebrow="تسجيل الدخول"
       mode={gate}
       branding={branding}
       setup={setup}

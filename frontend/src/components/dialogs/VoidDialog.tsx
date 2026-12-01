@@ -19,9 +19,9 @@ export default function VoidDialog({ ctx, level = 0 }: Props) {
   const isCharge = target.kind === 'charge'
   const close = () => { if (!ctx.saving) ctx.closeVoidDialog() }
   const note = isCharge
-    ? 'الاستحقاق سيظل في السجل ملغيًا (Void) ولا يمكن حذفه، ولن تدخل قيمته في المستحق أو المتبقي.'
+    ? 'الاستحقاق سيظل في السجل ملغيًا ولا يمكن حذفه، ولن تدخل قيمته في المستحق أو المتبقي.'
     : 'حركة التحصيل ستبقى في السجل ملغاة ولا يمكن حذفها، وسيُعاد احتساب المدفوع والمتبقي من واقع الحركات السارية فقط.'
-  return <Modal title={isCharge ? 'إلغاء الاستحقاق (Void)' : 'إلغاء حركة التحصيل (Void)'} subtitle={target.label} close={close} level={level}>
+  return <Modal title={isCharge ? 'إلغاء الاستحقاق' : 'إلغاء حركة التحصيل'} subtitle={target.label} close={close} level={level}>
     <form onSubmit={ctx.submitVoid}>
       <div className="inline-notice" role="note" style={{ marginBottom: 14, lineHeight: 1.9 }}>
         <strong>تنبيه:</strong> {note} تُسجَّل العملية بالسبب والفاعل والوقت في سجل التدقيق.
@@ -45,7 +45,7 @@ export default function VoidDialog({ ctx, level = 0 }: Props) {
       <p className="muted-text">لا يمكن التراجع عن الإلغاء من هذه الشاشة؛ أي تصحيح لاحق يكون بإلغاء/قيد جديد مع سبب موثق.</p>
       <div className="modal-actions">
         <button type="button" className="secondary-button" onClick={close} disabled={ctx.saving}>تراجع</button>
-        <button type="submit" className="danger-button" disabled={!valid || ctx.saving}>{ctx.saving ? 'جارٍ الإلغاء…' : 'تأكيد الإلغاء (Void)'}</button>
+        <button type="submit" className="danger-button" disabled={!valid || ctx.saving}>{ctx.saving ? 'جارٍ الإلغاء…' : 'تأكيد الإلغاء'}</button>
       </div>
     </form>
   </Modal>

@@ -18,6 +18,7 @@ import { request } from './services/apiClient'
 import { useUrlTabSync } from './lib/urlTab'
 import MotionRoot from './components/common/MotionRoot'
 import './styles/admin.css'
+import { MIN_PASSWORD_LENGTH, passwordHint, passwordTooShort } from './lib/passwordRules'
 
 const DashboardPage = lazy(() => import('./pages/DashboardPage'))
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage'))
@@ -42,7 +43,7 @@ function AdminShell() {
   const closePasswordDialog = () => { if (passwordChanging) return; setPasswordDialogOpen(false); setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' }) }
   const submitPasswordChange = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    if (passwordForm.newPassword.length < 6) { ctx.setToast({ tone: 'error', text: 'كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف.' }); return }
+    if (passwordForm.newPassword.length < MIN_PASSWORD_LENGTH) { ctx.setToast({ tone: 'error', text: passwordTooShort() }); return }
     if (passwordForm.newPassword !== passwordForm.confirmPassword) { ctx.setToast({ tone: 'error', text: 'تأكيد كلمة المرور الجديدة غير مطابق.' }); return }
     setPasswordChanging(true)
     try {
@@ -122,7 +123,7 @@ function AdminShell() {
     <DialogErrorBoundary page={currentTitle || 'لوحة الإدارة'} onHome={() => navigate('dashboard')}>
     {ZZErrorBomb && <ZZErrorBomb scope="dialog" />}
     <ApplicationDialogs ctx={ctx} />
-    <AnimatePresence>{passwordDialogOpen && <Modal title="تغيير كلمة المرور" subtitle="اكتب كلمة المرور الحالية ثم اختر كلمة مرور جديدة لا تقل عن 6 أحرف." close={closePasswordDialog}><form onSubmit={submitPasswordChange} className="form-grid"><Field label="كلمة المرور الحالية *" wide><input type="password" autoComplete="current-password" required value={passwordForm.currentPassword} onChange={e => setPasswordForm(f => ({ ...f, currentPassword: e.target.value }))} /></Field><Field label="كلمة المرور الجديدة *" wide><input type="password" autoComplete="new-password" required minLength={6} maxLength={200} value={passwordForm.newPassword} onChange={e => setPasswordForm(f => ({ ...f, newPassword: e.target.value }))} /></Field><Field label="تأكيد كلمة المرور الجديدة *" wide><input type="password" autoComplete="new-password" required minLength={6} maxLength={200} value={passwordForm.confirmPassword} onChange={e => setPasswordForm(f => ({ ...f, confirmPassword: e.target.value }))} /></Field><div className="wide"><ModalActions saving={passwordChanging} onCancel={closePasswordDialog} saveLabel="حفظ كلمة المرور" /></div></form></Modal>}</AnimatePresence>
+    <AnimatePresence>{passwordDialogOpen && <Modal title="تغيير كلمة المرور" subtitle={`اكتب كلمة المرور الحالية ثم اختر كلمة مرور جديدة (${passwordHint()}).`} close={closePasswordDialog}><form onSubmit={submitPasswordChange} className="form-grid"><Field label="كلمة المرور الحالية *" wide><input type="password" autoComplete="current-password" required value={passwordForm.currentPassword} onChange={e => setPasswordForm(f => ({ ...f, currentPassword: e.target.value }))} /></Field><Field label="كلمة المرور الجديدة *" wide><input type="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} maxLength={200} value={passwordForm.newPassword} onChange={e => setPasswordForm(f => ({ ...f, newPassword: e.target.value }))} /></Field><Field label="تأكيد كلمة المرور الجديدة *" wide><input type="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} maxLength={200} value={passwordForm.confirmPassword} onChange={e => setPasswordForm(f => ({ ...f, confirmPassword: e.target.value }))} /></Field><div className="wide"><ModalActions saving={passwordChanging} onCancel={closePasswordDialog} saveLabel="حفظ كلمة المرور" /></div></form></Modal>}</AnimatePresence>
     </DialogErrorBoundary>
   </div>
 }

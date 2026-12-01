@@ -8,6 +8,7 @@ import ModalActions from '../common/ModalActions'
 import type { Gender } from '../../domain/types'
 import { genderLabels } from '../../domain/labels'
 import type { DarApplicationContext } from '../../application/useDarApplication'
+import { MIN_PASSWORD_LENGTH, passwordHint } from '../../lib/passwordRules'
 
 type Props = { ctx: DarApplicationContext }
 
@@ -47,12 +48,12 @@ export default function UserDialog({ ctx }: Props) {
               {Object.entries(genderLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <Field label={`كلمة المرور ${editing ? '(اتركها فارغة دون تغيير)' : '(6 أحرف على الأقل)'} *`} wide={!editing}>
+          <Field label={`كلمة المرور ${editing ? '(اتركها فارغة دون تغيير)' : `(${passwordHint()})`} *`} wide={!editing}>
             <input
               type="password"
               autoComplete="new-password"
               required={!editing}
-              minLength={6}
+              minLength={MIN_PASSWORD_LENGTH}
               maxLength={200}
               value={form.password}
               onChange={(event) => update({ password: event.target.value })}

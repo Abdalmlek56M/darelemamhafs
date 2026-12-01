@@ -2,6 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { ArrowRight, KeyRound, LogOut, ShieldCheck, UserRound } from 'lucide-react'
 import { teacherApi, TeacherApiError } from './teacherApi'
 import type { TeacherSession } from './teacherTypes'
+import { MIN_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
 
 type Props = {
   session: TeacherSession
@@ -21,7 +22,7 @@ export default function TeacherAccount({ session, canSelfPassword, onBack, onLog
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setError(null)
-    if (newPassword.length < 6) { setError('كلمة المرور الجديدة 6 أحرف على الأقل.'); return }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) { setError(passwordTooShort()); return }
     if (newPassword !== confirmPassword) { setError('تأكيد كلمة المرور غير مطابق.'); return }
     setBusy(true)
     try {
@@ -57,9 +58,9 @@ export default function TeacherAccount({ session, canSelfPassword, onBack, onLog
           <label className="t-label" htmlFor="current-password">كلمة المرور الحالية</label>
           <input id="current-password" className="t-input" type="password" autoComplete="current-password" value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} required />
           <label className="t-label" htmlFor="new-password">كلمة المرور الجديدة</label>
-          <input id="new-password" className="t-input" type="password" autoComplete="new-password" minLength={6} maxLength={200} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
+          <input id="new-password" className="t-input" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} maxLength={200} value={newPassword} onChange={(event) => setNewPassword(event.target.value)} required />
           <label className="t-label" htmlFor="confirm-password">تأكيد كلمة المرور</label>
-          <input id="confirm-password" className="t-input" type="password" autoComplete="new-password" minLength={6} maxLength={200} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
+          <input id="confirm-password" className="t-input" type="password" autoComplete="new-password" minLength={MIN_PASSWORD_LENGTH} maxLength={200} value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} required />
           {error && <p className="t-error">{error}</p>}
           <button className="t-primary" type="submit" disabled={busy}>{busy ? 'جارٍ الحفظ…' : 'حفظ كلمة المرور'}</button>
         </form>
