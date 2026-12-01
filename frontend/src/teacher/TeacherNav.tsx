@@ -13,14 +13,15 @@ type Props = {
 
 export default function TeacherNav({ page, unread, canTeacher, canRequests, activeSessionId, onNavigate, onOpenRoster }: Props) {
   const items = [
-    ...(canTeacher ? [
-      { id: 'home' as Page, label: 'اليوم', icon: Home, disabled: false },
-      { id: 'live' as Page, label: 'الحلقة', icon: CalendarDays, disabled: !activeSessionId },
-      { id: 'roster' as Page, label: 'الحضور', icon: Users, disabled: !activeSessionId },
+    ...(canTeacher ? [{ id: 'home' as Page, label: 'اليوم', icon: Home }] : []),
+    // "الحلقة" and "الحضور" exist only while a class is running: no greyed-out tabs (they were disabled with a hint before).
+    ...(canTeacher && activeSessionId ? [
+      { id: 'live' as Page, label: 'الحلقة', icon: CalendarDays },
+      { id: 'roster' as Page, label: 'الحضور', icon: Users },
     ] : []),
-    { id: 'notifications' as Page, label: 'التنبيهات', icon: Bell, disabled: false },
-    ...(canRequests ? [{ id: 'requests' as Page, label: 'الطلبات', icon: ClipboardList, disabled: false }] : []),
-    { id: 'account' as Page, label: 'حسابي', icon: UserRound, disabled: false },
+    { id: 'notifications' as Page, label: 'التنبيهات', icon: Bell },
+    ...(canRequests ? [{ id: 'requests' as Page, label: 'الطلبات', icon: ClipboardList }] : []),
+    { id: 'account' as Page, label: 'حسابي', icon: UserRound },
   ]
 
   return (
@@ -38,10 +39,7 @@ export default function TeacherNav({ page, unread, canTeacher, canRequests, acti
             data-tour={'teacher.nav.' + item.id}
             className={page === item.id ? 'active' : ''}
             aria-current={page === item.id ? 'page' : undefined}
-            disabled={item.disabled}
-            title={item.disabled ? 'لا توجد حلقة جارية' : undefined}
             onClick={() => {
-              if (item.disabled) return
               if (item.id === 'roster' && activeSessionId) onOpenRoster(activeSessionId)
               else onNavigate(item.id)
             }}
