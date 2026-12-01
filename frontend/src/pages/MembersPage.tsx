@@ -3,8 +3,12 @@ import { motion } from 'framer-motion'
 import { GraduationCap, LockKeyhole, Search, ShieldCheck, UserCheck, UserRound, Users } from 'lucide-react'
 import Empty from '../components/common/EmptyState'
 import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
-import { requestPage } from '../services/apiClient'
-import { MAX_PAGE_SIZE } from '../lib/pagination'
+import { fetchAllPages } from '../lib/fetchAllPages'
+import { loadFailureMessage } from '../lib/loadStatus'
+import LoadState from '../components/common/LoadState'
+import Pager from '../components/common/Pager'
+import { useReloadOnChange } from '../hooks/useReloadOnChange'
+import { ADMIN_PAGE_SIZE } from '../lib/pagination'
 import { buildListQuery } from '../lib/listQuery'
 import type { AdminUser, Student, Teacher } from '../domain/types'
 import {
@@ -42,6 +46,9 @@ export default function MembersPage({ ctx }: Props) {
   const [teachers, setTeachers] = useState<Teacher[]>([])
   const [users, setUsers] = useState<AdminUser[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [truncated, setTruncated] = useState(false)
+  const [page, setPage] = useState(1)
 
   const canReadStudents = ctx.has('students.read')
   const canReadTeachers = ctx.has('teachers.read')
@@ -51,16 +58,20 @@ export default function MembersPage({ ctx }: Props) {
   const loadMembers = useCallback(async () => {
     if (!canReadAny) return
     setLoading(true)
+    setError(null)
     try {
-      const query = buildListQuery({ page: 1, pageSize: MAX_PAGE_SIZE, search: appliedSearch })
+      const searchQuery = (page: number, size: number) => buildListQuery({ page, pageSize: size, search: appliedSearch })
       const [studentsRes, teachersRes, usersRes] = await Promise.all([
-        canReadStudents ? requestPage<Student[]>(`/api/students${query}`, undefined, MAX_PAGE_SIZE) : Promise.resolve(null),
-        canReadTeachers ? requestPage<Teacher[]>(`/api/teachers${query}`, undefined, MAX_PAGE_SIZE) : Promise.resolve(null),
-        canManageUsers ? requestPage<AdminUser[]>(`/api/admin/users${buildListQuery({ page: 1, pageSize: MAX_PAGE_SIZE })}`, undefined, MAX_PAGE_SIZE) : Promise.resolve(null),
+        canReadStudents ? fetchAllPages<Student>((page, size) => `/api/students${searchQuery(page, size)}`) : null,
+        canReadTeachers ? fetchAllPages<Teacher>((page, size) => `/api/teachers${searchQuery(page, size)}`) : null,
+        canManageUsers ? fetchAllPages<AdminUser>((page, size) => `/api/admin/users${buildListQuery({ page, pageSize: size })}`) : null,
       ])
-      setStudents(studentsRes?.data ?? [])
-      setTeachers(teachersRes?.data ?? [])
-      setUsers(usersRes?.data ?? [])
+      setStudents(studentsRes?.items ?? [])
+      setTeachers(teachersRes?.items ?? [])
+      setUsers(usersRes?.items ?? [])
+      setTruncated(Boolean(studentsRes?.truncated || teachersRes?.truncated || usersRes?.truncated))
+    } catch (failure) {
+      setError(loadFailureMessage(failure))
     } finally {
       setLoading(false)
     }
@@ -69,6 +80,7 @@ export default function MembersPage({ ctx }: Props) {
   useEffect(() => {
     void loadMembers()
   }, [loadMembers])
+  useReloadOnChange(ctx.students, () => void loadMembers())
 
   const allMembers = useMemo(
     () => buildUnifiedMembers(students, teachers, users),
@@ -78,6 +90,11 @@ export default function MembersPage({ ctx }: Props) {
     () => filterUnifiedMembers(allMembers, typeFilter, appliedSearch),
     [allMembers, typeFilter, appliedSearch],
   )
+
+  const pageCountValue = Math.max(1, Math.ceil(filteredMembers.length / ADMIN_PAGE_SIZE))
+  const safePage = Math.min(page, pageCountValue)
+  const visibleMembers = useMemo(() => filteredMembers.slice((safePage - 1) * ADMIN_PAGE_SIZE, safePage * ADMIN_PAGE_SIZE), [filteredMembers, safePage])
+  useEffect(() => { setPage(1) }, [appliedSearch, typeFilter])
 
   const openProfile = (member: UnifiedMember) => {
     if (member.target.kind === 'student') {
@@ -166,12 +183,13 @@ export default function MembersPage({ ctx }: Props) {
         <div className="table-heading">
           <div>
             <h3>قائمة الأعضاء</h3>
-            <span>{loading ? 'جارٍ التحميل…' : `${filteredMembers.length} عضو`}</span>
+            <span>{error || (loading && allMembers.length === 0) ? 'الطلاب وأولياء الأمور والمعلمات والمشرفات' : `${filteredMembers.length} عضو`}{truncated ? ' · القائمة مقطوعة عند الحد الأقصى، استخدم البحث لتضييقها' : ''}</span>
           </div>
         </div>
+        <LoadState what="الأعضاء" loading={canReadAny && loading} error={canReadAny ? error : null} hasData={allMembers.length > 0} onRetry={() => void loadMembers()}>
         <ResponsiveTable
           caption="قائمة الأعضاء الموحدة"
-          rows={filteredMembers}
+          rows={visibleMembers}
           columns={columns}
           rowKey={(member) => member.key}
           empty={canReadAny
@@ -183,6 +201,8 @@ export default function MembersPage({ ctx }: Props) {
             </button>
           )}
         />
+        </LoadState>
+        <Pager page={safePage} pageSize={ADMIN_PAGE_SIZE} total={filteredMembers.length} onPageChange={setPage} label="عضو" />
       </div>
     </motion.section>
   )

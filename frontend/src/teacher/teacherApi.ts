@@ -213,9 +213,9 @@ export const teacherApi = {
   supervisorRequestsPage: (params: { status: string; page: number; pageSize: number }) =>
     requestPage<{ count: number; requests: SupervisorAttendanceRequest[] }>(
       `/api/v1/supervisor/requests?status=${encodeURIComponent(params.status)}&page=${params.page}&pageSize=${params.pageSize}`),
-  notificationsPage: (params: { status: string; page: number; pageSize: number }) =>
+  notificationsPage: (params: { status: string; category?: string; page: number; pageSize: number }) =>
     requestPage<NotificationsResponse>(
-      `/api/v1/notifications?status=${encodeURIComponent(params.status)}&page=${params.page}&pageSize=${params.pageSize}`),
+      `/api/v1/notifications?status=${encodeURIComponent(params.status)}&category=${encodeURIComponent(params.category ?? 'all')}&page=${params.page}&pageSize=${params.pageSize}`),
   teacherHistoryPage: (params: { page: number; pageSize: number }) =>
     requestPage<TeacherHistoryResponse>(`/api/v1/teacher/history?page=${params.page}&pageSize=${params.pageSize}`),
   teacherRequestsPage: (params: { page: number; pageSize: number }) =>

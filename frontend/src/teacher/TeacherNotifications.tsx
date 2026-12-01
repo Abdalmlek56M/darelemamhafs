@@ -1,8 +1,10 @@
-import { useCallback, useMemo, useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Bell, CheckCircle2, RefreshCw } from 'lucide-react'
 import { teacherApi } from './teacherApi'
 import type { AppNotification } from './teacherTypes'
+import { notificationCategories as categories } from './notificationFilters'
 import Pager from '../components/common/Pager'
+import LoadState from '../components/common/LoadState'
 import { usePagedResource } from '../hooks/usePagedResource'
 
 type Props = {
@@ -18,14 +20,6 @@ type Props = {
   onUnreadChange?: (unread: number) => void
 }
 
-const categories = [
-  { id: 'all', label: 'الكل' },
-  { id: 'attendance', label: 'الحضور' },
-  { id: 'payment', label: 'المدفوعات' },
-  { id: 'schedule', label: 'الجدول' },
-  { id: 'system', label: 'النظام' },
-]
-
 export default function TeacherNotifications({ loading, error, canResolve, busy, onRefresh, onRead, onReadAll, onResolve, onAction, onUnreadChange }: Props) {
   const [category, setCategory] = useState('all')
   const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('all')
@@ -35,16 +29,13 @@ export default function TeacherNotifications({ loading, error, canResolve, busy,
   unreadChange.current = onUnreadChange
 
   const fetchNotifications = useCallback(async (page: number, pageSize: number) => {
-    const response = await teacherApi.notificationsPage({ status, page, pageSize })
+    const response = await teacherApi.notificationsPage({ status, category, page, pageSize })
     unreadChange.current?.(response.data.counts.unread)
     return { items: response.data.notifications, meta: response.meta }
-  }, [status])
-  const notificationsPage = usePagedResource<AppNotification>({ fetcher: fetchNotifications, deps: [status] })
-
-  const items = useMemo(
-    () => notificationsPage.items.filter((item) => category === 'all' || item.category === category),
-    [notificationsPage.items, category],
-  )
+  }, [status, category])
+  // Status and category are both filtered by the server, so a page is never a partial view.
+  const notificationsPage = usePagedResource<AppNotification>({ fetcher: fetchNotifications, deps: [status, category] })
+  const items = notificationsPage.items
 
   const refresh = () => { notificationsPage.reload(); onRefresh() }
 
@@ -83,9 +74,8 @@ export default function TeacherNotifications({ loading, error, canResolve, busy,
         <button className="t-filter" onClick={() => { onReadAll(); refresh() }} disabled={busy}>تحديد الكل كمقروء</button>
       </div>
 
-      {displayLoading && notificationsPage.items.length === 0 && <div className="t-empty">جارٍ تحميل التنبيهات…</div>}
-      {displayError && <p className="t-error">{displayError}</p>}
-      {items.length === 0 && !displayLoading && <div className="t-empty">لا توجد تنبيهات في هذا التصنيف.</div>}
+      <LoadState what="التنبيهات" loading={displayLoading} error={displayError} hasData={items.length > 0} onRetry={refresh}>
+      {items.length === 0 && !displayLoading && !displayError && <div className="t-empty">لا توجد تنبيهات في هذا التصنيف. ستظهر هنا فور وصولها.</div>}
 
       <div className="t-notifications">
         {items.map((item) => (
@@ -115,6 +105,7 @@ export default function TeacherNotifications({ loading, error, canResolve, busy,
           </article>
         ))}
       </div>
+      </LoadState>
 
       <Pager
         page={notificationsPage.page}

@@ -72,6 +72,7 @@ export default function LiveMeeting({ inviteCode, access, room, ready, attempt, 
       hostMuted={live.hostMuted}
       notice={live.mediaNotice}
       problem={live.problem}
+      onNotice={live.report}
       link={live.link}
       onRejoin={onRejoin}
       audioBlocked={live.audioBlocked}
@@ -85,11 +86,13 @@ export default function LiveMeeting({ inviteCode, access, room, ready, attempt, 
       onRunCommand={(name) => void live.runCommand(name)}
       onLeave={() => { void live.leaveRoom().finally(() => window.location.assign(homeHref)) }}
       onEndRoom={isHost ? () => {
-        void roomApi.endRoom(inviteCode).then(() => access.end('تم إنهاء الاجتماع للجميع.')).catch(() => undefined)
+        void roomApi.endRoom(inviteCode).then(() => access.end('تم إنهاء الاجتماع للجميع.'))
+          .catch((error: unknown) => live.report(error instanceof Error && error.message ? error.message : 'تعذر إنهاء الاجتماع. حاول مرة أخرى.'))
       } : undefined}
       onModerate={isHost ? host.moderate : undefined}
       onUpdateAccess={(patch: RoomAccessPatch) => {
-        void roomApi.updateAccess(inviteCode, patch).then(access.setRoom).catch(() => undefined)
+        void roomApi.updateAccess(inviteCode, patch).then(access.setRoom)
+          .catch((error: unknown) => live.report(error instanceof Error && error.message ? error.message : 'تعذر حفظ إعدادات الغرفة. حاول مرة أخرى.'))
       }}
       roomState={live.shared.loaded ? live.shared.state : undefined}
       onChangeState={isHost ? (change) => void live.shared.change(change) : undefined}

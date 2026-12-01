@@ -61,6 +61,8 @@ type Props = {
   whiteboardSlot?: ReactNode
   screenOverlay?: (tile: LiveParticipantTile) => ReactNode
   problem?: { text: string; at: number } | null
+  /** Tells the person something failed (copy, end room...); shown like any room notice. */
+  onNotice?: (text: string) => void
   hostMuted?: boolean
   notice?: string | null
   audioBlocked?: boolean
@@ -75,7 +77,7 @@ export default function MeetingRoomView({
   onToggleMic, onToggleCamera, onToggleScreenShare, onToggleHand,
   onSendReaction, onSendChat, onRunCommand = () => undefined, onLeave, onEndRoom, onModerate, onUpdateAccess,
   roomState, onChangeState,
-  whiteboardOpen = false, whiteboardHostActive = false, onToggleWhiteboard, whiteboardSlot, screenOverlay, problem,
+  whiteboardOpen = false, whiteboardHostActive = false, onToggleWhiteboard, whiteboardSlot, screenOverlay, problem, onNotice,
   hostMuted = false, notice = null, audioBlocked = false, onStartAudio,
   link = 'online', onRejoin = () => undefined,
 }: Props) {
@@ -96,11 +98,17 @@ export default function MeetingRoomView({
     chatLocked: state.chat.locked,
   })
 
-  const copyInvite = () => {
+  const copyInvite = async () => {
     const url = `${window.location.origin}/room/${room.inviteCode}`
-    void navigator.clipboard?.writeText(url)
-    setCopied(true)
-    window.setTimeout(() => setCopied(false), 2000)
+    try {
+      if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable')
+      await navigator.clipboard.writeText(url)
+      setCopied(true)
+      window.setTimeout(() => setCopied(false), 2000)
+    } catch {
+      // Never say "copied" when it was not: show the link so it can be copied by hand.
+      onNotice?.(`تعذر نسخ الرابط تلقائيًا. انسخه يدويًا: ${url}`)
+    }
   }
 
   return (
@@ -189,7 +197,7 @@ export default function MeetingRoomView({
         onToggleMore={() => setMoreOpen((v) => !v)}
         onCloseMore={() => setMoreOpen(false)}
         onSendReaction={onSendReaction}
-        onCopyInvite={copyInvite}
+        onCopyInvite={() => void copyInvite()}
         onUpdateAccess={onUpdateAccess}
         hostSettings={isHost && onChangeState ? { state, onChange: onChangeState } : undefined}
       />

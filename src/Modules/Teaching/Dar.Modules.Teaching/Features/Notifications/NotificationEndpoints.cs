@@ -19,6 +19,7 @@ public static class NotificationEndpoints
 
     private static async Task<IResult> List(
         string? status,
+        string? category,
         int? page,
         int? pageSize,
         HttpContext http,
@@ -37,6 +38,9 @@ public static class NotificationEndpoints
         var filter = string.IsNullOrWhiteSpace(status) ? "open" : status.Trim().ToLowerInvariant();
         if (filter is not ("open" or "resolved" or "all"))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["status"] = ["استخدم open أو resolved أو all."] });
+        var categoryFilter = string.IsNullOrWhiteSpace(category) ? "all" : category.Trim().ToLowerInvariant();
+        if (categoryFilter is not ("all" or "attendance" or "payment" or "schedule" or "system"))
+            return Results.ValidationProblem(new Dictionary<string, string[]> { ["category"] = ["تصنيف غير معروف."] });
 
         var rows = new List<object>();
         long total = 0;
@@ -80,6 +84,7 @@ public static class NotificationEndpoints
               AND (n.scope_circle_id IS NULL OR @scopeAll OR n.scope_circle_id = ANY(@scopeCircles))
               AND (n.scope_teacher_id IS NULL OR @scopeAll OR n.scope_teacher_id = ANY(@scopeTeachers))
               AND (@status='all' OR n.status=@status)
+              AND (@category='all' OR n.category=@category)
             ORDER BY (n.status='open') DESC, n.created_at DESC, n.id
             LIMIT @take OFFSET @skip;
             """, connection))
@@ -92,6 +97,7 @@ public static class NotificationEndpoints
             command.Parameters.AddWithValue("scopeCircles", scope.CircleIds);
             command.Parameters.AddWithValue("scopeTeachers", scope.TeacherIds);
             command.Parameters.AddWithValue("status", filter);
+            command.Parameters.AddWithValue("category", categoryFilter);
             command.Parameters.AddWithValue("take", take);
             command.Parameters.AddWithValue("skip", paged ? paging.Offset : 0L);
             await using var reader = await command.ExecuteReaderAsync(ct);

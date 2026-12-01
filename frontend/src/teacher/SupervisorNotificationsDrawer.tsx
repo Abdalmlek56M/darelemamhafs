@@ -1,8 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import { Bell, CheckCircle2, RefreshCw, X } from 'lucide-react'
 import { teacherApi, TeacherApiError } from './teacherApi'
-import type { AppNotification, NotificationsResponse } from './teacherTypes'
+import type { AppNotification } from './teacherTypes'
 import { dateLabel } from './supervisorFormat'
+import { notificationCategories as categories } from './notificationFilters'
+import Pager from '../components/common/Pager'
+import LoadState from '../components/common/LoadState'
+import { usePagedResource } from '../hooks/usePagedResource'
 
 type Props = {
   open: boolean
@@ -12,66 +16,44 @@ type Props = {
   onUnreadChange: (value: number) => void
 }
 
-const categories = [
-  { id: 'all', label: 'الكل' },
-  { id: 'attendance', label: 'الحضور' },
-  { id: 'payment', label: 'المدفوعات' },
-  { id: 'schedule', label: 'الجدول' },
-  { id: 'system', label: 'النظام' },
-]
-
 export default function SupervisorNotificationsDrawer({ open, canResolve, unread, onClose, onUnreadChange }: Props) {
-  const [data, setData] = useState<NotificationsResponse | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [category, setCategory] = useState('all')
   const [status, setStatus] = useState<'open' | 'resolved' | 'all'>('all')
   const [resolving, setResolving] = useState<string | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
-    try {
-      const response = await teacherApi.notifications('all')
-      setData(response)
-      onUnreadChange(response.counts.unread)
-    } catch (err) {
-      setError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل التنبيهات.')
-    } finally {
-      setLoading(false)
-    }
-  }, [onUnreadChange])
-
-  useEffect(() => {
-    if (open) void load()
-  }, [open, load])
-
-  const items = useMemo(() => (data?.notifications ?? []).filter((item) =>
-    (category === 'all' || item.category === category) &&
-    (status === 'all' || item.status === status)), [data, category, status])
+  const unreadChange = useRef(onUnreadChange)
+  unreadChange.current = onUnreadChange
+  // Status and category are filtered by the server and the list is paged, so the drawer never holds "everything".
+  const fetchNotifications = useCallback(async (page: number, pageSize: number) => {
+    const response = await teacherApi.notificationsPage({ status, category, page, pageSize })
+    unreadChange.current(response.data.counts.unread)
+    return { items: response.data.notifications, meta: response.meta }
+  }, [status, category])
+  const notificationsPage = usePagedResource<AppNotification>({ fetcher: fetchNotifications, deps: [status, category], enabled: open })
+  const items = notificationsPage.items
+  const loading = notificationsPage.loading
+  const error = actionError ?? notificationsPage.error
+  const load = notificationsPage.reload
 
   const markRead = async (item: AppNotification) => {
     if (item.readAt) return
     try {
       await teacherApi.read(item.id)
-      setData((current) => current ? {
-        ...current,
-        counts: { ...current.counts, unread: Math.max(0, current.counts.unread - 1) },
-        notifications: current.notifications.map((row) => row.id === item.id ? { ...row, readAt: new Date().toISOString() } : row),
-      } : current)
-      onUnreadChange(Math.max(0, unread - 1))
+      load()
     } catch { /* the list can be refreshed */ }
   }
 
   const markAll = async () => {
     setBusy(true)
+    setActionError(null)
     try {
       await teacherApi.readAll()
-      await load()
+      load()
     } catch (err) {
-      setError(err instanceof TeacherApiError ? err.message : 'تعذر تحديد الكل كمقروء.')
+      setActionError(err instanceof TeacherApiError ? err.message : 'تعذر تحديد الكل كمقروء.')
     } finally {
       setBusy(false)
     }
@@ -84,9 +66,9 @@ export default function SupervisorNotificationsDrawer({ open, canResolve, unread
       await teacherApi.resolve(item.id, note.trim())
       setResolving(null)
       setNote('')
-      await load()
+      load()
     } catch (err) {
-      setError(err instanceof TeacherApiError ? err.message : 'تعذر إغلاق التنبيه.')
+      setActionError(err instanceof TeacherApiError ? err.message : 'تعذر إغلاق التنبيه.')
     } finally {
       setBusy(false)
     }
@@ -115,9 +97,8 @@ export default function SupervisorNotificationsDrawer({ open, canResolve, unread
           <button onClick={() => void markAll()} disabled={busy}>تحديد الكل كمقروء</button>
         </div>
 
-        {error && <p className="t-error">{error}</p>}
-        {loading && !data && <div className="t-empty">جارٍ تحميل التنبيهات…</div>}
-        {!loading && items.length === 0 && <div className="t-empty">لا توجد تنبيهات في هذا التصنيف.</div>}
+        <LoadState what="التنبيهات" loading={loading} error={error} hasData={items.length > 0} onRetry={() => { setActionError(null); load() }}>
+        {!loading && !error && items.length === 0 && <div className="t-empty">لا توجد تنبيهات في هذا التصنيف. ستظهر هنا فور وصولها.</div>}
 
         <div className="sup-drawer-list">
           {items.map((item) => (
@@ -147,6 +128,8 @@ export default function SupervisorNotificationsDrawer({ open, canResolve, unread
             </article>
           ))}
         </div>
+        </LoadState>
+        <Pager page={notificationsPage.page} pageSize={notificationsPage.pageSize} total={notificationsPage.meta.total} onPageChange={notificationsPage.setPage} buttonClassName="t-secondary" label="تنبيه" />
       </aside>
     </div>
   )
