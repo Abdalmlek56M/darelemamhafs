@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Dar.Common.Pagination;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -80,19 +82,20 @@ public static partial class DomainEndpoints
         FROM sessions ses
         LEFT JOIN totals ON totals.slot_id=ses.slot_id AND totals.session_date=ses.session_date
         LEFT JOIN presents ON presents.slot_id=ses.slot_id AND presents.session_date=ses.session_date
+        WHERE {{CIRCLE:ses.circle_id}}
         ORDER BY ses.session_date DESC,ses.slot_id
         LIMIT @take OFFSET @skip
         """;
 
     internal static async Task<IResult> LoadLegacySessionSummaryAsync(
-        string? month, int? page, int? pageSize, HttpContext http,
+        string? month, ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http,
         NpgsqlDataSource db, CancellationToken ct)
     {
         if (!TryMonth(month, out var from))
             return Results.ValidationProblem(
                 new Dictionary<string, string[]> { ["month"] = ["حدد الشهر بصيغة YYYY-MM."] });
         var paging = LegacyPaging(page, pageSize, out var paged);
-        await using var command = db.CreateCommand(LegacySessionSummarySql);
+        await using var command = await LegacyScope.CommandAsync(db, principal, LegacySessionSummarySql, ct);
         command.Parameters.AddWithValue("from", from);
         command.Parameters.AddWithValue("to", from.AddMonths(1));
         // A NULL LIMIT is "LIMIT ALL", so the unpaged response stays identical.

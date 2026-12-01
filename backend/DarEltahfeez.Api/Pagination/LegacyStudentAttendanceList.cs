@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Dar.Common.Pagination;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 
 namespace DarEltahfeez.Api;
@@ -6,7 +8,7 @@ namespace DarEltahfeez.Api;
 public static partial class DomainEndpoints
 {
     internal static async Task<IResult> LoadLegacyStudentAttendanceListAsync(
-        string? month, int? page, int? pageSize, HttpContext http,
+        string? month, ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http,
         NpgsqlDataSource db, CancellationToken ct)
     {
         if (!TryMonth(month, out var from))
@@ -22,10 +24,11 @@ public static partial class DomainEndpoints
             JOIN circle_schedule_slots ss ON ss.id=sa.schedule_slot_id LEFT JOIN teachers t ON t.id=c.teacher_id
             WHERE sa.session_date>=@from AND sa.session_date<@to AND sa.is_trashed=FALSE
               AND ce.is_trashed=FALSE AND s.is_trashed=FALSE AND c.is_trashed=FALSE
+              AND {{CIRCLE:c.id}}
             ORDER BY sa.session_date DESC,ss.starts_at DESC,c.name,s.full_name,sa.id
             """;
         if (paged) query += " LIMIT @take OFFSET @skip";
-        await using var command = db.CreateCommand(query);
+        await using var command = await LegacyScope.CommandAsync(db, principal, query, ct);
         command.Parameters.AddWithValue("from", from);
         command.Parameters.AddWithValue("to", from.AddMonths(1));
         if (paged)

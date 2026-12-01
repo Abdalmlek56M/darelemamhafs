@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Dar.Common.Pagination;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 
 namespace DarEltahfeez.Api;
@@ -22,7 +23,7 @@ public static partial class DomainEndpoints
                    COUNT(*) AS circle_count
             FROM circles c WHERE c.teacher_id=t.id AND c.is_trashed=FALSE
         ) circles ON TRUE
-        WHERE t.is_trashed=FALSE
+        WHERE t.is_trashed=FALSE AND {{TEACHER:t.id}}
           AND (@search = '' OR t.full_name ILIKE @like OR t.teacher_code ILIKE @like OR COALESCE(t.phone,'') ILIKE @like)
           AND (@status = '' OR t.status = @status)
         ORDER BY CASE t.status WHEN 'active' THEN 0 WHEN 'inactive' THEN 1 ELSE 2 END,t.full_name,t.id
@@ -37,7 +38,7 @@ public static partial class DomainEndpoints
         var statusFilter = (status ?? string.Empty).Trim();
         var sql = LegacyTeacherListSql;
         if (paged) sql += " LIMIT @take OFFSET @skip";
-        await using var command = db.CreateCommand(sql);
+        await using var command = await LegacyScope.CommandAsync(db, principal, sql, ct);
         command.Parameters.AddWithValue("search", term);
         command.Parameters.AddWithValue("like", $"%{term}%");
         command.Parameters.AddWithValue("status", statusFilter);

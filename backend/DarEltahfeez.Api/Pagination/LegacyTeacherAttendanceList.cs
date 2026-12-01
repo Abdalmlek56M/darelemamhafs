@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Dar.Common.Pagination;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 
 namespace DarEltahfeez.Api;
@@ -21,10 +22,11 @@ public static partial class DomainEndpoints
                    COUNT(*) OVER() AS total
             FROM teacher_attendance a JOIN circles c ON c.id=a.circle_id JOIN teachers t ON t.id=a.teacher_id
             WHERE a.session_date>=@from AND a.session_date<@to AND a.is_trashed=FALSE AND c.is_trashed=FALSE
+              AND {{CIRCLE:c.id}}
             ORDER BY a.session_date DESC,a.scheduled_start DESC,t.full_name,a.id
             """;
         if (paged) query += " LIMIT @take OFFSET @skip";
-        await using var command = db.CreateCommand(query);
+        await using var command = await LegacyScope.CommandAsync(db, principal, query, ct);
         command.Parameters.AddWithValue("from", from);
         command.Parameters.AddWithValue("to", to);
         if (paged)

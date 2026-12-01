@@ -132,5 +132,26 @@ async function createUser(admin,user,perms){const r=await req(LEGACY,admin,'POST
  const w3NoFinance=await createUser(adminCookie,'q5_w3nf',['attendance.read']);
  const w3nf=await login(LEGACY,'/api/auth/login','q5_w3nf');
  await check('wage_summary_no_finance_hides_amount',JSON.parse((await req(LEGACY,w3nf,'GET','/api/summary/teacher-attendance?month=2026-11')).text).payableAmount,null);
+ // Wave 3.3: remaining legacy lists follow the scope; exports and school-wide reports are closed to restricted accounts.
+ const w33User=await createUser(adminCookie,'q5_w33',['circles.read','teachers.read','exports.manage','audit.read','finance.read','finance.create','attendance.read','students.read']);
+ one('INSERT INTO app_user_scopes(user_id,scope_type,scope_id) VALUES ('+q(w33User)+",'circle',"+q(circA)+') ON CONFLICT DO NOTHING;');
+ const w33=await login(LEGACY,'/api/auth/login','q5_w33');
+ const circleList=JSON.parse((await req(LEGACY,w33,'GET','/api/circles')).text);
+ await check('circles_list_scoped',circleList.some(x=>x.id===circA)&&!circleList.some(x=>x.id===circB),true);
+ const teacherList=JSON.parse((await req(LEGACY,w33,'GET','/api/teachers')).text);
+ await check('teachers_list_scoped',teacherList.some(x=>x.id===ta)&&!teacherList.some(x=>x.id===tb),true);
+ await check('circle_students_outside_403',(await req(LEGACY,w33,'GET','/api/circles/'+circB+'/students')).status,403);
+ await check('circle_students_inside_200',(await req(LEGACY,w33,'GET','/api/circles/'+circA+'/students')).status,200);
+ await check('teacher_history_outside_403',(await req(LEGACY,w33,'GET','/api/teachers/'+tb+'/history')).status,403);
+ await check('teacher_history_inside_200',(await req(LEGACY,w33,'GET','/api/teachers/'+ta+'/history')).status,200);
+ await check('export_scoped_403',(await req(LEGACY,w33,'GET','/api/admin/export')).status,403);
+ await check('audit_log_scoped_403',(await req(LEGACY,w33,'GET','/api/admin/audit-log')).status,403);
+ await check('profit_summary_scoped_403',(await req(LEGACY,w33,'GET','/api/summary/profit?month=2026-12')).status,403);
+ await check('collection_reports_scoped_403',(await req(LEGACY,w33,'GET','/api/collection-reports')).status,403);
+ const collScoped=JSON.parse((await req(LEGACY,w33,'GET','/api/collections?month=2026-12')).text);
+ await check('collections_scoped',collScoped.every(x=>x.circleId===circA)&&collScoped.length>0,true);
+ const attScoped=JSON.parse((await req(LEGACY,w33,'GET','/api/teacher-attendance?month=2026-11')).text);
+ await check('teacher_attendance_list_scoped',attScoped.length>0&&attScoped.every(x=>x.circleId===circA),true);
+ await check('student_roster_outside_403',(await req(LEGACY,w33,'GET','/api/student-attendance/roster?scheduleSlotId='+slotB+'&date=2026-11-02')).status,403);
  console.log(JSON.stringify({ok:true,scenarioCount:results.length,results},null,2));console.log('Q5_SCOPE_PASS');
 })().catch(e=>{console.error('Q5_SCOPE_FAIL '+String(e&&e.stack||e));process.exit(1)});

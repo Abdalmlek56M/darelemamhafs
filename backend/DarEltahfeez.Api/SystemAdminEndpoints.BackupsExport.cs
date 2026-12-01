@@ -110,6 +110,6 @@ public static partial class SystemAdminEndpoints
                     : (financeVisible ? ParseJson(tableJson) : ParseJsonForFinance(tableJson, false)) ?? JsonDocument.Parse("[]").RootElement.Clone();
             }
             return Results.Ok(new { schoolName = brand, generatedAt = DateTimeOffset.UtcNow, scope = scopes ?? "all", entityType, entityId, sections });
-        }).RequireAuthorization("exports.manage");
+        }).RequireAuthorization("exports.manage").AddEndpointFilter<ScopedAccessEndpointFilter>();
     }
 }

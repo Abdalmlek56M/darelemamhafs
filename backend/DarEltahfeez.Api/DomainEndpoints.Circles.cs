@@ -54,7 +54,7 @@ public static partial class DomainEndpoints
             total = await PaginationRules.EnsureTotalAsync(cmd, total, paged, ct);
             PaginationHeaderWriter.Write(http.Response, total, paging, rows.Count, paged);
             return Results.Ok(rows);
-        }).RequireAuthorization("circles.read");
+        }).RequireAuthorization("circles.read").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
         route.MapPost("",async Task<IResult> (CircleWriteRequest request,ClaimsPrincipal principal,NpgsqlDataSource db,CancellationToken ct)=>
         {

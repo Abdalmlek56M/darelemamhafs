@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Security.Claims;
+using DarEltahfeez.Api.Scoping;
 using System.Text.Json;
 using Dar.Common.Pagination;
 using Npgsql;
@@ -165,7 +166,7 @@ public static partial class SystemAdminEndpoints
             return Results.Ok(new { id, status = "resolved", alreadyResolved = false });
         }).RequireAuthorization();
 
-        app.MapGet("/api/admin/charge-audit", async Task<IResult> (string? month, int? page, int? pageSize, HttpContext http, NpgsqlDataSource db, CancellationToken ct) =>
+        app.MapGet("/api/admin/charge-audit", async Task<IResult> (string? month, int? page, int? pageSize, HttpContext http, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
             if (!DateOnly.TryParseExact($"{month}-01", "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var billingMonth)
                 || billingMonth > DateOnly.FromDateTime(DateTime.UtcNow.AddMonths(1)))
@@ -189,12 +190,13 @@ public static partial class SystemAdminEndpoints
                     FROM payments WHERE is_trashed=FALSE AND voided_at IS NULL GROUP BY monthly_charge_id
                 ) p ON p.monthly_charge_id=mc.id
                 WHERE mc.billing_month=@month AND mc.is_trashed=FALSE AND mc.voided_at IS NULL
-                  AND mc.amount_due <> ce.agreed_monthly_fee
+                  AND mc.amount_due <> ce.agreed_monthly_fee AND {{CIRCLE:c.id}}
                 ORDER BY c.name, s.full_name, mc.id
                 """;
             if (paged) query += " LIMIT @take OFFSET @skip";
-            await using (var command = new NpgsqlCommand(query, connection))
+            await using (var command = new NpgsqlCommand(LegacyScope.Apply(query), connection))
             {
+                LegacyScope.Bind(command, await LegacyScope.LoadAsync(db, principal, ct));
                 command.Parameters.AddWithValue("month", billingMonth);
                 if (paged) { command.Parameters.AddWithValue("take", paging.PageSize); command.Parameters.AddWithValue("skip", paging.Offset); }
                 await using (var reader = await command.ExecuteReaderAsync(ct))
@@ -233,7 +235,7 @@ public static partial class SystemAdminEndpoints
             });
         }).RequireAuthorization("finance.read");
 
-        app.MapGet("/api/admin/teacher-notes", async Task<IResult> (string? kind, Guid? teacherId, int? page, int? pageSize, HttpContext http, NpgsqlDataSource db, CancellationToken ct) =>
+        app.MapGet("/api/admin/teacher-notes", async Task<IResult> (string? kind, Guid? teacherId, int? page, int? pageSize, HttpContext http, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
             var filterKind = string.IsNullOrWhiteSpace(kind) ? "all" : kind.Trim().ToLowerInvariant();
             if (filterKind is not ("all" or "session" or "student"))
@@ -245,7 +247,7 @@ public static partial class SystemAdminEndpoints
             var rows = new List<object>();
             long total = 0;
             await using var connection = await db.OpenConnectionAsync(ct);
-            await using (var command = new NpgsqlCommand("""
+            await using (var command = new NpgsqlCommand(LegacyScope.Apply("""
                 SELECT combined.*, COUNT(*) OVER() AS total
                 FROM (
                     SELECT 'session' AS kind, ta.id, ta.teacher_id, t.full_name, c.name, ta.session_date,
@@ -253,7 +255,7 @@ public static partial class SystemAdminEndpoints
                     FROM teacher_attendance ta
                     JOIN teachers t ON t.id=ta.teacher_id AND t.is_trashed=FALSE
                     JOIN circles c ON c.id=ta.circle_id AND c.is_trashed=FALSE
-                    WHERE ta.is_trashed=FALSE
+                    WHERE ta.is_trashed=FALSE AND {{CIRCLE:c.id}}
                       AND ta.note IS NOT NULL AND btrim(ta.note)<>''
                       AND (@teacher::uuid IS NULL OR t.id=@teacher)
                       AND (@kind='all' OR @kind='session')
@@ -267,15 +269,16 @@ public static partial class SystemAdminEndpoints
                     JOIN students s ON s.id=ce.student_id AND s.is_trashed=FALSE
                     JOIN circles c ON c.id=ce.circle_id AND c.is_trashed=FALSE
                     JOIN teachers t ON t.id=c.teacher_id AND t.is_trashed=FALSE
-                    WHERE sa.is_trashed=FALSE
+                    WHERE sa.is_trashed=FALSE AND {{CIRCLE:c.id}}
                       AND sa.note IS NOT NULL AND btrim(sa.note)<>''
                       AND (@teacher::uuid IS NULL OR t.id=@teacher)
                       AND (@kind='all' OR @kind='student')
                 ) combined
                 ORDER BY combined.session_date DESC, combined.marked_at DESC, combined.id
                 LIMIT @take OFFSET @skip;
-                """, connection))
+                """), connection))
             {
+                LegacyScope.Bind(command, await LegacyScope.LoadAsync(db, principal, ct));
                 command.Parameters.AddWithValue("teacher", (object?)teacherId ?? DBNull.Value);
                 command.Parameters.AddWithValue("kind", filterKind);
                 command.Parameters.AddWithValue("take", take);

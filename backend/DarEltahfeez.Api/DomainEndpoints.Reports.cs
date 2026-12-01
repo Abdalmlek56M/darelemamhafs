@@ -18,12 +18,12 @@ public static partial class DomainEndpoints
             var rows=new List<object>();long total=0;await using(var reader=await cmd.ExecuteReaderAsync(ct)){while(await reader.ReadAsync(ct)){total=reader.ReadTotal();rows.Add(new{id=reader.GetGuid(0),title=reader.GetString(1),billingMonth=reader.GetFieldValue<DateOnly>(2),createdAt=reader.GetFieldValue<DateTimeOffset>(3),savedBy=reader.IsDBNull(4)?(Guid?)null:reader.GetGuid(4)});}}
             total=await PaginationRules.EnsureTotalAsync(cmd,total,paged,ct);PaginationHeaderWriter.Write(http.Response,total,paging,rows.Count,paged);
             return Results.Ok(rows);
-        }).RequireAuthorization("finance.read");
+        }).RequireAuthorization("finance.read").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
         app.MapPost("/api/collection-reports",async Task<IResult> (CollectionReportCreateRequest request,ClaimsPrincipal principal,NpgsqlDataSource db,CancellationToken ct)=>
         {
             if(!TryMonth(request.BillingMonth,out var month))return Results.ValidationProblem(new Dictionary<string,string[]>{{"billingMonth",["حدد الشهر بصيغة YYYY-MM."]}});
-            var (collection,_) = await LoadCollections(db,month,ct);
+            var (collection,_) = await LoadCollections(db,principal,month,ct);
             var title=string.IsNullOrWhiteSpace(request.Title)?$"تقرير تحصيل {month:yyyy-MM}":request.Title.Trim();
             var snapshot=new {schoolName="دار الإمام حفص للقرآن والتجويد",billingMonth=month,generatedAt=DateTimeOffset.UtcNow,rows=collection,totalDue=collection.Sum(x=>x.AmountDue),totalPaid=collection.Sum(x=>x.PaidAmount),totalBalance=collection.Sum(x=>x.Balance),rowCount=collection.Length};
             var json=JsonSerializer.Serialize(snapshot, new JsonSerializerOptions(JsonSerializerDefaults.Web));
@@ -31,7 +31,7 @@ public static partial class DomainEndpoints
             cmd.Parameters.AddWithValue("title",title);cmd.Parameters.AddWithValue("month",month);cmd.Parameters.AddWithValue("snapshot",NpgsqlDbType.Jsonb, json);cmd.Parameters.AddWithValue("actor",ActorId(principal));
             await using var reader=await cmd.ExecuteReaderAsync(ct);await reader.ReadAsync(ct);var id=reader.GetGuid(0);var created=reader.GetFieldValue<DateTimeOffset>(1);
             return Results.Created($"/api/collection-reports/{id}",new{id,title,billingMonth=month,createdAt=created});
-        }).RequireAuthorization("finance.create");
+        }).RequireAuthorization("finance.create").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
         app.MapGet("/api/collection-reports/{id:guid}",async Task<IResult> (Guid id,NpgsqlDataSource db,CancellationToken ct)=>
         {
@@ -39,7 +39,7 @@ public static partial class DomainEndpoints
             await using var reader=await cmd.ExecuteReaderAsync(ct);if(!await reader.ReadAsync(ct))return Results.NotFound();
             var snapshot=JsonDocument.Parse(reader.GetString(3)).RootElement.Clone();
             return Results.Ok(new{id,title=reader.GetString(1),billingMonth=reader.GetFieldValue<DateOnly>(2),snapshot,createdAt=reader.GetFieldValue<DateTimeOffset>(4)});
-        }).RequireAuthorization("finance.read");
+        }).RequireAuthorization("finance.read").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
     }
 }

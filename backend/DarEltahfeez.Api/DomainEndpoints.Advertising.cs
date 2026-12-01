@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using DarEltahfeez.Api.Scoping;
 using Dar.Common.Pagination;
 using System.Text.Json;
 using Npgsql;
@@ -10,7 +11,7 @@ public static partial class DomainEndpoints
 {
     private static void MapAdvertisingExpenses(WebApplication app)
     {
-        app.MapGet("/api/advertising-expenses", async Task<IResult> (string? month, int? page, int? pageSize, HttpContext http, NpgsqlDataSource db, CancellationToken ct) =>
+        app.MapGet("/api/advertising-expenses", async Task<IResult> (string? month, int? page, int? pageSize, HttpContext http, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
             if (!TryMonth(month, out var from)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["حدد الشهر بصيغة YYYY-MM."] });
             var to = from.AddMonths(1);
@@ -25,10 +26,11 @@ public static partial class DomainEndpoints
                     SELECT GREATEST(0, LEAST(a.start_date + (a.days_count - 1), @to - 1) - GREATEST(a.start_date, @from) + 1) AS overlap_days
                 ) period_calc
                 WHERE a.start_date<@to AND (a.start_date + a.days_count - 1)>=@from AND a.is_trashed=FALSE AND c.is_trashed=FALSE
+                  AND {{CIRCLE:a.circle_id}}
                 ORDER BY a.start_date DESC,a.created_at DESC,a.id
                 """;
             if (paged) query += " LIMIT @take OFFSET @skip";
-            await using var cmd = db.CreateCommand(query);
+            await using var cmd = await LegacyScope.CommandAsync(db, principal, query, ct);
             cmd.Parameters.AddWithValue("from", from);
             cmd.Parameters.AddWithValue("to", to);
             if (paged)

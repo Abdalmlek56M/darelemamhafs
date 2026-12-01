@@ -17,7 +17,7 @@ public static partial class DomainEndpoints
             if (!TryMonth(month, out var monthStart))
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["حدد الشهر بصيغة YYYY-MM."] });
 
-            var (collections, _) = await LoadCollections(db, monthStart, ct, null);
+            var (collections, _) = await LoadCollections(db, principal, monthStart, ct, null);
             var circleRows = new Dictionary<Guid, CircleProfitAccumulator>();
             CircleProfitAccumulator Ensure(Guid id, string name) =>
                 circleRows.TryGetValue(id, out var row) ? row : circleRows[id] = new CircleProfitAccumulator(id, name);
@@ -171,7 +171,7 @@ public static partial class DomainEndpoints
                 circles
             };
             return Results.Ok(result);
-        }).RequireAuthorization("finance.read");
+        }).RequireAuthorization("finance.read").AddEndpointFilter<ScopedAccessEndpointFilter>();
     }
 
     private static async Task<List<(Guid CircleId, decimal Payable)>> LoadTeacherPayByCircleAsync(

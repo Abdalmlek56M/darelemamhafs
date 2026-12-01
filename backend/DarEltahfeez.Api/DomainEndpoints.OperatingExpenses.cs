@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using DarEltahfeez.Api.Scoping;
 using Dar.Common.Pagination;
 using System.Text.Json;
 using Npgsql;
@@ -10,7 +11,7 @@ public static partial class DomainEndpoints
 {
     private static void MapOperatingExpenses(WebApplication app)
     {
-        app.MapGet("/api/operating-expenses", async Task<IResult> (string? month, int? page, int? pageSize, HttpContext http, NpgsqlDataSource db, CancellationToken ct) =>
+        app.MapGet("/api/operating-expenses", async Task<IResult> (string? month, int? page, int? pageSize, HttpContext http, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
             if (!TryMonth(month, out var from)) return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["حدد الشهر بصيغة YYYY-MM."] });
             var to = from.AddMonths(1);
@@ -21,10 +22,11 @@ public static partial class DomainEndpoints
                        COUNT(*) OVER() AS total
                 FROM operating_expenses e LEFT JOIN circles c ON c.id=e.circle_id
                 WHERE e.expense_date>=@from AND e.expense_date<@to AND e.is_trashed=FALSE AND (e.circle_id IS NULL OR COALESCE(c.is_trashed,FALSE)=FALSE)
+                  AND {{CIRCLE:e.circle_id}}
                 ORDER BY e.expense_date DESC,e.created_at DESC,e.id
                 """;
             if (paged) query += " LIMIT @take OFFSET @skip";
-            await using var cmd = db.CreateCommand(query);
+            await using var cmd = await LegacyScope.CommandAsync(db, principal, query, ct);
             cmd.Parameters.AddWithValue("from", from);
             cmd.Parameters.AddWithValue("to", to);
             if (paged)

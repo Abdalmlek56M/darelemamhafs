@@ -47,7 +47,7 @@ const SCOPE_WORDS = /ScopeLoader|ScopedWriteGuard|AccessScope|LegacyScope/;
 
 // Text of the method `name` (signature to closing brace), searched in every source file.
 function methodBody(sources, name) {
-  const sig = new RegExp(String.raw`^\s*(?:(?:private|public|internal|static|async|sealed|partial)\s+)+[^=;()]*\b` + name + String.raw`\s*[(<]`, 'm');
+  const sig = new RegExp(String.raw`^\s*(?:(?:private|public|internal|static|async|sealed|partial)\s+)+[^=;{}]*\b` + name + String.raw`\s*[(<]`, 'm');
   for (const src of sources) {
     const m = sig.exec(src);
     if (!m) continue;

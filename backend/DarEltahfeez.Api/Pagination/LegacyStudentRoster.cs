@@ -1,4 +1,6 @@
+using System.Security.Claims;
 using Dar.Common.Pagination;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 
 namespace DarEltahfeez.Api;
@@ -6,9 +8,11 @@ namespace DarEltahfeez.Api;
 public static partial class DomainEndpoints
 {
     internal static async Task<IResult> LoadLegacyStudentRosterAsync(
-        Guid scheduleSlotId, DateOnly date, int? page, int? pageSize, HttpContext http,
+        Guid scheduleSlotId, DateOnly date, ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http,
         NpgsqlDataSource db, CancellationToken ct)
     {
+        var denied = await ScopedWriteGuard.RequireEntityAsync(db, principal, "schedule-slot", scheduleSlotId, ct);
+        if (denied is not null) return denied;
         var paging = LegacyPaging(page, pageSize, out var paged);
         var query = """
             WITH candidates AS (

@@ -148,7 +148,7 @@ public static partial class SystemAdminEndpoints
             total = await PaginationRules.EnsureTotalAsync(cmd, total, paged, ct);
             PaginationHeaderWriter.Write(http.Response, total, paging, rows.Count, paged);
             return Results.Ok(rows);
-        }).RequireAuthorization("audit.read");
+        }).RequireAuthorization("audit.read").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
         app.MapPost("/api/admin/audit-log/{id:long}/restore-before", async Task<IResult> (long id, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {

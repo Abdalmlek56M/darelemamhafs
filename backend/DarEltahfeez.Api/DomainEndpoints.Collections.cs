@@ -12,7 +12,7 @@ public static partial class DomainEndpoints
 {
     private static void MapCollections(WebApplication app)
     {
-        app.MapGet("/api/finance-entry-options", async Task<IResult> (string? month, int? page, int? pageSize, HttpContext http, NpgsqlDataSource db, CancellationToken ct) =>
+        app.MapGet("/api/finance-entry-options", async Task<IResult> (string? month, int? page, int? pageSize, HttpContext http, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
             if (!TryMonth(month, out var billingMonth))
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["month"] = ["حدد الشهر بصيغة YYYY-MM."] });
@@ -27,7 +27,7 @@ public static partial class DomainEndpoints
                 JOIN students s ON s.id=ce.student_id
                 JOIN circles c ON c.id=ce.circle_id
                 LEFT JOIN teachers t ON t.id=c.teacher_id
-                WHERE ce.is_trashed=FALSE AND s.is_trashed=FALSE AND c.is_trashed=FALSE
+                WHERE ce.is_trashed=FALSE AND s.is_trashed=FALSE AND c.is_trashed=FALSE AND {{CIRCLE:c.id}}
                   AND ce.starts_on<=(@month+INTERVAL '1 month - 1 day')::date
                   AND (ce.ends_on IS NULL OR ce.ends_on>=@month)
                   AND public.dar_enrollment_has_active_day_in_month(ce.id,@month)
@@ -35,7 +35,7 @@ public static partial class DomainEndpoints
                 ORDER BY c.name,s.full_name,ce.id
                 """;
             if (paged) enrollmentQuery += " LIMIT @take OFFSET @skip";
-            await using (var cmd = db.CreateCommand(enrollmentQuery))
+            await using (var cmd = await LegacyScope.CommandAsync(db, principal, enrollmentQuery, ct))
             {
                 cmd.Parameters.AddWithValue("month", billingMonth);
                 if (paged)
@@ -62,11 +62,11 @@ public static partial class DomainEndpoints
                 JOIN students s ON s.id=ce.student_id
                 JOIN circles c ON c.id=ce.circle_id
                 WHERE mc.billing_month=@month AND mc.is_trashed=FALSE AND mc.voided_at IS NULL AND ce.is_trashed=FALSE
-                  AND s.is_trashed=FALSE AND c.is_trashed=FALSE
+                  AND s.is_trashed=FALSE AND c.is_trashed=FALSE AND {{CIRCLE:c.id}}
                 ORDER BY c.name,s.full_name,mc.id
                 """;
             if (paged) chargeQuery += " LIMIT @take OFFSET @skip";
-            await using (var cmd = db.CreateCommand(chargeQuery))
+            await using (var cmd = await LegacyScope.CommandAsync(db, principal, chargeQuery, ct))
             {
                 cmd.Parameters.AddWithValue("month", billingMonth);
                 if (paged)
@@ -89,11 +89,11 @@ public static partial class DomainEndpoints
             return Results.Ok(new { billingMonth, enrollments, charges, enrollmentsTotal, chargesTotal });
         }).RequireAuthorization("finance.create");
 
-        app.MapGet("/api/collections",async Task<IResult> (string? month,int? page,int? pageSize,HttpContext http,NpgsqlDataSource db,CancellationToken ct)=>
+        app.MapGet("/api/collections",async Task<IResult> (string? month,int? page,int? pageSize,HttpContext http,ClaimsPrincipal principal,NpgsqlDataSource db,CancellationToken ct)=>
         {
             if(!TryMonth(month,out var billingMonth))return Results.ValidationProblem(new Dictionary<string,string[]>{{"month",["حدد الشهر بصيغة YYYY-MM."]}});
             var paging=new PageRequest(page,pageSize);var paged=page is not null||pageSize is not null;
-            var (rows,total)=await LoadCollections(db,billingMonth,ct,paged?paging:null);
+            var (rows,total)=await LoadCollections(db,principal,billingMonth,ct,paged?paging:null);
             PaginationHeaderWriter.Write(http.Response,total,paging,rows.Length,paged);
             return Results.Ok(rows);
         }).RequireAuthorization("finance.read");
@@ -227,7 +227,7 @@ public static partial class DomainEndpoints
         }).RequireAuthorization("finance.void").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
     }
-    private static async Task<(CollectionRow[] Rows,long Total)> LoadCollections(NpgsqlDataSource db,DateOnly month,CancellationToken ct,PageRequest? paging=null)
+    private static async Task<(CollectionRow[] Rows,long Total)> LoadCollections(NpgsqlDataSource db,ClaimsPrincipal principal,DateOnly month,CancellationToken ct,PageRequest? paging=null)
     {
         var rows=new List<CollectionRow>();
         var query="""
@@ -238,11 +238,11 @@ public static partial class DomainEndpoints
           FROM circle_enrollments ce JOIN students s ON s.id=ce.student_id JOIN circles c ON c.id=ce.circle_id LEFT JOIN teachers t ON t.id=c.teacher_id
           LEFT JOIN monthly_charges mc ON mc.enrollment_id=ce.id AND mc.billing_month=@month AND mc.is_trashed=FALSE AND mc.voided_at IS NULL
           LEFT JOIN LATERAL(SELECT COALESCE(SUM(amount),0) AS paid FROM payments WHERE monthly_charge_id=mc.id AND is_trashed=FALSE AND voided_at IS NULL) p ON TRUE
-          WHERE ce.is_trashed=FALSE AND s.is_trashed=FALSE AND c.is_trashed=FALSE AND (ce.status='active' OR mc.id IS NOT NULL) AND ce.starts_on<=(@month+INTERVAL '1 month - 1 day')::date AND (ce.ends_on IS NULL OR ce.ends_on>=@month) AND (c.starts_on<=(@month+INTERVAL '1 month - 1 day')::date OR mc.id IS NOT NULL)
+          WHERE ce.is_trashed=FALSE AND s.is_trashed=FALSE AND c.is_trashed=FALSE AND (ce.status='active' OR mc.id IS NOT NULL) AND {{CIRCLE:c.id}} AND ce.starts_on<=(@month+INTERVAL '1 month - 1 day')::date AND (ce.ends_on IS NULL OR ce.ends_on>=@month) AND (c.starts_on<=(@month+INTERVAL '1 month - 1 day')::date OR mc.id IS NOT NULL)
           ORDER BY c.name,s.full_name,ce.id
           """;
         if(paging is not null)query+=" LIMIT @take OFFSET @skip";
-        await using var cmd=db.CreateCommand(query);cmd.Parameters.AddWithValue("month",month);
+        await using var cmd=await LegacyScope.CommandAsync(db,principal,query,ct);cmd.Parameters.AddWithValue("month",month);
         if(paging is not null){cmd.Parameters.AddWithValue("take",paging.Value.PageSize);cmd.Parameters.AddWithValue("skip",paging.Value.Offset);}
         long total=0;await using var reader=await cmd.ExecuteReaderAsync(ct);
         while(await reader.ReadAsync(ct)){total=reader.ReadTotal();rows.Add(new CollectionRow(reader.GetGuid(0),reader.IsDBNull(1)?null:reader.GetGuid(1),reader.GetGuid(2),reader.GetString(3),reader.GetString(4),reader.GetGuid(5),reader.GetString(6),reader.GetString(7),reader.GetDecimal(8),reader.GetDecimal(9),reader.GetDecimal(10),reader.IsDBNull(11)?null:reader.GetString(11),reader.GetString(12),month,reader.GetFieldValue<DateOnly>(13),reader.IsDBNull(14)?null:reader.GetFieldValue<DateOnly>(14),reader.GetFieldValue<DateOnly>(15)));}

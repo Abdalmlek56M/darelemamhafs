@@ -183,21 +183,21 @@ public static partial class DomainEndpoints
         }).RequireAuthorization("attendance.edit").AddEndpointFilter<ScopedAccessEndpointFilter>();
 
         app.MapGet("/api/student-attendance/roster",
-            (Guid scheduleSlotId, DateOnly date, int? page, int? pageSize, HttpContext http,
+            (Guid scheduleSlotId, DateOnly date, ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http,
                 NpgsqlDataSource db, CancellationToken ct) =>
-            LoadLegacyStudentRosterAsync(scheduleSlotId, date, page, pageSize, http, db, ct))
+            LoadLegacyStudentRosterAsync(scheduleSlotId, date, principal, page, pageSize, http, db, ct))
             .RequireAuthorization("attendance.access");
 
         app.MapGet("/api/student-attendance/session-summary",
-            (string? month, int? page, int? pageSize, HttpContext http,
+            (string? month, ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http,
                 NpgsqlDataSource db, CancellationToken ct) =>
-            LoadLegacySessionSummaryAsync(month, page, pageSize, http, db, ct))
+            LoadLegacySessionSummaryAsync(month, principal, page, pageSize, http, db, ct))
             .RequireAuthorization("attendance.access");
 
         app.MapGet("/api/student-attendance",
-            (string? month, int? page, int? pageSize, HttpContext http,
+            (string? month, ClaimsPrincipal principal, int? page, int? pageSize, HttpContext http,
                 NpgsqlDataSource db, CancellationToken ct) =>
-            LoadLegacyStudentAttendanceListAsync(month, page, pageSize, http, db, ct))
+            LoadLegacyStudentAttendanceListAsync(month, principal, page, pageSize, http, db, ct))
             .RequireAuthorization("attendance.access");
 
         app.MapPost("/api/student-attendance", async Task<IResult> (StudentAttendanceMarkRequest request, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>

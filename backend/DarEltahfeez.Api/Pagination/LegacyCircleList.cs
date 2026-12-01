@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Dar.Common.Pagination;
+using DarEltahfeez.Api.Scoping;
 using Npgsql;
 
 namespace DarEltahfeez.Api;
@@ -21,7 +22,7 @@ public static partial class DomainEndpoints
             FROM circle_enrollments ce
             WHERE ce.circle_id=c.id AND ce.status='active' AND ce.is_trashed=FALSE
         ) active_students ON TRUE
-        WHERE c.is_trashed=FALSE
+        WHERE c.is_trashed=FALSE AND {{CIRCLE:c.id}}
           AND (@search = '' OR c.name ILIKE @like OR COALESCE(c.circle_code,'') ILIKE @like OR COALESCE(t.full_name,'') ILIKE @like)
         ORDER BY c.is_active DESC,c.starts_on,c.name,c.id
         """;
@@ -34,7 +35,7 @@ public static partial class DomainEndpoints
         var term = (search ?? string.Empty).Trim();
         var query = LegacyCircleListSql;
         if (paged) query += " LIMIT @take OFFSET @skip";
-        await using var command = db.CreateCommand(query);
+        await using var command = await LegacyScope.CommandAsync(db, principal, query, ct);
         command.Parameters.AddWithValue("search", term);
         command.Parameters.AddWithValue("like", $"%{term}%");
         if (paged)

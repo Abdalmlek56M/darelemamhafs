@@ -400,6 +400,8 @@ The retired Windows desktop tooling was the only home of some operational checks
 
 - **Wave 3.2 (نطاق القراءة في legacy):** `LegacyScope` (في `Scoping/`) قاعدة واحدة: بلا صفوف نطاق أو مع `users.manage` = كل شيء كما كان؛ الحساب المقيّد يرى طلاب حلقاته فقط (قائمة الطلاب والتفاصيل والسجل، وسجل الطالب يعرض التحاقات نطاقه فقط)، ومواعيد حلقاته، ويضيف/يعدّل مواعيد حلقاته فقط، ويحمّل إيصالات حلقاته فقط، وملخص أجور المعلمات يُحسب داخل النطاق والمبلغ `null` بلا `finance.read`. الطالب بلا أي التحاق لا يظهر للحساب المقيّد (قرار المالك مطلوب).
 
+- **Wave 3.3:** باقي قوائم legacy تتبع نفس القاعدة (`LegacyScope.CommandAsync` مع رموز `{{CIRCLE:col}}`/`{{TEACHER:col}}`/`{{STUDENT:col}}`): الحلقات والمعلمات وحضور المعلمات والطلاب وكشف الحلقة وملخص الجلسات والتحصيل والإعلانات والمصروفات وملاحظات المعلمات وتدقيق الأسعار وخيارات إدخال المالية. التصدير وسجل التدقيق وتقارير التحصيل المحفوظة وملخص الربح (بيانات الدار كلها) مغلقة على الحساب المقيّد (403)؛ `users.manage` وبلا صفوف نطاق = كما كان. قائمة المهملات للحساب المقيّد: قرار مالك، ما زالت بلا تصفية.
+
 ## Meeting rooms: hosting and limits (1 Dec 2026)
 
 - A `supervisor.*` permission makes someone a host only of circles inside their `app_user_scopes` (no rows = all circles, the documented rule above). Administration and the circle's teacher are unchanged.
