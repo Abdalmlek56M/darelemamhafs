@@ -1,13 +1,13 @@
-/* Shared touch floor (wave 9.3): on phones and touch screens every tappable control is at least
+/* Shared touch floor (wave 9.3): on phones, tablets and touch screens every tappable control is at least
    --touch (44px) tall in the admin, teacher and supervisor apps and in dialogs.
    One rule here replaces the per-page "min-height: 36px" fixes. !important is intentional:
    it is a floor that older page rules must not lower. Rooms keep their own toolbar sizes. */
-@media (max-width: 760px), (pointer: coarse) {
+@media (max-width: 1023px), (pointer: coarse) {
   :is(.app-shell, .teacher-app, .supervisor-app, .modal-backdrop) :is(
     button, select, textarea, summary, [role='button'], [role='tab'], .search-field,
     input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden'])
   ) { min-height: var(--touch) !important; }
-  :is(.app-shell, .teacher-app, .supervisor-app, .modal-backdrop) :is(.icon-button, .small-icon-button, .close-modal, button[aria-label]:not([class*='primary']):not([class*='secondary'])) { min-width: var(--touch) !important; }
+  :is(.app-shell, .teacher-app, .supervisor-app, .modal-backdrop) :is(.icon-button, .small-icon-button, .close-modal, .t-text-button, .text-link, button[aria-label]:not([class*='primary']):not([class*='secondary'])) { min-width: var(--touch) !important; }
   /* The main action of a dialog or form is larger than the rest. */
   .modal-backdrop .modal-actions .primary-button { min-height: var(--touch-primary) !important; }
 }

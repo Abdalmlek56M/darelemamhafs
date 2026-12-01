@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'framer-motion'
 import { X } from 'lucide-react'
-import { isTopModal, prefersTouchInput, pushModal } from './modalStack'
+import { isTopModal, MODAL_BASE_Z, prefersTouchInput, pushModal } from './modalStack'
 
 type ModalProps = {
   title: string
@@ -89,7 +89,7 @@ function Modal({ title, subtitle, wide = false, close, children }: ModalProps) {
     }
   }, [])
 
-  return createPortal(<motion.div style={{ zIndex: 50 + depth * 10 }} className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
+  return createPortal(<motion.div style={{ zIndex: MODAL_BASE_Z + depth * 10 }} className="modal-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onMouseDown={(event) => { if (event.target === event.currentTarget) close() }}>
     <motion.div ref={dialogRef} className={'student-modal glass ' + (wide ? 'modal-wide' : '')} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} initial={{ opacity: 0, y: 15, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.98 }}>
       <div className="modal-heading">
         <div><span className="eyebrow">{brandName}</span><h2 id={titleId}>{title}</h2>{subtitle && <p>{subtitle}</p>}</div>

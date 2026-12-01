@@ -92,7 +92,7 @@
 /* Native time controls must remain LTR inside the Arabic RTL application so hour/minute segments cannot be visually reversed. */
 .form-field input[type="time"] { direction:ltr; text-align:left; unicode-bidi:isolate; font-variant-numeric:tabular-nums; }
 .modal-actions { display:flex;justify-content:flex-start;gap:9px;border-top:1px solid var(--line);padding-top:17px;margin-top:20px; }
-.toast { position:fixed;z-index:70;bottom:22px;left:22px;max-width:min(520px,calc(100vw - 32px));display:flex;align-items:center;gap:10px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-strong);box-shadow:var(--shadow);color:var(--text);font-size:12px; }
+.toast { position:fixed;z-index:var(--z-toast);bottom:22px;left:22px;max-width:min(520px,calc(100vw - 32px));display:flex;align-items:center;gap:10px;padding:13px 14px;border:1px solid var(--line);border-radius:14px;background:var(--surface-strong);box-shadow:var(--shadow);color:var(--text);font-size:12px; }
 .toast>svg { flex-shrink:0; }
 .toast-success>svg { color:var(--success); }
 .toast-error>svg { color:var(--danger); }

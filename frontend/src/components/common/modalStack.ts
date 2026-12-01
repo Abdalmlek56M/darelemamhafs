@@ -6,6 +6,8 @@
  */
 const stack: symbol[] = []
 const LOCK_CLASS = 'modal-open'
+/** Above the teacher and supervisor app layer (1200); same number as --z-modal-base in styles/tokens.css. Toasts use --z-toast (3000). */
+export const MODAL_BASE_Z = 1250
 
 function syncLock() {
   if (typeof document === 'undefined') return
