@@ -48,6 +48,8 @@ const GUARD_ENV_KEYS = [
   'GUARD_CHILD_URLS',
   'GUARD_CHILD_REQUIRE_DB'
 ];
+// The in-process checks read process.env too: drop what CI or the harness exported.
+for (const key of GUARD_ENV_KEYS) delete process.env[key];
 function cleanEnv(extra = {}) {
   const env = { ...process.env };
   for (const key of GUARD_ENV_KEYS) delete env[key];

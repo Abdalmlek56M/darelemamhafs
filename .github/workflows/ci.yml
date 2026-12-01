@@ -63,7 +63,7 @@ jobs:
         run: |
           set -euo pipefail
           shopt -s nullglob
-          files=(deploy/*.sh deploy/scripts/*.sh)
+          files=(deploy/*.sh deploy/lib/*.sh deploy/scripts/*.sh deploy/scripts/lib/*.sh)
           echo "Checking ${#files[@]} deploy scripts: ${files[*]}"
           for file in "${files[@]}"; do
             bash -n "$file"
@@ -89,7 +89,8 @@ jobs:
       - name: Bot unit tests
         run: npm test
 
-  migrations:    runs-on: ubuntu-latest
+  migrations:
+    runs-on: ubuntu-latest
     timeout-minutes: 15
     services:
       postgres:

@@ -26,6 +26,13 @@ internal static class IntegrationDatabase
         var value = Environment.GetEnvironmentVariable(EnvName);
         if (!string.IsNullOrWhiteSpace(value))
         {
+            var violation = IntegrationDatabaseGuard.FindViolation(
+                value, Environment.GetEnvironmentVariable(IntegrationDatabaseGuard.AllowListEnvName));
+            if (violation is not null)
+            {
+                throw new InvalidOperationException("Refusing the integration test database: " + violation + ".");
+            }
+
             return value;
         }
 
