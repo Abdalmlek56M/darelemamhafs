@@ -46,7 +46,9 @@
 .rt-card-value .sub-cell { font-size: 12px; }
 .rt-card-actions { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
 .rt-card-actions .row-actions { flex-wrap: wrap; gap: 8px; }
-.rt-card-actions .small-icon-button { width: 44px; height: 44px; }
+.rt-card-actions .small-icon-button { width: auto; min-width: 44px; height: 44px; gap: 6px; padding: 0 12px; }
+/* UI-35: on a card an icon alone is not enough (no hover on a phone): show the button's own title next to the icon. */
+.rt-card-actions .small-icon-button[title]::after { content: attr(title); font-size: var(--fs-xs); font-weight: 600; white-space: nowrap; }
 .rt-card-actions .secondary-button, .rt-card-actions .primary-button { min-height: 44px; }
 .rt-card-empty { padding: 6px 0; }
 .rt-cards { flex-direction: column; gap: 10px; padding: 0 2px; }
