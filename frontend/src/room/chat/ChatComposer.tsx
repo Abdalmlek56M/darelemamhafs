@@ -84,7 +84,7 @@ export default function ChatComposer({ isHost, locked, onSend, onCommand }: Prop
         <textarea
           ref={ref}
           rows={1}
-          dir="auto"
+          dir={draft ? 'auto' : 'rtl'}
           value={draft}
           maxLength={MAX_MESSAGE}
           aria-label="رسالة"

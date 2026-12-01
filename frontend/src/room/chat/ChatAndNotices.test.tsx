@@ -21,6 +21,7 @@ describe('chat input', () => {
   it('enables send only with text, sends on Enter and keeps Shift+Enter for a new line', async () => {
     const { onSend } = composer()
     expect(send().disabled).toBe(true)
+    expect(box().dir).toBe('rtl')
     type('   ')
     expect(send().disabled).toBe(true)
     type('السلام عليكم')

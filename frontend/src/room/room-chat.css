@@ -16,4 +16,5 @@
 .room-chat-hint { margin: 0; color: #fde68a; font-size: 0.76rem; text-align: center; }
 .room-command-menu { position: absolute; inset-block-end: calc(100% + 6px); inset-inline: 0; z-index: 3; list-style: none; margin: 0; padding: 4px; border-radius: 14px; background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.35); box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45); }
 .room-command-menu button { width: 100%; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 10px; border: 0; border-radius: 10px; background: transparent; color: #e2e8f0; font: inherit; font-size: 0.84rem; text-align: start; }
+.room-command-menu button strong { flex-shrink: 0; white-space: nowrap; }
 .room-command-menu li[aria-selected='true'] button, .room-command-menu button:hover { background: rgba(56, 189, 248, 0.18); }
