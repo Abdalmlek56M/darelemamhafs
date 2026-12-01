@@ -49,6 +49,40 @@ describe('expired admin session (401)', () => {
     expect(result.current.toast?.text ?? '').toMatch(/انتهت جلستك/)
   })
 
+  it('closes every dialog and drops typed drafts so the next account cannot see them (SEC-09)', async () => {
+    stubFetch(200)
+    const { result } = renderHook(() => useDarApplication())
+    await waitFor(() => expect(result.current.gate).toBe('ready'))
+    await waitFor(() => expect(result.current.students).toEqual([]))
+
+    act(() => {
+      result.current.setStudentModal(true)
+      result.current.setStudentForm({ ...result.current.studentForm, fullName: 'اسم مسودة', accountPassword: 'مسودة-سرية' })
+      result.current.setPaymentModal(true)
+      result.current.setPaymentForm({ ...result.current.paymentForm, amount: '999', note: 'ملاحظة مسودة' })
+      result.current.setUserModal(true)
+      result.current.setUserForm({ ...result.current.userForm, username: 'draft-user', password: 'draft-pass' })
+      result.current.setVoidTarget({ kind: 'payment', id: 'p1', label: 'x' } as never)
+      result.current.setVoidReason('سبب مسودة')
+    })
+    expect(result.current.studentModal).toBe(true)
+
+    expired = true
+    await act(async () => { await result.current.loadStudents().catch(() => undefined) })
+    await waitFor(() => expect(result.current.gate).toBe('login'))
+
+    expect(result.current.studentModal).toBe(false)
+    expect(result.current.paymentModal).toBe(false)
+    expect(result.current.userModal).toBe(false)
+    expect(result.current.voidTarget).toBeNull()
+    expect(result.current.voidReason).toBe('')
+    expect(result.current.studentForm.fullName).toBe('')
+    expect(result.current.studentForm.accountPassword ?? '').toBe('')
+    expect(result.current.paymentForm.note).toBe('')
+    expect(result.current.userForm.password).toBe('')
+    expect(result.current.userForm.username).toBe('')
+  })
+
   it('does not show a session-expired toast for the normal first visit without a session', async () => {
     stubFetch(401)
     const { result } = renderHook(() => useDarApplication())

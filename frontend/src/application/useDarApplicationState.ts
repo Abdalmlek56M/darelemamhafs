@@ -169,6 +169,24 @@ export function useDarApplicationState() {
     circleRosterRequestRef.current += 1
     setSelectedTeacherDetails(null); setTeacherHistory(null); setTeacherHistoryLoading(false); setTeacherHistoryError('')
     setSelectedCircle(null); setCircleDetailsLoading(false); setReportView(null)
+    clearDialogsAndDrafts()
+  }
+  // SEC-09: when the identity goes away (401 or sign-out) no dialog stays open and no typed draft
+  // (including account passwords) survives for the next account in the same tab.
+  function clearDialogsAndDrafts() {
+    setStudentModal(false); setEditingStudent(null); setStudentForm(blankStudent())
+    setTeacherModal(false); setEditingTeacher(null); setTeacherForm(blankTeacher())
+    setCircleModal(false); setEditingCircle(null); setCircleForm(blankCircle())
+    setEnrollmentModal(false); setEnrollmentForm(blankEnrollment())
+    setEndingEnrollment(null); setEndEnrollmentDate(cairoToday())
+    setChargeModal(false); setEditingChargeId(null); setChargeForm(blankCharge()); chargeIdempotencyKeyRef.current = null
+    setPaymentModal(false); setPaymentForm(blankPayment()); paymentIdempotencyKeyRef.current = null
+    setPaymentReceipt(null); setPaymentReceiptPreview(null)
+    setUserModal(false); setEditingUser(null)
+    setUserForm({ username: '', displayName: '', password: '', isActive: true, permissionCodes: [], scopeCircleIds: [], scopeTeacherIds: [] })
+    setAdExpenseForm(blankAdExpense()); setEditingAdExpenseId(null)
+    setOperatingExpenseForm(blankOperatingExpense()); setEditingOperatingExpenseId(null)
+    setVoidTarget(null); setVoidReason(''); setHistoryNote(''); setSelectedTeacherDetails(null)
   }
   const { setup, setSetup, login, setLogin, doSetup, doLogin, quickLogin, logout } = useDarAuth({
     setSession, setFirstPage, setGate, setPage, setSaving, setToast, setBranding,
