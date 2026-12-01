@@ -53,6 +53,15 @@ check('SUP-02/03 create and edit write the scope inside the same transaction and
   assert.doesNotMatch(hook, /\/access`/);
 });
 
+check('N-SEC-02 the enforcement sweep re-asks the host rule for every host seat and removes the stale ones', () => {
+  const dir = 'src/Modules/Meet/Dar.Modules.Meet/';
+  assert.match(read(dir + 'LiveKit/LiveKitEnforcementService.cs'), /LiveKitHostSeatEnforcer>\(\)\.SweepAsync/);
+  assert.match(read(dir + 'LiveKit/HostSeatJudge.cs'), /LiveKitRoomPolicy\.IsHostUser\(/);
+  const sweep = read(dir + 'LiveKit/LiveKitHostSeatEnforcer.cs');
+  assert.match(sweep, /StillHost[\s\S]*DemoteAsync[\s\S]*RemoveParticipantAsync/);
+  assert.match(read(dir + 'LiveKit/LiveKitHostSeatRepository.cs'), /ScopeLoader\.LoadAsync/);
+});
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); console.log(`PASS: ${name}`); }

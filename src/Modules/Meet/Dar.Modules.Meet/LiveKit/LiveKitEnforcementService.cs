@@ -21,6 +21,7 @@ public sealed class LiveKitEnforcementService(
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
+                await scope.ServiceProvider.GetRequiredService<LiveKitHostSeatEnforcer>().SweepAsync(stoppingToken);
                 await scope.ServiceProvider.GetRequiredService<LiveKitSeatEnforcer>().SweepAsync(stoppingToken);
                 await scope.ServiceProvider.GetRequiredService<LiveKitRoomJanitor>().SweepAsync(stoppingToken);
             }

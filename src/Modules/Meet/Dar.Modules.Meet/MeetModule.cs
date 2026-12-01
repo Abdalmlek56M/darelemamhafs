@@ -38,6 +38,8 @@ public static class MeetModule
         services.AddScoped<LiveKitParticipantRepository>();
         services.AddScoped<LiveKitEnforcementRepository>();
         services.AddScoped<LiveKitSeatEnforcer>();
+        services.AddScoped<LiveKitHostSeatRepository>();
+        services.AddScoped<LiveKitHostSeatEnforcer>();
         services.AddHostedService<LiveKitEnforcementService>();
         services.AddScoped<LiveKitGuestRepository>();
         services.AddScoped<LiveKitGuestAccess>();
