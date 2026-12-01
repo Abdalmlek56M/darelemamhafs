@@ -109,7 +109,7 @@
 .teacher-history-body .table-scroll{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
 
 /* v0.8.15: clear real weekly schedule builder, filters, and multi-circle enrollment guidance. */
-.schedule-filter-bar{display:grid;grid-template-columns:minmax(240px,1.4fr) minmax(180px,.8fr) minmax(180px,.8fr) auto;align-items:end;gap:12px;padding:14px;margin:12px 0 18px;border:1px solid var(--line);border-radius:15px}
+.schedule-filter-bar{padding:14px;margin:12px 0 18px;border:1px solid var(--line);border-radius:15px}.schedule-filter-bar .fp-body{display:grid;grid-template-columns:minmax(240px,1.4fr) minmax(180px,.8fr) minmax(180px,.8fr) auto;align-items:end;gap:12px}
 .schedule-filter-title{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;min-width:0;padding:4px 0}
 .schedule-filter-title svg{flex:none;color:var(--accent);margin-top:2px}
 .schedule-filter-title strong{font-size:12px}
@@ -142,8 +142,8 @@
 .attendance-historical-toggle small{color:var(--muted);font-size:12px;line-height:1.7}
 .attendance-historical-toggle>b{font-size:12px;color:var(--muted);text-align:end}
 .attendance-outside-enrollment{background:color-mix(in srgb,#d8a74b 5%,transparent)}
-@media(max-width:960px){.schedule-filter-bar{grid-template-columns:1fr 1fr}.schedule-filter-title{grid-column:1/-1}.circle-schedule-draft-row{grid-template-columns:minmax(120px,1fr) minmax(120px,1fr)}}
-@media(max-width:580px){.schedule-filter-bar{grid-template-columns:1fr}.schedule-filter-title{grid-column:auto}.circle-schedule-draft-row{grid-template-columns:1fr 1fr}.circle-schedule-draft-row .form-field:first-child{grid-column:1/-1}.attendance-historical-toggle{grid-template-columns:auto minmax(0,1fr)}.attendance-historical-toggle>b{grid-column:2;text-align:start}}
+@media(max-width:960px){.schedule-filter-bar .fp-body{grid-template-columns:1fr 1fr}.schedule-filter-title{grid-column:1/-1}.circle-schedule-draft-row{grid-template-columns:minmax(120px,1fr) minmax(120px,1fr)}}
+@media(max-width:580px){.schedule-filter-bar .fp-body{grid-template-columns:1fr}.schedule-filter-title{grid-column:auto}.circle-schedule-draft-row{grid-template-columns:1fr 1fr}.circle-schedule-draft-row .form-field:first-child{grid-column:1/-1}.attendance-historical-toggle{grid-template-columns:auto minmax(0,1fr)}.attendance-historical-toggle>b{grid-column:2;text-align:start}}
 
 .error-inline{display:block;color:var(--danger,#c45b64);font-size:12px;line-height:1.7;padding:8px 10px;border:1px solid color-mix(in srgb,var(--danger,#c45b64) 28%,var(--line));border-radius:9px;background:color-mix(in srgb,var(--danger,#c45b64) 6%,var(--surface))}
 
