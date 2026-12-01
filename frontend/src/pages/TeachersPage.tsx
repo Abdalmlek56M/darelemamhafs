@@ -88,7 +88,7 @@ export default function TeachersPage({ ctx }: Props) {
         <div><h3>سجل المعلمات</h3><span>{teachersPage.error || (teachersPage.loading && rows.length === 0) ? 'المعلمات المسجلات' : teachersPage.meta.total + ' معلمة'}</span></div>
       </div>
       <LoadState what="المعلمات" loading={canRead && teachersPage.loading} error={canRead ? teachersPage.error : null} hasData={rows.length > 0} onRetry={teachersPage.reload}>
-      <ResponsiveTable
+      <ResponsiveTable cardsBelow="laptop"
         caption="قائمة المعلمات"
         rows={rows}
         columns={columns}

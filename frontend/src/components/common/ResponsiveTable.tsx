@@ -24,20 +24,23 @@ type Props<Row> = {
   loading?: boolean
   loadingRows?: number
   className?: string
+  /** 'phone' (default): cards under 768px. 'laptop': cards under 1600px, for tables too wide for tablets. */
+  cardsBelow?: 'phone' | 'laptop'
 }
 
 /**
  * One table for desktop and one card list for phones from the same data.
- * >=768px renders the existing table markup; <768px renders one card per row
+ * wide screens render the existing table markup; narrow ones (<768px, or <1600px with cardsBelow="laptop") render one card per row
  * with every column as a labelled value plus the row actions.
  */
 export default function ResponsiveTable<Row>({
   rows, columns, rowKey, actions, actionsHeader = 'الإجراءات', caption,
-  tableClassName = 'students-table wide-table', empty, loading = false, loadingRows = 6, className = '',
+  tableClassName = 'students-table wide-table', empty, loading = false, loadingRows = 6, className = '', cardsBelow = 'phone',
 }: Props<Row>) {
   const primaryIndex = Math.max(0, columns.findIndex((column) => column.primary))
   const colSpan = columns.length + (actions ? 1 : 0)
 
+  const wide = cardsBelow === 'laptop' ? ' rt-lg' : ''
   const skeletonRows = Array.from({ length: loadingRows }, (_, rowIndex) => rowIndex)
 
   return <>
@@ -49,7 +52,7 @@ export default function ResponsiveTable<Row>({
       </div>
     )}
 
-    <div className={'rt-desktop table-scroll ' + className}>
+    <div className={'rt-desktop table-scroll' + wide + ' ' + className}>
       <table className={tableClassName}>
         <caption className="sr-only">{caption}</caption>
         <thead><tr>
@@ -66,7 +69,7 @@ export default function ResponsiveTable<Row>({
       </table>
     </div>
 
-    <div className="rt-cards" role="list" aria-label={caption}>
+    <div className={'rt-cards' + wide} role="list" aria-label={caption}>
       {!loading && rows.map((row) => <div key={rowKey(row)} className="rt-card" role="listitem">
         {columns.map((column, index) => index === primaryIndex
           ? <div key={column.key} className="rt-card-title">{column.render(row)}</div>

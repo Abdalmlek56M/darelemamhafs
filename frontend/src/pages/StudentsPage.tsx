@@ -100,7 +100,7 @@ export default function StudentsPage({ ctx }: Props) {
         <span className="table-heading-note"><Database size={14}/> تحميل بصفحات</span>
       </div>
       <LoadState what="الطلاب" loading={canRead && studentsPage.loading} error={canRead ? studentsPage.error : null} hasData={rows.length > 0} onRetry={studentsPage.reload}>
-      <ResponsiveTable
+      <ResponsiveTable cardsBelow="laptop"
         caption="قائمة الطلاب"
         rows={rows}
         columns={columns}

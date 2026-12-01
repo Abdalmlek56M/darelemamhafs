@@ -38,21 +38,30 @@
 
 .students-table td, .rt-card, .rt-card-value, .student-name-cell strong { overflow-wrap: anywhere; }
 
+.rt-card { border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--surface-strong) 72%, transparent); }
+.rt-card-title { font-size: 15px; font-weight: 700; padding-bottom: 8px; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
+.rt-card-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: 14px; }
+.rt-card-label { flex: 0 0 40%; max-width: 40%; color: var(--muted); font-size: 12px; }
+.rt-card-value { flex: 1 1 auto; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.rt-card-value .sub-cell { font-size: 12px; }
+.rt-card-actions { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
+.rt-card-actions .row-actions { flex-wrap: wrap; gap: 8px; }
+.rt-card-actions .small-icon-button { width: 44px; height: 44px; }
+.rt-card-actions .secondary-button, .rt-card-actions .primary-button { min-height: 44px; }
+.rt-card-empty { padding: 6px 0; }
+.rt-cards { flex-direction: column; gap: 10px; padding: 0 2px; }
 @media (max-width: 767px) {
   .rt-desktop { display: none; }
-  .rt-cards { display: flex; flex-direction: column; gap: 10px; padding: 0 2px; }
-  .rt-card { border: 1px solid var(--line); border-radius: 16px; padding: 14px; display: flex; flex-direction: column; gap: 8px; background: color-mix(in srgb, var(--surface-strong) 72%, transparent); }
-  .rt-card-title { font-size: 15px; font-weight: 700; padding-bottom: 8px; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
-  .rt-card-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: 14px; }
-  .rt-card-label { flex: 0 0 40%; max-width: 40%; color: var(--muted); font-size: 12px; }
-  .rt-card-value { flex: 1 1 auto; min-width: 0; text-align: left; overflow-wrap: anywhere; }
-  .rt-card-value .sub-cell { font-size: 12px; }
-  .rt-card-actions { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
-  .rt-card-actions .row-actions { flex-wrap: wrap; gap: 8px; }
-  .rt-card-actions .small-icon-button { width: 44px; height: 44px; }
-  .rt-card-actions .secondary-button, .rt-card-actions .primary-button { min-height: 44px; }
-  .rt-card-empty { padding: 6px 0; }
+  .rt-cards { display: flex; }
   .rt-actions-head, .rt-actions-cell { display: none; }
+}
+/* Wide tables (schedule, trash, notes) turn into cards below 1600px (the side menu leaves little room). */
+@media (max-width: 1599px) {
+  .rt-desktop.rt-lg { display: none; }
+  .rt-cards.rt-lg { display: flex; }
+}
+@media (min-width: 768px) and (max-width: 1599px) {
+  .rt-cards.rt-lg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
 }
 
 /* --- 5. Touch targets, typography, inputs (<=1023) ---------------------- */

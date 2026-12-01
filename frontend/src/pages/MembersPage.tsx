@@ -187,7 +187,7 @@ export default function MembersPage({ ctx }: Props) {
           </div>
         </div>
         <LoadState what="الأعضاء" loading={canReadAny && loading} error={canReadAny ? error : null} hasData={allMembers.length > 0} onRetry={() => void loadMembers()}>
-        <ResponsiveTable
+        <ResponsiveTable cardsBelow="laptop"
           caption="قائمة الأعضاء الموحدة"
           rows={visibleMembers}
           columns={columns}

@@ -127,7 +127,7 @@ export default function PaymentsPage({ ctx }: Props) {
           </div>
         </div>
         <LoadState what="الاستحقاقات والدفعات" loading={collectionsPage.loading} error={collectionsPage.error} hasData={collectionsPage.items.length > 0} onRetry={collectionsPage.reload}>
-        <ResponsiveTable
+        <ResponsiveTable cardsBelow="laptop"
           caption="الاستحقاقات والدفعات"
           rows={collectionsPage.items}
           columns={collectionColumns}
@@ -167,7 +167,7 @@ export default function PaymentsPage({ ctx }: Props) {
         <Field label="ملاحظات" wide><textarea rows={2} maxLength={5000} value={ctx.adExpenseForm.note} onChange={(event) => ctx.setAdExpenseForm((form) => ({ ...form, note: event.target.value }))}/></Field>
         <div className="schedule-save-row"><button className="primary-button" type="submit" disabled={ctx.saving || !ctx.adExpenseForm.circleId}><Plus size={15}/> {ctx.editingAdExpenseId ? 'حفظ التعديل' : 'حفظ مصروف الإعلان'}</button>{ctx.editingAdExpenseId && <button type="button" className="secondary-button" onClick={ctx.resetAdExpenseForm} disabled={ctx.saving}>إلغاء التعديل</button>}</div>
       </form>}
-      {canReadFinance && <LoadState what="الإعلانات" loading={ctx.loadStatus.advertisingExpenses.loading} error={ctx.loadStatus.advertisingExpenses.error} hasData={ctx.advertisingExpenses.length > 0} onRetry={() => void ctx.loadAdvertisingExpenses(ctx.currentMonthValue).catch(() => undefined)}><ResponsiveTable
+      {canReadFinance && <LoadState what="الإعلانات" loading={ctx.loadStatus.advertisingExpenses.loading} error={ctx.loadStatus.advertisingExpenses.error} hasData={ctx.advertisingExpenses.length > 0} onRetry={() => void ctx.loadAdvertisingExpenses(ctx.currentMonthValue).catch(() => undefined)}><ResponsiveTable cardsBelow="laptop"
         caption="إعلانات كل حلقة"
         className="ad-expenses-list"
         rows={ctx.advertisingExpenses}
@@ -202,7 +202,7 @@ export default function PaymentsPage({ ctx }: Props) {
           {ctx.editingOperatingExpenseId && <button className="secondary-button" type="button" onClick={ctx.resetOperatingExpenseForm}>إلغاء التعديل</button>}
         </div>
       </form>}
-      {canReadFinance && <LoadState what="المصروفات" loading={ctx.loadStatus.operatingExpenses.loading} error={ctx.loadStatus.operatingExpenses.error} hasData={ctx.operatingExpenses.length > 0} onRetry={() => void ctx.loadOperatingExpenses(ctx.currentMonthValue).catch(() => undefined)}><ResponsiveTable
+      {canReadFinance && <LoadState what="المصروفات" loading={ctx.loadStatus.operatingExpenses.loading} error={ctx.loadStatus.operatingExpenses.error} hasData={ctx.operatingExpenses.length > 0} onRetry={() => void ctx.loadOperatingExpenses(ctx.currentMonthValue).catch(() => undefined)}><ResponsiveTable cardsBelow="laptop"
         caption="المصروفات التشغيلية"
         className="ad-expenses-list"
         rows={ctx.operatingExpenses}

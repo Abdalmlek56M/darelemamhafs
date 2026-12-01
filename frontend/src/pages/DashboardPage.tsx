@@ -134,7 +134,7 @@ export default function DashboardPage({ ctx }: Props) {
 <p>الاستحقاق المسجل ناقص أجر المعلمة والإعلانات والمصروفات المرتبطة بهذه الحلقة. المصروفات العامة غير موزعة هنا.</p>
 </div>
 </div>
-<ResponsiveTable
+<ResponsiveTable cardsBelow="laptop"
                   caption="مساهمة كل حلقة"
                   tableClassName="students-table wide-table profit-circle-table"
                   rows={ctx.circleProfitSummary}
@@ -150,7 +150,7 @@ export default function DashboardPage({ ctx }: Props) {
 <p>مستحقات الحصص التي تم تأكيد حضورها في الشهر المختار، مع حفظ أجر الساعة وقت تسجيل الحضور.</p>
 </div>
 </div>
-<ResponsiveTable
+<ResponsiveTable cardsBelow="laptop"
                   caption="تفصيل أجور المعلمات"
                   tableClassName="students-table wide-table profit-circle-table"
                   rows={ctx.teacherPaySummary}

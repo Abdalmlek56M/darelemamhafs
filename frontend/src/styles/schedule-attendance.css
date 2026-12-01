@@ -166,9 +166,6 @@
 .circle-detail-meta{display:flex;gap:9px;flex-wrap:wrap}
 .status-ended{color:#b42332!important;background:color-mix(in srgb,#e5484d 14%,var(--surface))!important;border:1px solid color-mix(in srgb,#e5484d 38%,var(--line))!important}
 .status-paused{color:#ad7b18!important;background:color-mix(in srgb,#d8a74b 13%,var(--surface))!important;border:1px solid color-mix(in srgb,#d8a74b 36%,var(--line))!important}
-@media(max-width:1280px){.schedule-session-table{min-width:1040px}.schedule-session-actions{flex-wrap:wrap}.schedule-session-actions .compact-button{padding:5px 7px;font-size:12px}}
-@media(max-width:900px){.schedule-session-table{min-width:980px}.schedule-session-table td,.schedule-session-table th{padding:9px 7px}.schedule-session-table .schedule-session-actions{max-width:260px}}
-@media(max-width:580px){.schedule-session-table{min-width:900px}}
 
 
 /* v0.8.18.4: distinguish historical sessions without rendering a raw status string. */

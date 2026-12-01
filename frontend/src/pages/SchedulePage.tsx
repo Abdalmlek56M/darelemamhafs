@@ -192,7 +192,7 @@ export default function SchedulePage({ ctx }: Props) {
 <Stat icon={<Clock3 size={18}/>} label="إجمالي ساعات الحضور" value={attendanceReady ? new Intl.NumberFormat('ar-EG-u-nu-latn',{maximumFractionDigits:2}).format(visibleAttendanceRows.filter(a=>a.status==='present').reduce((sum,a)=>sum+a.durationMinutes/60,0)) : '—'} note="للحضور المسجل فقط"/>{canReadFinance && <Stat icon={<Wallet size={18}/>} label="إجمالي الأجر المستحق" value={attendanceReady ? money(visibleAttendanceRows.filter(a=>a.status==='present').reduce((sum,a)=>sum+(a.payableAmount ?? 0),0)) : '—'} note="بناء على أجر الساعة المحفوظ وقت الحضور"/>}</section>
 <ResponsiveTable
           caption="حضور المعلمات والطلاب"
-          tableClassName="students-table wide-table schedule-session-table"
+          tableClassName="students-table wide-table schedule-session-table" cardsBelow="laptop"
           rows={pagedMonthSessions}
           columns={sessionColumns}
           rowKey={(item) => item.slot.id + '-' + item.date}
@@ -221,6 +221,7 @@ export default function SchedulePage({ ctx }: Props) {
 </div>
 </div>
 <ResponsiveTable
+          cardsBelow="laptop"
           caption="ملخص المستحق لكل معلمة"
           rows={visibleTeacherPay}
           columns={payColumns}
@@ -271,6 +272,7 @@ export default function SchedulePage({ ctx }: Props) {
 </div>
 <LoadState what="المواعيد" loading={ctx.loadStatus.scheduleSlots.loading} error={ctx.loadStatus.scheduleSlots.error} hasData={visibleSlots.length > 0} onRetry={() => void ctx.loadScheduleSlots().catch(() => undefined)}>
 <ResponsiveTable
+          cardsBelow="laptop"
           caption="المواعيد الأسبوعية المسجلة"
           rows={visibleSlots}
           columns={slotColumns}

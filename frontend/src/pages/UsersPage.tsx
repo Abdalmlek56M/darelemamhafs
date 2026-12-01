@@ -61,7 +61,7 @@ export default function UsersPage({ ctx }: Props) {
     <div className="table-card glass">
       <div className="table-heading"><div><h3>حسابات لوحة الإدارة</h3><span>{usersPage.error || (usersPage.loading && rows.length === 0) ? 'حسابات اللوحة' : usersPage.meta.total + ' حساب'}</span></div></div>
       <LoadState what="الحسابات" loading={usersPage.loading} error={usersPage.error} hasData={rows.length > 0} onRetry={usersPage.reload}>
-      <ResponsiveTable
+      <ResponsiveTable cardsBelow="laptop"
         caption="قائمة حسابات لوحة الإدارة"
         rows={rows}
         columns={columns}

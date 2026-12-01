@@ -62,7 +62,7 @@ export default function ChargeAuditPanel({ ctx }: Props) {
       <div><span className="eyebrow">مراجعة مالية</span><h3>استحقاقات لا تساوي الرسوم المتفق عليها</h3><p>عددها {total} في {data.month}. راجع كل صف وافتحه للتصحيح؛ لا يتم تعديل أي مبلغ تلقائيًا.</p></div>
       <button className="secondary-button compact-button" onClick={() => void load(ctx.currentMonthValue)} disabled={loading}>تحديث</button>
     </div>
-    <ResponsiveTable
+    <ResponsiveTable cardsBelow="laptop"
       caption="مراجعة الاستحقاقات"
       tableClassName="students-table wide-table charge-audit-table"
       rows={data.rows}

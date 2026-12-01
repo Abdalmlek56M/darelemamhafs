@@ -132,6 +132,7 @@ export default function TeacherHistoryDialog({ ctx }: Props) {
           caption="سجل حضور المعلمة"
           rows={history.attendance}
           columns={attendanceColumns}
+          cardsBelow="laptop"
           rowKey={(row) => row.id}
           empty={<p className="muted-text">لا يوجد حضور مسجل لهذه المعلمة حتى الآن.</p>}
         />}{history.attendance.length >= history.attendanceLimit && <p className="muted-text">يتم عرض آخر {history.attendanceLimit} سجل حضور. إجمالي الساعات محسوب من جميع السجلات.{financeVisible ? ' المستحق محسوب من جميع السجلات.' : ''}</p>}</section>}
