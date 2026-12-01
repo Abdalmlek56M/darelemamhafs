@@ -60,8 +60,11 @@ public static partial class AuthEndpoints
         app.MapGet("/api/auth/me", (ClaimsPrincipal user) => Results.Ok(ToSession(user)))
             .RequireAuthorization();
 
-        app.MapPost("/api/auth/logout", async Task<IResult> (HttpContext context) =>
+        app.MapPost("/api/auth/logout", async Task<IResult> (HttpContext context, ClaimsPrincipal principal, NpgsqlDataSource db, CancellationToken ct) =>
         {
+            // N-SEC-08: the legacy cookie is stateless, so signing out must also end every cookie
+            // issued for this account (the session version is checked on each request).
+            await RevokeSessionsAsync(db, GetActorId(principal), ct);
             await context.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             return Results.Ok(new { success = true });
         }).RequireAuthorization();

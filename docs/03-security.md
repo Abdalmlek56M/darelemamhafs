@@ -391,6 +391,7 @@ The retired Windows desktop tooling was the only home of some operational checks
 - **A9:** `users.manage` لا يمنح صلاحية لا يملكها؛ عند التعديل تُسمح الصلاحيات الموجودة مسبقًا
   على الهدف وتُرفض الجديدة غير المملوكة (403).
 - **A9 (تكملة، قرار O3):** `AccountAuthority` في `Dar.Common`: لا يعدّل حسابًا أو يعطّله أو يغيّر بريده أو نطاقه إلا من يملك كل صلاحيات ذلك الحساب (403 في الهوستين)؛ تغيير البريد يمسح ربط Google ويسجل البريد السابق؛ حزمة صلاحيات حساب المعلمة الجديد يجب أن يملكها المنشئ. الاختبار: `account-authority`.
+- **N-SEC-08:** تسجيل الخروج في legacy يرفع `session_version` للحساب، فتسقط كل كوكيز الحساب القديمة (الجهاز الآخر يحتاج دخولًا جديدًا). الاختبار: `accounts-source-guard` و`z1-auth-characterization`.
 - Regression: `security-permissions` (14 حالة) + `tier2-history-fk`. **NOT VERIFIED:** live
   roles/production permission rows.
 

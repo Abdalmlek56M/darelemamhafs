@@ -8,6 +8,14 @@ namespace DarEltahfeez.Api;
 
 public static partial class AuthEndpoints
 {
+    internal static async Task RevokeSessionsAsync(NpgsqlDataSource db, Guid userId, CancellationToken ct)
+    {
+        if (userId == Guid.Empty) return;
+        await using var cmd = db.CreateCommand("UPDATE app_users SET session_version=session_version+1 WHERE id=@id;");
+        cmd.Parameters.AddWithValue("id", userId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     public static async Task ValidatePrincipalAsync(CookieValidatePrincipalContext context)
     {
         if (!Guid.TryParse(context.Principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))

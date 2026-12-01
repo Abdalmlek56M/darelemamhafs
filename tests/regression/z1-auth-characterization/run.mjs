@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { setup, req, OLD } from '../request-workflow/common.mjs';
+import { setup, req, OLD, NEW } from '../request-workflow/common.mjs';
 
 const c = await setup();
 
@@ -38,7 +38,9 @@ assert.ok(Array.isArray(JSON.parse(permissions.text)), 'permissions shape change
 const logout = await req(OLD, c.admin, 'POST', '/api/auth/logout');
 assert.equal(logout.status, 200, 'logout status ' + logout.status);
 const afterLogout = await req(OLD, c.admin, 'GET', '/api/auth/me');
-// Characterized legacy behaviour: the old cookie value remains valid until its ticket expires.
-assert.equal(afterLogout.status, 200, 'legacy logout replay behaviour changed: ' + afterLogout.status);
+// N-SEC-08: signing out ends the cookie on the server; replaying the old value is refused.
+assert.equal(afterLogout.status, 401, 'a legacy cookie must not work after logout: ' + afterLogout.status);
+const afterLogoutNew = await req(NEW, c.admin, 'GET', '/api/v1/auth/me');
+assert.equal(afterLogoutNew.status, 401, 'the bridged legacy cookie must not work on the new host after logout: ' + afterLogoutNew.status);
 
 console.log(JSON.stringify({ suite: 'z1-auth-characterization', ok: true, cases: 7 }));
