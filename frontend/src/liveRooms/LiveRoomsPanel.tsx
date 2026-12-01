@@ -5,7 +5,7 @@ import './liveRooms.css'
 
 /** For teachers and administration: the rooms that are live now. Hidden when none is. */
 export default function LiveRoomsPanel() {
-  const rooms = useLiveList(liveRoomsApi.staff)
+  const { rooms } = useLiveList(liveRoomsApi.staff)
   if (!rooms || rooms.length === 0) return null
   return (
     <section className="live-panel" aria-label="الغرف المباشرة الآن">

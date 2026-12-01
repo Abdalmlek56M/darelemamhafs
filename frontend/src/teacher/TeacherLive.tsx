@@ -6,6 +6,7 @@ import type { Slot } from './teacherTypes'
 import { localTime, money, timeRange } from './teacherFormat'
 import { teacherLivePayableMinutes } from './teacherLivePay'
 import { roomApi } from '../room/roomApi'
+import { openAfterAwait } from '../lib/openAfterAwait'
 
 type Props = {
   slot: Slot | null
@@ -31,13 +32,15 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
   const [finishOpen, setFinishOpen] = useState(false)
   const [note, setNote] = useState('')
   const [roomError, setRoomError] = useState<string | null>(null)
+  const [roomLink, setRoomLink] = useState<string | null>(null)
 
   const openCircleMeeting = async () => {
     if (!slot) return
     setRoomError(null)
+    setRoomLink(null)
     try {
-      const room = await roomApi.openCircleRoom({ circleId: slot.circleId, sessionId })
-      window.open(`/room/${room.inviteCode}`, '_blank', 'noopener')
+      const result = await openAfterAwait(async () => `/room/${(await roomApi.openCircleRoom({ circleId: slot.circleId, sessionId })).inviteCode}`)
+      if (!result.opened) setRoomLink(result.url)
     } catch (err) {
       setRoomError(err instanceof Error ? err.message : 'تعذر فتح غرفة الحلقة.')
     }
@@ -100,6 +103,7 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
         </button>
       )}
       {roomError && <p className="t-error">{roomError}</p>}
+      {roomLink && <a className="t-text-button" href={roomLink} target="_blank" rel="noopener noreferrer">المتصفح منع فتح النافذة. اضغطي هنا لدخول الغرفة</a>}
 
       <button className="t-primary t-danger" onClick={() => setFinishOpen(true)} disabled={busy}>
         <Square size={17} /> إنهاء الحلقة

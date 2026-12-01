@@ -21,14 +21,15 @@ function LiveCard({ room }: { room: HomeLiveRoom }) {
 
 /** The rooms the administration chose to show, while they are live. */
 export default function HomeLiveNow() {
-  const rooms = useLiveList(liveRoomsApi.home)
+  const { rooms, failed, retry } = useLiveList(liveRoomsApi.home)
   return (
     <section className="home-live" id="live" aria-labelledby="home-live-title">
       <div className="home-section-head">
         <h2 id="home-live-title"><Radio size={20} aria-hidden="true" /> مباشر الآن</h2>
         <p>حلقات الدار المنعقدة في هذه اللحظة.</p>
       </div>
-      {rooms === null && <p className="home-live-empty" role="status">جارٍ التحقق من الحلقات المباشرة…</p>}
+      {rooms === null && !failed && <p className="home-live-empty" role="status">جارٍ التحقق من الحلقات المباشرة…</p>}
+      {failed && <div className="home-live-empty" role="alert"><p>تعذر تحميل الحلقات المباشرة. تأكد من الاتصال بالإنترنت.</p><button type="button" className="secondary-button" onClick={retry}>حاول تاني</button></div>}
       {rooms?.length === 0 && (
         <p className="home-live-empty">لا توجد حلقات مباشرة الآن. تظهر هنا فور انعقادها.</p>
       )}

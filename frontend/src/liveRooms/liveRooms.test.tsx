@@ -50,3 +50,16 @@ describe('live rooms', () => {
     expect(onClose).toHaveBeenCalled()
   })
 })
+
+describe('a failed live list is not "no rooms" (UI-29)', () => {
+  it('shows the failure with a retry on the home page, and the rooms after one retry', async () => {
+    api.home.mockRejectedValueOnce(new Error('503'))
+    await act(async () => { render(<HomeLiveNow />) })
+    expect(screen.getByRole('alert').textContent).toContain('تعذر تحميل الحلقات المباشرة')
+    expect(screen.queryByText(/لا توجد حلقات مباشرة الآن/)).toBeNull()
+    api.home.mockResolvedValueOnce({ rooms: [{ title: 'حلقة الفجر', circleName: 'الفجر', participants: 4, canEnter: true, joinPath: '/room/abc' }] })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'حاول تاني' })) })
+    expect(screen.getByRole('link', { name: 'دخول' })).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+})

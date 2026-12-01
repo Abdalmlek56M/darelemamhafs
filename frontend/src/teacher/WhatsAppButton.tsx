@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { teacherApi, TeacherApiError } from './teacherApi'
+import { openAfterAwait } from '../lib/openAfterAwait'
 
 type Props = {
   recipientType: 'teacher' | 'student_guardian'
@@ -13,6 +14,7 @@ type Props = {
 export default function WhatsAppButton({ recipientType, recipientId, templateKey, canCommunicate, demo = false, label = 'واتساب' }: Props) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [blockedHref, setBlockedHref] = useState<string | null>(null)
 
   if (!canCommunicate) return null
 
@@ -20,9 +22,10 @@ export default function WhatsAppButton({ recipientType, recipientId, templateKey
     if (demo) { setError('الوضع التجريبي — الإرسال معطل.'); return }
     setBusy(true)
     setError(null)
+    setBlockedHref(null)
     try {
-      const result = await teacherApi.whatsapp(recipientType, recipientId, templateKey)
-      window.open(result.href, '_blank', 'noopener,noreferrer')
+      const result = await openAfterAwait(async () => (await teacherApi.whatsapp(recipientType, recipientId, templateKey)).href)
+      if (!result.opened) setBlockedHref(result.url)
     } catch (err) {
       setError(err instanceof TeacherApiError ? err.message : 'تعذر تجهيز رسالة واتساب.')
     } finally {
@@ -36,6 +39,7 @@ export default function WhatsAppButton({ recipientType, recipientId, templateKey
         {busy ? 'جارٍ التحقق…' : label}
       </button>
       {error && <small className="sup-wa-error">{error}</small>}
+      {blockedHref && <a className="sup-wa-error" href={blockedHref} target="_blank" rel="noopener noreferrer">المتصفح منع فتح النافذة. اضغط هنا لفتح واتساب</a>}
     </span>
   )
 }

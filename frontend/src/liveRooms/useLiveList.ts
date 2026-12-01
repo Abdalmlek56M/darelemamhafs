@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 export const LIVE_POLL_MS = 15_000
 
-/** A list of live rooms kept fresh while the page is visible. Null until the first answer. */
+/**
+ * A list of live rooms kept fresh while the page is visible. `rooms` is null until the first answer.
+ * `failed` is true when the first answer never came (a failed refresh later keeps what is shown); `retry` asks again.
+ */
 export function useLiveList<T>(load: () => Promise<{ rooms: T[] }>) {
   const [rooms, setRooms] = useState<T[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+  const retry = useCallback(() => { setFailed(false); setAttempt((value) => value + 1) }, [])
 
   useEffect(() => {
     let active = true
@@ -12,9 +18,9 @@ export function useLiveList<T>(load: () => Promise<{ rooms: T[] }>) {
       if (document.visibilityState === 'hidden') return
       Promise.resolve()
         .then(load)
-        .then((result) => { if (active) setRooms(Array.isArray(result?.rooms) ? result.rooms : []) })
-        // A failed refresh keeps what is shown; the next one tries again.
-        .catch(() => { if (active) setRooms((current) => current ?? []) })
+        .then((result) => { if (active) { setFailed(false); setRooms(Array.isArray(result?.rooms) ? result.rooms : []) } })
+        // A failed refresh keeps what is shown; with nothing shown yet it says so (it must not claim "no rooms").
+        .catch(() => { if (active) setFailed(true) })
     }
     read()
     const timer = window.setInterval(read, LIVE_POLL_MS)
@@ -24,7 +30,7 @@ export function useLiveList<T>(load: () => Promise<{ rooms: T[] }>) {
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', read)
     }
-  }, [load])
+  }, [load, attempt])
 
-  return rooms
+  return { rooms, failed: failed && rooms === null, retry }
 }
