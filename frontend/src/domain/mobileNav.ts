@@ -21,17 +21,19 @@ export const mobileNavLabels: Record<string, string> = {
 }
 
 /**
- * The pages shown in the bottom bar (only pages the account may open, in the fixed order);
- * when one is missing the next permitted page takes its place so the bar stays full.
+ * The items shown in a phone bottom bar (only items the account may open, in the fixed order of `barIds`);
+ * when one is missing the next permitted item takes its place so the bar stays full. Used by admin, supervisor and teacher.
  */
-export function splitMobilePages<T extends { id: Page }>(visible: T[]): { bar: T[]; more: T[] } {
-  const bar = BOTTOM_BAR_PAGES.map((id) => visible.find((item) => item.id === id)).filter((item): item is T => Boolean(item))
+export function splitBottomBar<T extends { id: string }>(visible: T[], barIds: readonly string[]): { bar: T[]; more: T[] } {
+  const bar = barIds.map((id) => visible.find((item) => item.id === id)).filter((item): item is T => Boolean(item))
   for (const item of visible) {
-    if (bar.length >= BOTTOM_BAR_PAGES.length) break
+    if (bar.length >= barIds.length) break
     if (!bar.some((entry) => entry.id === item.id)) bar.push(item)
   }
   return { bar, more: visible.filter((item) => !bar.some((entry) => entry.id === item.id)) }
 }
+
+export const splitMobilePages = <T extends { id: Page }>(visible: T[]) => splitBottomBar(visible, BOTTOM_BAR_PAGES)
 
 /** Badge text for "more": pending teacher requests plus unread notifications, "9+" past nine. */
 export function badgeLabel(count: number): string | null {

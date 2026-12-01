@@ -1,8 +1,8 @@
 import { lazy, useEffect, useMemo, useState } from 'react'
 import { useUrlTabSync } from '../lib/urlTab'
 import {
-  AlertTriangle, Bell, BookOpen, CalendarDays, ClipboardCheck, GraduationCap, LayoutDashboard, LogOut, Menu, MessageSquareText, Sparkles,
-  UserRound, Users, Wallet, X,
+  AlertTriangle, Bell, BookOpen, CalendarDays, ClipboardCheck, GraduationCap, LayoutDashboard, LogOut, MessageSquareText, Sparkles,
+  UserRound, Users, Wallet, 
 } from 'lucide-react'
 import SupervisorOverview from './SupervisorOverview'
 import SupervisorStudents from './SupervisorStudents'
@@ -13,6 +13,7 @@ import SupervisorAbsences from './SupervisorAbsences'
 import SupervisorUnpaid from './SupervisorUnpaid'
 import SupervisorTeacherNotes from './SupervisorTeacherNotes'
 import SupervisorRequests from './SupervisorRequests'
+import SupervisorMobileNav from './SupervisorMobileNav'
 import SupervisorNotificationsDrawer from './SupervisorNotificationsDrawer'
 import type { TeacherSession } from './teacherTypes'
 import LazyBoundary from '../components/common/LazyBoundary'
@@ -65,7 +66,6 @@ export default function SupervisorWorkspace(props: Props) {
     onBackToTeacher, onAccount, onLogout, onNotificationsRefresh,
   } = props
   const [section, setSection] = useState<Section>('overview')
-  const [moreOpen, setMoreOpen] = useState(false)
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [localUnread, setLocalUnread] = useState(unread)
   const [focus, setFocus] = useState<{ section: Section; id: string } | null>(null)
@@ -101,10 +101,12 @@ export default function SupervisorWorkspace(props: Props) {
     { id: 'unpaid' as Section, label: 'المتأخرات', icon: Wallet, show: canUnpaid },
   ].filter((item) => item.show), [canStudents, canCircles, canTeachers, canAbsences, canUnpaid])
 
+  // Short names for the bar: the long ones ("طلبات المعلمات") stay in the side menu and page titles.
+  const mobileItems = navItems.map((item) => ({ ...item, label: item.id === 'overview' ? 'الرئيسية' : item.id === 'requests' ? 'الطلبات' : item.label }))
+
   const go = (next: Section) => {
     setSection(next)
     setFocus(null)
-    setMoreOpen(false)
   }
 
   // The open section lives in the address (?tab=...): refresh keeps it and Back returns to the previous one.
@@ -133,12 +135,7 @@ export default function SupervisorWorkspace(props: Props) {
     onLogout()
   }
 
-  const mobilePrimary = [
-    { id: 'overview' as Section, label: 'الرئيسية', icon: LayoutDashboard, show: true },
-    { id: 'students' as Section, label: 'الطالبات', icon: Users, show: canStudents },
-    { id: 'attendance' as Section, label: 'الحضور', icon: CalendarDays, show: canAbsences },
-    { id: 'circles' as Section, label: 'الحلقات', icon: BookOpen, show: !canStudents && canCircles },
-  ].filter((item) => item.show)
+  const barOrder = ['overview', 'attendance', 'requests', 'students'] as const
 
   const renderSection = () => {
     if (section === 'overview') {
@@ -212,33 +209,8 @@ export default function SupervisorWorkspace(props: Props) {
         </main>
       </div>
 
-      <nav className="sup-mobile-nav" aria-label="تنقل الإشراف">
-        {mobilePrimary.map((item) => {
-          const Icon = item.icon
-          return <button key={item.id} className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => go(item.id)}><Icon size={20} /><span>{item.label}</span></button>
-        })}
-        <button onClick={() => setNotificationsOpen(true)}><Bell size={20} />{localUnread > 0 && <em>{localUnread}</em>}<span>التنبيهات</span></button>
-        <button onClick={() => setMoreOpen(true)}><Menu size={20} /><span>المزيد</span></button>
-      </nav>
-
-      {moreOpen && (
-        <div className="sup-sheet-backdrop" onClick={() => setMoreOpen(false)}>
-          <div className="sup-sheet" onClick={(event) => event.stopPropagation()}>
-            <div className="sup-sheet-head"><strong>كل الأقسام</strong><button onClick={() => setMoreOpen(false)} aria-label="إغلاق"><X size={18} /></button></div>
-            <div className="sup-sheet-grid">
-              {navItems.map((item) => {
-                const Icon = item.icon
-                return <button key={item.id} className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => go(item.id)}><Icon size={19} /><span>{item.label}</span></button>
-              })}
-              <button onClick={() => { setMoreOpen(false); setNotificationsOpen(true) }}><Bell size={19} /><span>التنبيهات</span>{localUnread > 0 && <em>{localUnread}</em>}</button>
-              <button onClick={() => { setMoreOpen(false); onAccount() }}><UserRound size={19} /><span>حسابي</span></button>
-              {canTeacherPortal && onBackToTeacher && <button onClick={() => { setMoreOpen(false); onBackToTeacher() }}><GraduationCap size={19} /><span>بوابة المعلمة</span></button>}
-              {demoAvailable && <button onClick={() => { toggleDemo(); setMoreOpen(false) }}><Sparkles size={19} /><span>{demo ? 'إيقاف البيانات التجريبية' : 'عرض نموذج بالبيانات'}</span></button>}
-            </div>
-            <button className="sup-sheet-logout" onClick={handleLogout}><LogOut size={17} /> تسجيل الخروج</button>
-          </div>
-        </div>
-      )}
+      <SupervisorMobileNav items={mobileItems} barOrder={barOrder} section={section} unread={localUnread} demo={{ available: demoAvailable, on: demo, toggle: toggleDemo }}
+        canTeacherPortal={canTeacherPortal} onGo={go} onNotifications={() => setNotificationsOpen(true)} onAccount={onAccount} onTeacher={onBackToTeacher} onLogout={handleLogout} />
 
       <SupervisorNotificationsDrawer
         open={notificationsOpen}

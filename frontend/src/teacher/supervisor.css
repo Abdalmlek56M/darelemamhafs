@@ -198,16 +198,11 @@
 .sup-demo-banner button { border: 0; background: none; color: #f0d59c; font: inherit; font-size: 12px; font-weight: 800; text-decoration: underline; cursor: pointer; }
 
 .sup-mobile-nav { display: none; }
-.sup-sheet-backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(2, 6, 12, .7); display: grid; align-items: end; }
-.sup-sheet { background: #0c1422; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; max-height: 78vh; overflow-y: auto; }
-.sup-sheet-head { display: flex; align-items: center; justify-content: space-between; }
-.sup-sheet-head strong { font-size: 14px; }
-.sup-sheet-head button { width: 32px; height: 32px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--muted); display: grid; place-items: center; }
 .sup-sheet-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
 .sup-sheet-grid button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 13px; background: rgba(17, 27, 44, .55); color: var(--muted); padding: 11px 6px; font: inherit; font-size: 12px; cursor: pointer; }
 .sup-sheet-grid button.active { color: var(--accent); border-color: rgba(113, 213, 192, .25); background: rgba(113, 213, 192, .08); }
 .sup-sheet-grid button em { position: absolute; top: 5px; left: 5px; min-width: 15px; height: 15px; border-radius: 999px; background: #ff8a8a; color: #2a0808; font-size: 12px; font-style: normal; display: grid; place-items: center; }
-.sup-sheet-logout { display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgba(255, 138, 138, .25); border-radius: 12px; background: rgba(255, 138, 138, .06); color: #ffb0b0; padding: 10px; font: inherit; font-size: 12px; font-weight: 700; }
+.sup-sheet-logout { width: 100%; margin-top: 10px; min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid rgba(255, 138, 138, .25); border-radius: 12px; background: rgba(255, 138, 138, .06); color: #ffb0b0; padding: 10px; font: inherit; font-size: 12px; font-weight: 700; }
 
 /* Notification drawer */
 .sup-drawer-backdrop { position: fixed; inset: 0; z-index: 60; background: rgba(2, 6, 12, .62); display: flex; justify-content: flex-start; }

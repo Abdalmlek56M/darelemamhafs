@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { badgeLabel, splitMobilePages } from './mobileNav'
+import { badgeLabel, splitBottomBar, splitMobilePages } from './mobileNav'
 import { navItems } from './navigation'
 
 const ids = (list: { id: string }[]) => list.map((item) => item.id)
@@ -30,5 +30,19 @@ describe('phone bottom bar (11.1)', () => {
     expect(badgeLabel(NaN)).toBeNull()
     expect(badgeLabel(3)).toBe('3')
     expect(badgeLabel(12)).toBe('9+')
+  })
+})
+
+describe('splitBottomBar for the supervisor (12.1)', () => {
+  const sup = ['overview', 'attendance', 'requests', 'students']
+  const all = ['overview', 'students', 'circles', 'teachers', 'notes', 'requests', 'attendance', 'absences', 'unpaid'].map((id) => ({ id }))
+  it('full access: home, attendance, requests, students; the rest under more', () => {
+    const { bar, more } = splitBottomBar(all, sup)
+    expect(ids(bar)).toEqual(sup)
+    expect(ids(more)).toEqual(['circles', 'teachers', 'notes', 'absences', 'unpaid'])
+  })
+  it('without the requests permission the next page fills the bar', () => {
+    const { bar } = splitBottomBar(all.filter((item) => item.id !== 'requests'), sup)
+    expect(ids(bar)).toEqual(['overview', 'attendance', 'students', 'circles'])
   })
 })
