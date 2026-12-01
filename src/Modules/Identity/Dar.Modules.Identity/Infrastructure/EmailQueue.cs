@@ -36,7 +36,7 @@ public sealed class EmailQueue(IServiceProvider provider, ILogger<EmailQueue> lo
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            logger.LogWarning(exception, "OTP email delivery failed for {Email}", item.Email);
+            logger.LogWarning(exception, "OTP email delivery failed for {EmailId}", EmailLogId.Of(item.Email));
             return false;
         }
     }

@@ -99,9 +99,9 @@ public static partial class SystemAdminEndpoints
                     : new[] { "exports.manage", "attendance.read", "attendance.edit", "students.read", "teachers.read", "circles.read", "finance.read" }
                         .Any(code => principal.HasClaim("permission", code));
             if (!permitted) return Results.Forbid();
-            if (string.IsNullOrWhiteSpace(request.EntityType) || request.EntityType.Length > 80) return Results.BadRequest(new { message = "نوع السجل غير صحيح." });
-            var details = request.Details.HasValue ? request.Details.Value.GetRawText() : "{}";
-            if (details.Length > 8000) return Results.BadRequest(new { message = "تفاصيل سجل العملية أطول من المسموح." });
+            if (!ClientAuditEvent.IsAllowedEntityType(request.EntityType)) return Results.BadRequest(new { message = "نوع السجل غير صحيح." });
+            var details = ClientAuditEvent.TryClean(request.Details);
+            if (details is null) return Results.BadRequest(new { message = "تفاصيل سجل العملية غير مقبولة." });
             var id = await AuditLogWriter.WriteAsync(db, ActorId(principal),
                 principal.FindFirstValue("display_name") ?? "حساب غير معروف",
                 request.ActionCode, request.EntityType, request.EntityId,

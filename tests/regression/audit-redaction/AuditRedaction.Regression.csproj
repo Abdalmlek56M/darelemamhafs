@@ -7,5 +7,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../../backend/DarEltahfeez.Api/AuditRedaction.cs" Link="AuditRedaction.cs" />
+    <Compile Include="../../../backend/DarEltahfeez.Api/ClientAuditEvent.cs" Link="ClientAuditEvent.cs" />
+    <Compile Include="../../../src/Modules/Identity/Dar.Modules.Identity/Infrastructure/EmailLogId.cs" Link="EmailLogId.cs" />
   </ItemGroup>
 </Project>

@@ -25,5 +25,6 @@ public interface IIdentityRepository
     Task<OtpRecord?> GetLatestOtpAsync(string email, CancellationToken ct);
     Task ConsumeOtpAsync(Guid otpId, CancellationToken ct);
     Task<bool> TryConsumeOtpAsync(Guid otpId, CancellationToken ct);
-    Task IncrementOtpAttemptsAsync(Guid otpId, CancellationToken ct);
+    /// <summary>Counts one guess atomically; false when the code is used, expired or out of attempts.</summary>
+    Task<bool> TryReserveOtpAttemptAsync(Guid otpId, CancellationToken ct);
 }

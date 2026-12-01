@@ -328,17 +328,21 @@ public sealed class IdentityRepository(NpgsqlDataSource dataSource) : IIdentityR
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         var consumed = await connection.ExecuteScalarAsync<Guid?>("""
             UPDATE auth_email_otps SET consumed_at=now()
-            WHERE id=@otpId AND consumed_at IS NULL AND expires_at>now() AND attempts<max_attempts
+            WHERE id=@otpId AND consumed_at IS NULL AND expires_at>now() AND attempts<=max_attempts
             RETURNING id;
             """, new { otpId });
         return consumed is not null;
     }
 
-    public async Task IncrementOtpAttemptsAsync(Guid otpId, CancellationToken ct)
+    public async Task<bool> TryReserveOtpAttemptAsync(Guid otpId, CancellationToken ct)
     {
+        // N-SEC-11: one conditional UPDATE decides, so parallel guesses cannot all pass the limit.
         await using var connection = await dataSource.OpenConnectionAsync(ct);
-        await connection.ExecuteAsync("""
-            UPDATE auth_email_otps SET attempts=attempts+1 WHERE id=@otpId;
+        var reserved = await connection.ExecuteScalarAsync<Guid?>("""
+            UPDATE auth_email_otps SET attempts=attempts+1
+            WHERE id=@otpId AND consumed_at IS NULL AND expires_at>now() AND attempts<max_attempts
+            RETURNING id;
             """, new { otpId });
+        return reserved is not null;
     }
 }

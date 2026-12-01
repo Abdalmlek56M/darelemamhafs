@@ -392,6 +392,7 @@ The retired Windows desktop tooling was the only home of some operational checks
   على الهدف وتُرفض الجديدة غير المملوكة (403).
 - **A9 (تكملة، قرار O3):** `AccountAuthority` في `Dar.Common`: لا يعدّل حسابًا أو يعطّله أو يغيّر بريده أو نطاقه إلا من يملك كل صلاحيات ذلك الحساب (403 في الهوستين)؛ تغيير البريد يمسح ربط Google ويسجل البريد السابق؛ حزمة صلاحيات حساب المعلمة الجديد يجب أن يملكها المنشئ. الاختبار: `account-authority`.
 - **N-SEC-08:** تسجيل الخروج في legacy يرفع `session_version` للحساب، فتسقط كل كوكيز الحساب القديمة (الجهاز الآخر يحتاج دخولًا جديدًا). الاختبار: `accounts-source-guard` و`z1-auth-characterization`.
+- **N-SEC-10..13:** تغيير كلمة المرور في legacy يتطلب `account.password.self` وحد `auth`؛ عدّاد محاولات OTP يُحسب بعبارة واحدة شرطية قبل فحص الكود؛ البريد لا يُكتب في اللوج (بصمة `EmailLogId`)؛ أحداث التدقيق من المتصفح بمخطط ثابت (`ClientAuditEvent`) وتحمل `source=client`. الاختبار: `accounts-source-guard` و`audit-redaction`.
 - Regression: `security-permissions` (14 حالة) + `tier2-history-fk`. **NOT VERIFIED:** live
   roles/production permission rows.
 

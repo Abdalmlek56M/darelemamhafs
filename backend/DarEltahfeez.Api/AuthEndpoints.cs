@@ -55,7 +55,7 @@ public static partial class AuthEndpoints
             }
             catch { /* Password change has already committed; do not misreport it as failed because audit logging failed. */ }
             return Results.Ok(new { changed = true, reauthenticate = true, message = "تم تغيير كلمة المرور. سجّل الدخول من جديد." });
-        }).RequireAuthorization();
+        }).RequireAuthorization("account.password.self").RequireRateLimiting("auth");
 
         app.MapGet("/api/auth/me", (ClaimsPrincipal user) => Results.Ok(ToSession(user)))
             .RequireAuthorization();

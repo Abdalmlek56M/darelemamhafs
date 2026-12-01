@@ -15,6 +15,31 @@ check('N-SEC-08 legacy logout revokes the session on the server', () => {
   assert.match(read('backend/DarEltahfeez.Api/AuthEndpoints.Session.cs'), /SET session_version=session_version\+1 WHERE id=@id/);
 });
 
+check('N-SEC-10 legacy password change needs the self-password permission and the auth rate limit', () => {
+  const auth = read('backend/DarEltahfeez.Api/AuthEndpoints.cs');
+  const start = auth.indexOf('"/api/auth/change-password"');
+  const end = auth.indexOf('"/api/auth/me"', start);
+  assert.match(auth.slice(start, end), /\.RequireAuthorization\("account\.password\.self"\)\.RequireRateLimiting\("auth"\)/);
+});
+
+check('N-SEC-11 OTP attempts are counted by one conditional statement before the code is checked', () => {
+  const repo = read('src/Modules/Identity/Dar.Modules.Identity/Persistence/IdentityRepository.cs');
+  assert.match(repo, /SET attempts=attempts\+1\s+WHERE id=@otpId AND consumed_at IS NULL AND expires_at>now\(\) AND attempts<max_attempts\s+RETURNING id/);
+  const handler = read('src/Modules/Identity/Dar.Modules.Identity/Features/VerifyEmailOtp/VerifyEmailOtp.cs');
+  assert.ok(handler.indexOf('TryReserveOtpAttemptAsync') > 0 && handler.indexOf('TryReserveOtpAttemptAsync') < handler.indexOf('codeHasher.Verify'));
+  assert.doesNotMatch(handler, /otp\.Attempts/);
+});
+
+check('N-SEC-12 the e-mail address is not written to the log', () => {
+  assert.doesNotMatch(read('src/Modules/Identity/Dar.Modules.Identity/Infrastructure/EmailQueue.cs'), /\{Email\}/);
+});
+
+check('N-SEC-13 client audit events go through the fixed schema', () => {
+  const endpoints = read('backend/DarEltahfeez.Api/SystemAdminEndpoints.AuditTrash.cs');
+  assert.match(endpoints, /ClientAuditEvent\.TryClean\(request\.Details\)/);
+  assert.doesNotMatch(endpoints, /Details\.Value\.GetRawText\(\)/);
+});
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); console.log(`PASS: ${name}`); }

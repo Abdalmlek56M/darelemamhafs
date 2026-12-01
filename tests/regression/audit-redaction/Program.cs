@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Dar.Modules.Identity.Infrastructure;
 using DarEltahfeez.Api;
 
 var failures = 0;
@@ -42,6 +43,26 @@ Check("snapshot columns named like secrets are hidden", !Has(AuditRedaction.Sani
 Check("snapshot keeps ordinary columns", Has(AuditRedaction.Sanitize("{\"id\":\"1\",\"full_name\":\"Ali\"}"), "Ali"));
 Check("permission codes are not mistaken for secrets", Has(AuditRedaction.Sanitize("{\"permissionCodes\":[\"users.manage\"]}"), "users.manage"));
 Check("null and empty input are safe", AuditRedaction.Sanitize(null) is null && AuditRedaction.Sanitize("") is null);
+
+// Client-written audit events (N-SEC-13): fixed fields, plain values, marked as coming from the client.
+JsonElement? Details(string json) => JsonDocument.Parse(json).RootElement.Clone();
+var okDetails = ClientAuditEvent.TryClean(Details("{\"mode\":\"json\",\"scope\":\"all\",\"entityId\":null}"));
+Check("export details are accepted and marked as client", okDetails is not null && Has(okDetails, "\"source\":\"client\"") && Has(okDetails, "\"mode\":\"json\""));
+Check("empty details are accepted", ClientAuditEvent.TryClean(null) is { } empty && Has(empty, "\"source\":\"client\""));
+Check("a client cannot fake the source", ClientAuditEvent.TryClean(Details("{\"source\":\"server\"}")) is null);
+Check("unknown detail fields are refused", ClientAuditEvent.TryClean(Details("{\"accountPassword\":\"x\"}")) is null);
+Check("nested objects are refused", ClientAuditEvent.TryClean(Details("{\"kind\":{\"a\":1}}")) is null);
+Check("arrays are refused", ClientAuditEvent.TryClean(Details("{\"kind\":[1]}")) is null);
+Check("very long text is refused", ClientAuditEvent.TryClean(Details("{\"kind\":\"" + new string('x', 301) + "\"}")) is null);
+Check("details that are not an object are refused", ClientAuditEvent.TryClean(Details("\"text\"")) is null);
+Check("duplicate detail fields are refused", ClientAuditEvent.TryClean(Details("{\"kind\":\"a\",\"kind\":\"b\"}")) is null);
+Check("only the known entity types are accepted", ClientAuditEvent.IsAllowedEntityType("data-export") && !ClientAuditEvent.IsAllowedEntityType("app_user") && !ClientAuditEvent.IsAllowedEntityType(null));
+
+// Log fingerprint of an e-mail (N-SEC-12).
+var logId = EmailLogId.Of(" Ali@Example.COM ");
+Check("e-mail fingerprint does not contain the address", !logId.Contains("ali", StringComparison.OrdinalIgnoreCase) && !logId.Contains('@'));
+Check("e-mail fingerprint ignores case and spaces", logId == EmailLogId.Of("ali@example.com"));
+Check("different addresses give different fingerprints", logId != EmailLogId.Of("bob@example.com"));
 
 Console.WriteLine($"Audit redaction regression: FAIL={failures}");
 Console.WriteLine(failures == 0 ? "DAR_TEST_RESULT=PASS" : "DAR_TEST_RESULT=FAIL");

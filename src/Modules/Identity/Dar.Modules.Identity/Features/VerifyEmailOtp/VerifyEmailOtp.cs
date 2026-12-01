@@ -30,14 +30,12 @@ public sealed class VerifyEmailOtpHandler(
         if (otp.ConsumedAt is not null || otp.ExpiresAt <= DateTimeOffset.UtcNow)
             throw AppException.Validation("code", "الكود غير صحيح أو منتهي.");
 
-        if (otp.Attempts >= otp.MaxAttempts)
+        // N-SEC-11: count this guess first, in one atomic statement, then check the code.
+        if (!await repository.TryReserveOtpAttemptAsync(otp.Id, cancellationToken))
             throw AppException.Conflict("تم تجاوز عدد المحاولات. اطلب كودًا جديدًا.");
 
         if (!codeHasher.Verify(email, request.Code, otp.CodeHash))
-        {
-            await repository.IncrementOtpAttemptsAsync(otp.Id, cancellationToken);
             throw AppException.Validation("code", "الكود غير صحيح أو منتهي.");
-        }
 
         var user = await repository.FindByEmailAsync(email, cancellationToken)
                    ?? throw AppException.Unauthorized("الحساب غير متاح.");
