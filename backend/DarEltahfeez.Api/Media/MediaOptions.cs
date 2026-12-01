@@ -7,11 +7,12 @@ namespace DarEltahfeez.Api.Media;
 ///
 /// Environment variables (double underscore maps to the configuration colon):
 ///   Media__RootPath            absolute directory that holds receipts/avatars/logos.
-///                              Production: /var/lib/dar/media (persistent, writable by the API user).
+///                              Production: /var/lib/dar/media/uploads (persistent, writable by the API user).
 ///                              Unset: &lt;system temp&gt;/dar-media (test/desktop fallback).
 ///   Media__MaxReceiptBytes     optional, default 8 MiB (kept in sync with the endpoint limit).
 ///   Media__MaxAvatarBytes      optional, default 2 MiB.
 ///   Media__MaxLogoBytes        optional, default 2 MiB.
+///   Media__RequirePersistentRoot optional bool: refuse a temporary root in production.
 ///   Media__BackfillOnStartup   optional bool, default false: deliberately migrate legacy BYTEA rows once.
 ///   Media__BackfillBatchSize   optional, default 10 rows per batch for the backfill.
 /// </summary>
@@ -29,6 +30,12 @@ public sealed class MediaOptions
     public long MaxReceiptBytes { get; init; } = DefaultMaxReceiptBytes;
     public long MaxAvatarBytes { get; init; } = DefaultMaxAvatarBytes;
     public long MaxLogoBytes { get; init; } = DefaultMaxLogoBytes;
+
+    /// <summary>
+    /// When true, a production start fails if the media root is not durable (see MediaRootPolicy).
+    /// New installs set it; without it production only logs a critical warning.
+    /// </summary>
+    public bool RequirePersistentRoot { get; init; }
 
     /// <summary>When true the application runs one deliberate MediaBackfillService batch at startup.</summary>
     public bool BackfillOnStartup { get; init; }

@@ -27,7 +27,8 @@ Inventory (including things that are *not* BYTEA):
 
 | env key | required | meaning |
 |---|---|---|
-| `Media__RootPath` | production: yes; tests: yes (see below) | Absolute persistent directory for `receipts/`, `avatars/`, `logos/`. Production value: `/var/lib/dar/media`, owned and writable by the API OS user. Unset → `<system temp>/dar-media` (development/desktop fallback; not suitable for production because temp dirs are wiped). |
+| `Media__RootPath` | production: yes; tests: yes (see below) | Absolute persistent directory for `receipts/`, `avatars/`, `logos/`. Production value: `/var/lib/dar/media/uploads`, owned and writable by the API OS user. Unset → `<system temp>/dar-media` (development/desktop fallback; not suitable for production because temp dirs are wiped). |
+| `Media__RequirePersistentRoot` | set by the setup script on new installs | `true` makes a production start fail when the root is unset, temporary or inside the app directory. Otherwise production starts and logs `MEDIA STORAGE IS NOT PERSISTENT`. |
 | `Q6_MEDIA_ROOT` | tier2-blobs suite: optional, recommended | Test-only key consumed by `tests/regression/tier2-blobs/run.mjs`. When set it must be the **same directory** as the legacy app's `Media__RootPath` and is cross-checked against `GET /api/admin/media/status`; when unset the suite simply uses the root the app reports. The runner should still point both at one temp dir (e.g. `$APP/media`) so each run is self-contained. |
 
 Optional tuning:

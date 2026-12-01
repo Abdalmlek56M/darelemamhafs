@@ -215,6 +215,7 @@ var app = builder.Build();
 // Fail fast (and leave an operator-visible log line) when the media root is missing/unwritable.
 var mediaStore = app.Services.GetRequiredService<IMediaFileStore>();
 app.Logger.LogInformation("Media file storage root resolved to {MediaRoot}", mediaStore.RootPath);
+MediaRootStartupCheck.Run(mediaOptions, mediaStore.RootPath, app.Environment.IsProduction(), app.Logger);
 
 app.UseForwardedHeaders();
 app.Use(async (context, next) =>

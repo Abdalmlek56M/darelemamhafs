@@ -24,19 +24,27 @@ if [ ! -f "$REPO_DIR/deploy/.env" ] && [ -f /opt/dar/deploy/.env ]; then
   REPO_DIR=/opt/dar
 fi
 ENV_FILE="$REPO_DIR/deploy/.env"
+# shellcheck source=SCRIPTDIR/lib/media-env.sh
+. "$SCRIPT_DIR/lib/media-env.sh"
 CONFIG_DIR="${DAR_CONFIG_DIR:-/etc/dar}"
 UNIT_DIR="${DAR_UNIT_DIR:-/etc/systemd/system}"
 APP_ROOT="${DAR_APP_ROOT:-/opt/dar/app}"
 BACKUP_STAMP="$(date +%Y%m%d-%H%M%S)"
 CONFIG_BACKUP_DIR="/var/backups/dar-config/$BACKUP_STAMP"
+# The parent may belong to the Meet bot; only this subfolder is owned by the app.
+MEDIA_DIR=/var/lib/dar/media/uploads
 SKIP_START=0
+MEDIA_COPIED=0
 
 usage() {
   cat <<'USAGE'
-Usage: setup-host-services.sh [--skip-start]
+Usage: setup-host-services.sh [--skip-start] [--confirm-media-copied]
 
   --skip-start  Write units/env files and enable the units, but do not start
                 or restart the services (useful before the binaries exist).
+  --confirm-media-copied
+                Only for an existing install without Media__RootPath: every
+                uploaded file is already copied to /var/lib/dar/media/uploads and verified.
   --help        Show this help.
 
 Reads secrets from deploy/.env, never prints them.
@@ -46,6 +54,7 @@ USAGE
 for arg in "$@"; do
   case "$arg" in
   --skip-start) SKIP_START=1 ;;
+  --confirm-media-copied) MEDIA_COPIED=1 ;;
   --help | -h)
     usage
     exit 0
@@ -110,6 +119,11 @@ fi
 [ -n "$SMTP_PORT" ] || SMTP_PORT=587
 [ -n "$SMTP_ENABLE_SSL" ] || SMTP_ENABLE_SSL=true
 
+# Uploaded files must live in a persistent directory. Existing Media__* lines are
+# kept. An existing install without Media__RootPath may still hold files in a
+# temporary directory that a restart wipes, so stop before changing anything.
+media_plan="$(media_env_lines "$CONFIG_DIR/legacy.env" "$MEDIA_DIR" "$MEDIA_COPIED")" || exit 1
+
 DB="Host=127.0.0.1;Port=5432;Database=$POSTGRES_DB;Username=$POSTGRES_USER;Password=$POSTGRES_PASSWORD"
 
 echo "==> Service user"
@@ -125,6 +139,9 @@ $SUDO install -d -m 0750 -o dar -g dar /var/lib/dar
 $SUDO install -d -m 0750 -o dar -g dar /var/lib/dar/backups
 $SUDO install -d -m 0750 -o dar -g dar /var/lib/dar/backups/db
 $SUDO install -d -m 0750 -o dar -g dar /var/lib/dar/app
+if grep -qxF "Media__RootPath=$MEDIA_DIR" <<<"$media_plan"; then
+  $SUDO install -d -m 0750 -o dar -g dar "$MEDIA_DIR"
+fi
 $SUDO install -d -m 0750 -o dar -g dar /var/lib/dar/logs
 # ADR-0006: both APIs must share one Data Protection key ring, otherwise the
 # admin cookie issued by dar-legacy cannot be read by dar-api.
@@ -176,6 +193,7 @@ DataProtection__KeysPath=/var/lib/dar/keys
 TZ=Africa/Cairo
 HOME=/var/lib/dar
 ForwardedHeaders__KnownProxies__0=127.0.0.1
+$media_plan
 EOF
 
 write_secret_file "$CONFIG_DIR/api.env" <<EOF

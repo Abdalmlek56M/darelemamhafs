@@ -19,6 +19,7 @@ public static class MediaOptionsBinder
             MaxReceiptBytes = ReadPositiveLong(configuration, "Media:MaxReceiptBytes", MediaOptions.DefaultMaxReceiptBytes),
             MaxAvatarBytes = ReadPositiveLong(configuration, "Media:MaxAvatarBytes", MediaOptions.DefaultMaxAvatarBytes),
             MaxLogoBytes = ReadPositiveLong(configuration, "Media:MaxLogoBytes", MediaOptions.DefaultMaxLogoBytes),
+            RequirePersistentRoot = configuration.GetValue<bool>("Media:RequirePersistentRoot"),
             BackfillOnStartup = configuration.GetValue<bool>("Media:BackfillOnStartup"),
             BackfillBatchSize = (int)Math.Clamp(
                 ReadPositiveLong(configuration, "Media:BackfillBatchSize", MediaOptions.DefaultBackfillBatchSize), 1, 100),

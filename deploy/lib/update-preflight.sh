@@ -34,8 +34,17 @@ detect_meet_bot() {
   info "meet recorder bot: enabled ($MEET_BOT_DIR, $MEET_BOT_SERVICE)"
 }
 
+# Warns (never blocks) when the running legacy service has no persistent media root.
+warn_media_root() {
+  local env_file="$CONFIG_DIR/legacy.env"
+  $SUDO test -f "$env_file" || return 0
+  $SUDO grep -q '^Media__RootPath=.' "$env_file" && return 0
+  warn "legacy.env has no Media__RootPath: a restart can lose uploaded files. Copy them to a persistent directory first (docs/11-deployment.md)."
+}
+
 run_preflight() {
   step "Preflight"
+  warn_media_root
   [ -d "$REPO_DIR/.git" ] || fail "not a git checkout: $REPO_DIR"
   [ -f "$ENV_FILE" ] || fail "deploy/.env is missing (copy deploy/.env.example)."
   branch="$(git -C "$REPO_DIR" rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"

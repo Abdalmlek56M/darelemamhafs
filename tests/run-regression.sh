@@ -37,6 +37,7 @@ Node suites (in run order):
   test-lib-guard            guard unit + missing-DB contract (no DB)
   repo-secrets              repository secret scan (no DB)
   backup-source             backend backup-source contract (no DB)
+  media-root-setup          setup script media root rules (no DB)
   q1                        approval-paths (Q1)
   q2                        payroll-lock (Q2)
   q3                        parity-q3 (Q3; open mismatches allow-listed by Q3_ALLOWED_MISMATCHES)
@@ -402,6 +403,7 @@ run_suite tier0-sessions tests/regression/tier0-sessions/run.mjs q6
 run_suite z1-auth-characterization tests/regression/z1-auth-characterization/run.mjs q6
 run_suite z1-bot-repo-characterization tests/regression/z1-bot-repo-characterization/run.mjs q6
 run_suite backup-source tests/regression/backup-source/run.mjs generic
+run_suite media-root-setup tests/regression/media-root-setup/run.mjs generic
 run_suite tier1-permission-catalog tests/regression/tier1-permission-catalog/run.mjs q6
 run_suite tier1-trash-purge tests/regression/tier1-trash-purge/run.mjs q6
 run_suite tier1-backup-download tests/regression/tier1-backup-download/run.mjs q6

@@ -74,7 +74,8 @@ Routing:
 
 ## 4. Environment Files
 
-- /etc/dar/legacy.env (root:dar, 640) — connection string, backup path, setup token (فارغ بعد bootstrap), TZ, forwarded headers.
+- /etc/dar/legacy.env (root:dar, 640) — connection string, backup path, setup token (فارغ بعد bootstrap), TZ, forwarded headers, ومسار الوسائط `Media__RootPath`.
+- الوسائط: التثبيت الجديد يحفظها في `/var/lib/dar/media/uploads`. في تثبيت قائم بلا `Media__RootPath` يتوقف setup-host-services دون أي تغيير: تُنسخ الملفات الموجودة ويُتحقق من checksums أولًا، ثم يُعاد تشغيله بـ`--confirm-media-copied`.
 - /etc/dar/api.env (root:dar, 640) — connection string, OTP pepper, SMTP, Google client ID.
 - /etc/dar/backup.env (**dar:dar, 600**) — PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD، RCLONE_CONFIG، RCLONE_REMOTE، BACKUP_RETENTION_DAYS (اختياري).
 - /etc/dar/healthcheck.env (اختياري، القيم الافتراضية كافية) — thresholds/URLs للـhealthcheck.
