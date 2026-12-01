@@ -13,13 +13,6 @@ export default function ConfirmSheetHost() {
 
   useEffect(() => subscribeConfirm((next) => setOptions(next?.options ?? null)), [])
 
-  useEffect(() => {
-    if (!options) return
-    const onKeyDown = (event: KeyboardEvent) => { if (event.key === 'Escape') { event.preventDefault(); resolveConfirm(false) } }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [options])
-
   if (!options) return null
 
   return <AnimatePresence>

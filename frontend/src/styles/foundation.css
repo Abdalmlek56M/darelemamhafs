@@ -147,21 +147,21 @@ html body.modal-open, html body.admin-overlay-open { overflow: hidden !important
 
   /* Base touch targets (detail work for tables/filters lives in 2.4-b). */
   .app-shell .small-icon-button { width: 44px; height: 44px; border-radius: 12px; }
-  .app-shell .close-modal { width: 44px; height: 44px; }
+  .close-modal { width: 44px; height: 44px; }
   .app-shell .primary-button, .app-shell .secondary-button { min-height: 44px; }
   .app-shell .nav-item { min-height: 46px; }
 }
 
 @media (max-width: 767px) {
   /* Dialogs become bottom sheets with sticky header/actions on phones. */
-  .app-shell .modal-backdrop { place-items: end stretch; padding: 0; }
-  .app-shell .student-modal { width: 100%; max-width: none; max-height: calc(var(--app-vvh, 100dvh) - var(--safe-top) - 8px); border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + var(--safe-bottom)); overscroll-behavior: contain; }
-  .app-shell .student-modal.modal-wide { width: 100%; }
-  .app-shell .student-modal .modal-heading { position: sticky; top: -18px; z-index: 3; margin: -18px -16px 14px; padding: calc(12px + var(--safe-top)) 16px 10px; background: var(--surface-strong); border-bottom: 1px solid var(--line); border-radius: 22px 22px 0 0; }
-  .app-shell .student-modal .modal-heading h2 { font-size: 18px; }
-  .app-shell .student-modal .modal-actions { position: sticky; bottom: calc(-18px - var(--safe-bottom)); z-index: 3; margin: 16px -16px calc(-18px - var(--safe-bottom)); padding: 12px 16px calc(12px + var(--safe-bottom)); background: var(--surface-strong); border-top: 1px solid var(--line); flex-direction: column-reverse; gap: 8px; }
-  .app-shell .student-modal .modal-actions .primary-button, .app-shell .student-modal .modal-actions .secondary-button { width: 100%; min-height: 48px; justify-content: center; }
-  .app-shell .student-modal .form-grid { grid-template-columns: 1fr; }
+  .modal-backdrop { place-items: end stretch; padding: 0; }
+  .student-modal { width: 100%; max-width: none; max-height: calc(var(--app-vvh, 100dvh) - var(--safe-top) - 8px); border-radius: 22px 22px 0 0; padding: 18px 16px calc(18px + var(--safe-bottom)); overscroll-behavior: contain; }
+  .student-modal.modal-wide { width: 100%; }
+  .student-modal .modal-heading { position: sticky; top: -18px; z-index: 3; margin: -18px -16px 14px; padding: calc(12px + var(--safe-top)) 16px 10px; background: var(--surface-strong); border-bottom: 1px solid var(--line); border-radius: 22px 22px 0 0; }
+  .student-modal .modal-heading h2 { font-size: 18px; }
+  .student-modal .modal-actions { position: sticky; bottom: calc(-18px - var(--safe-bottom)); z-index: 3; margin: 16px -16px calc(-18px - var(--safe-bottom)); padding: 12px 16px calc(12px + var(--safe-bottom)); background: var(--surface-strong); border-top: 1px solid var(--line); flex-direction: column-reverse; gap: 8px; }
+  .student-modal .modal-actions .primary-button, .student-modal .modal-actions .secondary-button { width: 100%; min-height: 48px; justify-content: center; }
+  .student-modal .form-grid { grid-template-columns: 1fr; }
   .app-shell .toast { bottom: calc(90px + var(--safe-bottom)); }
 }
 
