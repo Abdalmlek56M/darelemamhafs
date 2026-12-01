@@ -313,11 +313,11 @@ In both modes the app trusts only a header named X-Real-IP arriving from Forward
 `deploy/scripts/dar-backup.sh` now produces a per-run backup set:
 
 - `dar-<stamp>.dump` — database custom-format dump, `pg_restore --list` checked and SHA-256 hashed.
-- `globals-<stamp>.sql` — `pg_dumpall --globals-only` (roles/grants/tablespaces), hashed in the manifest.
-- `config-<stamp>.tar.gz` — the configured env files and encryption/Data Protection key directories (`BACKUP_CONFIG_FILES`, `BACKUP_KEY_DIRS`), mode 600.
-- `media-<stamp>-*.tar.gz` — optional recording/media archives (`BACKUP_MEDIA_ENABLED=1`).
+- `globals-<stamp>.sql` — `pg_dumpall --globals-only --no-role-passwords` (roles/tablespaces), hashed in the manifest.
+- `config-<stamp>.tar.gz.enc` — env files and Data Protection keys, encrypted by `dar-backup-secrets` with `/etc/dar/backup.key`; absent (with a manifest warning) until that passphrase exists.
+- `media-<stamp>-*.tar.gz` — uploaded files (`BACKUP_MEDIA_DIRS`, on by default).
 - Off-site copies include those extra files; the script inspects the rclone remote type and records `offsite.encrypted` in the manifest, warning (not silently passing) when the remote is not `crypt`.
-- **Retention keeps the last `BACKUP_KEEP_COUNT` VERIFIED backups** (default 30). A verified dump is deleted only when enough newer verified backups exist; failed/unverified dumps are kept for investigation. Off-site retention uses the same keep set, never age-only deletion.
+- **Retention keeps the last `BACKUP_KEEP_COUNT` VERIFIED backups** (default 30). A verified dump is deleted only when enough newer verified backups exist; failed/unverified dumps are kept for investigation. Off-site retention runs only after a proven upload and decides from the remote listing.
 - Regression: `tests/regression/backup-source` checks the source contract (globals/config/keys/media, crypt inspection, count-based retention, no `-mtime … -delete`) and runs `bash -n`.
 
 **NOT VERIFIED (needs the live host):** whether the production rclone remote is actually `crypt`, the live `BACKUP_CONFIG_FILES`/key paths, the media directory size/retention, the systemd timer run, and an actual off-site restore. The owner must confirm the rclone remote type; if it is not `crypt`, the manifest warning will show `offsite.encrypted=false`.

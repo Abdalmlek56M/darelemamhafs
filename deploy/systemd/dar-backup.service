@@ -8,4 +8,6 @@ OnFailure=dar-healthcheck.service
 Type=oneshot
 User=dar
 Group=dar
+# "+" runs this step as root: it encrypts config files the service user cannot read.
+ExecStartPre=+/usr/local/bin/dar-backup-secrets
 ExecStart=/usr/local/bin/dar-backup

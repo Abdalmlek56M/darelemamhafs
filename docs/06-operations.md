@@ -200,7 +200,7 @@ npm run build       # tsc -b + vite build
 **الواقع (27 Nov 2026):** `deploy/scripts/dar-backup.sh` عبر `dar-backup.timer` يوميًا (~02:30 Cairo):
 
 - `pg_dump -Fc` → `/var/lib/dar/backups/db/dar-YYYYmmdd-HHMMSS.dump` + `pg_restore --list` TOC + SHA-256 + `.manifest.json` (status، حجم، sha256، TOC count، ledger count، offsite{status, uploaded, verified، warning}).
-- globals (`pg_dumpall --globals-only`) + config/keys archive حسب `BACKUP_CONFIG_FILES` / `BACKUP_KEY_DIRS`، وmedia اختياري (`BACKUP_MEDIA_ENABLED`).
+- globals (`pg_dumpall --globals-only`) + أرشيف الإعدادات والمفاتيح مشفّرًا (يحتاج `/etc/dar/backup.key`)، وملفات الوسائط (`BACKUP_MEDIA_DIRS`). التثبيت: `docs/runbooks/backup-restore.md`.
 - `rclone copy` إلى Google Drive (`gdrive:dar-backups/dar/db`) مع تحقق الحجم دائمًا وSHA-256 عند دعم الريموت؛ فشل الرفع = exit non-zero + تنبيه عبر `dar-healthcheck`.
 - Retention: يحتفظ بآخر **BACKUP_KEEP_COUNT=30 نسخة موثّقة** (لا حذف بالعمر فقط).
 - `dar-healthcheck.timer` كل 6 ساعات + `dar-restore-drill.timer` أسبوعي (تدريب استرجاع مجدول).

@@ -247,7 +247,7 @@ fi
 
 step "Restore archive into $TARGET_DB"
 $SUDO chown postgres:postgres "$TMP_DUMP"
-if ! as_postgres pg_restore --no-owner --no-privileges --exit-on-error -d "$TARGET_DB" "$TMP_DUMP"; then
+if ! as_postgres pg_restore --exit-on-error -d "$TARGET_DB" "$TMP_DUMP"; then
   fail "pg_restore failed; the live database was not modified and $TARGET_DB is kept for diagnosis"
 fi
 $SUDO rm -f -- "$TMP_DUMP"
@@ -260,6 +260,9 @@ info "tables=$tables web_schema_migrations=$migrations app_users=$users"
 [ "$tables" -gt 0 ] || fail "restored database has no public tables; keeping the live database untouched"
 [ "$migrations" -gt 0 ] || fail "restored database has an empty migration ledger"
 [ "$users" -gt 0 ] || fail "restored database has no app_users rows"
+as_postgres psql -X -q -v ON_ERROR_STOP=1 -v app_role="$APP_ROLE" -d "$TARGET_DB" -f - \
+  <"$SCRIPT_DIR/sql/restore-verify.sql" >/dev/null \
+  || fail "role $APP_ROLE cannot read and write $TARGET_DB; keeping the live database"
 
 step "Point the application at $TARGET_DB"
 rewrite_env_files

@@ -211,7 +211,7 @@ chmod 0600 "$TMP_SQL"
 
 echo ""
 echo "==> Apply roles + grants"
-if ! as_postgres psql -X -q -v ON_ERROR_STOP=1 -f - <"$TMP_SQL"; then
+if ! as_postgres psql -X -q -v ON_ERROR_STOP=1 -d "$DB_NAME" -f - <"$TMP_SQL"; then
   echo "ERROR: applying db-roles.sql failed; no partial commit was kept (single transaction)." >&2
   exit 1
 fi

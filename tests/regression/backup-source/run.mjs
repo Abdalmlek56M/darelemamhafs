@@ -7,17 +7,21 @@ import { spawnSync } from 'node:child_process';
 const script = readFileSync('deploy/scripts/dar-backup.sh', 'utf8');
 const envExample = readFileSync('deploy/backup.env.example', 'utf8');
 
-assert.match(script, /pg_dumpall --globals-only/, 'backup does not dump cluster globals');
-assert.match(script, /BACKUP_CONFIG_FILES/, 'backup does not archive config files');
-assert.match(script, /BACKUP_KEY_DIRS/, 'backup does not archive the encryption key material');
-assert.match(script, /BACKUP_MEDIA_ENABLED/, 'backup has no media option');
-assert.match(script, /rclone[^\n]*config show/, 'backup does not inspect the rclone remote type');
-assert.match(script, /OFFSITE_ENCRYPTED/, 'backup manifest does not report off-site encryption');
-assert.match(script, /BACKUP_KEEP_COUNT/, 'backup retention is not count-based');
-assert.match(script, /BACKUP_REQUIRED_TABLES/, 'backup does not validate required TABLE DATA');
-assert.match(script, /TABLE DATA public/, 'backup does not check per-table data entries');
-assert.equal(/-mtime "\+\$RETENTION_DAYS" -delete/.test(script), false, 'retention still deletes by age alone');
-assert.match(script, /prune_local_backups/, 'verified-retention pruner is missing');
+const libs = ['manifest', 'artifacts', 'offsite', 'retention']
+  .map((name) => readFileSync(`deploy/scripts/lib/backup-${name}.sh`, 'utf8')).join('\n');
+const secrets = readFileSync('deploy/scripts/dar-backup-secrets.sh', 'utf8');
+const all = script + libs;
+assert.match(all, /pg_dumpall --globals-only/, 'backup does not dump cluster globals');
+assert.match(secrets, /openssl enc -aes-256-cbc -pbkdf2/, 'configuration bundle is not encrypted');
+assert.match(secrets, /api\.env[\s\S]*meet\.env|meet\.env[\s\S]*api\.env/, 'service env files are not bundled');
+assert.match(secrets, /BACKUP_KEY_DIRS/, 'backup does not archive the encryption key material');
+assert.match(all, /BACKUP_MEDIA_ENABLED/, 'backup has no media option');
+assert.match(all, /config show/, 'backup does not inspect the rclone remote type');
+assert.match(all, /OFFSITE_ENCRYPTED/, 'backup manifest does not report off-site encryption');
+assert.match(all, /BACKUP_KEEP_COUNT/, 'backup retention is not count-based');
+assert.match(all, /BACKUP_REQUIRED_TABLES/, 'backup does not validate required TABLE DATA');
+assert.equal(/-mtime|RETENTION_DAYS/.test(all), false, 'age-based retention is back');
+assert.match(all, /prune_local_backups/, 'verified-retention pruner is missing');
 assert.match(envExample, /BACKUP_KEEP_COUNT/, 'backup.env.example does not document keep count');
 assert.match(envExample, /BACKUP_MEDIA_ENABLED/, 'backup.env.example does not document media backups');
 

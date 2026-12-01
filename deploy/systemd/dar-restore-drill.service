@@ -6,8 +6,8 @@ OnFailure=dar-healthcheck.service
 
 [Service]
 Type=oneshot
-User=dar
-Group=dar
+# Root: the drill creates disposable databases through sudo -u postgres.
+User=root
 EnvironmentFile=/etc/dar/restore-drill.env
 ExecStart=/usr/local/bin/dar-restore-drill
 TimeoutStartSec=1800

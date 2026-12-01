@@ -12,14 +12,28 @@ production database**.
 |---|---|
 | Timer | `dar-backup.timer` daily ~02:30 Africa/Cairo (+ up to 15 min randomized). Manual: `sudo systemctl start dar-backup.service` |
 | Local dir | `/var/lib/dar/backups/db` |
-| Files per run | `dar-<stamp>.dump` (pg_dump `-Fc`) + `dar-<stamp>.manifest.json` + `.dump.sha256`; optional `globals-<stamp>.sql`, `config-<stamp>.tar.gz`, `media-<stamp>-*.tar.gz` |
+| Files per run | `dar-<stamp>.dump` (pg_dump `-Fc`) + `dar-<stamp>.manifest.json`; optional `globals-<stamp>.sql`, `config-<stamp>.tar.gz.enc`, `media-<stamp>-*.tar.gz` |
 | Manifest | status (`success`/`failed`), size, sha256, `toc_entries`, `web_schema_migrations` count, offsite `{status, uploaded, verified, error}` |
 | Offsite | `rclone` to `$RCLONE_REMOTE/<dest-subdir>` (e.g. Google Drive); size always verified, SHA-256 when the remote supports it; an offsite failure exits non-zero and triggers `dar-healthcheck` |
-| Retention | keeps the last `BACKUP_KEEP_COUNT` **verified** backups (default 30); failed/unverified dumps are kept for investigation, never age-only deletion |
+| Retention | keeps the last `BACKUP_KEEP_COUNT` **verified** backups (default 30), never by age. Off-site files are deleted only after the current run is proven uploaded, and only below the oldest kept complete set in the remote listing |
 | Lock | single-instance lock (`flock`, mkdir fallback); a second overlapping run warns and exits 0 |
 | RPO/RTO | RPO 24 h minimum, RTO 4 h (`../02-architecture.md` §5.7) — **NOT VERIFIED**: real offsite restore |
 
 Config lives in `/etc/dar/backup.env` (600 `dar:dar`) — never committed, never printed.
+
+### Install or upgrade (`sudo bash deploy/setup-host-backup.sh`)
+
+`update.sh` does not reinstall the backup tools. The installer keeps an existing
+`/etc/dar/backup.env`. Configuration files and keys are bundled only when a passphrase exists:
+create `/etc/dar/backup.key` (root, `0600`, a long random line) and **keep a copy off the server**;
+without it the manifest warns that they are not in the backup. On a rebuilt host:
+
+```bash
+openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass file:<passphrase-file>   -in config-<stamp>.tar.gz.enc | tar -xzf - -C <empty-directory>
+```
+
+Role passwords are not in `globals-<stamp>.sql`; set them again with
+`deploy/setup-host-db-roles.sh` from the restored `deploy/.env`.
 
 ## 2. Verify the latest backup (do this before relying on it)
 
@@ -32,7 +46,7 @@ ls -lh /var/lib/dar/backups/db | tail -5
 latest=$(ls -t /var/lib/dar/backups/db/dar-*.manifest.json | head -1)
 sudo cat "$latest"                                  # status=success, sha256, toc_entries, migrations, offsite
 dump="${latest%.manifest.json}.dump"
-sudo -u dar sha256sum -c "$dump.sha256"
+sudo sha256sum "$dump"                              # must equal "sha256" in the manifest
 sudo -u postgres pg_restore --list "$dump" | head
 ```
 
@@ -41,7 +55,7 @@ A dump with `status=failed` or `offsite.verified` not set is **not** a restore c
 ## 3. Scheduled restore drill (disposable databases only)
 
 Weekly unit: `dar-restore-drill.timer` (Sun 04:30 + up to 30 min) → runs
-`/usr/local/bin/dar-restore-drill` (repo: `deploy/scripts/restore-drill.sh`) as user `dar` with
+`/usr/local/bin/dar-restore-drill` (repo: `deploy/scripts/restore-drill.sh`) as root with
 `/etc/dar/restore-drill.env` (`RESTORE_DRILL_PROD_DB` required so the script can refuse it).
 
 ```bash
@@ -52,9 +66,10 @@ sudo systemctl start dar-restore-drill.service     # manual drill
 
 The script restores the daily backup and a fresh snapshot into disposable databases named
 `dar_restore_s9_daily_<stamp>` / `dar_restore_s9_fresh_<stamp>`, runs read-only metrics and an app
-`/health/ready` smoke, checks the offsite copy when configured, then drops everything. It
+`/health/ready` smoke, verifies that the application role can read and write each restored
+database, checks the offsite copy when configured, then drops everything. It
 **refuses** any DB name without the `dar_restore_s9_` prefix. Its log lines (`DAILY_RESTORE=OK`,
-`FRESH_VS_SOURCE=EXACT_MATCH`, `SUMMARY …`) are the evidence to record in the checkpoint.
+`FRESH_VS_SOURCE=EXACT_MATCH`, `SUMMARY …`) are the evidence to record in the checkpoint. Any failed check makes the unit fail.
 
 ## 4. Manual restore check (disposable copy, no service impact)
 

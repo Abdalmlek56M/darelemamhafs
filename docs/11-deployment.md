@@ -17,7 +17,7 @@
 | dar-legacy.service | legacy API + React SPA (/, /management, /teacher, /supervisor) + /api/* — 127.0.0.1:5080 | via Nginx |
 | dar-api.service | /api/v1/* + /health/* — 127.0.0.1:5081 | via Nginx |
 | PostgreSQL 17 | <database> database on 127.0.0.1:5432 | no |
-| dar-backup.timer | daily pg_dump + manifest + Google Drive offsite (30-day retention) | no |
+| dar-backup.timer | daily pg_dump + manifest + Google Drive offsite (keeps 30 verified backups) | no |
 | dar-healthcheck.timer | every 6h: services, health, disk, backup age, TLS, nginx | no |
 | dar-meet-bot.service (`dar-meet.slice`) | Meet recorder bot: Xvfb + PulseAudio + FFmpeg; calls `/internal/meet` on loopback only | no |
 | dar-restore-drill.timer | weekly restore drill into disposable databases (`restore-drill.sh`) | no |
@@ -77,7 +77,7 @@ Routing:
 - /etc/dar/legacy.env (root:dar, 640) — connection string, backup path, setup token (فارغ بعد bootstrap), TZ, forwarded headers, ومسار الوسائط `Media__RootPath`.
 - الوسائط: التثبيت الجديد يحفظها في `/var/lib/dar/media/uploads`. في تثبيت قائم بلا `Media__RootPath` يتوقف setup-host-services دون أي تغيير: تُنسخ الملفات الموجودة ويُتحقق من checksums أولًا، ثم يُعاد تشغيله بـ`--confirm-media-copied`.
 - /etc/dar/api.env (root:dar, 640) — connection string, OTP pepper, SMTP, Google client ID.
-- /etc/dar/backup.env (**dar:dar, 600**) — PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD، RCLONE_CONFIG، RCLONE_REMOTE، BACKUP_RETENTION_DAYS (اختياري).
+- /etc/dar/backup.env (**dar:dar, 600**) — PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD، RCLONE_CONFIG، RCLONE_REMOTE، BACKUP_KEEP_COUNT (اختياري).
 - /etc/dar/healthcheck.env (اختياري، القيم الافتراضية كافية) — thresholds/URLs للـhealthcheck.
 - /var/lib/dar/rclone/rclone.conf (dar:dar, 600، parent 0700) — Google Drive remote. لا تنقله تحت /etc/dar (rclone يحتاج كتابة token refresh).
 - /opt/dar/deploy/.env (deploy:deploy, 600) — أسرار التثبيت الأصلية؛ مرجع فقط، لا يُرفع.
@@ -107,7 +107,7 @@ Routing:
 
 **السكربت:** deploy/scripts/dar-backup.sh → مثبّت في /usr/local/bin/dar-backup عبر deploy/setup-host-backup.sh.
 **التوقيت:** dar-backup.timer يوميًا ~02:30 Africa/Cairo (+randomized delay).
-**الوجهات:** محلي /var/lib/dar/backups/db/ + Google Drive gdrive:dar-backups/dar/db/ (retention 30 يوم — BACKUP_RETENTION_DAYS).
+**الوجهات:** محلي /var/lib/dar/backups/db/ + Google Drive gdrive:dar-backups/dar/db/ (يحتفظ بآخر BACKUP_KEEP_COUNT نسخة موثّقة).
 
 **ماذا تنتج كل نسخة:**
 - dar-<stamp>.dump — pg_dump -Fc.
