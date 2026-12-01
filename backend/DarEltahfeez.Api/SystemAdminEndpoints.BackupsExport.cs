@@ -102,6 +102,8 @@ public static partial class SystemAdminEndpoints
             foreach (var table in tables)
             {
                 var tableJson = document.RootElement.TryGetProperty(table, out var section) ? section.GetRawText() : "[]";
+                // Audit and trash rows may hold old request text or snapshots: hide secrets in every export.
+                if (table is "audit_log" or "trash_items") tableJson = AuditRedaction.Sanitize(tableJson) ?? "[]";
                 // app_users never carried financial columns, so it keeps the old plain parse path.
                 sections[table] = table == "app_users"
                     ? ParseJson(tableJson) ?? JsonDocument.Parse("[]").RootElement.Clone()

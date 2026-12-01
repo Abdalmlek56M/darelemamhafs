@@ -172,7 +172,7 @@
 - Business audit log:
   - actor, time, action, entity, entity id, before/after changed fields, IP, user agent, correlation id.
   - append-only (DB trigger rejects UPDATE/DELETE/TRUNCATE).
-  - secrets masked (`***`).
+  - secrets never stored or shown: request bodies keep only allow-listed fields (`AuditRedaction`), older rows are cleaned when listed and exported (`audit-redaction` suite).
   - written in the same transaction.
 - Security events:
   - login success/failure.

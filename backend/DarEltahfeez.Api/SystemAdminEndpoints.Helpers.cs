@@ -44,15 +44,6 @@ public static partial class SystemAdminEndpoints
         return permission is null || principal.HasClaim("permission", permission);
     }
 
-    private static readonly HashSet<string> FinancialJsonFields = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "amount", "amountdue", "amountpaid", "paidamount", "balance", "hourlyrate", "hourlyratesnapshot",
-        "payableamount", "payabletotal", "monthlyfee", "agreedmonthlyfee", "currentmonthdue", "currentmonthpaid",
-        "currentmonthpaymentstatus", "paymentstatus", "paymentmethod", "dailycost", "totalamount", "monthamount", "totaldue", "totalpaid", "totalbalance",
-        "expenseamount", "advertisingcost", "teacherpay", "teacherpayable", "rate", "fee", "cost",
-        "receiptdata", "receiptfilename", "receiptcontenttype", "receiptuploadedat"
-    };
-
     private static bool ContainsFinancialJsonFields(string? json)
     {
         if (string.IsNullOrWhiteSpace(json)) return false;
@@ -67,8 +58,7 @@ public static partial class SystemAdminEndpoints
             case JsonValueKind.Object:
                 foreach (var property in value.EnumerateObject())
                 {
-                    var normalizedName = property.Name.Replace("_", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal);
-                    if (FinancialJsonFields.Contains(normalizedName) || ContainsFinancialJsonFields(property.Value)) return true;
+                    if (AuditRedaction.IsFinancialField(property.Name) || ContainsFinancialJsonFields(property.Value)) return true;
                 }
                 return false;
             case JsonValueKind.Array:
@@ -81,37 +71,7 @@ public static partial class SystemAdminEndpoints
     private static JsonElement? ParseJsonForFinance(string? json, bool financeVisible)
     {
         if (financeVisible || string.IsNullOrWhiteSpace(json)) return ParseJson(json);
-        using var source = JsonDocument.Parse(json);
-        using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer)) WriteJsonWithoutFinancialFields(source.RootElement, writer);
-        using var redacted = JsonDocument.Parse(buffer.ToArray());
-        return redacted.RootElement.Clone();
-    }
-
-    private static void WriteJsonWithoutFinancialFields(JsonElement value, Utf8JsonWriter writer)
-    {
-        switch (value.ValueKind)
-        {
-            case JsonValueKind.Object:
-                writer.WriteStartObject();
-                foreach (var property in value.EnumerateObject())
-                {
-                    writer.WritePropertyName(property.Name);
-                    var normalizedName = property.Name.Replace("_", string.Empty, StringComparison.Ordinal).Replace("-", string.Empty, StringComparison.Ordinal);
-                    if (FinancialJsonFields.Contains(normalizedName)) writer.WriteNullValue();
-                    else WriteJsonWithoutFinancialFields(property.Value, writer);
-                }
-                writer.WriteEndObject();
-                break;
-            case JsonValueKind.Array:
-                writer.WriteStartArray();
-                foreach (var item in value.EnumerateArray()) WriteJsonWithoutFinancialFields(item, writer);
-                writer.WriteEndArray();
-                break;
-            default:
-                value.WriteTo(writer);
-                break;
-        }
+        return ParseJson(AuditRedaction.WithoutFinancialFields(json));
     }
 
     private static JsonElement? ParseJson(string? json)

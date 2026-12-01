@@ -138,9 +138,9 @@ public static partial class SystemAdminEndpoints
                     {
                         id = r.GetInt64(0), actorUserId = r.IsDBNull(1) ? (Guid?)null : r.GetGuid(1), actorName = r.GetString(2), actionCode = r.GetString(3),
                         entityType = r.GetString(4), entityId = r.IsDBNull(5) ? (Guid?)null : r.GetGuid(5), occurredAt = r.GetFieldValue<DateTimeOffset>(6),
-                        details = ParseJsonForFinance(r.IsDBNull(7) ? null : r.GetString(7), financeVisible),
-                        beforeData = ParseJsonForFinance(r.IsDBNull(8) ? null : r.GetString(8), financeVisible),
-                        afterData = ParseJsonForFinance(r.IsDBNull(9) ? null : r.GetString(9), financeVisible),
+                        details = ParseJsonForFinance(AuditRedaction.Sanitize(r.IsDBNull(7) ? null : r.GetString(7)), financeVisible),
+                        beforeData = ParseJsonForFinance(AuditRedaction.Sanitize(r.IsDBNull(8) ? null : r.GetString(8)), financeVisible),
+                        afterData = ParseJsonForFinance(AuditRedaction.Sanitize(r.IsDBNull(9) ? null : r.GetString(9)), financeVisible),
                         canRestore = r.GetBoolean(10), restoredAt = r.IsDBNull(11) ? (DateTimeOffset?)null : r.GetFieldValue<DateTimeOffset>(11)
                     });
                 }
@@ -191,7 +191,7 @@ public static partial class SystemAdminEndpoints
                 while (await r.ReadAsync(ct))
                 {
                     total = r.ReadTotal();
-                    rows.Add(new { id = r.GetGuid(0), entityType = r.GetString(1), entityId = r.GetGuid(2), displayName = financeVisible ? r.GetString(3) : GetFinanceSafeTrashDisplayName(r.GetString(1)), deletedByName = r.IsDBNull(4) ? "غير معروف" : r.GetString(4), deletedAt = r.GetFieldValue<DateTimeOffset>(5), expiresAt = r.GetFieldValue<DateTimeOffset>(6), purgedAt = r.IsDBNull(7) ? (DateTimeOffset?)null : r.GetFieldValue<DateTimeOffset>(7), purgeError = r.IsDBNull(8) ? null : r.GetString(8), recordSnapshot = ParseJsonForFinance(r.IsDBNull(9) ? null : r.GetString(9), financeVisible) });
+                    rows.Add(new { id = r.GetGuid(0), entityType = r.GetString(1), entityId = r.GetGuid(2), displayName = financeVisible ? r.GetString(3) : GetFinanceSafeTrashDisplayName(r.GetString(1)), deletedByName = r.IsDBNull(4) ? "غير معروف" : r.GetString(4), deletedAt = r.GetFieldValue<DateTimeOffset>(5), expiresAt = r.GetFieldValue<DateTimeOffset>(6), purgedAt = r.IsDBNull(7) ? (DateTimeOffset?)null : r.GetFieldValue<DateTimeOffset>(7), purgeError = r.IsDBNull(8) ? null : r.GetString(8), recordSnapshot = ParseJsonForFinance(AuditRedaction.Sanitize(r.IsDBNull(9) ? null : r.GetString(9)), financeVisible) });
                 }
             }
             total = await PaginationRules.EnsureTotalAsync(cmd, total, paged, ct);

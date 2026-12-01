@@ -83,7 +83,7 @@ public sealed class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddlewar
             var detailJson = JsonSerializer.Serialize(new
             {
                 path, method, statusCode = context.Response.StatusCode,
-                request = body is null ? null : SafeRequestPayload(body),
+                request = body is null ? (JsonElement?)null : JsonDocument.Parse(AuditRedaction.RequestPayload(body)).RootElement.Clone(),
                 note = before is null ? "لا توجد لقطة سابقة لهذا النوع من العمليات." : null
             });
 
@@ -198,20 +198,6 @@ public sealed class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddlewar
         {
             return target;
         }
-    }
-
-    private static string? SafeRequestPayload(string body)
-    {
-        try
-        {
-            var node = JsonNode.Parse(body);
-            if (node is JsonObject obj)
-            {
-                obj.Remove("password"); obj.Remove("confirmPassword"); obj.Remove("passwordHash"); obj.Remove("password_hash"); obj.Remove("dataUrl"); obj.Remove("logoDataUrl"); obj.Remove("receiptDataUrl"); obj.Remove("avatarDataUrl");
-            }
-            return node?.ToJsonString();
-        }
-        catch { return "[تعذر قراءة محتوى الطلب كـ JSON]"; }
     }
 
     private static Guid? TryReadGuid(string text, string property)

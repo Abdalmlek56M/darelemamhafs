@@ -122,8 +122,8 @@ const adminId = lower(c.adminId);
   assert.equal(row.details.path, '/api/admin/users', 'middleware insert details.path');
   assert.equal(row.details.method, 'POST', 'middleware insert details.method');
   assert.equal(row.details.statusCode, 201, 'middleware insert details.statusCode');
-  assert.equal(typeof row.details.request, 'string', 'middleware insert details.request stays a JSON string');
-  assert.ok(!row.details.request.includes('"password"'), 'middleware insert must strip the password field');
+  assert.ok(object(row.details.request), 'middleware insert details.request is a JSON object (not text)');
+  assert.ok(!JSON.stringify(row.details.request).includes(PASS), 'middleware insert must not keep the password value');
   assert.equal(row.details.note, 'لا توجد لقطة سابقة لهذا النوع من العمليات.',
     'middleware insert details.note explains the missing before snapshot');
 }

@@ -40,6 +40,7 @@ Node suites (in run order):
   ci-workflows              workflow file structure (no DB)
   docs-current-state        one current-state block in docs (no DB)
   media-root-setup          setup script media root rules (no DB)
+  audit-redaction           audit trail hides secrets and money fields (no DB)
   backup-behaviour          backup/restore-drill scripts with fake tools (no DB)
   q1                        approval-paths (Q1)
   q2                        payroll-lock (Q2)
@@ -409,6 +410,7 @@ run_suite backup-source tests/regression/backup-source/run.mjs generic
 run_suite ci-workflows tests/regression/ci-workflows/run.mjs generic
 run_suite docs-current-state tests/regression/docs-current-state/run.mjs generic
 run_suite media-root-setup tests/regression/media-root-setup/run.mjs generic
+run_suite audit-redaction tests/regression/audit-redaction/run.mjs generic
 run_plain_suite backup-behaviour "bash tests/regression/backup-behaviour/run.sh"
 run_suite tier1-permission-catalog tests/regression/tier1-permission-catalog/run.mjs q6
 run_suite tier1-trash-purge tests/regression/tier1-trash-purge/run.mjs q6
