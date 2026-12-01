@@ -396,6 +396,8 @@ The retired Windows desktop tooling was the only home of some operational checks
 - Regression: `security-permissions` (14 حالة) + `tier2-history-fk`. **NOT VERIFIED:** live
   roles/production permission rows.
 
+- **Scope matrix (wave 3):** الاختبار `scope-route-matrix` يقرأ تسجيلات مسارات legacy ويفشل إذا ظهر مسار بلا فحص نطاق وبلا تصنيف في `tests/regression/scope-route-matrix/matrix.json`؛ المسارات المعلقة تُزال من القائمة عند إضافة الفحص (`--strict` يفشل ما دام أي مسار معلقًا).
+
 ## Meeting rooms: hosting and limits (1 Dec 2026)
 
 - A `supervisor.*` permission makes someone a host only of circles inside their `app_user_scopes` (no rows = all circles, the documented rule above). Administration and the circle's teacher are unchanged.

@@ -42,6 +42,7 @@ Node suites (in run order):
   media-root-setup          setup script media root rules (no DB)
   audit-redaction           audit trail hides secrets and money fields (no DB)
   account-authority         one rule: edit only accounts at or below your permissions (no DB)
+  scope-route-matrix        every legacy route has a scope check or a reason (no DB)
   accounts-source-guard     wave 2 account and session rules present in code (no DB)
   backup-behaviour          backup/restore-drill scripts with fake tools (no DB)
   q1                        approval-paths (Q1)
@@ -414,6 +415,7 @@ run_suite docs-current-state tests/regression/docs-current-state/run.mjs generic
 run_suite media-root-setup tests/regression/media-root-setup/run.mjs generic
 run_suite audit-redaction tests/regression/audit-redaction/run.mjs generic
 run_suite account-authority tests/regression/account-authority/run.mjs generic
+run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
 run_suite accounts-source-guard tests/regression/accounts-source-guard/run.mjs generic
 run_plain_suite backup-behaviour "bash tests/regression/backup-behaviour/run.sh"
 run_suite tier1-permission-catalog tests/regression/tier1-permission-catalog/run.mjs q6
