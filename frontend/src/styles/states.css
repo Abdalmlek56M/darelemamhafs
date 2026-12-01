@@ -9,3 +9,21 @@
 @keyframes load-spin { to { transform:rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .load-spinner { animation:none; } }
 .inline-load-error { color:var(--danger, #ff8a8a); font-size:12px; }
+
+/* "المزيد" menu list (components/common/MoreMenu.tsx): big full-width rows, same on phone and desktop. */
+.more-menu-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.more-menu-item { display: flex; align-items: center; gap: 10px; width: 100%; min-height: var(--touch); padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: color-mix(in srgb, var(--surface) 60%, transparent); color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.more-menu-item.danger-action { color: var(--danger-solid, #f87171); }
+
+/* FilterPanel: the toggle exists only on phones; wide screens always show the fields. */
+.filter-panel .fp-toggle { display: none; }
+@media (max-width: 760px) {
+  .filter-panel { padding: 0; margin: 10px 0 14px; }
+  .filter-panel .fp-toggle { display: flex; align-items: center; gap: 8px; width: 100%; min-height: var(--touch); padding: 8px 14px; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+  .filter-panel .fp-summary { margin-inline-start: auto; color: var(--muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 55%; }
+  .filter-panel.fp-active .fp-summary { color: var(--accent); }
+  .filter-panel .fp-chevron { flex: none; transition: transform .18s ease; }
+  .filter-panel.fp-open .fp-chevron { transform: rotate(180deg); }
+  .filter-panel .fp-body { display: none; padding: 0 14px 14px; }
+  .filter-panel.fp-open .fp-body { display: grid; }
+}

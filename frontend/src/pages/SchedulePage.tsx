@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { Archive, BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, Plus, Trash2, Wallet, X, CalendarClock, BellRing, BellOff, UserCheck, UsersRound, Pencil, Save } from 'lucide-react'
+import { BookOpen, CalendarDays, Clock3, GraduationCap, Plus, Trash2, Wallet, X, CalendarClock, BellRing, BellOff, UserCheck, Pencil, Save } from 'lucide-react'
 import Field from '../components/common/Field'
 import { weekDays } from '../domain/defaults'
 import { formatTime12, remainingLabel } from '../lib/dates'
@@ -18,6 +18,8 @@ import PayrollLockPanel from '../components/PayrollLockPanel'
 import Pager from '../components/common/Pager'
 import LoadState, { LoadFailure } from '../components/common/LoadState'
 import SubTabs from '../components/common/SubTabs'
+import FilterPanel from '../components/common/FilterPanel'
+import SessionActions from '../components/schedule/SessionActions'
 import WeeklyScheduleView from '../components/WeeklyScheduleView'
 
 const SCHEDULE_PAGE_SIZE = 25
@@ -51,6 +53,8 @@ export default function SchedulePage({ ctx }: Props) {
   const canReadFinance = ctx.has('finance.read')
   const [payrollLocked, setPayrollLocked] = useState(false)
   const visibleTeacherPay = useMemo(() => { const values = new Map<string, {teacherId:string;teacherName:string;present:number;hours:number;payable:number}>(); for (const row of visibleAttendanceRows) { if (row.status !== 'present') continue; const item = values.get(row.teacherId) ?? { teacherId: row.teacherId, teacherName: row.teacherName, present: 0, hours: 0, payable: 0 }; item.present++; item.hours += row.durationMinutes / 60; if (canReadFinance) item.payable += row.payableAmount ?? 0; values.set(row.teacherId, item) } return Array.from(values.values()).sort((a,b) => a.teacherName.localeCompare(b.teacherName, 'ar')) }, [visibleAttendanceRows, canReadFinance])
+  const filterActive = circleFilter !== 'all' || teacherFilter !== 'all'
+  const filterSummary = circleFilter !== 'all' ? (circleOptions.find((circle) => circle.id === circleFilter)?.name ?? 'حلقة') : teacherFilter !== 'all' ? (teacherOptions.find((teacher) => teacher.id === teacherFilter)?.name ?? 'معلمة') : 'الكل'
   const sessionMeta = (item: (typeof visibleMonthSessions)[number]) => {
     const metaAttendance = item.attendance
     const circle = ctx.circles.find((entry) => entry.id === item.slot.circleId)
@@ -160,7 +164,7 @@ export default function SchedulePage({ ctx }: Props) {
 </label>}</div>
 </div>
           <SubTabs label="أقسام المواعيد" value={view} onChange={setView} tabs={[...(ctx.has('attendance.read') || ctx.has('attendance.edit') ? [{ id: 'attendance' as const, label: 'الحضور' }] : []), ...(canReadFinance ? [{ id: 'pay' as const, label: 'المستحق' }] : []), { id: 'slots', label: 'المواعيد' }]} />
-          <div className="schedule-filter-bar glass">
+          <FilterPanel title="تصفية" summary={filterSummary} active={filterActive} className="schedule-filter-bar">
 <div className="schedule-filter-title">
 <CalendarDays size={17}/>
 <strong>تصفية المواعيد والحضور</strong>
@@ -179,7 +183,7 @@ export default function SchedulePage({ ctx }: Props) {
 <option value={circle.id} key={circle.id}>{circle.name}</option>)}</select>
 </label>
 <button className="secondary-button compact-button" type="button" onClick={()=>{setCircleFilter('all');setTeacherFilter('all')}}>عرض الكل</button>
-</div>
+</FilterPanel>
           {view==='attendance'&&<PayrollLockPanel month={ctx.currentMonthValue} canLock={ctx.has('finance.edit')} canUnlock={ctx.has('users.manage')} onChange={setPayrollLocked} />}
           {(ctx.has('attendance.read')||ctx.has('attendance.edit'))&&<>
 {view!=='slots'&&ctx.loadStatus.attendance.error&&<LoadFailure what="سجل الحضور" message={ctx.loadStatus.attendance.error} onRetry={()=>void ctx.loadAttendance(ctx.currentMonthValue).catch(()=>undefined)}/>}
@@ -205,13 +209,7 @@ export default function SchedulePage({ ctx }: Props) {
             if (meta.isFuture) return <small className="sub-cell">لم يحن الموعد</small>
             if (meta.circleInactive) return <small className="sub-cell">الحلقة متوقفة — عرض تاريخي</small>
             if (payrollLocked || !ctx.has('attendance.edit')) return <small className="sub-cell">غير متاح</small>
-            return <>
-              <button className="small-icon-button attendance-present" title="تسجيل حضور المعلمة المسندة" onClick={() => void ctx.markAttendance(item.slot, item.date, 'present')}><CheckCircle2 size={15}/></button>
-              <button className="small-icon-button danger-action" title="تسجيل غياب المعلمة" onClick={() => void ctx.markAttendance(item.slot, item.date, 'absent')}><X size={15}/></button>
-              <button className="small-icon-button" title="إلغاء الحصة" onClick={() => void ctx.markAttendance(item.slot, item.date, 'cancelled')}><Archive size={15}/></button>
-              <button className="secondary-button compact-button" title="تسجيل معلمة بديلة لهذه الحصة فقط" onClick={() => setSubstituteSession({ slot: item.slot, date: item.date })}>بديلة</button>
-              <button className="secondary-button compact-button student-attendance-action" title="فتح قائمة الطلاب وتسجيل حضورهم" onClick={() => setStudentSession({ slot: item.slot, date: item.date })}><UsersRound size={14}/> حضور الطلاب</button>
-            </>
+            return <SessionActions title={item.slot.circleName + ' · ' + formatDate(item.date)} current={meta.a?.status} onMark={(status) => void ctx.markAttendance(item.slot, item.date, status)} onSubstitute={() => setSubstituteSession({ slot: item.slot, date: item.date })} onStudents={() => setStudentSession({ slot: item.slot, date: item.date })} />
           }}
         />
         <Pager page={safePage} pageSize={SCHEDULE_PAGE_SIZE} total={visibleMonthSessions.length} onPageChange={setPage} label="حصة" />
