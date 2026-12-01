@@ -36,7 +36,7 @@ On 1 Dec `pagination-admin`, `tier2-history` and `p17-supervisor-matrix` failed 
 - `tier2-history`: required `1400` compared days, more than exist early in a month; now `1100`.
 
 ## Open items
-- Fixed on `fix/room-batch-c-review`: `ROOM-01` (a supervisor hosts only circles in their scope;
+- Fixed and deployed (`0bdfec0`, deploy `20261201-201026`): `ROOM-01` (a supervisor hosts only circles in their scope;
   an account with no scope rows keeps all circles, as in the supervisor portal), restoring deleted
   drawings, trashed appointments, children circles on the home page, and per-person limits.
 - `GET rooms/session/{id}/attendance-suggestions` checks a permission but not the circle's scope.
