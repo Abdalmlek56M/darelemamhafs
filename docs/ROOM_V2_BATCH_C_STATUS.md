@@ -1,37 +1,57 @@
-# Room v2 batch C — status (29 Nov 2026)
+# Room v2 batch C — status (1 Dec 2026)
 
 Branch: `wip/room-v2-batch-c`. **Not merged to `main`. Not deployed to production.**
+Behaviour, routes and limits: [checkpoint](checkpoints/room-v2-batch-c-1.0.md).
 
 ## Done
-- Code for missions 1–11 (server, UI, migration `049_livekit_room_experience.sql`, additive).
-- `dotnet test` on the server against a disposable database, commit `e188692`: unit `134/134`, integration `84/84`.
-- Vitest: last full run `281/283`; the 2 failures were fixed and their files re-run green. Typecheck clean.
-- Staging runs `e188692` (049 applied by psql with grants to the staging app user).
-- Browser checks on staging with ZZ-TEST data: `80/80` passed.
-- Whiteboard latency (3 strokes each): before, a stroke appeared only after the pen was lifted
-  (start shown after 5.7–8.7 s, the length of the stroke); after, start shown in 0.08–0.48 s.
+- Missions 1–11 (server, UI, additive migration `049_livekit_room_experience.sql`, docs).
+- Fixed after the 1 Dec review (`ROOM-04`, `ROOM-05`, `ROOM-06`): drawings that cannot be drawn
+  are refused; turning a drawing into a picture needs the files permission; live packets and
+  reactions from participants are checked, and reactions carry the sender's room name.
+- Layout fixes: right-to-left chat placeholder, command names on one line, teacher live panel spacing.
 
-## Remaining, in order
-1. Docs: migration count in `README.md` and `docs/00-current-state.md` (now 50 files; the
-   `docs-migration-count` suite fails until then), a batch C checkpoint under `docs/checkpoints/`
-   (routes, permissions, limits, attendance rule without a session, retention of board content).
-2. Full vitest run and `npm run build` on the final commit.
-3. Full server regression (`tests/run-regression.sh`) on the final commit.
-4. Redeploy staging if the code changes, rerun the browser checks, review screenshots
-   (390 and 1280) for layout problems.
-5. Push to `main` only if everything passes.
+## Verification
+| Check | Commit | Result |
+|---|---|---|
+| `dotnet test` (disposable Docker database) | `83e686e` | unit `143/143`, integration `85/85` |
+| Vitest | `3605306` content | `75` files, `285/285` |
+| Typecheck | `3605306` content | clean |
+| `npm run build` | `3605306` | built on the server during the staging deploy |
+| `tests/run-regression.sh` | `6d9a746` | unit pass; `59` of `62` suites pass, **3 fail** (below); `14` optional UI suites not run |
+| Browser checks on staging, ZZ-TEST data | `3605306` | `81/81`, no leftover rows |
 
-## Known limits to report
-- Old token after "end for everyone": a modified client can still connect for about 13–15 s
-  before the server removes it (measured twice on staging LiveKit; the sweep runs every 5 s).
-  Preventing it entirely would need LiveKit's room auto-create turned off (server configuration).
-- "Members filter chips covered": not reproduced on the management members page at widths
-  360–1280; only a defensive stacking fix was added. The screen where it was seen is needed.
-- One browser run failed on the microphone level meter; the next runs passed (intermittent).
+`3605306` differs from `6d9a746` only in frontend layout and one frontend test.
+
+Whiteboard latency (3 strokes each run): before, a stroke appeared only after the pen was lifted
+(5.7–8.7 s, the length of the stroke). After, its start usually appears in 0.1–0.5 s (one run
+0.95 s) and it is complete 0–0.4 s after release.
+
+## The 3 regression failures
+`pagination-admin`, `tier2-history`, `p17-supervisor-matrix` fail the same way on `main`
+(`a8568c8`) run on the same day with the same assertions, so batch C does not cause them.
+All three passed on 28 Nov. Their fixtures use fixed or month-relative dates, so the likely
+cause is the move into December; this has not been proven or fixed.
+
+## Not on `main`
+The batch rule is "push to `main` only on PASS"; the full regression is not a pass until the
+three suites above are fixed, and the owner asked for the work to stay on the `wip` branch.
+
+## Open items
+- `ROOM-01` (1 Dec review): any `supervisor.*` permission makes someone a host of every room,
+  also on `main`. It is an access rule and needs the owner's decision; not changed here.
+- GitHub CI on `main` is reported failing by the same review (`CI-01`, invalid YAML); not checked here.
+- The review's files are uncommitted in the working copy and are not part of this branch.
+
+## Known limits
+- After "end for everyone" a modified client with an unexpired token can connect for about
+  3–15 s before it is removed. Preventing it needs LiveKit's room auto-create turned off.
+- "Members filter chips covered" was not reproduced at widths 360–1280; only a defensive
+  stacking fix was added.
+- One earlier browser run failed on the microphone level meter; later runs passed.
 - Not testable headless: real microphones, cameras and speakers, hearing shared screen audio,
-  iOS Safari, two-finger gestures on a real phone, real PDF files with Arabic fonts.
+  iOS Safari, two-finger gestures, PDF files with Arabic fonts.
 - Board images and drawing are deleted when the meeting ends.
 
-## Production notes (for later, on the owner's request only)
+## Production notes (only on the owner's request)
 - `deploy/update.sh` applies 049 as the application user.
 - Open room pages must be refreshed after the deploy (whiteboard and chat protocols changed).
