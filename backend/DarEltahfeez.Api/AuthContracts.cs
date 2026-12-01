@@ -20,5 +20,5 @@ public sealed class AdminUserResponse(Guid id, string username, string displayNa
     public Guid[] ScopeTeacherIds { get; } = scopeTeacherIds;
     public string? Gender { get; } = gender;
 }
-public sealed record AdminUserWriteRequest(string Username, string DisplayName, string? Password, bool IsActive, string[] PermissionCodes, Guid? TeacherId = null, bool IsLocked = false, string? LockReason = null, string? Gender = null);
+public sealed record AdminUserWriteRequest(string Username, string DisplayName, string? Password, bool IsActive, string[] PermissionCodes, Guid? TeacherId = null, bool IsLocked = false, string? LockReason = null, string? Gender = null, Guid[]? ScopeCircleIds = null, Guid[]? ScopeTeacherIds = null);
 public sealed record AdminUserAccessRequest(Guid? TeacherId, bool IsLocked, string? LockReason, Guid[]? ScopeCircleIds = null, Guid[]? ScopeTeacherIds = null);

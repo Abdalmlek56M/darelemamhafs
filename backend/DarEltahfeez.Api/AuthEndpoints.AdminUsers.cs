@@ -29,6 +29,8 @@ public static partial class AuthEndpoints
             if (!Dar.Common.Domain.MemberGender.TryNormalize(request.Gender, out var normalizedGender))
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["gender"] = [Dar.Common.Domain.MemberGender.InvalidMessage] });
             var id = Guid.NewGuid();
+            var (scopeError, scope) = await ResolveScopeAsync(db, request.ScopeCircleIds, request.ScopeTeacherIds, ct);
+            if (scopeError is not null) return scopeError;
             await using var connection = await db.OpenConnectionAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
             try
@@ -52,6 +54,7 @@ public static partial class AuthEndpoints
                     await insert.ExecuteNonQueryAsync(ct);
                 }
                 await ReplacePermissions(connection, transaction, id, request.PermissionCodes, ct);
+                await ReplaceScopesAsync(connection, transaction, id, GetActorId(principal), scope, ct);
                 await transaction.CommitAsync(ct);
                 return Results.Created($"/api/admin/users/{id}", new { id, username = request.Username.Trim().ToLowerInvariant(), displayName = request.DisplayName.Trim(), isActive = true, isLocked = request.IsLocked, teacherId = request.TeacherId, gender = normalizedGender, permissionCodes = request.PermissionCodes });
             }
@@ -87,6 +90,15 @@ public static partial class AuthEndpoints
             if (!Dar.Common.Domain.MemberGender.TryNormalize(request.Gender, out var normalizedGender))
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["gender"] = [Dar.Common.Domain.MemberGender.InvalidMessage] });
 
+            var withAccess = request.ScopeCircleIds is not null || request.ScopeTeacherIds is not null;
+            var scope = new AccessScope([], []);
+            if (withAccess)
+            {
+                var (accessError, resolved) = await ValidateAccessAsync(principal, db, id, request.IsLocked, request.LockReason, request.TeacherId, request.ScopeCircleIds, request.ScopeTeacherIds, ct);
+                if (accessError is not null) return accessError;
+                scope = resolved;
+            }
+
             await using var connection = await db.OpenConnectionAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
             try
@@ -107,13 +119,15 @@ public static partial class AuthEndpoints
                     if (await update.ExecuteNonQueryAsync(ct) == 0) return Results.NotFound();
                 }
                 await ReplacePermissions(connection, transaction, id, request.PermissionCodes, ct);
+                if (withAccess && !await ApplyAccessAsync(connection, transaction, principal, id, request.IsLocked, request.LockReason, request.TeacherId, scope, true, ct))
+                    return Results.NotFound();
                 await transaction.CommitAsync(ct);
                 return Results.Ok(new { id, username = request.Username.Trim().ToLowerInvariant(), displayName = request.DisplayName.Trim(), isActive = request.IsActive, gender = normalizedGender, permissionCodes = request.PermissionCodes });
             }
             catch (PostgresException ex) when (ex.SqlState == "23505")
             {
                 await transaction.RollbackAsync(ct);
-                return Results.Conflict(new { message = "اسم المستخدم مستخدم بالفعل." });
+                return Results.Conflict(new { message = ex.ConstraintName == "ux_app_users_teacher_id" ? "هذه المعلمة مرتبطة بحساب آخر." : "اسم المستخدم مستخدم بالفعل." });
             }
         });
 
@@ -121,115 +135,18 @@ public static partial class AuthEndpoints
         {
             var authorityError = await RequireAuthorityOverAsync(principal, db, id, ct);
             if (authorityError is not null) return authorityError;
-            var actorId = GetActorId(principal);
-            if (actorId == id && request.IsLocked)
-                return Results.Conflict(new { message = "لا يمكنك قفل حسابك الحالي. استخدم حساب مدير آخر." });
-            if (request.IsLocked && string.IsNullOrWhiteSpace(request.LockReason))
-                return Results.ValidationProblem(new Dictionary<string, string[]> { ["lockReason"] = ["اكتب سبب قفل الحساب."] });
-            var linkError = await ValidateTeacherLinkAsync(db, id, request.TeacherId, ct);
-            if (linkError is not null) return linkError;
-
+            var (accessError, scope) = await ValidateAccessAsync(principal, db, id, request.IsLocked, request.LockReason, request.TeacherId, request.ScopeCircleIds, request.ScopeTeacherIds, ct);
+            if (accessError is not null) return accessError;
             var replaceScopes = request.ScopeCircleIds is not null || request.ScopeTeacherIds is not null;
-            var scopeCircles = (request.ScopeCircleIds ?? []).Distinct().ToArray();
-            var scopeTeachers = (request.ScopeTeacherIds ?? []).Distinct().ToArray();
-
-            if (scopeCircles.Length > 0)
-            {
-                await using var valid = db.CreateCommand("SELECT COUNT(*) FROM circles WHERE id = ANY(@ids) AND is_trashed = FALSE;");
-                valid.Parameters.AddWithValue("ids", scopeCircles);
-                if (Convert.ToInt32(await valid.ExecuteScalarAsync(ct) ?? 0) != scopeCircles.Length)
-                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["scopeCircleIds"] = ["بعض الحلقات المحددة غير موجودة."] });
-            }
-
-            if (scopeTeachers.Length > 0)
-            {
-                await using var valid = db.CreateCommand("SELECT COUNT(*) FROM teachers WHERE id = ANY(@ids) AND is_trashed = FALSE;");
-                valid.Parameters.AddWithValue("ids", scopeTeachers);
-                if (Convert.ToInt32(await valid.ExecuteScalarAsync(ct) ?? 0) != scopeTeachers.Length)
-                    return Results.ValidationProblem(new Dictionary<string, string[]> { ["scopeTeacherIds"] = ["بعض المعلمات المحددة غير موجودة."] });
-            }
 
             await using var connection = await db.OpenConnectionAsync(ct);
             await using var transaction = await connection.BeginTransactionAsync(ct);
             try
             {
-                bool currentLocked;
-                Guid? currentTeacherId;
-                await using (var current = new NpgsqlCommand("SELECT is_locked, teacher_id FROM app_users WHERE id=@id FOR UPDATE;", connection, transaction))
-                {
-                    current.Parameters.AddWithValue("id", id);
-                    await using var reader = await current.ExecuteReaderAsync(ct);
-                    if (!await reader.ReadAsync(ct)) return Results.NotFound();
-                    currentLocked = reader.GetBoolean(0);
-                    currentTeacherId = reader.IsDBNull(1) ? null : reader.GetGuid(1);
-                }
-
-                var changed = request.IsLocked != currentLocked || request.TeacherId != currentTeacherId;
-                var lockReason = request.IsLocked ? request.LockReason?.Trim() : null;
-                await using (var update = new NpgsqlCommand("""
-                    UPDATE app_users
-                    SET is_locked=@locked, teacher_id=@teacher, lock_reason=@lockReason,
-                        locked_at=CASE WHEN @locked THEN COALESCE(locked_at, now()) ELSE NULL END,
-                        locked_by=CASE WHEN @locked THEN COALESCE(locked_by, @actor) ELSE NULL END,
-                        session_version=session_version+CASE WHEN @changed THEN 1 ELSE 0 END,
-                        updated_at=now()
-                    WHERE id=@id;
-                    """, connection, transaction))
-                {
-                    update.Parameters.AddWithValue("id", id);
-                    update.Parameters.AddWithValue("locked", request.IsLocked);
-                    update.Parameters.AddWithValue("changed", changed);
-                    update.Parameters.AddWithValue("actor", actorId);
-                    AddNullable(update, "teacher", request.TeacherId);
-                    AddNullable(update, "lockReason", lockReason);
-                    if (await update.ExecuteNonQueryAsync(ct) == 0) return Results.NotFound();
-                }
-
-                if (replaceScopes)
-                {
-                    await using (var clear = new NpgsqlCommand("DELETE FROM app_user_scopes WHERE user_id=@id;", connection, transaction))
-                    {
-                        clear.Parameters.AddWithValue("id", id);
-                        await clear.ExecuteNonQueryAsync(ct);
-                    }
-                    foreach (var circle in scopeCircles)
-                    {
-                        await using var insert = new NpgsqlCommand("""
-                            INSERT INTO app_user_scopes(user_id, scope_type, scope_id, created_by)
-                            VALUES (@user, 'circle', @scope, @actor);
-                            """, connection, transaction);
-                        insert.Parameters.AddWithValue("user", id);
-                        insert.Parameters.AddWithValue("scope", circle);
-                        insert.Parameters.AddWithValue("actor", actorId);
-                        await insert.ExecuteNonQueryAsync(ct);
-                    }
-                    foreach (var teacher in scopeTeachers)
-                    {
-                        await using var insert = new NpgsqlCommand("""
-                            INSERT INTO app_user_scopes(user_id, scope_type, scope_id, created_by)
-                            VALUES (@user, 'teacher', @scope, @actor);
-                            """, connection, transaction);
-                        insert.Parameters.AddWithValue("user", id);
-                        insert.Parameters.AddWithValue("scope", teacher);
-                        insert.Parameters.AddWithValue("actor", actorId);
-                        await insert.ExecuteNonQueryAsync(ct);
-                    }
-                }
-
-                await AuditLogWriter.WriteAsync(connection, transaction, actorId,
-                    principal.FindFirstValue("display_name") ?? "مدير النظام",
-                    "user.access.update", "app_user", id,
-                    detailsJson: JsonSerializer.Serialize(new
-                    {
-                        isLocked = request.IsLocked,
-                        teacherId = request.TeacherId,
-                        scopeCircles,
-                        scopeTeachers
-                    }),
-                    requestPath: $"/api/admin/users/{id}/access", httpMethod: "PUT", cancellationToken: ct);
-
+                if (!await ApplyAccessAsync(connection, transaction, principal, id, request.IsLocked, request.LockReason, request.TeacherId, scope, replaceScopes, ct))
+                    return Results.NotFound();
                 await transaction.CommitAsync(ct);
-                return Results.Ok(new { id, isLocked = request.IsLocked, teacherId = request.TeacherId, lockReason });
+                return Results.Ok(new { id, isLocked = request.IsLocked, teacherId = request.TeacherId, lockReason = request.IsLocked ? request.LockReason?.Trim() : null });
             }
             catch (PostgresException ex) when (ex.SqlState == "23505")
             {

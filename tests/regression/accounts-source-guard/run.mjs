@@ -40,6 +40,19 @@ check('N-SEC-13 client audit events go through the fixed schema', () => {
   assert.doesNotMatch(endpoints, /Details\.Value\.GetRawText\(\)/);
 });
 
+check('SUP-02/03 create and edit write the scope inside the same transaction and ignore trashed circles', () => {
+  const users = read('backend/DarEltahfeez.Api/AuthEndpoints.AdminUsers.cs');
+  const post = users.slice(users.indexOf('users.MapPost("",'), users.indexOf('users.MapPut("/{id:guid}"'));
+  assert.match(post, /ReplaceScopesAsync\(connection, transaction[\s\S]*CommitAsync/);
+  const put = users.slice(users.indexOf('users.MapPut("/{id:guid}"'), users.indexOf('users.MapPut("/{id:guid}/access"'));
+  assert.match(put, /ApplyAccessAsync\(connection, transaction[\s\S]*CommitAsync/);
+  assert.match(read('backend/DarEltahfeez.Api/AuthContracts.cs'), /AdminUserWriteRequest\([^)]*Guid\[\]\? ScopeCircleIds = null/);
+  const scopes = read('backend/DarEltahfeez.Api/AuthEndpoints.UserScopes.cs');
+  assert.match(scopes, /if \(!reader\.GetBoolean\(1\)\) live\.Add/);
+  const hook = read('frontend/src/application/useUserActions.ts');
+  assert.doesNotMatch(hook, /\/access`/);
+});
+
 let failed = 0;
 for (const [name, fn] of checks) {
   try { fn(); console.log(`PASS: ${name}`); }

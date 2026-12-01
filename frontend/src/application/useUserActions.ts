@@ -58,30 +58,11 @@ export default function useUserActions({
         isLocked: !!userForm.isLocked,
         lockReason: userForm.isLocked ? userForm.lockReason || null : null,
       }
+      // One request: account, permissions, lock, teacher link and scope are saved together or not at all.
       if (editingUser) {
         await request(`/api/admin/users/${editingUser.id}`, { method: 'PUT', body: JSON.stringify(payload) })
-        await request(`/api/admin/users/${editingUser.id}/access`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            teacherId: payload.teacherId,
-            isLocked: payload.isLocked,
-            lockReason: payload.lockReason,
-            scopeCircleIds: payload.scopeCircleIds,
-            scopeTeacherIds: payload.scopeTeacherIds,
-          }),
-        })
       } else {
-        const created = await request<{ id: string }>('/api/admin/users', { method: 'POST', body: JSON.stringify(payload) })
-        await request(`/api/admin/users/${created.id}/access`, {
-          method: 'PUT',
-          body: JSON.stringify({
-            teacherId: payload.teacherId,
-            isLocked: payload.isLocked,
-            lockReason: payload.lockReason,
-            scopeCircleIds: payload.scopeCircleIds,
-            scopeTeacherIds: payload.scopeTeacherIds,
-          }),
-        })
+        await request('/api/admin/users', { method: 'POST', body: JSON.stringify(payload) })
       }
       setUserModal(false)
       await loadUsers()
