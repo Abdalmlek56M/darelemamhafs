@@ -1,6 +1,7 @@
 # Room v2 batch C — status (1 Dec 2026)
 
-Branch: `wip/room-v2-batch-c`. **Not merged to `main`. Not deployed to production.**
+Merged to `main` and **deployed to production** on the owner's request (1 Dec 2026, `cea332a`,
+deploy `20261201-190308`, migrations `50/50`).
 Behaviour, routes and limits: [checkpoint](checkpoints/room-v2-batch-c-1.0.md).
 
 ## Done
@@ -34,9 +35,6 @@ On 1 Dec `pagination-admin`, `tier2-history` and `p17-supervisor-matrix` failed 
   `seed-current-month.sql` adds the current month for this suite alone.
 - `tier2-history`: required `1400` compared days, more than exist early in a month; now `1100`.
 
-## Not on `main`
-The full regression passes. The branch stays on `wip` until the owner asks for the merge.
-
 ## Open items
 - `ROOM-01` (1 Dec review): any `supervisor.*` permission makes someone a host of every room,
   also on `main`. It is an access rule and needs the owner's decision; not changed here.
@@ -53,6 +51,6 @@ The full regression passes. The branch stays on `wip` until the owner asks for t
   iOS Safari, two-finger gestures, PDF files with Arabic fonts.
 - Board images and drawing are deleted when the meeting ends.
 
-## Production notes (only on the owner's request)
-- `deploy/update.sh` applies 049 as the application user.
-- Open room pages must be refreshed after the deploy (whiteboard and chat protocols changed).
+## Production
+Deploy record: [checkpoint](checkpoints/room-v2-batch-c-1.0.md). Room pages that were open before
+the deploy must be refreshed. A live room has not been tried on production.

@@ -1,6 +1,6 @@
 # Checkpoint — غرفة الاجتماع v2، الدفعة C (29 Nov – 1 Dec 2026)
 
-**الحالة:** على الفرع `wip/room-v2-batch-c` وعلى staging. **لم تُدمج في `main` ولم تُنشر على الإنتاج.**
+**الحالة:** **منشور على الإنتاج** بموافقة المالك (1 Dec 2026، `cea332a`)، بعد دمجه في `main`.
 نتائج التحقق وما تبقى: [ROOM_V2_BATCH_C_STATUS.md](../ROOM_V2_BATCH_C_STATUS.md).
 
 ## ما تغيّر
@@ -58,3 +58,13 @@
 `049_livekit_room_experience.sql` (إضافة فقط): `livekit_room_state`، `livekit_board_objects`،
 `livekit_board_assets`، `livekit_circle_settings`، `livekit_session_attendance`.
 الرجوع للبرنامج السابق آمن للقاعدة.
+
+## نشر الإنتاج
+- قبل النشر: لا حصة معلم جارية، ولا نشاط في الغرف منذ 29 Nov. غرفتان قديمتان حالتهما `open` في القاعدة ولم تُلمسا.
+- `deploy/update.sh`: stamp `20261201-190308`، من `d71fb15` إلى `cea332a`، الهجرة 049 طُبّقت (50/50).
+- النسخة: `dar-pre-deploy-20261201-190308.dump` (+sha256) في `/var/lib/dar/backups/db/`.
+- الرجوع (البرنامج فقط، القاعدة تبقى): `sudo bash /opt/dar/deploy/rollback.sh 20261201-190308` — لم يُجرّب.
+- تحقق مباشر: `/` و`/login` و`/management` و`/room/test` و`/health/ready` = 200، `rooms/home` = 200، `rooms/live` بلا دخول = 401.
+- أعداد الطلاب والمعلمين والحلقات والاشتراكات والمدفوعات متطابقة قبل وبعد؛ لا أخطاء في سجلات `dar-api` و`dar-legacy` بعد النشر.
+- `dar-meet-bot` توقف مرة عند التشغيل (بدأ قبل جاهزية الـAPI) وأعاد systemd تشغيله بعد 10 ثوانٍ.
+- Smoke تسجيل الدخول متخطّى (لا بيانات في `/etc/dar/smoke.env`). لم تُجرّب غرفة حيّة على الإنتاج.
