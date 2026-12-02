@@ -13,3 +13,4 @@
   background: #fde68a; color: #422006; font-size: 0.72rem; font-weight: 700; line-height: 1.6;
 }
 .room-guest-note { margin: 0; font-size: 0.82rem; color: #cbd5e1; }
+.room-guest-form .primary-button, .room-guest-form .secondary-button { min-height: 44px; }

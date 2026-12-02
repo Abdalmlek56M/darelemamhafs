@@ -30,7 +30,7 @@ export default function GuestNameScreen({ inviteCode, roomTitle, onJoin }: Props
 
   return (
     <div className="auth-screen" dir="rtl">
-      <form className="auth-card glass" onSubmit={(event) => void submit(event)}>
+      <form className="auth-card glass room-guest-form" onSubmit={(event) => void submit(event)}>
         <DoorOpen size={28} aria-hidden="true" />
         <h1>الدخول كضيف</h1>
         <p>«{roomTitle}» — اكتب اسمك، وستدخل بعد موافقة المعلمة أو المشرفة.</p>
