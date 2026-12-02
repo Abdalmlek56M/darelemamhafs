@@ -83,9 +83,10 @@
 ## 6. الصلاحيات والأدوار الحالية
 
 - `user_permissions` مسطّحة (لا أدوار مستخدمة فعليًا) + role templates seed.
-- كتالوج الصلاحيات مكرر في **4 مصادر**: `backend/.../Security.cs`، `src/Common/Dar.Common/Domain/PermissionCodes.cs`، seed في `database/017`/`018`/`026`/`027` (**`meet.bot.control` أُضيف في Tier 1**)، و`frontend/src/domain/permissions.ts`.
+- كتالوج الصلاحيات في **3 مصادر**: `src/Common/Dar.Common/Domain/PermissionCodes.cs` (المصدر الوحيد في الكود؛ `Security.cs` القديم يشير إليه فقط)، seed في `database/017`/`018`/`026`/`027` (**`meet.bot.control` أُضيف في Tier 1**)، و`frontend/src/domain/permissions.ts`. الدالة المشتركة لنطاق القراءة (`ScopeSql`) في `Dar.Common` تستخدمها الواجهتان.
 - Scopes: `app_user_scopes` (circle/teacher) — لا صفوف = الكل. تطبَّق أيضًا على بيانات Meet (`MeetAccessScope`).
 - المالية مخفية تمامًا بدون `finance.read` (UI + API).
+- إلغاء الواجهة القديمة (Wave 1، فرع `night/w1`، غير منشور): 11 مسار قراءة (GET) لها نسخة على الواجهة الجديدة بنفس العنوان والـ JSON (`/api/collections`، `/api/finance-entry-options`، `/api/collection-reports` (+`/{id}`)، `/api/summary/*` الأربعة، `/api/admin/permissions`، `/health`، `/api/health/details`). التحويل في nginx بقالب `deploy/nginx/render-wave1.sh` (GET فقط)؛ الإنتاج ما زال كله على الواجهة القديمة. التفاصيل في `docs/route-catalog.md` و`tests/parity/README.md`.
 - **Meet (3.1):** `meet.view` / `meet.manage` / `meet.calendar.manage` / `meet.media.view` / `meet.media.delete` — المالك/الأدمن (users.manage) يأخذ الخمسة، المشرفة تأخذ view + media.view قابلة للسحب.
 
 ---
