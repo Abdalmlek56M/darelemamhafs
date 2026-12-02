@@ -1,7 +1,6 @@
 using System.Security.Claims;
 using Dar.Common.Permissions;
 using Npgsql;
-using NpgsqlTypes;
 
 namespace DarEltahfeez.Api.Scoping;
 
@@ -29,15 +28,8 @@ internal static class LegacyScope
     /// 403 unless every student is already inside the account's scope or has no live enrollment at all
     /// (a restricted account may only enroll its own students or unassigned ones). Null means allowed.
     /// </summary>
-    public static async Task<IResult?> RequireEnrollableStudentsAsync(NpgsqlDataSource db, ClaimsPrincipal principal, Guid[] studentIds, CancellationToken ct)
-    {
-        var scope = await LoadAsync(db, principal, ct);
-        if (scope.All) return null;
-        await using var command = db.CreateCommand($"SELECT COUNT(*) FROM unnest(@students) AS requested(id) WHERE NOT (NOT EXISTS(SELECT 1 FROM circle_enrollments live WHERE live.student_id=requested.id AND live.is_trashed=FALSE) OR {StudentVisible("requested.id")});");
-        Bind(command, scope);
-        command.Parameters.Add(new NpgsqlParameter("students", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = studentIds });
-        return Convert.ToInt64(await command.ExecuteScalarAsync(ct)) == 0 ? null : ScopeArgument.Denied();
-    }
+    public static Task<IResult?> RequireEnrollableStudentsAsync(NpgsqlDataSource db, ClaimsPrincipal principal, Guid[] studentIds, CancellationToken ct) =>
+        EnrollableStudentsGuard.RequireAsync(db, principal, studentIds, ct);
 
     /// <summary>403 unless the student is visible to the account; null means allowed.</summary>
     public static Task<IResult?> RequireStudentAsync(NpgsqlDataSource db, ClaimsPrincipal principal, Guid studentId, CancellationToken ct) =>
