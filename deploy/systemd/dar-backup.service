@@ -9,5 +9,8 @@ Type=oneshot
 User=dar
 Group=dar
 # "+" runs this step as root: it encrypts config files the service user cannot read.
-ExecStartPre=+/usr/local/bin/dar-backup-secrets
+# "-" makes a failure here non-fatal: the database backup must still run. The failure is
+# in the journal (the script prints ERROR) and dar-backup adds a manifest warning when
+# no fresh encrypted bundle exists.
+ExecStartPre=-+/usr/local/bin/dar-backup-secrets
 ExecStart=/usr/local/bin/dar-backup

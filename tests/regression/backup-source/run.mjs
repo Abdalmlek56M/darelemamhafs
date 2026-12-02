@@ -10,7 +10,11 @@ const envExample = readFileSync('deploy/backup.env.example', 'utf8');
 const libs = ['manifest', 'artifacts', 'offsite', 'retention']
   .map((name) => readFileSync(`deploy/scripts/lib/backup-${name}.sh`, 'utf8')).join('\n');
 const secrets = readFileSync('deploy/scripts/dar-backup-secrets.sh', 'utf8');
+const unit = readFileSync('deploy/systemd/dar-backup.service', 'utf8');
 const all = script + libs;
+assert.match(unit, /^ExecStartPre=-\+\/usr\/local\/bin\/dar-backup-secrets$/m, 'secrets bundle step must be non-fatal and run as root (-+)');
+assert.match(unit, /^ExecStart=\/usr\/local\/bin\/dar-backup$/m, 'database backup step is missing');
+assert.match(libs, /NOT in this backup/, 'a missing bundle must stay visible as a manifest warning');
 assert.match(all, /pg_dumpall --globals-only/, 'backup does not dump cluster globals');
 assert.match(secrets, /openssl enc -aes-256-cbc -pbkdf2/, 'configuration bundle is not encrypted');
 assert.match(secrets, /api\.env[\s\S]*meet\.env|meet\.env[\s\S]*api\.env/, 'service env files are not bundled');
@@ -35,4 +39,4 @@ assert.ok(existsSync('deploy/sql/integrity-checks.sql'), 'shared integrity SQL i
 const syntax = spawnSync('bash', ['-n', 'deploy/scripts/dar-backup.sh'], { encoding: 'utf8' });
 assert.equal(syntax.status, 0, 'dar-backup.sh has a bash syntax error: ' + syntax.stderr);
 
-console.log(JSON.stringify({ suite: 'backup-source', ok: true, cases: 5 }));
+console.log(JSON.stringify({ suite: 'backup-source', ok: true, cases: 8 }));
