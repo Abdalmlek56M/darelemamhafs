@@ -34,13 +34,16 @@ async function testCase(name, fn) {
 }
 
 function seedBase() {
-  const teacher = randomUUID(), circle = randomUUID(), slot = randomUUID();
+  const teacher = randomUUID(), circle = randomUUID();
   const tag = teacher.slice(0, 8);
+  // One slot per weekday: an absence request must fall on the slot's weekday, and the suite uses many dates.
+  const slots = Array.from({ length: 7 }, (_, weekday) => ({ weekday, id: randomUUID() }));
   psql('INSERT INTO teachers(id, teacher_code, full_name, status, hourly_rate) VALUES (' + q(teacher) + ',' + q('P15-T-' + tag) + ",'P15 Teacher','active',60);" +
     'INSERT INTO circles(id, circle_code, name, teacher_id, monthly_fee, is_active, starts_on) VALUES (' + q(circle) + ',' + q('P15-C-' + tag) + ",'P15 Circle'," + q(teacher) + ',0,TRUE,DATE \'2026-01-01\');' +
-    "INSERT INTO circle_schedule_slots(id, circle_id, day_of_week, starts_at, duration_minutes, is_active) VALUES (" + q(slot) + ',' + q(circle) + ",1,'10:00',60,TRUE);");
-  return { teacher, circle, slot };
+    slots.map((s) => "INSERT INTO circle_schedule_slots(id, circle_id, day_of_week, starts_at, duration_minutes, is_active) VALUES (" + q(s.id) + ',' + q(circle) + ',' + s.weekday + ",'10:00',60,TRUE);").join(''));
+  return { teacher, circle, slots };
 }
+const slotFor = (base, date) => base.slots.find((s) => s.weekday === new Date(date + 'T00:00:00Z').getUTCDay()).id;
 
 try {
   const setup = await fetch(LEGACY + '/api/setup/admin', { method: 'POST', headers: { 'content-type': 'application/json', 'X-Setup-Token': SETUP_TOKEN }, body: JSON.stringify({ username: 'p15_admin', displayName: 'P15 Admin', password: PASSWORD }) });
@@ -60,7 +63,7 @@ try {
 
   async function createRequest(date, reason) {
     const response = await request(NEW_API, teacherCookie, 'POST', '/api/v1/teacher/requests', {
-      type: 'absence', scheduleSlotId: base.slot, date, reason
+      type: 'absence', scheduleSlotId: slotFor(base, date), date, reason
     });
     assertEq(response.status, 201, 'create request');
     const id = response.json.id;
