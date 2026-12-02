@@ -31,7 +31,5 @@
     "POST /api/admin/backups": "whole-system permission (needs owner: confirm it stays admin-only)",
     "GET /api/admin/backups/{id:guid}/download": "whole-system permission (needs owner: confirm it stays admin-only)"
   },
-  "pending": {
-    "GET /api/admin/trash": { "task": "3.3" }
-  }
+  "pending": {}
 }

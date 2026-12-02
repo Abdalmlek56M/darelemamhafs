@@ -30,6 +30,22 @@ internal static class AuditTrashScopeResolver
         return entityId is { } value ? await EntityTargetAsync(connection, type, value) : null;
     }
 
+    /// <summary>
+    /// Ids of the open trash items a scoped account may see: the same per-item rule that guards restore and purge,
+    /// so the list never shows a name the account could not act on. Callers skip this for an unrestricted scope.
+    /// </summary>
+    public static async Task<Guid[]> AllowedTrashIdsAsync(NpgsqlConnection connection, AccessScope scope, CancellationToken ct)
+    {
+        var open = new List<(Guid Id, string Type, Guid EntityId)>();
+        await using (var command = new NpgsqlCommand("SELECT id,entity_type,entity_id FROM trash_items WHERE restored_at IS NULL AND purged_at IS NULL;", connection))
+        await using (var reader = await command.ExecuteReaderAsync(ct))
+            while (await reader.ReadAsync(ct)) open.Add((reader.GetGuid(0), reader.GetString(1), reader.GetGuid(2)));
+        var allowed = new List<Guid>();
+        foreach (var item in open)
+            if (ScopedEntityRules.Allows(scope, await EntityTargetAsync(connection, item.Type, item.EntityId))) allowed.Add(item.Id);
+        return [.. allowed];
+    }
+
     public static async Task<ScopeTarget> ResolveTrashBodyAsync(NpgsqlConnection connection, EndpointFilterInvocationContext context)
     {
         var body = context.Arguments.FirstOrDefault(arg => arg?.GetType().Name == "TrashCreateRequest");

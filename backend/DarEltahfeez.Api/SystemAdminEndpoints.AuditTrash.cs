@@ -182,7 +182,16 @@ public static partial class SystemAdminEndpoints
             var paging = new PageRequest(page, pageSize);
             var paged = page is not null || pageSize is not null;
             var take = paged ? paging.PageSize : 5000;
-            await using var cmd = db.CreateCommand("SELECT id,entity_type,entity_id,display_name,deleted_by_name,deleted_at,expires_at,purged_at,purge_error,record_snapshot::text,COUNT(*) OVER() AS total FROM trash_items WHERE restored_at IS NULL AND purged_at IS NULL ORDER BY deleted_at DESC,id DESC LIMIT @take OFFSET @skip;");
+            var scope = await Scoping.LegacyScope.LoadAsync(db, principal, ct);
+            var allowedTrash = Array.Empty<Guid>();
+            if (!scope.All)
+            {
+                await using var scopeConnection = await db.OpenConnectionAsync(ct);
+                allowedTrash = await Scoping.AuditTrashScopeResolver.AllowedTrashIdsAsync(scopeConnection, scope, ct);
+            }
+            await using var cmd = db.CreateCommand("SELECT id,entity_type,entity_id,display_name,deleted_by_name,deleted_at,expires_at,purged_at,purge_error,record_snapshot::text,COUNT(*) OVER() AS total FROM trash_items WHERE restored_at IS NULL AND purged_at IS NULL AND (@scope_all OR id = ANY(@allowed_trash)) ORDER BY deleted_at DESC,id DESC LIMIT @take OFFSET @skip;");
+            cmd.Parameters.AddWithValue("scope_all", scope.All);
+            cmd.Parameters.Add(new NpgsqlParameter("allowed_trash", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowedTrash });
             cmd.Parameters.AddWithValue("take", take);
             cmd.Parameters.AddWithValue("skip", paged ? paging.Offset : 0L);
             var rows = new List<object>(); long total = 0;
