@@ -40,6 +40,16 @@ describe('typedApi', () => {
     expect(requestMock).toHaveBeenNthCalledWith(2, '/api/v1/students?search=x&page=2')
   })
 
+  it('reads wave 1 routes with numbers typed as numbers', async () => {
+    requestMock.mockResolvedValue({ month: '2026-01', dashboard: { net: 144.75 }, teachers: [], circles: [] })
+    const profit = await apiGet('/api/summary/profit', { query: { month: '2026-01' } })
+    expect(requestMock).toHaveBeenCalledWith('/api/summary/profit?month=2026-01')
+    const net: number = profit.dashboard.net
+    expect(net).toBe(144.75)
+    await apiGet('/api/finance-entry-options', { query: { month: '2026-01', page: 1 } })
+    expect(requestMock).toHaveBeenLastCalledWith('/api/finance-entry-options?month=2026-01&page=1')
+  })
+
   it('rejects wrong paths and fields at compile time', () => {
     const never = () => {
       // @ts-expect-error not a documented route

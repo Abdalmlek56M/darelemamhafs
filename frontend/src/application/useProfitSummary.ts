@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { request } from '../services/apiClient'
+import { apiGet } from '../services/typedApi'
 import { loadFailureMessage } from '../lib/loadStatus'
 
 export type ProfitDashboardSummary = {
@@ -59,7 +59,7 @@ export default function useProfitSummary(month: string, enabled: boolean): Profi
     if (!enabled) { setData(null); setLoading(false); setError(null); return }
     let active = true
     setData(null); setLoading(true); setError(null)
-    request<ProfitSummary>(`/api/summary/profit?month=${encodeURIComponent(month)}`)
+    apiGet('/api/summary/profit', { query: { month } })
       .then((value) => { if (active) { setData(value); setLoading(false) } })
       .catch((failure: unknown) => { if (active) { setError(loadFailureMessage(failure)); setLoading(false) } })
     return () => { active = false }

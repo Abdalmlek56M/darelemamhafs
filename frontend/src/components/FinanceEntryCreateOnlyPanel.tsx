@@ -3,6 +3,7 @@ import { CheckCircle2, LoaderCircle, Plus, Wallet } from 'lucide-react'
 import Field from './common/Field'
 import MonthPicker from './common/MonthPicker'
 import { request, requestForm } from '../services/apiClient'
+import { apiGet } from '../services/typedApi'
 import type { DarApplicationContext } from '../application/useDarApplication'
 
 type EnrollmentOption = { enrollmentId: string; studentCode: string; studentName: string; circleName: string; teacherName: string }
@@ -27,7 +28,7 @@ export default function FinanceEntryCreateOnlyPanel({ ctx }: Props) {
   useEffect(() => {
     let live = true
     setLoading(true)
-    request<EntryOptions>(`/api/finance-entry-options?month=${encodeURIComponent(ctx.currentMonthValue)}`)
+    apiGet('/api/finance-entry-options', { query: { month: ctx.currentMonthValue } })
       .then(data => { if (live) { setOptions(data); setEnrollmentId(current => data.enrollments.some(row => row.enrollmentId === current) ? current : data.enrollments[0]?.enrollmentId ?? ''); setChargeId(current => data.charges.some(row => row.monthlyChargeId === current) ? current : data.charges[0]?.monthlyChargeId ?? '') } })
       .catch(error => { if (live) ctx.setToast({ tone: 'error', text: error instanceof Error ? error.message : 'تعذر تحميل خيارات تسجيل الحركة.' }) })
       .finally(() => { if (live) setLoading(false) })

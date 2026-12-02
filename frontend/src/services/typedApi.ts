@@ -14,8 +14,20 @@ export type GetPath = {
   [P in keyof paths]: GetOperation<P> extends { responses: { 200: { content: { 'application/json': unknown } } } } ? P : never
 }[keyof paths]
 
+/**
+ * The generated schema writes every .NET number as `number | string` (the server also accepts numbers
+ * written as text). The server only ever sends JSON numbers, so a response reads them as `number`.
+ */
+export type Wire<T> = [T] extends [readonly (infer U)[]]
+  ? Wire<U>[]
+  : [T] extends [object]
+    ? { [K in keyof T]: Wire<T[K]> }
+    : [number | string] extends [T]
+      ? Exclude<T, string>
+      : T
+
 export type GetResponse<P extends GetPath> =
-  GetOperation<P> extends { responses: { 200: { content: { 'application/json': infer Body } } } } ? Body : never
+  GetOperation<P> extends { responses: { 200: { content: { 'application/json': infer Body } } } } ? Wire<Body> : never
 
 type ParamGroup<P extends GetPath, K extends 'path' | 'query'> =
   GetOperation<P> extends { parameters: { [Q in K]?: infer V } } ? Exclude<V, undefined> : never
