@@ -1,5 +1,5 @@
 import { strict as assert } from 'node:assert';
-import { setup, req, OLD } from '../request-workflow/common.mjs';
+import { setup, req, OLD, one, q } from '../request-workflow/common.mjs';
 
 const c = await setup();
 
@@ -12,6 +12,9 @@ const createBody = {
 const created = await req(OLD, c.admin, 'POST', '/api/circles/with-schedule', createBody);
 assert.equal(created.status, 201, 'circle create with schedule ' + created.text.slice(0, 200));
 const circleId = JSON.parse(created.text).circle.id;
+// A create whose response has no top-level id must still leave a detailed audit row (the enrichment query once failed with 42P08).
+const auditRows = Number(one("SELECT count(*) FROM audit_log WHERE request_path='/api/circles/with-schedule' AND http_method='POST' AND entity_id=" + q(circleId) + ';'));
+assert.ok(auditRows >= 1, 'circle create with schedule left no detailed audit row for ' + circleId);
 
 const update = await req(OLD, c.admin, 'PUT', `/api/circles/${circleId}/with-schedule`, {
   ...createBody,

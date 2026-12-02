@@ -67,7 +67,8 @@ public sealed class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddlewar
         {
             target ??= ResolveTarget(path, body);
             if (target is null) return;
-            var id = target.Id ?? TryReadGuid(responseText, "id");
+            // A circle created with a schedule answers { circle: { id }, slots }, so the id is one level down.
+            var id = target.Id ?? TryReadGuid(responseText, "id") ?? TryReadGuid(responseText, "circle.id");
             string? after = null;
             if (id is Guid savedId)
             {
@@ -90,7 +91,7 @@ public sealed class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddlewar
             await using var cmd = db.CreateCommand("""
                 WITH candidate AS (
                   SELECT id FROM audit_log
-                  WHERE @entityId IS NOT NULL
+                  WHERE @entityId::uuid IS NOT NULL
                     AND entity_id = @entityId
                     AND entity_type = ANY(@entityTypes)
                     AND actor_user_id IS NOT DISTINCT FROM @actor
@@ -200,10 +201,20 @@ public sealed class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddlewar
         }
     }
 
+    /// <summary>Reads a Guid property of a JSON object; "circle.id" reads it one level down. Anything else is null.</summary>
     private static Guid? TryReadGuid(string text, string property)
     {
         if (string.IsNullOrWhiteSpace(text)) return null;
-        try { using var document = JsonDocument.Parse(text); return document.RootElement.TryGetProperty(property, out var value) && value.ValueKind == JsonValueKind.String && Guid.TryParse(value.GetString(), out var id) ? id : null; }
+        try
+        {
+            using var document = JsonDocument.Parse(text);
+            var node = document.RootElement;
+            foreach (var step in property.Split('.'))
+            {
+                if (node.ValueKind != JsonValueKind.Object || !node.TryGetProperty(step, out node)) return null;
+            }
+            return node.ValueKind == JsonValueKind.String && Guid.TryParse(node.GetString(), out var id) ? id : null;
+        }
         catch (JsonException) { return null; }
     }
 
