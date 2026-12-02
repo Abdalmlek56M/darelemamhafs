@@ -45,6 +45,7 @@ Node suites (in run order):
   scope-route-matrix        every legacy route has a scope check or a reason (no DB)
   sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
   charge-inactive-month     a charge on a paused or ended enrollment answers 409, not 404 (no DB)
+  trash-list-order          the trash list shows a parent before its children (no DB)
   accounts-source-guard     wave 2 account and session rules present in code (no DB)
   attendance-writers-characterization  pins what the teacher attendance/pay writers do today (no DB)
   backup-behaviour          backup/restore-drill scripts with fake tools (no DB)
@@ -421,6 +422,7 @@ run_suite account-authority tests/regression/account-authority/run.mjs generic
 run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
 run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite charge-inactive-month tests/regression/charge-inactive-month/run.mjs generic
+run_suite trash-list-order tests/regression/trash-list-order/run.mjs generic
 run_suite accounts-source-guard tests/regression/accounts-source-guard/run.mjs generic
 run_suite attendance-writers-characterization tests/regression/attendance-writers-characterization/run.mjs generic
 run_plain_suite backup-behaviour "bash tests/regression/backup-behaviour/run.sh"

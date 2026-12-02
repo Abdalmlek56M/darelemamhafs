@@ -189,7 +189,7 @@ public static partial class SystemAdminEndpoints
                 await using var scopeConnection = await db.OpenConnectionAsync(ct);
                 allowedTrash = await Scoping.AuditTrashScopeResolver.AllowedTrashIdsAsync(scopeConnection, scope, ct);
             }
-            await using var cmd = db.CreateCommand("SELECT id,entity_type,entity_id,display_name,deleted_by_name,deleted_at,expires_at,purged_at,purge_error,record_snapshot::text,COUNT(*) OVER() AS total FROM trash_items WHERE restored_at IS NULL AND purged_at IS NULL AND (@scope_all OR id = ANY(@allowed_trash)) ORDER BY deleted_at DESC,id DESC LIMIT @take OFFSET @skip;");
+            await using var cmd = db.CreateCommand("SELECT id,entity_type,entity_id,display_name,deleted_by_name,deleted_at,expires_at,purged_at,purge_error,record_snapshot::text,COUNT(*) OVER() AS total FROM trash_items WHERE restored_at IS NULL AND purged_at IS NULL AND (@scope_all OR id = ANY(@allowed_trash)) ORDER BY deleted_at DESC,(parent_trash_id IS NOT NULL),id DESC LIMIT @take OFFSET @skip;");
             cmd.Parameters.AddWithValue("scope_all", scope.All);
             cmd.Parameters.Add(new NpgsqlParameter("allowed_trash", NpgsqlDbType.Array | NpgsqlDbType.Uuid) { Value = allowedTrash });
             cmd.Parameters.AddWithValue("take", take);
