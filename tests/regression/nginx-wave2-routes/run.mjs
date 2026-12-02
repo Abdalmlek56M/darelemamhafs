@@ -1,4 +1,4 @@
-// The Wave 2 nginx switch (deploy/nginx/wave2-*.tpl.conf): every location names a route that both hosts serve for every
+// The Wave 2 and Wave 3 nginx switch (deploy/nginx/wave2-*.tpl.conf, wave3-routes.tpl.conf): every location names a route that both hosts serve for every
 // method its class sends to the new host, and no method outside the class map reaches the new host. The render script
 // must fill every placeholder. No server needed.
 import { spawnSync } from 'node:child_process';
@@ -18,7 +18,8 @@ const serves = (host, method, path) => catalog.routes.some((r) => r.host === hos
 const ID = (n) => `${n}0000000-0000-4000-8000-00000000000a`;
 const SAMPLES = ['/api/students/' + ID('d'), '/api/students/' + ID('d') + '/status', '/api/students/' + ID('d') + '/notes',
   '/api/teachers/' + ID('a'), '/api/teachers/' + ID('a') + '/notes', '/api/circles/' + ID('b'),
-  '/api/circles/' + ID('b') + '/with-schedule', '/api/schedule-slots/' + ID('c')];
+  '/api/circles/' + ID('b') + '/with-schedule', '/api/schedule-slots/' + ID('c'),
+  '/api/enrollments/' + ID('e') + '/pause', '/api/enrollments/' + ID('e') + '/resume', '/api/enrollments/' + ID('e') + '/end'];
 
 const map = read('deploy', 'nginx', 'wave2-map.tpl.conf');
 const sends = new Map();
@@ -28,11 +29,12 @@ for (const [cls, methods] of Object.entries(LETTERS)) {
   if (JSON.stringify([...(sends.get(cls) ?? [])].sort()) !== JSON.stringify([...methods].sort())) fail(`class ${cls} must send exactly ${methods.join(', ')} to the new host`);
 }
 if (!/default\s+http:\/\/127\.0\.0\.1:__LEGACY_PORT__;/.test(map)) fail('everything else must go to the legacy host');
+if (/DELETE|GET/.test(read('deploy', 'nginx', 'wave3-routes.tpl.conf').replace(/^#.*$/gm, ''))) fail('wave 3 sends POST and PATCH only');
 if (/DELETE/.test(map.replace(/^#.*$/gm, ''))) fail('DELETE must stay on the legacy host');
 
-const routes = read('deploy', 'nginx', 'wave2-routes.tpl.conf');
+const routes = [read('deploy', 'nginx', 'wave2-routes.tpl.conf'), read('deploy', 'nginx', 'wave3-routes.tpl.conf')].join('\n');
 const locations = [...routes.matchAll(/^location\s+(=\s+|~\s+)("[^"]+"|\S+)\s*\{\s*set \$dar_class (\w+);/gm)].map((m) => ({ kind: m[1].trim(), spec: m[2].replace(/^"|"$/g, ''), cls: m[3] }));
-if (locations.length < 12) fail(`only ${locations.length} locations found in wave2-routes.tpl.conf`);
+if (locations.length < 16) fail(`only ${locations.length} locations found in the wave2 and wave3 route templates`);
 for (const { kind, spec, cls } of locations) {
   const sample = kind === '~' ? SAMPLES.find((s) => new RegExp(spec).test(s)) : spec;
   if (!sample) { fail(`regex ${spec} has no sample route`); continue; }
@@ -54,8 +56,10 @@ const out = mkdtempSync(join(tmpdir(), 'wave2-'));
 try {
   const run = spawnSync('bash', [join(root, 'deploy', 'nginx', 'render-wave2.sh'), out, '6180', '6181', 'http'], { encoding: 'utf8' });
   if (run.status !== 0) fail(`render-wave2.sh failed: ${run.stderr.trim()}`);
+  const run3 = spawnSync('bash', [join(root, 'deploy', 'nginx', 'render-wave3.sh'), out], { encoding: 'utf8' });
+  if (run3.status !== 0) fail(`render-wave3.sh failed: ${run3.stderr.trim()}`);
   const files = readdirSync(out);
-  if (files.length !== 3) fail(`render wrote ${files.length} files, expected 3`);
+  if (files.length !== 4) fail(`render wrote ${files.length} files, expected 4`);
   for (const file of files) if (/__[A-Z_]+__/.test(readFileSync(join(out, file), 'utf8'))) fail(`${file} still has an unfilled placeholder`);
   const rendered = readFileSync(join(out, 'dar-wave2-map.conf'), 'utf8');
   if (!/"GP:POST"\s+http:\/\/127\.0\.0\.1:6181;/.test(rendered) || !/default\s+http:\/\/127\.0\.0\.1:6180;/.test(rendered)) fail('the rendered map does not use the given ports');
