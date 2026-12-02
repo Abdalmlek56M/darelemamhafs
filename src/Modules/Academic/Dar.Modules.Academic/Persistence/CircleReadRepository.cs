@@ -36,6 +36,8 @@ public sealed class CircleReadRepository(NpgsqlDataSource dataSource)
         ORDER BY CASE ce.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END,s.full_name,ce.id
         """;
 
+    private const string FindQuery = "SELECT c.id,c.circle_code,c.name,c.teacher_id,COALESCE(t.full_name,''),c.monthly_fee,c.schedule_text,c.is_active,c.created_at,c.updated_at,(SELECT COUNT(*) FROM circle_enrollments ce WHERE ce.circle_id=c.id AND ce.status='active' AND ce.is_trashed=FALSE),c.starts_on,c.circle_type,c.is_children FROM circles c LEFT JOIN teachers t ON t.id=c.teacher_id WHERE c.id=@id AND c.is_trashed=FALSE;";
+
     public async Task<(List<AdminCircle> Rows, long Total)> ListAsync(
         ClaimsPrincipal principal, string? search, PageRequest paging, bool paged, bool financeVisible, CancellationToken ct)
     {
@@ -51,15 +53,20 @@ public sealed class CircleReadRepository(NpgsqlDataSource dataSource)
             while (await r.ReadAsync(ct))
             {
                 total = r.ReadTotal();
-                rows.Add(new AdminCircle(
-                    r.GetGuid(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetGuid(3), r.GetString(4),
-                    financeVisible ? r.GetDecimal(5) : null, r.IsDBNull(6) ? null : r.GetString(6), r.GetBoolean(7),
-                    r.GetFieldValue<DateTimeOffset>(8), r.GetFieldValue<DateTimeOffset>(9), r.GetInt64(10),
-                    r.GetFieldValue<DateOnly>(11), r.GetString(12), r.GetBoolean(13)));
+                rows.Add(ReadRow(r, financeVisible));
             }
         }
         total = await PaginationRules.EnsureTotalAsync(cmd, total, paged, ct);
         return (rows, total);
+    }
+
+    /// <summary>One live circle as the admin screens read it (the answer of a circle save), or null.</summary>
+    public async Task<AdminCircle?> FindAsync(Guid id, bool financeVisible, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand(FindQuery);
+        cmd.Parameters.AddWithValue("id", id);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        return await r.ReadAsync(ct) ? ReadRow(r, financeVisible) : null;
     }
 
     public async Task<(List<CircleStudent> Rows, long Total)> StudentsAsync(
@@ -85,6 +92,12 @@ public sealed class CircleReadRepository(NpgsqlDataSource dataSource)
         total = await PaginationRules.EnsureTotalAsync(cmd, total, paged, ct);
         return (rows, total);
     }
+
+    private static AdminCircle ReadRow(NpgsqlDataReader r, bool financeVisible) => new(
+        r.GetGuid(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetGuid(3), r.GetString(4),
+        financeVisible ? r.GetDecimal(5) : null, r.IsDBNull(6) ? null : r.GetString(6), r.GetBoolean(7),
+        r.GetFieldValue<DateTimeOffset>(8), r.GetFieldValue<DateTimeOffset>(9), r.GetInt64(10),
+        r.GetFieldValue<DateOnly>(11), r.GetString(12), r.GetBoolean(13));
 
     private static void BindPage(NpgsqlCommand cmd, PageRequest paging)
     {

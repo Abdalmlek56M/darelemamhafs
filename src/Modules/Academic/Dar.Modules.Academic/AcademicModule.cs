@@ -11,6 +11,12 @@ public static class AcademicModule
     {
         services.AddScoped<CircleReadRepository>();
         services.AddScoped<ScheduleSlotReadRepository>();
+        services.AddScoped<CircleWriteRepository>();
+        services.AddScoped<ScheduleSlotWriteRepository>();
+        services.AddScoped<ScheduleDraftWriter>();
+        services.AddScoped<CircleSaveHandler>();
+        services.AddScoped<CircleWithScheduleHandler>();
+        services.AddScoped<ScheduleSlotSaveHandler>();
         return services;
     }
 
@@ -18,6 +24,8 @@ public static class AcademicModule
     {
         app.MapCircleReads();
         app.MapScheduleSlotReads();
+        app.MapCircleWrites();
+        app.MapScheduleSlotWrites();
         return app;
     }
 }
