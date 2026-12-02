@@ -52,7 +52,8 @@
     "regression/finance-permission-matrix",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/SystemAdminView.tsx"
@@ -190,7 +191,8 @@
    ],
    "tablesWritten": [],
    "tests": [
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/ChargeAuditPanel.tsx"
@@ -472,7 +474,8 @@
     "Dar.UnitTests/PermissionCatalogTests",
     "regression/b7-cookie-size",
     "regression/tier1-permission-catalog",
-    "regression/z1-auth-characterization"
+    "regression/z1-auth-characterization",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.ts"
@@ -658,7 +661,8 @@
    ],
    "tablesWritten": [],
    "tests": [
-    "regression/security-permissions"
+    "regression/security-permissions",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/SystemAdminView.tsx"
@@ -778,7 +782,8 @@
    "tablesWritten": [],
    "tests": [
     "regression/pagination-admin",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/pages/TeacherNotesPage.tsx"
@@ -1343,7 +1348,8 @@
     "regression/z2-audit-writer",
     "tests/benchmarks",
     "tests/lib",
-    "tests/run-regression.sh"
+    "tests/run-regression.sh",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarAuth.ts",
@@ -1595,7 +1601,8 @@
     "students"
    ],
    "tests": [
-    "regression/scope-enforcement"
+    "regression/scope-enforcement",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/dialogs/BulkEnrollmentDialog.tsx"
@@ -1627,7 +1634,8 @@
     "regression/parity-harness",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarApplication.sessionExpiry.test.ts",
@@ -1665,7 +1673,8 @@
     "regression/parity-harness",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarApplication.sessionExpiry.test.ts",
@@ -1700,7 +1709,8 @@
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "Dar.UnitTests/AuditTargetTests",
     "regression/parity-harness",
-    "regression/tier1-circle-schedule"
+    "regression/tier1-circle-schedule",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useCircleActions.ts"
@@ -1730,7 +1740,8 @@
    "tablesWritten": [],
    "tests": [
     "regression/nginx-wave1-routes",
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useCircleActions.ts",
@@ -1825,7 +1836,8 @@
     "regression/finance-permission-matrix",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsB.ts",
@@ -1864,7 +1876,8 @@
     "regression/finance-permission-matrix",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsB.ts",
@@ -1926,7 +1939,8 @@
     "regression/pagination-admin",
     "regression/scope-enforcement",
     "regression/tier2-blobs",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -1962,7 +1976,8 @@
    "tests": [
     "Dar.UnitTests/AuditTargetTests",
     "regression/scope-enforcement",
-    "regression/tier2-history"
+    "regression/tier2-history",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
@@ -1990,7 +2005,9 @@
     "circles",
     "students"
    ],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
    ]
@@ -2017,7 +2034,9 @@
     "circles",
     "students"
    ],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
    ]
@@ -2044,7 +2063,9 @@
     "circles",
     "students"
    ],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
    ]
@@ -2073,7 +2094,8 @@
     "Dar.IntegrationTests/Wave1RouteAccessTests",
     "regression/finance-permission-matrix",
     "regression/pagination-admin",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/FinanceEntryCreateOnlyPanel.tsx",
@@ -2352,7 +2374,8 @@
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
     "regression/z2-audit-writer",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts",
@@ -2387,7 +2410,8 @@
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
     "regression/z2-audit-writer",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts",
@@ -2645,7 +2669,8 @@
     "regression/tier1-student-joined",
     "regression/tier2-history",
     "regression/tier2-search",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -2691,7 +2716,8 @@
     "regression/tier1-student-joined",
     "regression/tier2-history",
     "regression/tier2-search",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -2725,7 +2751,8 @@
    "tests": [
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "Dar.UnitTests/AuditTargetTests",
-    "regression/nginx-wave1-routes"
+    "regression/nginx-wave1-routes",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useStudentActions.ts"
@@ -2752,7 +2779,8 @@
    "tests": [
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "Dar.UnitTests/AuditTargetTests",
-    "regression/nginx-wave1-routes"
+    "regression/nginx-wave1-routes",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useStudentActions.ts"
@@ -2787,7 +2815,8 @@
    "tests": [
     "regression/nginx-wave1-routes",
     "regression/pagination-admin",
-    "regression/tier2-blobs"
+    "regression/tier2-blobs",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useStudentActions.ts",
@@ -2871,7 +2900,8 @@
    "tablesWritten": [],
    "tests": [
     "Dar.IntegrationTests/Wave1RouteAccessTests",
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": []
   },
@@ -2896,7 +2926,8 @@
    "tablesWritten": [],
    "tests": [
     "Dar.IntegrationTests/Wave1RouteAccessTests",
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": []
   },
@@ -2933,7 +2964,8 @@
     "regression/parity-harness",
     "regression/scope-enforcement",
     "regression/tier0-profit",
-    "regression/tier1-profit-server"
+    "regression/tier1-profit-server",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useProfitSummary.ts",
@@ -2961,7 +2993,8 @@
    "tests": [
     "Dar.IntegrationTests/Wave1RouteAccessTests",
     "regression/pagination-admin",
-    "regression/scope-enforcement"
+    "regression/scope-enforcement",
+    "tests/smoke"
    ],
    "frontend": []
   },
@@ -3088,7 +3121,8 @@
     "regression/pagination-stability",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -3128,7 +3162,8 @@
     "regression/pagination-stability",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -3161,7 +3196,8 @@
     "teachers"
    ],
    "tests": [
-    "Dar.UnitTests/AuditTargetTests"
+    "Dar.UnitTests/AuditTargetTests",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useTeacherActions.ts"
@@ -3194,7 +3230,8 @@
    "tablesWritten": [],
    "tests": [
     "regression/nginx-wave1-routes",
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useTeacherActions.ts"
@@ -3243,7 +3280,8 @@
     "Dar.IntegrationTests/LegacyContractTests",
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "regression/tier0-money",
-    "regression/z1-bot-repo-characterization"
+    "regression/z1-bot-repo-characterization",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarApplication.sessionExpiry.test.ts",
@@ -3321,7 +3359,8 @@
     "regression/finance-permission-matrix",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/SystemAdminView.tsx"
@@ -3354,7 +3393,8 @@
    ],
    "tablesWritten": [],
    "tests": [
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/ChargeAuditPanel.tsx"
@@ -3380,7 +3420,8 @@
     "Dar.UnitTests/PermissionCatalogTests",
     "regression/b7-cookie-size",
     "regression/tier1-permission-catalog",
-    "regression/z1-auth-characterization"
+    "regression/z1-auth-characterization",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.ts"
@@ -3401,7 +3442,8 @@
    "tablesRead": [],
    "tablesWritten": [],
    "tests": [
-    "regression/security-permissions"
+    "regression/security-permissions",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/SystemAdminView.tsx"
@@ -3455,7 +3497,8 @@
    "tablesWritten": [],
    "tests": [
     "regression/pagination-admin",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/pages/TeacherNotesPage.tsx"
@@ -3490,7 +3533,8 @@
    ],
    "tablesWritten": [],
    "tests": [
-    "regression/scope-enforcement"
+    "regression/scope-enforcement",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/dialogs/BulkEnrollmentDialog.tsx"
@@ -3518,7 +3562,8 @@
     "regression/parity-harness",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarApplication.sessionExpiry.test.ts",
@@ -3563,7 +3608,8 @@
     "regression/parity-harness",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarApplication.sessionExpiry.test.ts",
@@ -3605,7 +3651,8 @@
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "Dar.UnitTests/AuditTargetTests",
     "regression/parity-harness",
-    "regression/tier1-circle-schedule"
+    "regression/tier1-circle-schedule",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useCircleActions.ts"
@@ -3641,7 +3688,8 @@
    "tablesWritten": [],
    "tests": [
     "regression/nginx-wave1-routes",
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useCircleActions.ts",
@@ -3753,7 +3801,8 @@
     "regression/finance-permission-matrix",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsB.ts",
@@ -3820,7 +3869,8 @@
     "regression/pagination-admin",
     "regression/scope-enforcement",
     "regression/tier2-blobs",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -3860,7 +3910,8 @@
    "tests": [
     "Dar.UnitTests/AuditTargetTests",
     "regression/scope-enforcement",
-    "regression/tier2-history"
+    "regression/tier2-history",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
@@ -3894,7 +3945,9 @@
     "teachers"
    ],
    "tablesWritten": [],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
    ]
@@ -3927,7 +3980,9 @@
     "teachers"
    ],
    "tablesWritten": [],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
    ]
@@ -3960,7 +4015,9 @@
     "teachers"
    ],
    "tablesWritten": [],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
    ]
@@ -3990,7 +4047,8 @@
     "Dar.IntegrationTests/Wave1RouteAccessTests",
     "regression/finance-permission-matrix",
     "regression/pagination-admin",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/FinanceEntryCreateOnlyPanel.tsx",
@@ -4048,7 +4106,8 @@
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
     "regression/z2-audit-writer",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts",
@@ -4090,7 +4149,8 @@
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
     "regression/z2-audit-writer",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts",
@@ -4156,7 +4216,8 @@
     "regression/tier1-student-joined",
     "regression/tier2-history",
     "regression/tier2-search",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -4198,7 +4259,8 @@
     "regression/tier1-student-joined",
     "regression/tier2-history",
     "regression/tier2-search",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -4228,7 +4290,8 @@
    "tests": [
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "Dar.UnitTests/AuditTargetTests",
-    "regression/nginx-wave1-routes"
+    "regression/nginx-wave1-routes",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useStudentActions.ts"
@@ -4265,7 +4328,8 @@
    "tests": [
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "Dar.UnitTests/AuditTargetTests",
-    "regression/nginx-wave1-routes"
+    "regression/nginx-wave1-routes",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useStudentActions.ts"
@@ -4288,7 +4352,8 @@
    "tests": [
     "regression/nginx-wave1-routes",
     "regression/pagination-admin",
-    "regression/tier2-blobs"
+    "regression/tier2-blobs",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useStudentActions.ts",
@@ -4391,7 +4456,8 @@
    "tablesWritten": [],
    "tests": [
     "Dar.IntegrationTests/Wave1RouteAccessTests",
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": []
   },
@@ -4416,7 +4482,8 @@
    "tablesWritten": [],
    "tests": [
     "Dar.IntegrationTests/Wave1RouteAccessTests",
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": []
   },
@@ -4456,7 +4523,8 @@
     "regression/parity-harness",
     "regression/scope-enforcement",
     "regression/tier0-profit",
-    "regression/tier1-profit-server"
+    "regression/tier1-profit-server",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useProfitSummary.ts",
@@ -4492,7 +4560,8 @@
    "tests": [
     "Dar.IntegrationTests/Wave1RouteAccessTests",
     "regression/pagination-admin",
-    "regression/scope-enforcement"
+    "regression/scope-enforcement",
+    "tests/smoke"
    ],
    "frontend": []
   },
@@ -4516,7 +4585,8 @@
     "regression/pagination-stability",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -4550,7 +4620,8 @@
     "regression/pagination-stability",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.lazy.test.ts",
@@ -4591,7 +4662,8 @@
    ],
    "tablesWritten": [],
    "tests": [
-    "Dar.UnitTests/AuditTargetTests"
+    "Dar.UnitTests/AuditTargetTests",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useTeacherActions.ts"
@@ -4627,7 +4699,8 @@
    "tablesWritten": [],
    "tests": [
     "regression/nginx-wave1-routes",
-    "regression/pagination-admin"
+    "regression/pagination-admin",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useTeacherActions.ts"
@@ -4866,7 +4939,8 @@
     "regression/supervisor-pagination",
     "regression/tier0-meet-settings",
     "regression/tier1-teacher-state",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/pages/UnifiedLoginPage.test.tsx",
@@ -7307,7 +7381,8 @@
     "Dar.IntegrationTests/LegacyContractTests",
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "regression/tier0-money",
-    "regression/z1-bot-repo-characterization"
+    "regression/z1-bot-repo-characterization",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarApplication.sessionExpiry.test.ts",
