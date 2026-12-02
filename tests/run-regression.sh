@@ -46,6 +46,7 @@ Node suites (in run order):
   route-catalog             every route in code has a row in docs/route-catalog.json (no DB)
   parity-harness            parity harness unit suite: normalise, compare, record, replay (no DB)
   api-client-schema         generated client types match the committed OpenAPI contract (no DB)
+  openapi-contract          committed OpenAPI spec is well formed, lists the catalog routes, equals the running host
   parity-live               golden responses replayed against the legacy host on a dar_reg_parity_* DB
   sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
   charge-inactive-month     a charge on a paused or ended enrollment answers 409, not 404 (no DB)
@@ -225,6 +226,7 @@ suite_env() {
     "P29_BASE_URL=http://127.0.0.1:$PORT_OLD" "P29_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "P29_NEW_URL=http://127.0.0.1:$PORT_NEW" "P29_SETUP_TOKEN=$SETUP_TOKEN" "P29_PASSWORD=P29-StrongPass!"
     "DAR_PARITY_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "DAR_PARITY_NEW_URL=http://127.0.0.1:$PORT_NEW" "DAR_PARITY_SETUP_TOKEN=$SETUP_TOKEN" "DAR_PARITY_PASSWORD=RegressionStrong!"
     "DAR_PARITY_MODE=${DAR_PARITY_MODE:-replay}" "DAR_PARITY_TARGET=${DAR_PARITY_TARGET:-legacy}"
+    "DAR_OPENAPI_URL=http://127.0.0.1:$PORT_NEW"
   )
 }
 
@@ -429,6 +431,7 @@ run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
 run_suite route-catalog tests/regression/route-catalog/run.mjs generic
 run_suite parity-harness tests/regression/parity-harness/run.mjs generic
 run_suite api-client-schema tests/regression/api-client-schema/run.mjs generic
+run_suite openapi-contract tests/regression/openapi-contract/run.mjs generic
 run_suite parity-live tests/parity/run-live.mjs generic
 run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite charge-inactive-month tests/regression/charge-inactive-month/run.mjs generic

@@ -67,6 +67,8 @@ jobs:
         run: node tests/regression/parity-harness/run.mjs
       - name: API client schema matches the contract
         run: node tests/regression/api-client-schema/run.mjs
+      - name: OpenAPI contract (spec well formed, same routes as the catalog)
+        run: node tests/regression/openapi-contract/run.mjs
       - name: Workflow structure
         run: node tests/regression/ci-workflows/run.mjs
       - name: Deploy script behaviour (media setup, backup, restore drill; fake tools)
