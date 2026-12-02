@@ -16,6 +16,9 @@
   <Folder Name="/src/Modules/Teaching/">
     <Project Path="src/Modules/Teaching/Dar.Modules.Teaching/Dar.Modules.Teaching.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Academic/">
+    <Project Path="src/Modules/Academic/Dar.Modules.Academic/Dar.Modules.Academic.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Auditing/">
     <Project Path="src/Modules/Auditing/Dar.Modules.Auditing/Dar.Modules.Auditing.csproj" />
   </Folder>

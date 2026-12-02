@@ -23,6 +23,7 @@
     <ProjectReference Include="..\..\src\Modules\Identity\Dar.Modules.Identity\Dar.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Meet\Dar.Modules.Meet\Dar.Modules.Meet.csproj" />
     <ProjectReference Include="..\..\src\Modules\Finance\Dar.Modules.Finance\Dar.Modules.Finance.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Academic\Dar.Modules.Academic\Dar.Modules.Academic.csproj" />
     <ProjectReference Include="..\..\src\Modules\Auditing\Dar.Modules.Auditing\Dar.Modules.Auditing.csproj" />
     <ProjectReference Include="..\..\src\Modules\Secretariat\Dar.Modules.Secretariat\Dar.Modules.Secretariat.csproj" />
   </ItemGroup>

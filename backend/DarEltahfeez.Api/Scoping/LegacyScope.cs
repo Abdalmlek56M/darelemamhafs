@@ -40,13 +40,6 @@ internal static class LegacyScope
     }
 
     /// <summary>403 unless the student is visible to the account; null means allowed.</summary>
-    public static async Task<IResult?> RequireStudentAsync(NpgsqlDataSource db, ClaimsPrincipal principal, Guid studentId, CancellationToken ct)
-    {
-        var scope = await LoadAsync(db, principal, ct);
-        if (scope.All) return null;
-        await using var command = db.CreateCommand($"SELECT {StudentVisible("@student")};");
-        Bind(command, scope);
-        command.Parameters.AddWithValue("student", studentId);
-        return await command.ExecuteScalarAsync(ct) is true ? null : ScopeArgument.Denied();
-    }
+    public static Task<IResult?> RequireStudentAsync(NpgsqlDataSource db, ClaimsPrincipal principal, Guid studentId, CancellationToken ct) =>
+        StudentScopeGuard.RequireAsync(db, principal, studentId, ct);
 }
