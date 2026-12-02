@@ -1,10 +1,13 @@
 // Makes the rows of two databases comparable after the same write: columns that differ by nature are dropped,
 // times and generated codes become placeholders, and ids the write created (not present before it) are numbered
 // by order of appearance in the sorted dump, so "the new slot belongs to the new circle" is still checked.
+import { numberNewIds } from './id-numbering.mjs';
+
 const VOLATILE_COLUMNS = new Set(['created_at', 'updated_at', 'deleted_at', 'occurred_at', 'requested_at', 'trashed_at', 'restored_at', 'source_audit_id']);
 // Counters the database hands out (the audit row id, the status history row id) differ between two databases by nature.
 const COUNTER_TABLES = new Set(['audit_log', 'enrollment_status_history']);
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const ONE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIME = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}(?::?\d{2})?)?/g;
 const GENERATED_CODE = /\b(?:CIR|STU|TCH)-\d{17}-\d{2}\b/g;
 const NEW_ID = '<new>';
@@ -48,9 +51,22 @@ export class RowNormalizer {
     return items.sort((x, y) => (x.anon < y.anon ? -1 : x.anon > y.anon ? 1 : 0)).map((item) => item.raw);
   }
 
+  /** One numbering for the new ids of several dumps (earlier dumps win), independent of the order rows came back in. */
+  numbering(...dumps) {
+    const lines = [];
+    for (const dump of dumps) {
+      for (const table of Object.keys(dump).sort()) {
+        for (const row of dump[table]) {
+          const own = typeof row.id === 'string' && ONE_UUID.test(row.id) && !this.known.has(row.id.toLowerCase()) ? row.id.toLowerCase() : undefined;
+          lines.push({ table, text: this.#stripped(table, row), own });
+        }
+      }
+    }
+    return numberNewIds(lines, this.known);
+  }
+
   /** { table: lines[] } for a whole dump; ids created by the write are numbered across all tables in table order. */
-  tables(dump) {
-    const numbers = new Map();
+  tables(dump, numbers = new Map()) {
     const out = {};
     for (const table of Object.keys(dump).sort()) {
       out[table] = this.rows(table, dump[table]).map((line) => line.replace(UUID, (id) => {
@@ -58,7 +74,7 @@ export class RowNormalizer {
         if (this.known.has(key)) return key;
         if (!numbers.has(key)) numbers.set(key, numbers.size + 1);
         return `<new#${numbers.get(key)}>`;
-      }));
+      })).sort();
     }
     return out;
   }

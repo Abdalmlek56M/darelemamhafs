@@ -111,6 +111,16 @@ try {
     circles: [{ id: x1, circle_code: 'ZZ', teacher_id: a }, { id: y1, circle_code: 'CIR-20260101000000000-11', teacher_id: a }],
   });
   expect(JSON.stringify(other) === JSON.stringify(rows), 'the same rows with other new ids do not normalise equal');
+  // Two rows that differ only by their random ids, returned in a different order by each database, still pair the same way.
+  const twin = (ids, students) => ({ circle_enrollments: ids.map((id, i) => ({ id, student_id: students[i], status: 'active' })), students: students.map((id, i) => ({ id, full_name: 'S' + (id === students[0] ? 'one' : 'two'), n: i * 0 })) });
+  const e1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa1', e2 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa2';
+  const s1 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb1', s2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb2';
+  const f1 = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc1', f2 = 'cccccccc-cccc-4ccc-8ccc-ccccccccccc2';
+  const g1 = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd1', g2 = 'dddddddd-dddd-4ddd-8ddd-ddddddddddd2';
+  const one = new RowNormalizer(known); const two = new RowNormalizer(known);
+  const left = twin([e1, e2], [s1, s2]);
+  const right = { circle_enrollments: [{ id: f1, student_id: g2, status: 'active' }, { id: f2, student_id: g1, status: 'active' }], students: [{ id: g2, full_name: 'Stwo', n: 0 }, { id: g1, full_name: 'Sone', n: 0 }] };
+  expect(JSON.stringify(one.tables(left, one.numbering(left))) === JSON.stringify(two.tables(right, two.numbering(right))), 'rows that differ only by new ids pair differently on two databases');
   expect(uuidsIn({ x: [{ id: a.toUpperCase() }] }).has(a), 'uuidsIn is not case-insensitive');
   expect(compareTables({ t: ['a'] }, { t: ['a'] }).length === 0 && compareTables({ t: ['a'] }, { t: ['b'] })[0]?.path === 'rows:t', 'compareTables does not report a changed table');
 }
