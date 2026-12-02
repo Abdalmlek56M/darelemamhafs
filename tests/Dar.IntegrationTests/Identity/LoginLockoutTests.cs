@@ -164,22 +164,24 @@ public sealed class LoginLockoutTests
         await LoginFailureAsync(handler, existing.Username, "wrong");
         await LoginFailureAsync(handler, unknown, "wrong");
 
-        static async Task<double> AverageMsAsync(PasswordSignInHandler h, string user)
+        // The fastest of several runs is the real hashing cost; an average is thrown off by whatever
+        // else the test host runs in parallel (this test failed under load with 480 vs 205 ms).
+        static async Task<double> FastestMsAsync(PasswordSignInHandler h, string user)
         {
             var sw = new Stopwatch();
-            var total = 0.0;
-            for (var i = 0; i < 3; i++)
+            var fastest = double.MaxValue;
+            for (var i = 0; i < 5; i++)
             {
                 sw.Restart();
                 await LoginFailureAsync(h, user, "wrong");
                 sw.Stop();
-                total += sw.Elapsed.TotalMilliseconds;
+                fastest = Math.Min(fastest, sw.Elapsed.TotalMilliseconds);
             }
-            return total / 3;
+            return fastest;
         }
 
-        var existingMs = await AverageMsAsync(handler, existing.Username);
-        var unknownMs = await AverageMsAsync(handler, unknown);
+        var existingMs = await FastestMsAsync(handler, existing.Username);
+        var unknownMs = await FastestMsAsync(handler, unknown);
         // A missing dummy hash would make the unknown path nearly free; both must do real PBKDF2 work.
         Assert.True(unknownMs >= 20, $"unknown username path skipped hashing ({unknownMs:0.0} ms)");
         Assert.True(Math.Abs(existingMs - unknownMs) < 250, $"timing differs too much ({existingMs:0.0} vs {unknownMs:0.0} ms)");
