@@ -62,8 +62,45 @@ INSERT INTO collection_reports (id, title, billing_month, snapshot, saved_by, cr
  ('95000000-0000-4000-8000-000000000001', 'ZZ-PAR report', '2026-01-01', '{"billingMonth":"2026-01","totalDue":400.00,"totalPaid":320.00,"rowCount":2}'::jsonb, (SELECT id FROM app_users WHERE username='zz_parity_owner'), '2026-01-31 12:00+02', FALSE)
 ON CONFLICT (id) DO NOTHING;
 
--- The restricted account sees circle A only.
+-- February 2026 charges that differ from the agreed fee (charge audit): enrollment 1 pays 150 of 200,
+-- enrollment 3 (circle B) is billed 350 against 300.
+INSERT INTO monthly_charges (id, enrollment_id, billing_month, amount_due, note, created_at, is_trashed) VALUES
+ ('f0000000-0000-4000-8000-000000000003', 'e0000000-0000-4000-8000-000000000001', '2026-02-01', 150.00, 'ZZ-PAR discount', now(), FALSE),
+ ('f0000000-0000-4000-8000-000000000004', 'e0000000-0000-4000-8000-000000000003', '2026-02-01', 350.00, 'ZZ-PAR surcharge', now(), FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+-- Student attendance with notes (teacher notes screen, student history) and notes on a student and a teacher.
+INSERT INTO student_attendance (id, schedule_slot_id, enrollment_id, session_date, status, note, marked_by, marked_at, is_trashed) VALUES
+ ('96000000-0000-4000-8000-000000000001', 'c0000000-0000-4000-8000-00000000000a', 'e0000000-0000-4000-8000-000000000001', '2026-01-05', 'present', 'ZZ-PAR student note one', (SELECT id FROM app_users WHERE username='zz_parity_owner'), '2026-01-05 10:40+02', FALSE),
+ ('96000000-0000-4000-8000-000000000002', 'c0000000-0000-4000-8000-00000000000a', 'e0000000-0000-4000-8000-000000000002', '2026-01-05', 'absent', 'ZZ-PAR absent note', (SELECT id FROM app_users WHERE username='zz_parity_owner'), '2026-01-05 10:41+02', FALSE),
+ ('96000000-0000-4000-8000-000000000003', 'c0000000-0000-4000-8000-00000000000b', 'e0000000-0000-4000-8000-000000000003', '2026-01-06', 'excused', NULL, (SELECT id FROM app_users WHERE username='zz_parity_owner'), '2026-01-06 11:40+02', FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO student_notes (id, student_id, note_text, created_by, created_at, is_trashed) VALUES
+ ('97000000-0000-4000-8000-000000000001', 'd0000000-0000-4000-8000-000000000001', 'ZZ-PAR student note', (SELECT id FROM app_users WHERE username='zz_parity_owner'), '2026-01-08 12:00+02', FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO teacher_notes (id, teacher_id, note_text, created_by, created_at, is_trashed) VALUES
+ ('98000000-0000-4000-8000-000000000001', 'a0000000-0000-4000-8000-000000000001', 'ZZ-PAR teacher note', (SELECT id FROM app_users WHERE username='zz_parity_owner'), '2026-01-08 12:05+02', FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+-- Three audit rows in December 2025 (the audit-log cases read that month, so the answer never moves).
+-- One carries a secret-looking key and money fields that the screen must hide.
+INSERT INTO audit_log (id, actor_user_id, actor_display_name, action_code, entity_type, entity_id, occurred_at, details, before_data, after_data, request_path, http_method, can_restore) VALUES
+ (880000001, (SELECT id FROM app_users WHERE username='zz_parity_owner'), 'ZZ-PAR actor', 'student.update', 'students', 'd0000000-0000-4000-8000-000000000001', '2025-12-10 10:00+02',
+  '{"path":"/api/students/d0000000-0000-4000-8000-000000000001","method":"PUT","request":{"fullName":"ZZ","accountPassword":"ZZ-PAR-secret","hourlyRate":50}}'::jsonb,
+  '{"full_name":"ZZ before","monthly_fee":200,"password_hash":"ZZ-PAR-hash"}'::jsonb, '{"full_name":"ZZ after","monthly_fee":250}'::jsonb, '/api/students/d0000000-0000-4000-8000-000000000001', 'PUT', FALSE),
+ (880000002, (SELECT id FROM app_users WHERE username='zz_parity_owner'), NULL, 'payment.create', 'payment', '91000000-0000-4000-8000-000000000001', '2025-12-11 11:00+02',
+  '{"amount":120.5,"note":"ZZ-PAR payment"}'::jsonb, NULL, NULL, '/api/payments', 'POST', FALSE),
+ (880000003, NULL, NULL, 'system.job', 'system', NULL, '2025-12-12 12:00+02', '{}'::jsonb, NULL, NULL, NULL, NULL, FALSE)
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO school_settings (id, teacher_notes_banner, teacher_notes_banner_active) VALUES (1, 'ZZ-PAR banner', TRUE)
+ON CONFLICT (id) DO UPDATE SET teacher_notes_banner=EXCLUDED.teacher_notes_banner, teacher_notes_banner_active=EXCLUDED.teacher_notes_banner_active;
+
+-- The restricted accounts see circle A only.
 INSERT INTO app_user_scopes (user_id, scope_type, scope_id, created_by) VALUES
- ((SELECT id FROM app_users WHERE username='zz_parity_scoped'), 'circle', 'b0000000-0000-4000-8000-00000000000a', (SELECT id FROM app_users WHERE username='zz_parity_owner'))
+ ((SELECT id FROM app_users WHERE username='zz_parity_scoped'), 'circle', 'b0000000-0000-4000-8000-00000000000a', (SELECT id FROM app_users WHERE username='zz_parity_owner')),
+ ((SELECT id FROM app_users WHERE username='zz_parity_scoped_manager'), 'circle', 'b0000000-0000-4000-8000-00000000000a', (SELECT id FROM app_users WHERE username='zz_parity_owner'))
 ON CONFLICT DO NOTHING;
 COMMIT;

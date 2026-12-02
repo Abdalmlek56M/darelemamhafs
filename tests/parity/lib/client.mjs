@@ -40,6 +40,13 @@ export class ParityTarget {
   }
 }
 
+/** The permission codes of a role: 'all', 'all-but-users-manage' or an explicit list. */
+export function permissionsFor(spec, everything) {
+  if (spec === 'all') return everything;
+  if (spec === 'all-but-users-manage') return everything.filter((code) => code !== 'users.manage');
+  return spec;
+}
+
 /** Creates the role accounts on the legacy host of a disposable database (200/201/409 are all fine). */
 export async function seedRoles({ legacyBase, setupToken, password }) {
   const owner = ROLES.owner.username;
@@ -49,7 +56,7 @@ export async function seedRoles({ legacyBase, setupToken, password }) {
   const everything = (listed.json ?? []).map((p) => p.code);
   for (const [role, spec] of Object.entries(ROLES)) {
     if (!spec.username || role === 'owner') continue;
-    await createUser(legacyBase, cookie, spec.username, spec.permissions === 'all' ? everything : spec.permissions, { password });
+    await createUser(legacyBase, cookie, spec.username, permissionsFor(spec.permissions, everything), { password });
   }
   return Object.keys(ROLES);
 }

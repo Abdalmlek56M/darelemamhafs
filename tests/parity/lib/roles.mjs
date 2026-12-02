@@ -7,6 +7,11 @@ export const ROLES = {
   attendance: { username: 'zz_parity_attendance', permissions: ['dashboard.read', 'attendance.read'] },
   // Same rights as finance plus attendance, but only circle A of the ZZ fixture (scope row added by the seed).
   scoped: { username: 'zz_parity_scoped', permissions: ['dashboard.read', 'finance.read', 'finance.create', 'attendance.read', 'students.read'] },
+  // Wave 2 academic and audit routes. `manager` holds every code except users.manage (so scope rows can bind it),
+  // `scopedManager` the same limited to circle A, `academic` reads the roster and attendance but sees no money.
+  manager: { username: 'zz_parity_manager', permissions: 'all-but-users-manage' },
+  scopedManager: { username: 'zz_parity_scoped_manager', permissions: 'all-but-users-manage' },
+  academic: { username: 'zz_parity_academic', permissions: ['dashboard.read', 'students.read', 'teachers.read', 'circles.read', 'schedule.read', 'attendance.read', 'audit.read'] },
   anonymous: { username: null, permissions: [] },
 };
 export const ROLE_NAMES = Object.keys(ROLES);
