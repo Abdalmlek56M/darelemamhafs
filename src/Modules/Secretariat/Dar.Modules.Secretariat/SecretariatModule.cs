@@ -2,6 +2,7 @@ using Dar.Modules.Secretariat.Abstractions;
 using Dar.Modules.Secretariat.Features.CreateStudent;
 using Dar.Modules.Secretariat.Features.GetStudent;
 using Dar.Modules.Secretariat.Features.ListStudents;
+using Dar.Modules.Secretariat.Features.StudentWrites;
 using Dar.Modules.Secretariat.Features.Students;
 using Dar.Modules.Secretariat.Features.Teachers;
 using Dar.Modules.Secretariat.Features.TeacherNotes;
@@ -22,6 +23,11 @@ public static class SecretariatModule
         services.AddScoped<StudentHistoryRepository>();
         services.AddScoped<TeacherReadRepository>();
         services.AddScoped<TeacherHistoryRepository>();
+        services.AddScoped<StudentWriteRepository>();
+        services.AddScoped<TeacherWriteRepository>();
+        services.AddScoped<StudentSaveHandler>();
+        services.AddScoped<StudentStatusHandler>();
+        services.AddScoped<TeacherSaveHandler>();
         return services;
     }
 
@@ -34,6 +40,8 @@ public static class SecretariatModule
         app.MapTeacherNotes();
         app.MapStudentReads();
         app.MapTeacherReads();
+        app.MapStudentWrites();
+        app.MapTeacherWrites();
         return app;
     }
 }

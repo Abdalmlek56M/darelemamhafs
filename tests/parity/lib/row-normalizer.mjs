@@ -7,6 +7,9 @@ const TIME = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}(?::
 const GENERATED_CODE = /\b(?:CIR|STU|TCH)-\d{17}-\d{2}\b/g;
 const NEW_ID = '<new>';
 
+// A password hash carries a random salt, so two hosts never store the same text; only its format is compared.
+const hashMarker = (value) => (typeof value === 'string' && value.startsWith('pbkdf2-sha256$') ? '<pbkdf2-hash>' : value);
+
 const canonical = (value) => {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
   if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
@@ -28,7 +31,7 @@ export class RowNormalizer {
     const out = {};
     for (const [key, value] of Object.entries(row)) {
       if (VOLATILE_COLUMNS.has(key) || (table === 'audit_log' && key === 'id')) continue;
-      out[key] = value;
+      out[key] = key === 'password_hash' ? hashMarker(value) : value;
     }
     return canonical(out).replace(TIME, '<time>').replace(GENERATED_CODE, '<code>');
   }
