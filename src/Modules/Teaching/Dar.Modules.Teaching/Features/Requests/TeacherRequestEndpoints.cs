@@ -41,7 +41,7 @@ public static class TeacherRequestEndpoints
                 return Results.ValidationProblem(new Dictionary<string, string[]> { ["date"] = ["لا يمكن طلب غياب أو إلغاء لتاريخ سابق."] });
 
             await using var slot = new NpgsqlCommand("""
-                SELECT ss.circle_id, c.teacher_id
+                SELECT ss.circle_id, c.teacher_id, ss.day_of_week
                 FROM circle_schedule_slots ss
                 JOIN circles c ON c.id = ss.circle_id AND c.is_trashed = FALSE AND c.is_active = TRUE
                 WHERE ss.id = @slot AND ss.is_active = TRUE AND ss.is_trashed = FALSE
@@ -53,6 +53,8 @@ public static class TeacherRequestEndpoints
             if (!await reader.ReadAsync(ct))
                 return Results.NotFound(new { message = "الحلقة غير موجودة أو غير مسندة إليك." });
             circleId = reader.GetGuid(0);
+            if (!RequestHelpers.DateMatchesSlotDay(day, reader.GetInt16(2)))
+                return Results.ValidationProblem(new Dictionary<string, string[]> { ["date"] = ["هذا التاريخ ليس يوم هذه الحلقة في الجدول."] });
             slotId = request.ScheduleSlotId.Value;
             requestDate = day;
             payload = RequestHelpers.PayloadJson(null, null, type == "absence" ? "absent" : "cancelled");
@@ -85,6 +87,8 @@ public static class TeacherRequestEndpoints
 
         var id = Guid.NewGuid();
         await using var transaction = await connection.BeginTransactionAsync(ct);
+        if (await RequestHelpers.HasPendingTwinAsync(connection, transaction, teacherId, type, slotId, attendanceId, requestDate, ct))
+            return Results.Conflict(new { message = "لديك طلب مماثل قيد المراجعة بالفعل." });
         await using (var insert = new NpgsqlCommand("""
             INSERT INTO attendance_requests(id, request_type, teacher_id, circle_id, schedule_slot_id,
                 attendance_id, request_date, requested_by, reason, requested_payload)

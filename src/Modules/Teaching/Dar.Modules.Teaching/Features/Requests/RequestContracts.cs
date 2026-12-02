@@ -23,6 +23,36 @@ public static class RequestHelpers
         return type is "absence" or "cancellation" or "correction";
     }
 
+    /// <summary>The schedule stores Sunday as 0, like DateOnly.DayOfWeek.</summary>
+    public static bool DateMatchesSlotDay(DateOnly date, short slotDayOfWeek) => (int)date.DayOfWeek == slotDayOfWeek;
+
+    /// <summary>True when the same teacher already has a pending request of the same kind for the same slot and date (or attendance row).</summary>
+    public static async Task<bool> HasPendingTwinAsync(
+        NpgsqlConnection connection,
+        NpgsqlTransaction transaction,
+        Guid teacherId,
+        string type,
+        Guid slotId,
+        Guid attendanceId,
+        DateOnly? date,
+        CancellationToken ct)
+    {
+        await using var command = new NpgsqlCommand("""
+            SELECT EXISTS(
+                SELECT 1 FROM attendance_requests
+                WHERE teacher_id = @teacher AND request_type = @type AND status = 'pending'
+                  AND schedule_slot_id IS NOT DISTINCT FROM @slot
+                  AND attendance_id IS NOT DISTINCT FROM @attendance
+                  AND request_date IS NOT DISTINCT FROM @date);
+            """, connection, transaction);
+        command.Parameters.AddWithValue("teacher", teacherId);
+        command.Parameters.AddWithValue("type", type);
+        command.Parameters.AddWithValue("slot", slotId == Guid.Empty ? DBNull.Value : slotId);
+        command.Parameters.AddWithValue("attendance", attendanceId == Guid.Empty ? DBNull.Value : attendanceId);
+        command.Parameters.AddWithValue("date", (object?)date ?? DBNull.Value);
+        return (bool)(await command.ExecuteScalarAsync(ct) ?? false);
+    }
+
     public static string PayloadJson(int? duration, string? note, string? status) =>
         JsonSerializer.Serialize(new { durationMinutes = duration, note, status });
 
