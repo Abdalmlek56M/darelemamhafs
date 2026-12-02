@@ -43,6 +43,7 @@ Node suites (in run order):
   audit-redaction           audit trail hides secrets and money fields (no DB)
   account-authority         one rule: edit only accounts at or below your permissions (no DB)
   scope-route-matrix        every legacy route has a scope check or a reason (no DB)
+  sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
   accounts-source-guard     wave 2 account and session rules present in code (no DB)
   attendance-writers-characterization  pins what the teacher attendance/pay writers do today (no DB)
   backup-behaviour          backup/restore-drill scripts with fake tools (no DB)
@@ -417,6 +418,7 @@ run_suite media-root-setup tests/regression/media-root-setup/run.mjs generic
 run_suite audit-redaction tests/regression/audit-redaction/run.mjs generic
 run_suite account-authority tests/regression/account-authority/run.mjs generic
 run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
+run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite accounts-source-guard tests/regression/accounts-source-guard/run.mjs generic
 run_suite attendance-writers-characterization tests/regression/attendance-writers-characterization/run.mjs generic
 run_plain_suite backup-behaviour "bash tests/regression/backup-behaviour/run.sh"

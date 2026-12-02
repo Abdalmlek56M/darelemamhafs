@@ -171,7 +171,7 @@ public sealed class MeetScopeRepository(NpgsqlDataSource dataSource)
         return await command.ExecuteNonQueryAsync(ct) > 0;
     }
 
-    public async Task<bool> SetRecordingModeAsync(Guid eventId, string mode, CancellationToken ct)
+    public async Task<bool> SetRecordingModeAsync(Guid eventId, string mode, MeetAccessScope scope, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var command = new NpgsqlCommand("""
@@ -183,6 +183,8 @@ public sealed class MeetScopeRepository(NpgsqlDataSource dataSource)
             """, connection);
         command.Parameters.AddWithValue("event", eventId);
         command.Parameters.AddWithValue("mode", mode);
+        command.Parameters.AddWithValue("all", scope.All);
+        command.Parameters.AddWithValue("circles", scope.CircleIds);
         return await command.ExecuteScalarAsync(ct) is Guid;
     }
 
@@ -268,6 +270,7 @@ public sealed class MeetScopeRepository(NpgsqlDataSource dataSource)
             UPDATE meet_events
             SET access_type = @access, updated_at = now()
             WHERE id = @event
+              AND (@all OR EXISTS (SELECT 1 FROM meet_event_links link WHERE link.event_id = meet_events.id AND link.circle_id = ANY(@circles)))
             RETURNING id;
             """, connection);
         command.Parameters.AddWithValue("event", eventId);

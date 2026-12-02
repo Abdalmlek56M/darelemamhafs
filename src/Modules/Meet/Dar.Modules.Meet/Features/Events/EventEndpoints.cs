@@ -153,7 +153,7 @@ public static class EventEndpoints
         if (!scope.All && !scope.AllowsCircle(row.LinkedCircleId))
             throw AppException.Forbidden("الحدث خارج نطاق صلاحيتك.");
 
-        await scopeRepository.SetRecordingModeAsync(id, mode!, ct);
+        await scopeRepository.SetRecordingModeAsync(id, mode!, scope, ct);
         await MeetAudit.WriteAsync(
             dataSource, principal, "meet.event.recording_mode", "meet_event", id,
             new { previous = row.RecordingMode, current = mode },
