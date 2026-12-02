@@ -1,6 +1,6 @@
 // Parity harness unit suite: normalising, comparing, recording and replaying with fake hosts.
 // No server, no database. The live runs happen on the server (tests/parity/README.md).
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -9,6 +9,7 @@ import { compareResponses } from '../../parity/lib/compare.mjs';
 import { validateCase, loadCases } from '../../parity/lib/cases.mjs';
 import { GoldenStore } from '../../parity/lib/golden.mjs';
 import { Normalizer } from '../../parity/lib/normalize.mjs';
+import { ROLES } from '../../parity/lib/roles.mjs';
 import { checkOffline } from '../../parity/lib/offline-check.mjs';
 import { ParityRun, report } from '../../parity/lib/parity-run.mjs';
 import { dumpSql } from '../../parity/lib/table-dump.mjs';
@@ -87,6 +88,12 @@ const refusedProduction = spawnSync(process.execPath, [join(root, 'tests', 'pari
   env: { ...process.env, DAR_TEST_DATABASE: 'Host=127.0.0.1;Database=dar_prod;Username=x;Password=y', DAR_PARITY_LEGACY_URL: 'http://127.0.0.1:1', DAR_PARITY_PASSWORD: 'x' },
 });
 expect(refusedProduction.status === 2 && /refusing/.test(refusedProduction.stderr), 'record ran against a database that is not dar_reg_parity_*');
+
+// The ZZ fixture: only ZZ rows, a scope row for the restricted role, and every role has an account name.
+const zzSeed = readFileSync(join(root, 'tests', 'parity', 'fixtures', 'zz-seed.sql'), 'utf8');
+expect(/zz_parity_scoped/.test(zzSeed) && /INSERT INTO app_user_scopes/.test(zzSeed), 'the fixture has no scope row for the restricted role');
+expect(!/(DELETE|UPDATE|TRUNCATE|DROP)\s/i.test(zzSeed.replace(/ON CONFLICT[^;]*/gi, '')), 'the fixture may only insert');
+expect(Object.entries(ROLES).every(([role, spec]) => role === 'anonymous' || /^zz_parity_/.test(spec.username)), 'a parity role does not use a zz_parity_ account');
 
 if (failures.length) {
   for (const f of failures) console.error(`FAIL ${f}`);

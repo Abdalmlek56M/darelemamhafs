@@ -11,6 +11,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assertSafeTargets } from '../lib/index.mjs';
 import { ParityTarget, seedRoles } from './lib/client.mjs';
+import { applyZzFixture } from './lib/fixtures.mjs';
 import { expandCases, loadCases } from './lib/cases.mjs';
 import { checkOffline } from './lib/offline-check.mjs';
 import { GoldenStore } from './lib/golden.mjs';
@@ -53,7 +54,8 @@ guardNetwork();
 const run = new ParityRun({ store, cases, allowWrites: args.includes('--allow-writes') });
 if (mode === 'seed') {
   const roles = await seedRoles({ legacyBase: targetFor('legacy').base, setupToken: process.env.DAR_PARITY_SETUP_TOKEN ?? fail('set DAR_PARITY_SETUP_TOKEN'), password: process.env.DAR_PARITY_PASSWORD });
-  console.log(`seeded roles: ${roles.join(', ')}`);
+  applyZzFixture(process.env.DAR_TEST_DATABASE);
+  console.log(`seeded roles: ${roles.join(', ')} and the ZZ fixture`);
 } else if (mode === 'record') {
   console.log(`recorded ${await run.record(targetFor(flag('target', 'legacy')))} goldens`);
 } else if (mode === 'replay' || mode === 'compare') {

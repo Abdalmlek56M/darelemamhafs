@@ -15,13 +15,14 @@ has PostgreSQL and the two published apps (the same place `tests/run-regression.
 | `lib/compare.mjs` | Status, selected headers, JSON structure and values. `shapeOnly` compares types and keys only. |
 | `lib/parity-run.mjs` | `record`, `replay` (golden against a host) and `compare` (host A against host B, live). |
 | `lib/table-dump.mjs` | Row dump of the tables a writing case changes (ids and timestamps dropped) for A/B comparison. |
+| `fixtures/zz-seed.sql` | The ZZ school (teachers, circles, charges, payments, expenses, attendance, a saved report, one scope row) applied by `seed`, so money values are not zero. |
 | `run-parity.mjs` | Command line. |
 
 ## Modes
 
 ```
 node tests/parity/run-parity.mjs check                      # no network: cases, goldens, catalog agree
-node tests/parity/run-parity.mjs seed                       # role accounts on the legacy host
+node tests/parity/run-parity.mjs seed                       # role accounts on the legacy host + the ZZ fixture
 node tests/parity/run-parity.mjs record  --target legacy    # write goldens
 node tests/parity/run-parity.mjs replay  --target new       # golden against the new host
 node tests/parity/run-parity.mjs compare --a legacy --b new # two live hosts
