@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "summary-finance-entry-options.anonymous",
+ "case": "summary-finance-entry-options",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/summary/finance-entry-options?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

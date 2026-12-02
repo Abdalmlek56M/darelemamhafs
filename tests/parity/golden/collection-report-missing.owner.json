@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "collection-report-missing.owner",
+ "case": "collection-report-missing",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/collection-reports/00000000-0000-4000-8000-0000000000ff",
+  "body": null
+ },
+ "response": {
+  "status": 404,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

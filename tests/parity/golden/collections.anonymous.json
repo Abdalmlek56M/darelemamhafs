@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "collections.anonymous",
+ "case": "collections",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/collections?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

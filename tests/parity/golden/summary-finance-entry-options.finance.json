@@ -1,0 +1,23 @@
+{
+ "schema": 1,
+ "id": "summary-finance-entry-options.finance",
+ "case": "summary-finance-entry-options",
+ "role": "finance",
+ "request": {
+  "method": "GET",
+  "path": "/api/summary/finance-entry-options?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "billingMonth": "2026-01",
+   "charges": 2,
+   "enrollments": 1
+  }
+ }
+}

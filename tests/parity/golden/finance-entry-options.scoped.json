@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "id": "finance-entry-options.scoped",
+ "case": "finance-entry-options",
+ "role": "scoped",
+ "request": {
+  "method": "GET",
+  "path": "/api/finance-entry-options?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "0",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "billingMonth": "2026-01-01",
+   "charges": [
+    {
+     "billingMonth": "2026-01-01",
+     "circleName": "ZZ-TEST Circle A",
+     "monthlyChargeId": "<uuid#1>",
+     "studentCode": "ZZ-PAR-S1",
+     "studentName": "ZZ-TEST Student One"
+    },
+    {
+     "billingMonth": "2026-01-01",
+     "circleName": "ZZ-TEST Circle A",
+     "monthlyChargeId": "<uuid#2>",
+     "studentCode": "ZZ-PAR-S2",
+     "studentName": "ZZ-TEST Student Two"
+    }
+   ],
+   "chargesTotal": 2,
+   "enrollments": [],
+   "enrollmentsTotal": 0
+  }
+ }
+}

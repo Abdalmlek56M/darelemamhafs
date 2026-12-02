@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "collection-reports.attendance",
+ "case": "collection-reports",
+ "role": "attendance",
+ "request": {
+  "method": "GET",
+  "path": "/api/collection-reports",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

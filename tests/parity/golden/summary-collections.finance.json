@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "id": "summary-collections.finance",
+ "case": "summary-collections",
+ "role": "finance",
+ "request": {
+  "method": "GET",
+  "path": "/api/summary/collections?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "billingMonth": "2026-01",
+   "rowCount": 3,
+   "totalBalance": 80,
+   "totalDue": 400,
+   "totalPaid": 320
+  }
+ }
+}

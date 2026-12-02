@@ -1,0 +1,24 @@
+{
+ "schema": 1,
+ "id": "health-details.supervisor",
+ "case": "health-details",
+ "role": "supervisor",
+ "request": {
+  "method": "GET",
+  "path": "/api/health/details",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "database": "connected",
+   "service": "<volatile>",
+   "stage": "<volatile>",
+   "status": "ok"
+  }
+ }
+}

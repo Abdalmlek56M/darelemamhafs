@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "id": "summary-teacher-attendance.attendance",
+ "case": "summary-teacher-attendance",
+ "role": "attendance",
+ "request": {
+  "method": "GET",
+  "path": "/api/summary/teacher-attendance?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "billingMonth": "2026-01",
+   "payableAmount": null,
+   "payableMinutes": 120,
+   "presentCount": 2,
+   "sessionCount": 3
+  }
+ }
+}

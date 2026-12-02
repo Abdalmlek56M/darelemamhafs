@@ -1,0 +1,30 @@
+{
+ "schema": 1,
+ "id": "collection-reports.owner",
+ "case": "collection-reports",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/collection-reports",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "billingMonth": "2026-01-01",
+    "createdAt": "<volatile>",
+    "id": "<uuid#1>",
+    "savedBy": "<uuid#2>",
+    "title": "ZZ-PAR report"
+   }
+  ]
+ }
+}

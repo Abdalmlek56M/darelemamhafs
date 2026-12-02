@@ -1,0 +1,63 @@
+{
+ "schema": 1,
+ "id": "collections.scoped",
+ "case": "collections",
+ "role": "scoped",
+ "request": {
+  "method": "GET",
+  "path": "/api/collections?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "agreedMonthlyFee": 200,
+    "amountDue": 200,
+    "balance": 80,
+    "billingMonth": "2026-01-01",
+    "chargeId": "<uuid#1>",
+    "circleId": "<uuid#2>",
+    "circleName": "ZZ-TEST Circle A",
+    "circleStartsOn": "2026-01-01",
+    "enrollmentEndsOn": null,
+    "enrollmentId": "<uuid#3>",
+    "enrollmentStartsOn": "2026-01-01",
+    "note": "ZZ-PAR charge one",
+    "paidAmount": 120,
+    "paymentStatus": "partial",
+    "studentCode": "ZZ-PAR-S1",
+    "studentId": "<uuid#4>",
+    "studentName": "ZZ-TEST Student One",
+    "teacherName": "ZZ-TEST Teacher One"
+   },
+   {
+    "agreedMonthlyFee": 200,
+    "amountDue": 200,
+    "balance": 0,
+    "billingMonth": "2026-01-01",
+    "chargeId": "<uuid#5>",
+    "circleId": "<uuid#2>",
+    "circleName": "ZZ-TEST Circle A",
+    "circleStartsOn": "2026-01-01",
+    "enrollmentEndsOn": null,
+    "enrollmentId": "<uuid#6>",
+    "enrollmentStartsOn": "2026-01-01",
+    "note": "ZZ-PAR charge two",
+    "paidAmount": 200,
+    "paymentStatus": "paid",
+    "studentCode": "ZZ-PAR-S2",
+    "studentId": "<uuid#7>",
+    "studentName": "ZZ-TEST Student Two",
+    "teacherName": "ZZ-TEST Teacher One"
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "collection-report.anonymous",
+ "case": "collection-report",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/collection-reports/95000000-0000-4000-8000-000000000001",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

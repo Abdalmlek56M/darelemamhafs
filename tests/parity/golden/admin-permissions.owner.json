@@ -1,0 +1,280 @@
+{
+ "schema": 1,
+ "id": "admin-permissions.owner",
+ "case": "admin-permissions",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/permissions",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": [
+   {
+    "code": "dashboard.read",
+    "nameAr": "عرض لوحة التحكم"
+   },
+   {
+    "code": "students.read",
+    "nameAr": "عرض الطلاب وسجلاتهم"
+   },
+   {
+    "code": "students.create",
+    "nameAr": "إضافة الطلاب"
+   },
+   {
+    "code": "students.edit",
+    "nameAr": "تعديل الطلاب وملاحظاتهم وحلقاتهم"
+   },
+   {
+    "code": "students.delete",
+    "nameAr": "حذف الطلاب وسجلاتهم"
+   },
+   {
+    "code": "teachers.read",
+    "nameAr": "عرض المعلمات"
+   },
+   {
+    "code": "teachers.create",
+    "nameAr": "إضافة المعلمات"
+   },
+   {
+    "code": "teachers.edit",
+    "nameAr": "تعديل المعلمات وأجر الساعة"
+   },
+   {
+    "code": "teachers.delete",
+    "nameAr": "حذف المعلمات غير المرتبطة بحلقات"
+   },
+   {
+    "code": "circles.read",
+    "nameAr": "عرض الحلقات"
+   },
+   {
+    "code": "circles.create",
+    "nameAr": "إنشاء الحلقات"
+   },
+   {
+    "code": "circles.edit",
+    "nameAr": "تعديل الحلقات والالتحاقات"
+   },
+   {
+    "code": "circles.delete",
+    "nameAr": "حذف الحلقات الفارغة"
+   },
+   {
+    "code": "schedule.read",
+    "nameAr": "عرض جدول الحلقات"
+   },
+   {
+    "code": "schedule.edit",
+    "nameAr": "إدارة مواعيد الحلقات"
+   },
+   {
+    "code": "attendance.read",
+    "nameAr": "عرض سجلات حضور المعلمات والطلاب"
+   },
+   {
+    "code": "attendance.edit",
+    "nameAr": "تسجيل وتعديل حضور المعلمات والطلاب"
+   },
+   {
+    "code": "finance.read",
+    "nameAr": "عرض الاشتراكات والتحصيلات والمالية"
+   },
+   {
+    "code": "finance.create",
+    "nameAr": "تسجيل الاستحقاقات والمدفوعات وحفظ تقارير التحصيل"
+   },
+   {
+    "code": "finance.edit",
+    "nameAr": "تعديل الاستحقاقات"
+   },
+   {
+    "code": "finance.delete",
+    "nameAr": "حذف حركات التحصيل وتقاريرها"
+   },
+   {
+    "code": "finance.void",
+    "nameAr": "إلغاء السجلات المالية بسبب موثق"
+   },
+   {
+    "code": "users.manage",
+    "nameAr": "إدارة الحسابات والصلاحيات"
+   },
+   {
+    "code": "settings.manage",
+    "nameAr": "إدارة إعدادات الدار"
+   },
+   {
+    "code": "audit.read",
+    "nameAr": "عرض سجل التدقيق والتغييرات"
+   },
+   {
+    "code": "audit.restore",
+    "nameAr": "استرجاع نسخة سابقة من تعديل"
+   },
+   {
+    "code": "trash.manage",
+    "nameAr": "إدارة سلة المهملات والاستعادة والحذف النهائي"
+   },
+   {
+    "code": "backup.manage",
+    "nameAr": "إنشاء وتنزيل النسخ الاحتياطية وإدارتها"
+   },
+   {
+    "code": "exports.manage",
+    "nameAr": "تصدير بيانات الدار وتقارير PDF"
+   },
+   {
+    "code": "teacher.portal",
+    "nameAr": "الدخول إلى بوابة المعلمة"
+   },
+   {
+    "code": "teacher.attendance",
+    "nameAr": "تسجيل حضور حلقتها وطالباتها"
+   },
+   {
+    "code": "teacher.earnings.self",
+    "nameAr": "عرض مستحقاتها فقط"
+   },
+   {
+    "code": "teacher.students.read",
+    "nameAr": "عرض طالباتها فقط"
+   },
+   {
+    "code": "teacher.subscriptions.read",
+    "nameAr": "عرض حالة اشتراكات طالباتها"
+   },
+   {
+    "code": "teacher.notes.write",
+    "nameAr": "إضافة ملاحظات الحلقة والطالبة"
+   },
+   {
+    "code": "supervisor.portal",
+    "nameAr": "الدخول إلى بوابة المشرفة"
+   },
+   {
+    "code": "supervisor.live",
+    "nameAr": "عرض الحلقات المباشرة"
+   },
+   {
+    "code": "supervisor.absences",
+    "nameAr": "عرض ومتابعة الغياب"
+   },
+   {
+    "code": "supervisor.unpaid",
+    "nameAr": "عرض المتأخرات والمتابعة"
+   },
+   {
+    "code": "supervisor.attendance.correct",
+    "nameAr": "تصحيح الحضور والوقت والأجر"
+   },
+   {
+    "code": "supervisor.teachers.read",
+    "nameAr": "متابعة المعلمات"
+   },
+   {
+    "code": "account.password.self",
+    "nameAr": "تغيير كلمة المرور من الحساب"
+   },
+   {
+    "code": "supervisor.students.read",
+    "nameAr": "عرض الطلاب في النطاق"
+   },
+   {
+    "code": "supervisor.students.create",
+    "nameAr": "إضافة طلاب في النطاق"
+   },
+   {
+    "code": "supervisor.students.edit",
+    "nameAr": "تعديل طلاب في النطاق"
+   },
+   {
+    "code": "supervisor.students.delete",
+    "nameAr": "أرشفة طلاب في النطاق"
+   },
+   {
+    "code": "supervisor.students.notes",
+    "nameAr": "إضافة ملاحظات الطلاب"
+   },
+   {
+    "code": "supervisor.circles.read",
+    "nameAr": "عرض الحلقات في النطاق"
+   },
+   {
+    "code": "supervisor.circles.create",
+    "nameAr": "إضافة حلقات في النطاق"
+   },
+   {
+    "code": "supervisor.circles.edit",
+    "nameAr": "تعديل حلقات في النطاق"
+   },
+   {
+    "code": "supervisor.circles.delete",
+    "nameAr": "أرشفة حلقات في النطاق"
+   },
+   {
+    "code": "supervisor.teachers.notes",
+    "nameAr": "إضافة ملاحظات المعلمات"
+   },
+   {
+    "code": "supervisor.attendance.requests",
+    "nameAr": "مراجعة طلبات الغياب والتصحيح"
+   },
+   {
+    "code": "supervisor.communication",
+    "nameAr": "استخدام قوالب واتساب"
+   },
+   {
+    "code": "supervisor.reports",
+    "nameAr": "تقارير الإشراف"
+   },
+   {
+    "code": "teacher.calendar",
+    "nameAr": "تقويم المعلمة الأسبوعي"
+   },
+   {
+    "code": "teacher.history.self",
+    "nameAr": "سجل حلقات المعلمة السابقة"
+   },
+   {
+    "code": "teacher.requests",
+    "nameAr": "تقديم طلبات الغياب والتصحيح"
+   },
+   {
+    "code": "reports.finance",
+    "nameAr": "الأقسام المالية في التقارير"
+   },
+   {
+    "code": "meet.view",
+    "nameAr": "عرض التسجيل والمحاضرات"
+   },
+   {
+    "code": "meet.manage",
+    "nameAr": "إدارة التسجيل وربط الحلقات"
+   },
+   {
+    "code": "meet.calendar.manage",
+    "nameAr": "ربط ومزامنة تقويم Google"
+   },
+   {
+    "code": "meet.media.view",
+    "nameAr": "مشاهدة تسجيلات الحلقات"
+   },
+   {
+    "code": "meet.media.delete",
+    "nameAr": "حذف ملفات التسجيل يدويًا"
+   },
+   {
+    "code": "meet.bot.control",
+    "nameAr": "التحكم في بوت التسجيل"
+   }
+  ]
+ }
+}

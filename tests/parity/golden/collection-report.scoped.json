@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "collection-report.scoped",
+ "case": "collection-report",
+ "role": "scoped",
+ "request": {
+  "method": "GET",
+  "path": "/api/collection-reports/95000000-0000-4000-8000-000000000001",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "message": "هذا السجل خارج نطاقك."
+  }
+ }
+}
