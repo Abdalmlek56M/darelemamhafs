@@ -83,6 +83,9 @@ html body.modal-open, html body.admin-overlay-open { overflow: hidden !important
 .t-secondary { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 46px; border-radius: 15px; padding: 11px 14px; font: inherit; font-size: 12px; font-weight: 800; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface-strong) 92%, transparent); color: var(--text); -webkit-tap-highlight-color: transparent; }
 .t-secondary:disabled { opacity: .55; }
 
+/* The bottom bar exists only on phones and tablets; on desktop it must take no room (it sat in the page flow and made it scroll). */
+.app-shell .admin-mobile-nav { display: none; }
+
 @media (max-width: 1023px) {
   html body { height: auto; min-height: 100%; overflow: auto; }
   #root { height: auto; min-height: 100dvh; }
