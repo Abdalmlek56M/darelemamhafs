@@ -19,3 +19,4 @@
 .prejoin-confirm { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.1); text-align: center; }
 .prejoin-confirm p { margin: 0; font-size: 0.9rem; }
 .prejoin-enter { min-height: 48px; }
+.prejoin-devices .secondary-button { min-height: 44px; }
