@@ -70,7 +70,8 @@ public static partial class DomainEndpoints
             {
                 read.Parameters.AddWithValue("id", id);
                 await using var reader = await read.ExecuteReaderAsync(ct);
-                if (!await reader.ReadAsync(ct)) { await tx.RollbackAsync(ct); return Results.NotFound(new { message = "الموعد غير موجود أو موجود في المهملات." }); }
+                // No explicit rollback here: the reader is still open (that made this answer 500), and disposing the transaction rolls back.
+                if (!await reader.ReadAsync(ct)) return Results.NotFound(new { message = "الموعد غير موجود أو موجود في المهملات." });
                 circleId = reader.GetGuid(0);
                 circleIsActive = reader.GetBoolean(1);
                 teacherId = reader.IsDBNull(2) ? (Guid?)null : reader.GetGuid(2);

@@ -8,9 +8,13 @@ import { dumpTables } from './table-dump.mjs';
 
 const AUDIT = 'audit_log';
 
-/** What a request did to the rows: { 'table+': rows that appeared, 'table-': rows that went }, normalised. */
-export function rowChanges(before, after) {
-  const known = uuidsIn(before);
+/**
+ * What a request did to the rows: { 'table+': rows that appeared, 'table-': rows that went }, normalised.
+ * `seedIds` are the ids both databases share (the fixture); any other id is numbered, so a row an earlier case created
+ * (its id differs per database) compares by content. Without it, every id present before the write counts as shared.
+ */
+export function rowChanges(before, after, seedIds = uuidsIn(before)) {
+  const known = seedIds;
   const [was, now] = [new RowNormalizer(known).tables(before), new RowNormalizer(known).tables(after)];
   const out = {};
   for (const table of Object.keys(now)) {
@@ -29,6 +33,8 @@ export class WriteParityRun {
 
   async run() {
     const results = [];
+    const tables = [...new Set([...this.items.flatMap((item) => item.case.tables), AUDIT])];
+    this.seedIds = uuidsIn(this.dump(this.dbA, tables));
     for (const item of this.items) results.push(await this.#one(item));
     return results;
   }
@@ -42,8 +48,8 @@ export class WriteParityRun {
     const answerA = normalizeResponse(await this.legacy.send(role, c), options);
     const answerB = normalizeResponse(await this.modern.send(role, c), options);
     const diffs = compareResponses(answerA, answerB, { shapeOnly: c.shapeOnly });
-    const deltaA = rowChanges(beforeA, this.dump(this.dbA, tables));
-    const deltaB = rowChanges(beforeB, this.dump(this.dbB, tables));
+    const deltaA = rowChanges(beforeA, this.dump(this.dbA, tables), this.seedIds);
+    const deltaB = rowChanges(beforeB, this.dump(this.dbB, tables), this.seedIds);
     const changed = Object.values(deltaA).some((lines) => lines.length > 0);
     return { id, status: answerA.status, diffs: [...diffs, ...compareTables(deltaA, deltaB)], changed };
   }
