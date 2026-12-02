@@ -11,7 +11,9 @@ export function extractConst(relativePath, name) {
   const text = readFileSync(new URL('../../../' + relativePath, import.meta.url), 'utf8');
   const match = text.match(new RegExp('const string ' + name + ' = """\\r?\\n([\\s\\S]*?)\\r?\\n\\s*""";'));
   if (!match) throw new Error('cannot extract const ' + name + ' from ' + relativePath);
-  return match[1];
+  // The committed SQL carries account-scope tokens ({{CIRCLE:col}}, {{STUDENT_SCOPE}} ...) that the
+  // host fills in per request. These suites compare row shapes for an unrestricted account.
+  return match[1].replace(/\{\{[A-Z_]+(?::[A-Za-z_.]+)?\}\}/g, 'TRUE');
 }
 
 /** Replace @name placeholders with SQL literals. */
