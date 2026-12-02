@@ -15,7 +15,7 @@ export default function StudentDialog({ ctx }: Props) {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-    const validationError = validateNewStudentStatus(ctx.studentForm.status, Boolean(ctx.editingStudent))
+    const validationError = ctx.studentForm.fullName.trim() ? validateNewStudentStatus(ctx.studentForm.status, Boolean(ctx.editingStudent)) : 'اكتب اسم الطالب.'
     if (validationError) {
       setError(validationError)
       ctx.setToast({ tone: 'error', text: validationError })

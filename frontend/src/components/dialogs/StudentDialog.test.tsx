@@ -73,6 +73,15 @@ describe('StudentDialog create-status validation', () => {
     expect(ctx.setToast).toHaveBeenCalledWith({ tone: 'error', text: INVALID_NEW_STUDENT_STATUS_MESSAGE })
   })
 
+  it('does not send a student without a name to the server', () => {
+    const ctx = makeCtx({ status: 'active' })
+    ctx.studentForm = { ...ctx.studentForm, fullName: '   ' }
+    render(<StudentDialog ctx={ctx} />)
+    fireEvent.click(screen.getByRole('button', { name: /حفظ الطالب/ }))
+    expect(ctx.saveStudent).not.toHaveBeenCalled()
+    expect(screen.getByRole('alert').textContent).toBe('اكتب اسم الطالب.')
+  })
+
   it('creates a student with an active status', () => {
     const ctx = makeCtx({ status: 'active' })
     render(<StudentDialog ctx={ctx} />)
