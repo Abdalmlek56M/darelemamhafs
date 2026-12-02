@@ -45,4 +45,15 @@ export const cases = [
   { id: 'teacher-attendance-page-past-end', method: 'GET', path: '/api/teacher-attendance?month=2026-01&page=9&pageSize=1', roles: ['manager'] },
   { id: 'teacher-attendance-no-month', method: 'GET', path: '/api/teacher-attendance', roles: ['manager'] },
   { id: 'teacher-attendance-bad-month', method: 'GET', path: '/api/teacher-attendance?month=Jan', roles: ['manager'] },
+
+  // Admin requests list (attendance.edit, whole school: a restricted account is refused). The seed has no requests, so the
+  // lists are empty; the write cases cover the rows. Unknown statuses are refused, the status is trimmed and lower-cased.
+  { id: 'admin-requests-default', method: 'GET', path: '/api/admin/requests', roles: [...READERS, 'attendanceEditor', 'owner'] },
+  { id: 'admin-requests-all', method: 'GET', path: '/api/admin/requests?status=all', roles: VIEWERS },
+  { id: 'admin-requests-approved-upper', method: 'GET', path: '/api/admin/requests?status=%20APPROVED%20', roles: ['manager'] },
+  { id: 'admin-requests-cancelled', method: 'GET', path: '/api/admin/requests?status=cancelled', roles: ['manager'] },
+  { id: 'admin-requests-blank-status', method: 'GET', path: '/api/admin/requests?status=%20', roles: ['manager'] },
+  { id: 'admin-requests-bad-status', method: 'GET', path: '/api/admin/requests?status=done', roles: ['manager', 'scopedManager'] },
+  { id: 'admin-requests-paged', method: 'GET', path: '/api/admin/requests?status=all&page=1&pageSize=2', roles: ['manager'] },
+  { id: 'admin-requests-page-past-end', method: 'GET', path: '/api/admin/requests?status=all&page=9&pageSize=2', roles: ['manager'] },
 ];

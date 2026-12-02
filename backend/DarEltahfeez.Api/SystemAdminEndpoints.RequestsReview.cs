@@ -86,29 +86,7 @@ public static partial class SystemAdminEndpoints
             if (result.Outcome != RequestReviewOutcome.Ok)
             {
                 await transaction.RollbackAsync(ct);
-                return result.Outcome switch
-                {
-                    RequestReviewOutcome.NotFound => Results.NotFound(new { message = "الطلب غير موجود." }),
-                    RequestReviewOutcome.Forbidden => Results.Json(new { message = "هذا الطلب خارج نطاقك." },
-                        statusCode: StatusCodes.Status403Forbidden),
-                    RequestReviewOutcome.AlreadyReviewed => Results.Conflict(
-                        new { message = "تمت مراجعة هذا الطلب بالفعل." }),
-                    RequestReviewOutcome.MissingSchedule => Results.ValidationProblem(
-                        new Dictionary<string, string[]> { ["request"] = ["بيانات الموعد ناقصة."] }),
-                    RequestReviewOutcome.MissingAttendance => Results.ValidationProblem(
-                        new Dictionary<string, string[]> { ["request"] = ["سجل الحضور غير موجود."] }),
-                    RequestReviewOutcome.InvalidDuration => Results.ValidationProblem(
-                        new Dictionary<string, string[]> { ["durationMinutes"] = ["المدة المقترحة غير صحيحة."] }),
-                    RequestReviewOutcome.InvalidStatus => Results.ValidationProblem(
-                        new Dictionary<string, string[]> { ["status"] = ["حالة الحضور المقترحة غير صحيحة."] }),
-                    RequestReviewOutcome.InvalidAmount => Results.ValidationProblem(
-                        new Dictionary<string, string[]> { ["amount"] = ["تعذر حساب الأجر."] }),
-                    RequestReviewOutcome.Locked => Results.Conflict(new { message =
-                        "مسير رواتب هذا الشهر مقفل. افتح المسير قبل اعتماد الطلب." }),
-                    RequestReviewOutcome.CompletedSessionExists => Results.Conflict(new { message =
-                        Dar.Common.Requests.RequestEffectApplier.CompletedSessionMessage }),
-                    _ => Results.Problem()
-                };
+                return RequestReviewReplies.Refusal(result.Outcome, RequestReviewReplies.AdminLockedMessage);
             }
 
             if (result.Type == "correction" && result.Correction is { } correction)

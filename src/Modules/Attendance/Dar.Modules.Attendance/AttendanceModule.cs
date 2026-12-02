@@ -1,3 +1,4 @@
+using Dar.Modules.Attendance.Features.AdminRequests;
 using Dar.Modules.Attendance.Features.Payroll;
 using Dar.Modules.Attendance.Features.StudentAttendance;
 using Dar.Modules.Attendance.Features.TeacherAttendance;
@@ -22,6 +23,11 @@ public static class AttendanceModule
         services.AddScoped<TeacherAttendanceMarkHandler>();
         services.AddScoped<TeacherDurationRepository>();
         services.AddScoped<TeacherDurationHandler>();
+        services.AddScoped<AdminRequestRepository>();
+        services.AddScoped<RequestEffectRestorer>();
+        services.AddScoped<AdminRequestReviewHandler>();
+        services.AddScoped<AdminRequestEditHandler>();
+        services.AddScoped<AdminRequestReopenHandler>();
         return services;
     }
 
@@ -30,6 +36,7 @@ public static class AttendanceModule
         app.MapPayrollLocks();
         app.MapStudentAttendance();
         app.MapTeacherAttendance();
+        app.MapAdminRequests();
         return app;
     }
 }
