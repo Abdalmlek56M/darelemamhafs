@@ -158,7 +158,7 @@ export default function TeacherHome({
         </>
       )}
 
-      <p className="t-footnote">كل الأوقات بتوقيت القاهرة (Africa/Cairo).</p>
+      <p className="t-footnote">كل الأوقات بتوقيت القاهرة.</p>
       <button className="t-secondary t-full" onClick={onRefresh} disabled={loading}>{loading ? 'جارٍ التحديث…' : 'تحديث'}</button>
       </div>
     </div>

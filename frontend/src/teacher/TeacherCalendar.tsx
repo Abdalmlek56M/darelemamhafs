@@ -108,7 +108,7 @@ export default function TeacherCalendar({ onBack, onOpenLive, onOpenRoster }: Pr
         </div>
       )}
 
-      <p className="t-footnote">كل الأوقات والتواريخ بتوقيت القاهرة (Africa/Cairo).</p>
+      <p className="t-footnote">كل الأوقات والتواريخ بتوقيت القاهرة.</p>
     </div>
   )
 }
