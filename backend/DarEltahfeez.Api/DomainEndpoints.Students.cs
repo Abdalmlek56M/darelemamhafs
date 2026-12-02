@@ -33,7 +33,7 @@ public static partial class DomainEndpoints
             if (wantsAccount)
             {
                 if (!principal.HasClaim("permission", "users.manage")) return Results.Forbid();
-                var accountErrors = AuthEndpoints.ValidateLinkedAccountCredentials(request.AccountUsername, request.AccountPassword, "accountUsername", "accountPassword");
+                var accountErrors = Dar.Common.Accounts.LinkedAccounts.ValidateCredentials(request.AccountUsername, request.AccountPassword, "accountUsername", "accountPassword");
                 if (accountErrors is not null) return Results.ValidationProblem(accountErrors);
             }
             await using var conn = await db.OpenConnectionAsync(ct);
@@ -52,7 +52,7 @@ public static partial class DomainEndpoints
                 if (wantsAccount)
                 {
                     var displayName = string.IsNullOrWhiteSpace(request.GuardianName) ? request.FullName.Trim() : request.GuardianName.Trim();
-                    await AuthEndpoints.CreateLinkedUserAccountAsync(
+                    await Dar.Common.Accounts.LinkedAccounts.CreateAsync(
                         conn, tx, request.AccountUsername!, displayName, request.AccountPassword!,
                         ["account.password.self"], studentId: id, guardianName: request.GuardianName,
                         guardianPhone: request.GuardianPhone, gender: NormalizeGender(request.GuardianGender), ct: ct);

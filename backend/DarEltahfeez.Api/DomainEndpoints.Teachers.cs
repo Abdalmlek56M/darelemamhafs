@@ -51,7 +51,7 @@ public static partial class DomainEndpoints
                 var notHeld = Dar.Common.Permissions.AccountAuthority.NotHeld(principal.FindAll("permission").Select(claim => claim.Value), TeacherAccountPermissions);
                 if (notHeld.Count > 0)
                     return Results.Json(new { message = "لا يمكنك إنشاء حساب بصلاحيات لا تملكها: " + string.Join("، ", notHeld) }, statusCode: StatusCodes.Status403Forbidden);
-                var accountErrors = AuthEndpoints.ValidateLinkedAccountCredentials(request.Username, request.Password);
+                var accountErrors = Dar.Common.Accounts.LinkedAccounts.ValidateCredentials(request.Username, request.Password);
                 if (accountErrors is not null) return Results.ValidationProblem(accountErrors);
             }
             await using var conn = await db.OpenConnectionAsync(ct);
@@ -65,7 +65,7 @@ public static partial class DomainEndpoints
                 var id=(Guid)(await cmd.ExecuteScalarAsync(ct) ?? throw new InvalidOperationException("لم يرجع سجل المعلمة."));
                 if (wantsAccount)
                 {
-                    await AuthEndpoints.CreateLinkedUserAccountAsync(
+                    await Dar.Common.Accounts.LinkedAccounts.CreateAsync(
                         conn, tx, request.Username!, request.FullName.Trim(), request.Password!,
                         TeacherAccountPermissions, teacherId: id, gender: NormalizeGender(request.Gender), ct: ct);
                 }
