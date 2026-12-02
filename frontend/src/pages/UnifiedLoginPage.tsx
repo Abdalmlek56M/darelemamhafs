@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import AuthPage from './AuthPage'
 import ConnectionCheckingView from './ConnectionCheckingView'
+import MotionRoot from '../components/common/MotionRoot'
 import { defaultBranding } from '../domain/defaults'
 import type { Branding, LoginCredentials, Notice, Session, SetupCredentials } from '../domain/types'
 import { request } from '../services/apiClient'
@@ -120,20 +121,22 @@ export default function UnifiedLoginPage() {
   if (gate === 'checking') return <ConnectionCheckingView branding={branding} />
 
   return (
-    <AuthPage
-      eyebrow="تسجيل الدخول"
-      mode={gate}
-      branding={branding}
-      setup={setup}
-      setSetup={setSetup}
-      login={login}
-      setLogin={setLogin}
-      saving={saving}
-      onSetup={onSetup}
-      onLogin={onLogin}
-      onQuickLogin={signInAndRedirect}
-      toast={toast}
-      clearToast={() => setToast(null)}
-    />
+    <MotionRoot>
+      <AuthPage
+        eyebrow="تسجيل الدخول"
+        mode={gate}
+        branding={branding}
+        setup={setup}
+        setSetup={setSetup}
+        login={login}
+        setLogin={setLogin}
+        saving={saving}
+        onSetup={onSetup}
+        onLogin={onLogin}
+        onQuickLogin={signInAndRedirect}
+        toast={toast}
+        clearToast={() => setToast(null)}
+      />
+    </MotionRoot>
   )
 }
