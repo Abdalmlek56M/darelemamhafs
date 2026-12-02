@@ -32,5 +32,5 @@ export async function runWriteFlow({ call, step, tag, expectNew }) {
   step(bulk.status === 200 && route(bulk) && bulk.body?.added === 2, 'POST bulk 200, two added', `${bulk.status} ${JSON.stringify(bulk.body)}`);
   const history = await call('GET', `/api/students/${student.body?.id}/history`);
   step(history.status === 200 && JSON.stringify(history.body).includes('enrollment'), 'the student history lists the enrollment');
-  return { studentIds: [student.body?.id, second.body?.id], teacherId: teacher.body?.id, circleId: circle.body?.id };
+  return { studentIds: [student.body?.id, second.body?.id], teacherId: teacher.body?.id, circleId: circle.body?.id, slotId: slot.body?.id };
 }

@@ -1,12 +1,14 @@
-// Signed-in end-to-end smoke for the routes the new host answers (Waves 1-3). Reusable on staging and, with a ZZ account,
+// Signed-in end-to-end smoke for the routes the new host answers (Waves 1-4). Reusable on staging and, with a ZZ account,
 // on production. Reads only unless SMOKE_WRITES=1 (then it creates ZZ-TEST rows through the write flow and prints their ids).
 //   SMOKE_BASE_URL   origin to test (required, nothing is built in)
 //   SMOKE_USERNAME / SMOKE_PASSWORD   a ZZ account holding the admin permissions (never printed, never stored)
 //   SMOKE_EXPECT_ROUTE   new | legacy | any (default any): the X-Dar-Route header the nginx switch adds
-//   SMOKE_WRITES=1   also run write-flow.mjs
+//   SMOKE_WRITES=1   also run write-flow.mjs and write-flow-attendance.mjs
+//   SMOKE_REQUEST_ID   (with SMOKE_WRITES) the id of a pending ZZ attendance request: it is edited, rejected and trashed
 // Exit code 0 when every check passed, 1 otherwise.
 import { FOLLOW, PUBLIC, READS, SWITCHED_PREFIXES } from './routes.mjs';
 import { runWriteFlow } from './write-flow.mjs';
+import { runAttendanceFlow } from './write-flow-attendance.mjs';
 
 const BASE = (process.env.SMOKE_BASE_URL ?? '').replace(/\/$/, '');
 const USER = process.env.SMOKE_USERNAME ?? '';
@@ -69,7 +71,8 @@ for (const { from, path: template } of FOLLOW) {
 
 if (WRITES) {
   const created = await runWriteFlow({ call, step, tag: `ZZ-TEST SMOKE ${Date.now().toString(36)}`, expectNew: EXPECT === 'new' });
-  console.log(`CREATED (clean these ZZ rows): ${JSON.stringify(created)}`);
+  const wave4 = await runAttendanceFlow({ call, step, tag: 'wave4', expectNew: EXPECT === 'new', circleId: created.circleId, requestId: process.env.SMOKE_REQUEST_ID });
+  console.log(`CREATED (clean these ZZ rows): ${JSON.stringify({ ...created, ...wave4 })}`);
 }
 const failed = results.filter((ok) => !ok).length;
 console.log(`TOTAL ${results.length} FAIL ${failed}`);

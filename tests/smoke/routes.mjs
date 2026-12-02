@@ -18,6 +18,12 @@ export const READS = [
   '/api/teachers',
   '/api/circles',
   '/api/schedule-slots',
+  // Wave 4 reads
+  '/api/admin/payroll/lock?month={month}',
+  '/api/student-attendance?month={month}',
+  '/api/student-attendance/session-summary?month={month}',
+  '/api/teacher-attendance?month={month}',
+  '/api/admin/requests?status=all',
 ];
 
 export const FOLLOW = [
@@ -31,4 +37,4 @@ export const FOLLOW = [
 export const PUBLIC = ['/health', '/'];
 
 /** Every read that must come from the new host once the nginx switch is on (the header names the host that answered). */
-export const SWITCHED_PREFIXES = ['/api/admin/', '/api/collections', '/api/finance-entry-options', '/api/collection-reports', '/api/summary/', '/api/students', '/api/teachers', '/api/circles', '/api/schedule-slots'];
+export const SWITCHED_PREFIXES = ['/api/admin/', '/api/collections', '/api/finance-entry-options', '/api/collection-reports', '/api/summary/', '/api/students', '/api/teachers', '/api/circles', '/api/schedule-slots', '/api/student-attendance', '/api/teacher-attendance'];
