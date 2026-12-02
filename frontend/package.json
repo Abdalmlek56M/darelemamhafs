@@ -5,11 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build && node scripts/stamp-sw.mjs",
-    "typecheck": "tsc -b --force",
+    "check:api-schema": "node ../packages/api-client/scripts/schema-stamp.mjs check",
+    "build": "npm run check:api-schema && tsc -b && vite build && node scripts/stamp-sw.mjs",
+    "typecheck": "npm run check:api-schema && tsc -b --force",
     "test": "vitest run",
     "preview": "vite preview",
-    "build:desktop": "tsc -b && vite build --mode desktop && node scripts/stamp-sw.mjs"
+    "build:desktop": "npm run check:api-schema && tsc -b && vite build --mode desktop && node scripts/stamp-sw.mjs"
   },
   "dependencies": {
     "framer-motion": "^12.0.0",

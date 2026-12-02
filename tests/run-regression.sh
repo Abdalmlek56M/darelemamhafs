@@ -45,6 +45,7 @@ Node suites (in run order):
   scope-route-matrix        every legacy route has a scope check or a reason (no DB)
   route-catalog             every route in code has a row in docs/route-catalog.json (no DB)
   parity-harness            parity harness unit suite: normalise, compare, record, replay (no DB)
+  api-client-schema         generated client types match the committed OpenAPI contract (no DB)
   parity-live               golden responses replayed against the legacy host on a dar_reg_parity_* DB
   sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
   charge-inactive-month     a charge on a paused or ended enrollment answers 409, not 404 (no DB)
@@ -427,6 +428,7 @@ run_suite account-authority tests/regression/account-authority/run.mjs generic
 run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
 run_suite route-catalog tests/regression/route-catalog/run.mjs generic
 run_suite parity-harness tests/regression/parity-harness/run.mjs generic
+run_suite api-client-schema tests/regression/api-client-schema/run.mjs generic
 run_suite parity-live tests/parity/run-live.mjs generic
 run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite charge-inactive-month tests/regression/charge-inactive-month/run.mjs generic

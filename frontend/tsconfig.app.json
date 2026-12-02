@@ -12,7 +12,8 @@
     "moduleDetection": "force",
     "noEmit": true,
     "jsx": "react-jsx",
-    "strict": true
+    "strict": true,
+    "paths": { "@dar/api-client": ["../packages/api-client/src/schema.d.ts"] }
   },
   "include": ["src"]
 }

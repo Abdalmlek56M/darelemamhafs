@@ -1,13 +1,8 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, LogOut } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { apiGet } from '../services/typedApi'
 import { resolvePortalPath } from '../lib/roleRedirect'
-
-type V1Session = {
-  displayName?: string
-  permissions?: string[]
-  permissionCodes?: string[]
-}
 
 export default function MemberPortalComingSoonPage() {
   const [displayName, setDisplayName] = useState('')
@@ -19,15 +14,15 @@ export default function MemberPortalComingSoonPage() {
 
   useEffect(() => {
     let mounted = true
-    request<V1Session>('/api/v1/auth/me')
+    apiGet('/api/v1/auth/me')
       .then((me) => {
         if (!mounted) return
-        const target = resolvePortalPath(me.permissions ?? me.permissionCodes ?? [])
+        const target = resolvePortalPath(me.permissionCodes)
         if (target !== '/portal') {
           window.location.replace(target)
           return
         }
-        setDisplayName(me.displayName ?? '')
+        setDisplayName(me.displayName)
         setChecking(false)
       })
       .catch(() => {

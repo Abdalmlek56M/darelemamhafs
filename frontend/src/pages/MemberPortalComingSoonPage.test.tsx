@@ -24,7 +24,7 @@ describe('MemberPortalComingSoonPage (F5)', () => {
   it('renders coming soon message and logs out to /login for guardian/student accounts', async () => {
     requestMock.mockImplementation(async (url: string) => {
       if (url === '/api/v1/auth/me') {
-        return { displayName: 'ولي الأمر أحمد', permissions: ['account.password.self'] }
+        return { displayName: 'ولي الأمر أحمد', permissionCodes: ['account.password.self'] }
       }
       return { success: true }
     })

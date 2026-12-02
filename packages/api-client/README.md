@@ -9,10 +9,27 @@ Generated TypeScript client for the Dar .NET API.
 ## Regenerate
 
 ```bash
-npm run generate
+npm ci                  # once, in this folder only (pinned openapi-typescript and openapi-fetch)
+npm run export          # build Dar.Api, start it without a database, write openapi.v1.json
+npm run generate        # openapi-typescript -> src/schema.d.ts, then stamps the contract hash
+npm run check           # no packages needed: fails when the spec and schema.d.ts disagree
 ```
 
-Never hand-write request/response types. If the contract changes, regenerate and commit both files.
+The first line of `src/schema.d.ts` records the hash of `openapi.v1.json` and of the generated body.
+`frontend` runs `npm run check:api-schema` before `build`, `build:desktop` and `typecheck`, and the
+regression suite `api-client-schema` repeats the check, so a stale or hand-edited schema never ships.
+`npm run export:check` (needs dotnet) fails when the committed spec differs from what the host serves;
+the `openapi-contract` regression suite does the same against the running host.
+
+Never hand-write request/response types. If the contract changes, export, generate and commit both files.
+
+## Frontend
+
+The frontend imports only the types (`import type { paths } from '@dar/api-client'`, a path alias in
+`frontend/tsconfig.app.json`), so it gains no runtime dependency. `frontend/src/services/typedApi.ts`
+(`apiGet`) turns those types into a checked GET on top of the existing `request` helper; the member
+portal page uses it for `/api/v1/auth/me`. A route becomes usable there once the host documents its
+JSON response with `.Produces<T>()`.
 
 ## Usage
 

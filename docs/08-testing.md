@@ -188,14 +188,13 @@ tests/Unit/Attendance/AttendanceRulesTests.cs
 
 ---
 
-## 8. Contract Tests (planned — Phase 2.5)
+## 8. Contract Tests
 
-**غير موجودة حاليًا.** `packages/api-client/openapi.v1.json` ناقص (27 path مقابل 82 mapping في `src/`) و`@dar/api-client` غير مستخدم في الواجهة؛ الأنواع مكتوبة يدويًا مؤقتًا.
+**الواقع الحالي:** `packages/api-client/openapi.v1.json` يُصدَّر من الـhost الحقيقي بلا قاعدة بيانات (`npm run export` داخل `packages/api-client`)، و`src/schema.d.ts` يُولَّد منه ويحمل في سطره الأول hash للعقد. الاختبار `api-client-schema` (بلا قاعدة، بلا حزم) يفشل إذا تغيّر العقد دون إعادة التوليد أو عُدّل الملف يدويًا، وبناء الواجهة (`build` و`typecheck`) يشغّل نفس الفحص. الاختبار `openapi-contract` يقارن الـspec المحفوظ بما يخدمه الـhost فعلًا وبفهرس المسارات `docs/route-catalog.json`.
 
-الهدف:
-- regenerate الـspec من `/api/openapi/v1.json` بعد تشغيل `src/Host/Dar.Api`.
-- Test compares generated spec with committed file → fail on diff.
-- Frontend typecheck uses generated types؛ Breaking change requires version/migration.
+الواجهة تستورد الأنواع فقط (`import type`) عبر `frontend/src/services/typedApi.ts`؛ مسار واحد مستخدم حاليًا (`/api/v1/auth/me`) كنمط، والباقي يُنقل مع كل موجة.
+
+**فهرس المسارات:** `node tests/parity/extract-routes.mjs` يكتب `docs/route-catalog.{json,md}` (كل مسارات legacy والـhost الجديد: الصلاحية، الجداول، الاختبارات الغطائية). الاختبار `route-catalog` يفشل إذا وُجد مسار في الكود بلا صف في الفهرس. حزمة التكافؤ (`tests/parity`) موصوفة في `tests/parity/README.md`.
 
 ---
 

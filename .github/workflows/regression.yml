@@ -65,6 +65,8 @@ jobs:
         run: node tests/regression/route-catalog/run.mjs
       - name: Parity harness unit suite
         run: node tests/regression/parity-harness/run.mjs
+      - name: API client schema matches the contract
+        run: node tests/regression/api-client-schema/run.mjs
       - name: Workflow structure
         run: node tests/regression/ci-workflows/run.mjs
       - name: Deploy script behaviour (media setup, backup, restore drill; fake tools)

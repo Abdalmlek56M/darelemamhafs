@@ -5,7 +5,10 @@
   "main": "index.js",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "generate": "openapi-typescript openapi.v1.json -o src/schema.d.ts",
+    "export": "node scripts/export-openapi.mjs",
+    "export:check": "node scripts/export-openapi.mjs --check",
+    "generate": "openapi-typescript openapi.v1.json -o src/schema.d.ts && node scripts/schema-stamp.mjs stamp",
+    "check": "node scripts/schema-stamp.mjs check",
     "typecheck": "tsc --noEmit"
   },
   "keywords": [],
