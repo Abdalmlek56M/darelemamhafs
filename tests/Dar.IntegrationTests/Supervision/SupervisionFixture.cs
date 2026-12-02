@@ -88,8 +88,8 @@ public sealed class SupervisionFixture : IAsyncLifetime
             INSERT INTO payments(monthly_charge_id, amount) VALUES (@ch1, 125);
 
             INSERT INTO circle_schedule_slots(id, circle_id, day_of_week, starts_at, duration_minutes, is_active) VALUES
-             (@ss1, @c1, EXTRACT(DOW FROM CURRENT_DATE)::smallint, '00:01', 60, TRUE),
-             (@ss2, @c2, EXTRACT(DOW FROM CURRENT_DATE)::smallint, '00:02', 60, TRUE);
+             (@ss1, @c1, EXTRACT(DOW FROM (now() AT TIME ZONE 'Africa/Cairo')::date)::smallint, '00:01', 60, TRUE),
+             (@ss2, @c2, EXTRACT(DOW FROM (now() AT TIME ZONE 'Africa/Cairo')::date)::smallint, '00:02', 60, TRUE);
 
             INSERT INTO teacher_attendance(id, schedule_slot_id, circle_id, teacher_id, session_date, scheduled_start,
               duration_minutes, status, hourly_rate_snapshot, payable_amount, actual_duration_minutes, pay_basis, note, is_trashed)
