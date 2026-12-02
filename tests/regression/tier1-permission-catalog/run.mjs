@@ -14,9 +14,10 @@ function parseCodes(text, startMarker, endMarker) {
 }
 const legacySource = readFileSync('backend/DarEltahfeez.Api/Security.cs', 'utf8');
 const modularSource = readFileSync('src/Common/Dar.Common/Domain/PermissionCodes.cs', 'utf8');
-const legacyCodes = new Set(parseCodes(legacySource, 'public static readonly (string Code, string NameAr)[] All ='));
-const modularCodes = new Set(parseCodes(modularSource, 'public static readonly (string Code, string NameAr)[] All ='));
-assert.deepEqual([...legacyCodes].sort(), [...modularCodes].sort(), 'legacy and modular permission catalogs drifted');
+// One catalog: the legacy name only points at Dar.Common, it must not hold a second list.
+assert.match(legacySource, /All = Dar.Common.Domain.PermissionCodes.All;/, 'legacy catalog must reuse the Dar.Common one');
+assert.equal(parseCodes(legacySource, 'public static class AppPermissions', 'public static class Passwords').length, 0, 'legacy Security.cs holds its own permission list');
+const legacyCodes = new Set(parseCodes(modularSource, 'public static readonly (string Code, string NameAr)[] All ='));
 assert.ok(legacyCodes.has('meet.bot.control'), 'legacy catalog cannot grant meet.bot.control');
 
 const frontendSource = readFileSync('frontend/src/domain/permissions.ts', 'utf8');

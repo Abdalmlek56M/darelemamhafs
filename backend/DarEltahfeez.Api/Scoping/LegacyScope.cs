@@ -6,59 +6,24 @@ using NpgsqlTypes;
 namespace DarEltahfeez.Api.Scoping;
 
 /// <summary>
-/// One place for the read-side scope rule of the legacy API. An account with no scope rows (or
-/// users.manage) sees everything, as before; a restricted account sees only its circles and the
-/// students enrolled in them. Queries bind <c>scope_all</c> and <c>scope_circles</c> through
-/// <see cref="Bind"/> and use the SQL fragments below, so the rule is written once.
+/// Legacy entry point of the read-side scope rule. The rule itself lives in
+/// <see cref="ScopeSql"/> (Dar.Common) and is shared with the new host; only the legacy
+/// write guards stay here.
 /// </summary>
-internal static partial class LegacyScope
+internal static class LegacyScope
 {
-    /// <summary>True when the circle (column or expression) is inside the bound scope.</summary>
-    public static string CircleVisible(string circleColumn) => $"(@scope_all OR {circleColumn} = ANY(@scope_circles))";
+    public static string CircleVisible(string circleColumn) => ScopeSql.CircleVisible(circleColumn);
+    public static string StudentVisible(string studentColumn) => ScopeSql.StudentVisible(studentColumn);
+    public static string TeacherVisible(string teacherColumn) => ScopeSql.TeacherVisible(teacherColumn);
+    public static string Apply(string sql) => ScopeSql.Apply(sql);
 
-    /// <summary>True when the student has a live enrollment in a circle inside the bound scope.</summary>
-    public static string StudentVisible(string studentColumn) =>
-        $"(@scope_all OR EXISTS(SELECT 1 FROM circle_enrollments scope_ce JOIN circles scope_c ON scope_c.id=scope_ce.circle_id " +
-        $"WHERE scope_ce.student_id={studentColumn} AND scope_ce.is_trashed=FALSE AND scope_c.is_trashed=FALSE " +
-        "AND scope_c.id = ANY(@scope_circles)))";
+    public static Task<NpgsqlCommand> CommandAsync(NpgsqlDataSource db, ClaimsPrincipal principal, string sql, CancellationToken ct) =>
+        ScopeSql.CommandAsync(db, principal, sql, ct);
 
-    /// <summary>True when the teacher (column or expression) is inside the bound scope.</summary>
-    public static string TeacherVisible(string teacherColumn) => $"(@scope_all OR {teacherColumn} = ANY(@scope_teachers))";
+    public static Task<AccessScope> LoadAsync(NpgsqlDataSource db, ClaimsPrincipal principal, CancellationToken ct) =>
+        ScopeSql.LoadAsync(db, principal, ct);
 
-    /// <summary>Replaces {{CIRCLE:col}}, {{TEACHER:col}} and {{STUDENT:col}} tokens with the fragments above.</summary>
-    public static string Apply(string sql) => Tokens().Replace(sql, match => match.Groups[1].Value switch
-    {
-        "CIRCLE" => CircleVisible(match.Groups[2].Value),
-        "TEACHER" => TeacherVisible(match.Groups[2].Value),
-        _ => StudentVisible(match.Groups[2].Value),
-    });
-
-    [System.Text.RegularExpressions.GeneratedRegex(@"\{\{(CIRCLE|TEACHER|STUDENT):([A-Za-z_.]+)\}\}")]
-    private static partial System.Text.RegularExpressions.Regex Tokens();
-
-    /// <summary>A command whose scope tokens are replaced and whose scope parameters are bound.</summary>
-    public static async Task<NpgsqlCommand> CommandAsync(NpgsqlDataSource db, ClaimsPrincipal principal, string sql, CancellationToken ct)
-    {
-        var scope = await LoadAsync(db, principal, ct);
-        var command = db.CreateCommand(Apply(sql));
-        Bind(command, scope);
-        return command;
-    }
-
-    public static async Task<AccessScope> LoadAsync(NpgsqlDataSource db, ClaimsPrincipal principal, CancellationToken ct)
-    {
-        await using var connection = await db.OpenConnectionAsync(ct);
-        return await ScopeLoader.LoadAsync(connection, principal, ct);
-    }
-
-    public static void Bind(NpgsqlCommand command, AccessScope scope)
-    {
-        command.Parameters.AddWithValue("scope_all", scope.All);
-        command.Parameters.Add(new NpgsqlParameter("scope_circles", NpgsqlDbType.Array | NpgsqlDbType.Uuid)
-            { Value = scope.All ? Array.Empty<Guid>() : scope.CircleIds });
-        command.Parameters.Add(new NpgsqlParameter("scope_teachers", NpgsqlDbType.Array | NpgsqlDbType.Uuid)
-            { Value = scope.All ? Array.Empty<Guid>() : scope.TeacherIds });
-    }
+    public static void Bind(NpgsqlCommand command, AccessScope scope) => ScopeSql.Bind(command, scope);
 
     /// <summary>
     /// 403 unless every student is already inside the account's scope or has no live enrollment at all

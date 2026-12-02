@@ -10,7 +10,7 @@ const api = join(here, '..', '..', '..', 'backend', 'DarEltahfeez.Api');
 const matrix = JSON.parse(readFileSync(join(here, 'matrix.json'), 'utf8'));
 const strict = process.argv.includes('--strict');
 
-const catalog = new Set([...readFileSync(join(api, 'Security.cs'), 'utf8').matchAll(/\("([a-z.]+)", "/g)].map((m) => m[1]));
+const catalog = new Set([...readFileSync(join(here, '..', '..', '..', 'src', 'Common', 'Dar.Common', 'Domain', 'PermissionCodes.cs'), 'utf8').matchAll(/\("([a-z.]+)", "/g)].map((m) => m[1]));
 const composite = new Set(['schedule.access', 'attendance.access']);
 const routes = legacyRoutes(api);
 const failures = [];
