@@ -1,3 +1,4 @@
+using Dar.Common.Audit;
 using System.Security.Claims;
 using Dar.Common.Accounts;
 using Dar.Common.Domain;
@@ -77,8 +78,7 @@ public sealed class StudentSaveHandler(NpgsqlDataSource db, StudentWriteReposito
         catch (PostgresException ex) when (ex.SqlState == "23503") { return Results.NotFound(); }
     }
 
-    internal static Guid ActorOf(ClaimsPrincipal user) =>
-        Guid.TryParse(user.FindFirstValue(ClaimTypes.NameIdentifier), out var id) ? id : Guid.Empty;
+    internal static Guid ActorOf(ClaimsPrincipal user) => AuditActor.IdOrEmpty(user);
 
     private static Task CreateGuardianAccountAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid studentId, StudentWriteRequest r, CancellationToken ct)
     {

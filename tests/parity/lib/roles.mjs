@@ -14,6 +14,8 @@ export const ROLES = {
   academic: { username: 'zz_parity_academic', permissions: ['dashboard.read', 'students.read', 'teachers.read', 'circles.read', 'schedule.read', 'attendance.read', 'audit.read'] },
   // Wave 2 writes: may create and edit the roster and the schedule but has no money rights (finance.read / finance.edit).
   editor: { username: 'zz_parity_editor', permissions: ['dashboard.read', 'students.read', 'students.create', 'students.edit', 'teachers.read', 'teachers.create', 'teachers.edit', 'circles.read', 'circles.create', 'circles.edit', 'schedule.read', 'schedule.edit'] },
+  // Wave 3 enrollments: may enroll and change enrollments but has no money rights and no circles.edit (cannot open a closed circle).
+  enroller: { username: 'zz_parity_enroller', permissions: ['dashboard.read', 'students.read', 'students.edit', 'circles.read'] },
   anonymous: { username: null, permissions: [] },
 };
 export const ROLE_NAMES = Object.keys(ROLES);
