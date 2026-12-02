@@ -51,6 +51,7 @@ Node suites (in run order):
   parity-writes             the same write sent to the legacy host and to the new host on two cloned dar_reg_parity_* DBs: answers, rows and audit rows must match
   nginx-wave1-routes        the Wave 1 nginx switch names only routes both hosts serve, GET only (no DB)
   nginx-wave2-routes        the Wave 2 nginx switch (reads and writes) names only routes both hosts serve per method (no DB)
+  signed-in-smoke           the signed-in smoke (tests/smoke) names only routes the new host serves and holds no origin or password (no DB)
   sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
   charge-inactive-month     a charge on a paused or ended enrollment answers 409, not 404 (no DB)
   trash-list-order          the trash list shows a parent before its children (no DB)
@@ -473,6 +474,7 @@ run_suite parity-live tests/parity/run-live.mjs generic
 run_parity_writes
 run_suite nginx-wave1-routes tests/regression/nginx-wave1-routes/run.mjs generic
 run_suite nginx-wave2-routes tests/regression/nginx-wave2-routes/run.mjs generic
+run_suite signed-in-smoke tests/regression/signed-in-smoke/run.mjs generic
 run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite charge-inactive-month tests/regression/charge-inactive-month/run.mjs generic
 run_suite trash-list-order tests/regression/trash-list-order/run.mjs generic
