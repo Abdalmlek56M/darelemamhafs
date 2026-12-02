@@ -36,7 +36,7 @@ public sealed class PayrollLockBoundaryTests
     }
 
     [Fact]
-    public async Task The_check_inside_a_transaction_agrees_with_the_pooled_check_on_month_edges()
+    public async Task The_check_inside_a_transaction_agrees_with_the_check_outside_one_on_month_edges()
     {
         if (string.IsNullOrWhiteSpace(IntegrationDatabase.Require())) return;
         await using var dataSource = NpgsqlDataSource.Create(IntegrationDatabase.Require()!);
@@ -44,13 +44,14 @@ public sealed class PayrollLockBoundaryTests
         try
         {
             await using var connection = await dataSource.OpenConnectionAsync();
+            await using var other = await dataSource.OpenConnectionAsync();
             await using var transaction = await connection.BeginTransactionAsync();
             foreach (var month in states.Keys)
                 foreach (var edge in new[] { month, month.AddDays(-1), month.AddMonths(1).AddDays(-1), month.AddMonths(1) })
                 {
                     var inside = await PayrollLocks.IsLockedAsync(connection, transaction, edge, CancellationToken.None);
-                    var pooled = await PayrollLocks.IsLockedAsync(dataSource, edge, CancellationToken.None);
-                    Assert.True(inside == pooled, $"edge {edge:yyyy-MM-dd}: transaction {inside}, pooled {pooled}");
+                    var outside = await PayrollLocks.IsLockedAsync(other, null, edge, CancellationToken.None);
+                    Assert.True(inside == outside, $"edge {edge:yyyy-MM-dd}: transaction {inside}, outside {outside}");
                 }
         }
         finally { await CleanAsync(dataSource); }

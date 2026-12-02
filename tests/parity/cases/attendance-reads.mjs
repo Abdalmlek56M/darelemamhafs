@@ -37,4 +37,12 @@ export const cases = [
   { id: 'student-session-summary-paged', method: 'GET', path: '/api/student-attendance/session-summary?month=2026-01&page=2&pageSize=2', roles: VIEWERS },
   { id: 'student-session-summary-page-past-end', method: 'GET', path: '/api/student-attendance/session-summary?month=2026-01&page=40&pageSize=5', roles: ['manager'] },
   { id: 'student-session-summary-no-month', method: 'GET', path: '/api/student-attendance/session-summary', roles: ['manager'] },
+
+  // Teacher attendance of a month: the rate and the pay appear only for accounts with finance.read (manager yes, academic and attendance no).
+  { id: 'teacher-attendance-month', method: 'GET', path: '/api/teacher-attendance?month=2026-01', roles: [...READERS, 'attendanceEditor'] },
+  { id: 'teacher-attendance-empty-month', method: 'GET', path: '/api/teacher-attendance?month=2030-01', roles: ['manager'] },
+  { id: 'teacher-attendance-paged', method: 'GET', path: '/api/teacher-attendance?month=2026-01&page=2&pageSize=1', roles: VIEWERS },
+  { id: 'teacher-attendance-page-past-end', method: 'GET', path: '/api/teacher-attendance?month=2026-01&page=9&pageSize=1', roles: ['manager'] },
+  { id: 'teacher-attendance-no-month', method: 'GET', path: '/api/teacher-attendance', roles: ['manager'] },
+  { id: 'teacher-attendance-bad-month', method: 'GET', path: '/api/teacher-attendance?month=Jan', roles: ['manager'] },
 ];

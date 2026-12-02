@@ -14,18 +14,10 @@ public static class PayrollLocks
         WHERE billing_month=date_trunc('month',@date::date)::date;
         """;
 
-    /// <summary>Checks on the caller's connection, inside its transaction when one is given (so the answer belongs to the same snapshot as the write).</summary>
+    /// <summary>Checks on the caller's connection, inside its transaction when one is given, so the check and the write it guards run on one connection.</summary>
     public static async Task<bool> IsLockedAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, DateOnly date, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(Sql, connection, transaction);
-        command.Parameters.AddWithValue("date", date);
-        return await command.ExecuteScalarAsync(ct) is true;
-    }
-
-    /// <summary>Checks on a pooled connection, outside any transaction (the legacy host's mark-attendance route still does).</summary>
-    public static async Task<bool> IsLockedAsync(NpgsqlDataSource dataSource, DateOnly date, CancellationToken ct)
-    {
-        await using var command = dataSource.CreateCommand(Sql);
         command.Parameters.AddWithValue("date", date);
         return await command.ExecuteScalarAsync(ct) is true;
     }

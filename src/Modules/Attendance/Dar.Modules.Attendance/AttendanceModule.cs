@@ -1,5 +1,6 @@
 using Dar.Modules.Attendance.Features.Payroll;
 using Dar.Modules.Attendance.Features.StudentAttendance;
+using Dar.Modules.Attendance.Features.TeacherAttendance;
 using Dar.Modules.Attendance.Persistence;
 
 namespace Dar.Modules.Attendance;
@@ -16,6 +17,11 @@ public static class AttendanceModule
         services.AddScoped<StudentSessionSummaryRepository>();
         services.AddScoped<StudentAttendanceWriteRepository>();
         services.AddScoped<StudentAttendanceMarkHandler>();
+        services.AddScoped<TeacherAttendanceReadRepository>();
+        services.AddScoped<TeacherAttendanceWriteRepository>();
+        services.AddScoped<TeacherAttendanceMarkHandler>();
+        services.AddScoped<TeacherDurationRepository>();
+        services.AddScoped<TeacherDurationHandler>();
         return services;
     }
 
@@ -23,6 +29,7 @@ public static class AttendanceModule
     {
         app.MapPayrollLocks();
         app.MapStudentAttendance();
+        app.MapTeacherAttendance();
         return app;
     }
 }

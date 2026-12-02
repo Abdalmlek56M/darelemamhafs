@@ -77,19 +77,41 @@ check('W5 legacy duration edit: present only, 15 to 360 minutes, audit in the tr
   assert.match(body, /savedStatus != "present"/);
   assert.match(body, /AuditLogWriter\.WriteAsync\(conn, tx/);
   assert.match(body, /MoneyRules\.TryCalculateTeacherPayableAmount\(hourlyRateSnapshot, request\.DurationMinutes/);
-  // GAP DATA-07 (task 5.4): the session and its pay basis are not updated, and the month check
-  // runs on a separate connection (RACE-01, task 5.2).
+  // GAP DATA-07 (task 5.4): the session and its pay basis are not updated. The month check (RACE-01, task 5.2)
+  // now runs on the transaction's own connection, after the row is locked.
   assert.doesNotMatch(body, /teacher_sessions/);
-  assert.match(body, /PayrollLockService\.IsLockedAsync\(db, sessionDate, ct\)/);
+  assert.match(body, /PayrollLocks\.IsLockedAsync\(conn, tx, sessionDate, ct\)/);
+  assert.doesNotMatch(body, /PayrollLockService/);
+});
+
+check('W5b new host duration edit: same rules, month check inside the transaction after the row lock', () => {
+  const body = read('src/Modules/Attendance/Dar.Modules.Attendance/Features/TeacherAttendance/TeacherDurationHandler.cs');
+  assert.match(body, /DurationMinutes is < 15 or > 360/);
+  assert.match(body, /row\.Status != "present"/);
+  assert.match(body, /LockAsync\(conn, tx, id, ct\)[\s\S]*PayrollLocks\.IsLockedAsync\(conn, tx, row\.SessionDate, ct\)[\s\S]*TryCalculateTeacherPayableAmount/);
+  assert.match(body, /AuditLogWriter\.WriteAsync\(conn, tx/);
+  assert.doesNotMatch(body, /teacher_sessions/);
 });
 
 check('W5 legacy mark by slot: month check, substitute note, pay from the snapshot rate', () => {
   const body = between(legacy, 'تاريخ الحصة لا يطابق يوم الموعد');
-  assert.match(body, /PayrollLockService\.IsLockedAsync\(db, request\.SessionDate, ct\)/);
+  assert.match(body, /PayrollLocks\.IsLockedAsync\(conn, tx, request\.SessionDate, ct\)/);
+  assert.doesNotMatch(body, /PayrollLockService/);
   assert.match(body, /بديلة عن/);
   assert.match(body, /ON CONFLICT \(schedule_slot_id, session_date\) WHERE is_trashed = FALSE DO UPDATE/);
   assert.match(body, /payable_amount=CASE WHEN EXCLUDED\.status='present' THEN @conflictPayable ELSE 0 END/);
   assert.match(body, /request\.SessionDate > DateOnly\.FromDateTime\(DateTime\.Today\)/);
+});
+
+check('W5c new host mark by slot: month check on the transaction connection, same note and pay rules', () => {
+  const handler = read('src/Modules/Attendance/Dar.Modules.Attendance/Features/TeacherAttendance/TeacherAttendanceMarkHandler.cs');
+  const rules = read('src/Modules/Attendance/Dar.Modules.Attendance/Domain/TeacherAttendanceRules.cs');
+  const repo = read('src/Modules/Attendance/Dar.Modules.Attendance/Persistence/TeacherAttendanceWriteRepository.cs');
+  assert.match(handler, /PayrollLocks\.IsLockedAsync\(conn, tx, request\.SessionDate, ct\)/);
+  assert.match(handler, /request\.SessionDate > DateOnly\.FromDateTime\(DateTime\.Today\)/);
+  assert.match(rules, /بديلة عن/);
+  assert.match(repo, /ON CONFLICT \(schedule_slot_id, session_date\) WHERE is_trashed = FALSE DO UPDATE/);
+  assert.match(repo, /payable_amount=CASE WHEN EXCLUDED\.status='present' THEN @conflictPayable ELSE 0 END/);
 });
 
 // Writer 6: restore of a request effect (legacy trash and history).

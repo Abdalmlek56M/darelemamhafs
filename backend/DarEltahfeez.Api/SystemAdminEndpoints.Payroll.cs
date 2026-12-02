@@ -75,9 +75,6 @@ public static partial class SystemAdminEndpoints
         }).RequireAuthorization("users.manage").AddEndpointFilter<ScopedAccessEndpointFilter>();
     }
 
-    internal static Task<bool> IsPayrollLockedAsync(NpgsqlDataSource db, DateOnly sessionDate, CancellationToken ct) =>
-        PayrollLockService.IsLockedAsync(db, sessionDate, ct);
-
     private static async Task<object> LoadPayrollLockAsync(NpgsqlDataSource db, DateOnly month, CancellationToken ct)
     {
         await using var command = db.CreateCommand("""
