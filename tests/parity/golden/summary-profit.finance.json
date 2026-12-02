@@ -1,0 +1,74 @@
+{
+ "schema": 1,
+ "id": "summary-profit.finance",
+ "case": "summary-profit",
+ "role": "finance",
+ "request": {
+  "method": "GET",
+  "path": "/api/summary/profit?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "circles": [
+    {
+     "advertising": 52.5,
+     "billed": 400,
+     "circleId": "<uuid#1>",
+     "circleName": "ZZ-TEST Circle A",
+     "collected": 320,
+     "linkedExpenses": 0,
+     "net": 260,
+     "teacherPay": 87.5,
+     "uncharged": 0
+    },
+    {
+     "advertising": 0,
+     "billed": 0,
+     "circleId": "<uuid#2>",
+     "circleName": "ZZ-TEST Circle B",
+     "collected": 0,
+     "linkedExpenses": 75.25,
+     "net": -75.25,
+     "teacherPay": 0,
+     "uncharged": 1
+    }
+   ],
+   "dashboard": {
+    "advertising": 52.5,
+    "balance": 80,
+    "billed": 400,
+    "collected": 320,
+    "net": 144.75,
+    "otherExpenses": 115.25,
+    "teacherPay": 87.5,
+    "unmarkedPastSessions": 5,
+    "withoutChargeCount": 1
+   },
+   "month": "2026-01",
+   "teachers": [
+    {
+     "avgHourlyRate": 43.75,
+     "hours": 2,
+     "payable": 87.5,
+     "sessions": 2,
+     "teacherId": "<uuid#3>",
+     "teacherName": "ZZ-TEST Teacher One"
+    },
+    {
+     "avgHourlyRate": 0,
+     "hours": 0,
+     "payable": 0,
+     "sessions": 0,
+     "teacherId": "<uuid#4>",
+     "teacherName": "ZZ-TEST Teacher Two"
+    }
+   ]
+  }
+ }
+}
