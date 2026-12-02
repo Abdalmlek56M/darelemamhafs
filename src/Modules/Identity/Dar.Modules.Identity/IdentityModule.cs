@@ -5,6 +5,7 @@ using Dar.Modules.Identity.Abstractions;
 using Dar.Modules.Identity.Features.ChangePassword;
 using Dar.Modules.Identity.Features.GetCurrentUser;
 using Dar.Modules.Identity.Features.GoogleSignIn;
+using Dar.Modules.Identity.Features.ListPermissions;
 using Dar.Modules.Identity.Features.Logout;
 using Dar.Modules.Identity.Features.PasswordSignIn;
 using Dar.Modules.Identity.Features.RequestEmailOtp;
@@ -201,6 +202,7 @@ public static class IdentityModule
         group.MapLogout();
 
         app.MapSetUserEmail();
+        app.MapListPermissions();
 
         return app;
     }
