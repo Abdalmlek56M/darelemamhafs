@@ -44,6 +44,8 @@ Node suites (in run order):
   account-authority         one rule: edit only accounts at or below your permissions (no DB)
   scope-route-matrix        every legacy route has a scope check or a reason (no DB)
   route-catalog             every route in code has a row in docs/route-catalog.json (no DB)
+  parity-harness            parity harness unit suite: normalise, compare, record, replay (no DB)
+  parity-live               golden responses replayed against the legacy host on a dar_reg_parity_* DB
   sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
   charge-inactive-month     a charge on a paused or ended enrollment answers 409, not 404 (no DB)
   trash-list-order          the trash list shows a parent before its children (no DB)
@@ -220,6 +222,8 @@ suite_env() {
     "P28A_BASE_URL=http://127.0.0.1:$PORT_OLD"
     "P28B_BASE_URL=http://127.0.0.1:$PORT_OLD" "P28B_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "P28B_NEW_URL=http://127.0.0.1:$PORT_NEW" "P28B_SETUP_TOKEN=$SETUP_TOKEN" "P28B_PASSWORD=P28B-StrongPass!"
     "P29_BASE_URL=http://127.0.0.1:$PORT_OLD" "P29_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "P29_NEW_URL=http://127.0.0.1:$PORT_NEW" "P29_SETUP_TOKEN=$SETUP_TOKEN" "P29_PASSWORD=P29-StrongPass!"
+    "DAR_PARITY_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "DAR_PARITY_NEW_URL=http://127.0.0.1:$PORT_NEW" "DAR_PARITY_SETUP_TOKEN=$SETUP_TOKEN" "DAR_PARITY_PASSWORD=RegressionStrong!"
+    "DAR_PARITY_MODE=${DAR_PARITY_MODE:-replay}" "DAR_PARITY_TARGET=${DAR_PARITY_TARGET:-legacy}"
   )
 }
 
@@ -422,6 +426,8 @@ run_suite audit-redaction tests/regression/audit-redaction/run.mjs generic
 run_suite account-authority tests/regression/account-authority/run.mjs generic
 run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
 run_suite route-catalog tests/regression/route-catalog/run.mjs generic
+run_suite parity-harness tests/regression/parity-harness/run.mjs generic
+run_suite parity-live tests/parity/run-live.mjs generic
 run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite charge-inactive-month tests/regression/charge-inactive-month/run.mjs generic
 run_suite trash-list-order tests/regression/trash-list-order/run.mjs generic
