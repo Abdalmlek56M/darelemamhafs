@@ -1,3 +1,4 @@
+using Dar.Common.Security;
 using System.Security.Claims;
 using Dar.Common.Domain;
 using Dar.Modules.Identity.Abstractions;

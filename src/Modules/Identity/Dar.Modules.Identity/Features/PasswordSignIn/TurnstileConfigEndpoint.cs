@@ -1,4 +1,4 @@
-using Dar.Modules.Identity.Infrastructure;
+using Dar.Common.Security;
 using Microsoft.AspNetCore.RateLimiting;
 
 namespace Dar.Modules.Identity.Features.PasswordSignIn;

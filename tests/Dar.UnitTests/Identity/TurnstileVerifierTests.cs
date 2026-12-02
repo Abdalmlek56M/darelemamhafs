@@ -1,5 +1,5 @@
 using System.Net;
-using Dar.Modules.Identity.Infrastructure;
+using Dar.Common.Security;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging.Abstractions;
 

@@ -4,8 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Logging;
 
-namespace Dar.Modules.Identity.Infrastructure;
+namespace Dar.Common.Security;
 
 public enum TurnstileCheck
 {
@@ -17,7 +18,7 @@ public enum TurnstileCheck
 }
 
 /// <summary>
-/// P1-1 phase 2: Cloudflare Turnstile server-side verification.
+/// P1-1 phase 2: Cloudflare Turnstile server-side verification, shared by the legacy login and the Identity module.
 /// The secret is read only from configuration/environment and is never logged.
 /// </summary>
 public sealed class TurnstileVerifier(
