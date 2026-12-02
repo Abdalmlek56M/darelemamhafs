@@ -312,30 +312,55 @@ public sealed class SupervisionAccessTests(SupervisionFixture fixture) : IClassF
     }
 
     [Fact]
-    public async Task Supervisor_CanAddStudentToScopedCircle()
+    public async Task Supervisor_CanAddUnassignedStudentToScopedCircle()
     {
+        var free = Guid.NewGuid();
+        await using var connection = new NpgsqlConnection(fixture.ConnectionString);
+        await connection.OpenAsync();
+        await using (var seed = new NpgsqlCommand(
+            "INSERT INTO students(id, student_code, full_name, guardian_name, guardian_phone, status, joined_on) " +
+            "VALUES (@id, 'S9', 'طالبة غير مسجلة', 'ولي', '01000000019', 'active', CURRENT_DATE);", connection))
+        {
+            seed.Parameters.AddWithValue("id", free);
+            await seed.ExecuteNonQueryAsync();
+        }
+
         using var client = Client();
         await LoginAsync(client, "scope_c1");
         try
         {
             var add = await client.PostAsJsonAsync($"/api/v1/supervisor/circles/{SupervisionFixture.C1}/students",
-                new { studentIds = new[] { SupervisionFixture.S2 } });
+                new { studentIds = new[] { free } });
             Assert.Equal(HttpStatusCode.OK, add.StatusCode);
             var result = await add.Content.ReadFromJsonAsync<JsonElement>();
             Assert.Equal(1, result.GetProperty("added").GetInt32());
 
             var detail = await GetJson(client, $"/api/v1/supervisor/circles/{SupervisionFixture.C1}");
-            Assert.Contains(detail.GetProperty("roster").EnumerateArray(), row => row.GetProperty("id").GetGuid() == SupervisionFixture.S2);
+            Assert.Contains(detail.GetProperty("roster").EnumerateArray(), row => row.GetProperty("id").GetGuid() == free);
         }
         finally
         {
-            await using var connection = new NpgsqlConnection(fixture.ConnectionString);
-            await connection.OpenAsync();
-            await using var cleanup = new NpgsqlCommand("DELETE FROM circle_enrollments WHERE student_id=@student AND circle_id=@circle;", connection);
-            cleanup.Parameters.AddWithValue("student", SupervisionFixture.S2);
-            cleanup.Parameters.AddWithValue("circle", SupervisionFixture.C1);
-            await cleanup.ExecuteNonQueryAsync();
+            foreach (var sql in new[] { "DELETE FROM circle_enrollments WHERE student_id=@id;", "DELETE FROM students WHERE id=@id;" })
+            {
+                await using var cleanup = new NpgsqlCommand(sql, connection);
+                cleanup.Parameters.AddWithValue("id", free);
+                await cleanup.ExecuteNonQueryAsync();
+            }
         }
+    }
+
+    [Fact]
+    public async Task Supervisor_CannotPullStudentOfAnotherScopeIntoScopedCircle()
+    {
+        // S2 is enrolled only in C2, which the scoped supervisor does not supervise.
+        using var client = Client();
+        await LoginAsync(client, "scope_c1");
+        var add = await client.PostAsJsonAsync($"/api/v1/supervisor/circles/{SupervisionFixture.C1}/students",
+            new { studentIds = new[] { SupervisionFixture.S2 } });
+        Assert.Equal(HttpStatusCode.OK, add.StatusCode);
+        var result = await add.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(0, result.GetProperty("added").GetInt32());
+        Assert.Equal(1, result.GetProperty("skipped").GetInt32());
     }
 
     private static async Task<JsonElement> GetJson(HttpClient client, string path)
