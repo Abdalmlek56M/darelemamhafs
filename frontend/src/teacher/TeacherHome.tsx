@@ -78,7 +78,7 @@ export default function TeacherHome({
           <p className="t-muted">حلقاتك اليوم — كل شيء في مكان واحد.</p>
         </div>
         <div className="t-header-actions">
-          <TourLauncher tour={teacherTour} userId={tourUserId} auto className="t-icon-button" />
+          <TourLauncher tour={teacherTour} userId={tourUserId} auto />
           <button className="t-icon-button" aria-label="التنبيهات" onClick={onNotifications}><Bell size={20} /></button>
           <button className="t-icon-button" aria-label="تسجيل الخروج" onClick={onLogout}><LogOut size={18} /></button>
         </div>
