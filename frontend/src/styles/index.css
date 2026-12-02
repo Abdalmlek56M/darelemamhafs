@@ -1,4 +1,5 @@
 /* Shared base: loaded for every route (home, login, portal, room, teacher, supervisor, admin). */
+@import './fonts.css';
 @import './tokens.css';
 @import './foundation.css';
 @import './students.css';

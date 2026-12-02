@@ -270,7 +270,15 @@ app.Use(async (context, next) =>
 });
 // UI assets are static; all data still comes from permission-protected API endpoints.
 app.UseDefaultFiles();
-app.UseStaticFiles();
+app.UseStaticFiles(new StaticFileOptions
+{
+    // Self-hosted fonts never change under the same name (rename on update), so they cache for a year.
+    OnPrepareResponse = ctx =>
+    {
+        if (ctx.Context.Request.Path.StartsWithSegments("/fonts"))
+            ctx.Context.Response.Headers["Cache-Control"] = "public, max-age=31536000, immutable";
+    },
+});
 app.UseMiddleware<ApiRequestLoggingMiddleware>();
 app.UseMiddleware<SameOriginGuardMiddleware>();
 app.UseRateLimiter();
