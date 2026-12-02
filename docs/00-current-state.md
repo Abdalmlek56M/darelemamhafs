@@ -9,8 +9,8 @@
 
 - **الإنتاج (حسب سجل النشر، 2 Dec 2026):** `d7fd587`، deploy `20261202-111820`، ledger **51/51** (آخر ملف 050)، وغرف LiveKit مفعّلة، وجذر الوسائط الدائم مضبوط. تفاصيل النشرات آخر الملف.
 - **`main`:** المنشور على الإنتاج ثم تحديثات وثائق، ويحمل غرفة الاجتماع v2 (الدفعات A وB وC، `docs/checkpoints/room-v2-batch-c-1.0.md`).
-- **غير منشور:** تحسينات حفظ الوسائط والنسخ الاحتياطي وCI على فرع محلي؛ لم تُدفع ولم تُجرَّب على خادم.
-- **نقطة الاستئناف:** تجربة النسخ والاسترجاع ومسار الوسائط على staging (`docs/runbooks/backup-restore.md`)، ثم الانحدار الكامل، ثم النشر بموافقة المالك.
+- **غير منشور:** فرع `night/review2` (مراجعة وظيفية: طلبات المعلم، سلة المحذوفات، الرواتب المقفلة، التدقيق، لمس الجوال) جُرّب على staging فقط ولم يُنشر على الإنتاج.
+- **نقطة الاستئناف:** الإنتاج يعمل على `main` 3bc85bb؛ المطلوب قرار المالك لنشر `night/review2` (انظر HANDOFF).
 <!-- current-state:end -->
 
 ---
@@ -32,7 +32,7 @@
 | Backend (جديد) | `Dar.slnx`: `src/Host/Dar.Api` على 5081 — `/api/v1/*` (Identity + Secretariat + Teaching + Meet) |
 | قاعدة البيانات | PostgreSQL 17 — `public` schema — **51 migration في المستودع (001→050؛ 039 مقسمة 039a/039b؛ 050 أحدث ملف)** |
 | النشر | Ubuntu 24.04 + Nginx + Certbot + systemd + منافذ داخلية 5080/5081؛ staging منفصل على نفس الـhost (`docs/staging-environment.md`) |
-| الاختبارات | backend unit (`Dar.UnitTests` على Linux/CI) + integration (Testcontainers) + 48 suite في `tests/run-regression.sh`؛ frontend **73 ملف / 269 اختبار Vitest** (Testing Library + jsdom) |
+| الاختبارات | backend unit (`Dar.UnitTests` على Linux/CI) + integration (Testcontainers) + 65 suite في `tests/run-regression.sh`؛ frontend **111 ملف / 430 اختبار Vitest** (Testing Library + jsdom) |
 | اللغة | العربية فقط الآن — الإنجليزية مؤجلة (ADR-0004) |
 
 ---
@@ -58,11 +58,11 @@
 
 | المجلد | المحتوى | ملاحظات |
 |---|---|---|
-| `backend/DarEltahfeez.Api/` | 77 ملف C# — 105 route mapping — كل الإدارة/المالية/الحضور/التقارير (partials بعد Z1) | لا يزال مصدر معظم الوظائف |
-| `src/Host/Dar.Api/` + `src/Modules/*` | 128 ملف C# — Identity/Secretariat/Teaching/**Meet** — 82 route mapping | هوست جديد + وحدات؛ Meet = تقويم Google + أحداث + نطاق تسجيل (3.1) |
-| `frontend/src/` | 180 ملف TS/TSX (82 ts + 98 tsx) — SPA واحدة تحمل admin + teacher + supervisor + home | admin: `App.tsx`/`SystemAdminView.tsx`/`pages/` + `meet/` — teacher/supervisor: `teacher/` |
+| `backend/DarEltahfeez.Api/` | 95 ملف C# — 107 route mapping — كل الإدارة/المالية/الحضور/التقارير (partials بعد Z1) | لا يزال مصدر معظم الوظائف |
+| `src/Host/Dar.Api/` + `src/Modules/*` | 181 ملف C# — Identity/Secretariat/Teaching/**Meet** — 110 route mapping | هوست جديد + وحدات؛ Meet = تقويم Google + أحداث + نطاق تسجيل (3.1) |
+| `frontend/src/` | 292 ملف TS/TSX (140 ts + 152 tsx) — SPA واحدة تحمل admin + teacher + supervisor + home | admin: `App.tsx`/`SystemAdminView.tsx`/`pages/` + `meet/` — teacher/supervisor: `teacher/` |
 | `database/` | 51 ملف SQL مرتّب + ledger في `web_schema_migrations` | legacy `schema_migrations` متوقف عند 16 |
-| `tests/` | UnitTests + IntegrationTests (Testcontainers) + `tests/regression` (node/bash، 48 suite) | PowerShell runners/catalog **أُزيلت** |
+| `tests/` | UnitTests + IntegrationTests (Testcontainers) + `tests/regression` (node/bash، 65 suite) | PowerShell runners/catalog **أُزيلت** |
 | `deploy/` | Nginx/systemd/backup/setup/update scripts + `deploy/lib` (split قيد التنفيذ) | Docker/Caddy stack حُذف من الريبو (2.15) |
 | `services/meet-recorder/` | بوت التسجيل (Node 24 + TypeScript) — 26 ملف src | خدمة `dar-meet-bot` + `dar-meet.slice` (3.2) |
 | `.opencode/` | 157 ملف skills للوكلاء | يُنقل خارج الريبو في التنظيف (2.8) |
@@ -97,8 +97,8 @@
 | **dotnet build** (legacy + Dar.slnx) | ✅ 0 warnings / 0 errors (بالأعلام الآمنة -m:1 -nodeReuse:false) |
 | **TypeScript** (frontend tsc -b + api-client) | ✅ 0 errors (`npm run typecheck`) |
 | **Unit/Integration .NET** | ✅ عبر CI و`tests/run-regression.sh`؛ `dotnet test` المحلي قد يُحجب (testhost `Win32Exception 5`) وTestcontainers يحتاج Docker — CI هو الحكم |
-| **Frontend tests** | ✅ **47 ملف / 155 اختبارًا** (Vitest + Testing Library + jsdom) عبر `npm test` |
-| **Full regression harness** | `tests/run-regression.sh` — **48 suite** + UNIT؛ أحدث `UNIT/SUITES/PASS` + SHA في `docs/OVERNIGHT-REPORT.md` |
+| **Frontend tests** | ✅ **111 ملف / 430 اختبارًا** (Vitest + Testing Library + jsdom) عبر `npm test` |
+| **Full regression harness** | `tests/run-regression.sh` — **65 suite** + UNIT؛ أحدث `UNIT/SUITES/PASS` + SHA في `docs/OVERNIGHT-REPORT.md` |
 | **Overlap protection** | ✅ 45/45 + تحصين 025 (17/17) + migration 012 |
 | **Vite build** | ✅ `npm run build` — dist مقسّمة chunks (lazy pages + manualChunks) |
 | **bash -n لسكربتات النشر** | ✅ في CI؛ غير قابل للتنفيذ دائمًا محليًا (MSYS sandbox) |

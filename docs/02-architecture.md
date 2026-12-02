@@ -154,7 +154,7 @@ src/Modules/<Module>/
 
 ### 6.1 Shape
 
-- REST: `/api/v1/*` على الـhost الجديد (**82 route mapping**)، و`/api/*` القديمة (**105 mapping**) للدومين والإدارة حتى اكتمال الـstrangler.
+- REST: `/api/v1/*` على الـhost الجديد (**110 route mapping**)، و`/api/*` القديمة (**107 mapping**) للدومين والإدارة حتى اكتمال الـstrangler.
 - OpenAPI 3.1 يُولَّد من `src/Host/Dar.Api` على `/api/openapi/v1.json` (غير منشور عبر Nginx).
 - `packages/api-client/openapi.v1.json` **ناقص** (27 path مقابل 82 mapping فعلي) و**غير مستخدم** في الواجهة.
 - **لا يوجد contract test بعد** — إعادة التوليد + contract test + استخدام الـclient هي Phase 2.5-b.
@@ -359,8 +359,8 @@ systemd timers: dar-backup, dar-healthcheck, dar-restore-drill, certbot
 | Area | Current |
 |---|---|
 | Frontend | React 19 + Vite SPA واحدة + lazy pages/manualChunks؛ 82 ts + 98 tsx؛ **89 Vitest** |
-| Backend (legacy) | `backend/DarEltahfeez.Api` — 77 ملف C#، **105 route mapping** على 5080، يخدم الـSPA + كل الدومين/الإدارة/المالية |
-| Backend (new) | `src/` — 128 ملف C#، **82 route mapping** على 5081: Identity + Secretariat + Teaching + Meet |
+| Backend (legacy) | `backend/DarEltahfeez.Api` — 95 ملف C#، **107 route mapping** على 5080، يخدم الـSPA + كل الدومين/الإدارة/المالية |
+| Backend (new) | `src/` — 181 ملف C#، **110 route mapping** على 5081: Identity + Secretariat + Teaching + Meet |
 | Database | PostgreSQL 17 — ledger `web_schema_migrations`؛ `schema_migrations` متوقف عند 16 |
 | Auth | password + cookie sessions على الـhostين (ADR-0006/0008)؛ lockout لكل حساب + rate limit 5/min؛ OTP path جاهز، Google مؤجل |
 | Tests | backend unit + integration (Testcontainers) + SQL/node regression في CI؛ frontend 31 ملف/89؛ لا Contract/Playwright |
