@@ -1,8 +1,9 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Http;
 
-namespace Dar.Modules.Finance.Shared;
+namespace Dar.Common.Domain;
 
-/// <summary>The "YYYY-MM" month every finance read takes, parsed the way the legacy API parses it.</summary>
+/// <summary>The "YYYY-MM" month that finance, attendance and payroll routes take, parsed the way the legacy API parses it.</summary>
 public static class BillingMonth
 {
     public const string FormatMessage = "حدد الشهر بصيغة YYYY-MM.";
@@ -16,6 +17,9 @@ public static class BillingMonth
         month = parsed;
         return true;
     }
+
+    /// <summary>Like <see cref="TryParse"/> but ignores spaces around the text (the payroll lock routes do).</summary>
+    public static bool TryParseTrimmed(string? input, out DateOnly month) => TryParse(input?.Trim(), out month);
 
     public static string Format(DateOnly month) => month.ToString("yyyy-MM", CultureInfo.InvariantCulture);
 

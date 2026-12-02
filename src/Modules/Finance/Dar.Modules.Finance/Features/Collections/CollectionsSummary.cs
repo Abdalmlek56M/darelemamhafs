@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Dar.Modules.Finance.Persistence;
-using Dar.Modules.Finance.Shared;
+using Dar.Common.Domain;
 
 namespace Dar.Modules.Finance.Features.Collections;
 

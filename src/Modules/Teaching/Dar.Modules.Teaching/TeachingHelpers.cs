@@ -8,12 +8,8 @@ public static class PayrollLock
 {
     public const string LockedMessage = "مسير رواتب هذا الشهر مقفل. افتح المسير قبل تعديل الحضور أو الأجر.";
 
-    public static async Task<bool> IsLockedAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, DateOnly date, CancellationToken ct)
-    {
-        await using var command = new NpgsqlCommand("SELECT is_locked FROM payroll_locks WHERE billing_month=date_trunc('month',@date::date)::date;", connection, transaction);
-        command.Parameters.AddWithValue("date", date);
-        return await command.ExecuteScalarAsync(ct) is bool locked && locked;
-    }
+    public static Task<bool> IsLockedAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, DateOnly date, CancellationToken ct) =>
+        Dar.Common.Payroll.PayrollLocks.IsLockedAsync(connection, transaction, date, ct);
 
     /// <summary>
     /// Single guard used by every write path that changes teacher attendance or pay.

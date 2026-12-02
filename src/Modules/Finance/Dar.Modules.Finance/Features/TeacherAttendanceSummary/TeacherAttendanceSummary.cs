@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using Dar.Common.Permissions;
-using Dar.Modules.Finance.Shared;
+using Dar.Common.Domain;
 using Npgsql;
 
 namespace Dar.Modules.Finance.Features.TeacherAttendanceSummary;

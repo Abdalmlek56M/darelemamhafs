@@ -173,17 +173,10 @@ public static class RequestReviewService
             Correction: new RequestCorrectionAudit(oldDuration, oldStatus, duration, newStatus, amount));
     }
 
-    private static async Task<bool> IsLockedAsync(
+    private static Task<bool> IsLockedAsync(
         NpgsqlConnection connection,
         NpgsqlTransaction transaction,
         DateOnly date,
-        CancellationToken ct)
-    {
-        await using var command = new NpgsqlCommand("""
-            SELECT is_locked FROM payroll_locks
-            WHERE billing_month=date_trunc('month',@date::date)::date;
-            """, connection, transaction);
-        command.Parameters.AddWithValue("date", date);
-        return await command.ExecuteScalarAsync(ct) is true;
-    }
+        CancellationToken ct) =>
+        Payroll.PayrollLocks.IsLockedAsync(connection, transaction, date, ct);
 }

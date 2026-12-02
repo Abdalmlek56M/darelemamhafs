@@ -22,6 +22,9 @@
   <Folder Name="/src/Modules/Auditing/">
     <Project Path="src/Modules/Auditing/Dar.Modules.Auditing/Dar.Modules.Auditing.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/Attendance/">
+    <Project Path="src/Modules/Attendance/Dar.Modules.Attendance/Dar.Modules.Attendance.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Finance/">
     <Project Path="src/Modules/Finance/Dar.Modules.Finance/Dar.Modules.Finance.csproj" />
   </Folder>

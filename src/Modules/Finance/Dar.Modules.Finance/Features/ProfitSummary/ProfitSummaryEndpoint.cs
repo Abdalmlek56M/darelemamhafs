@@ -2,7 +2,7 @@ using System.Security.Claims;
 using Dar.Common.Permissions;
 using Dar.Modules.Finance.Contracts;
 using Dar.Modules.Finance.Persistence;
-using Dar.Modules.Finance.Shared;
+using Dar.Common.Domain;
 
 namespace Dar.Modules.Finance.Features.ProfitSummary;
 

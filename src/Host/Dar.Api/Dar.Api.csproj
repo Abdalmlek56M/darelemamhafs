@@ -5,6 +5,7 @@
     <ProjectReference Include="..\..\Modules\Identity\Dar.Modules.Identity\Dar.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\Modules\Secretariat\Dar.Modules.Secretariat\Dar.Modules.Secretariat.csproj" />
     <ProjectReference Include="..\..\Modules\Academic\Dar.Modules.Academic\Dar.Modules.Academic.csproj" />
+    <ProjectReference Include="..\..\Modules\Attendance\Dar.Modules.Attendance\Dar.Modules.Attendance.csproj" />
     <ProjectReference Include="..\..\Modules\Auditing\Dar.Modules.Auditing\Dar.Modules.Auditing.csproj" />
     <ProjectReference Include="..\..\Modules\Finance\Dar.Modules.Finance\Dar.Modules.Finance.csproj" />
     <ProjectReference Include="..\..\Modules\Teaching\Dar.Modules.Teaching\Dar.Modules.Teaching.csproj" />
