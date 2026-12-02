@@ -4,6 +4,7 @@
 //   record  --target legacy     write golden responses from the legacy host
 //   replay  --target new        compare a host with the golden responses (legacy not needed)
 //   compare --a legacy --b new  compare two live hosts
+// Writes have their own entry point, run-writes.mjs (two cloned databases).
 // Hosts come from DAR_PARITY_LEGACY_URL / DAR_PARITY_NEW_URL, the database from DAR_TEST_DATABASE,
 // which must be named dar_reg_parity_*. Nothing else is ever touched (tests/lib guard).
 import { readFileSync } from 'node:fs';
@@ -44,9 +45,10 @@ const store = new GoldenStore(join(here, 'golden'));
 
 if (mode === 'check') {
   const catalog = JSON.parse(readFileSync(join(here, '..', '..', 'docs', 'route-catalog.json'), 'utf8'));
-  const problems = checkOffline({ cases, catalog, goldenIds: store.ids() });
+  const writeCases = await loadCases(join(here, 'write-cases'));
+  const problems = [...checkOffline({ cases, catalog, goldenIds: store.ids() }), ...checkOffline({ cases: writeCases, catalog, goldenIds: [] })];
   problems.forEach((p) => console.error(`FAIL ${p}`));
-  console.log(`parity check: ${expandCases(cases).length} case/role pairs, ${store.ids().length} goldens`);
+  console.log(`parity check: ${expandCases(cases).length} case/role pairs, ${store.ids().length} goldens, ${expandCases(writeCases).length} write case/role pairs`);
   process.exit(problems.length ? 1 : 0);
 }
 

@@ -13,6 +13,8 @@ import { ROLES } from '../../parity/lib/roles.mjs';
 import { checkOffline } from '../../parity/lib/offline-check.mjs';
 import { ParityRun, report } from '../../parity/lib/parity-run.mjs';
 import { dumpSql } from '../../parity/lib/table-dump.mjs';
+import { RowNormalizer, compareTables, uuidsIn } from '../../parity/lib/row-normalizer.mjs';
+import { WriteParityRun, rowChanges, writeReport } from '../../parity/lib/write-parity.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const failures = [];
@@ -44,7 +46,7 @@ expect(throws(() => validateCase({ id: 'x', method: 'POST', path: '/api/x', writ
 expect(throws(() => validateCase({ id: 'x', method: 'GET', path: 'api/x' })), 'a relative path must be refused');
 expect(throws(() => validateCase({ id: 'x', method: 'GET', path: '/api/x', roles: ['nobody'] })), 'an unknown role must be refused');
 expect(throws(() => dumpSql('students; DROP TABLE students')), 'table dump accepted a bad table name');
-expect(dumpSql('students').includes("- 'created_at'"), 'table dump keeps volatile columns');
+expect(dumpSql('students').includes('FROM students t'), 'table dump does not read the table');
 
 // Record, replay and compare against fake hosts; the write guard.
 class FakeTarget {
@@ -85,6 +87,51 @@ try {
   expect(throws(() => validateCase({ id: 'x', method: 'GET', path: '/api/x', hosts: ['mars'] })), 'an unknown host must be refused');
 } finally {
   rmSync(dir, { recursive: true, force: true });
+}
+
+// Row normaliser: ids the write created are numbered in order, known ids and seed rows stay, times and codes and audit ids go.
+{
+  const known = new Set([a]);
+  const fresh1 = '33333333-3333-4333-8333-333333333333';
+  const fresh2 = '44444444-4444-4444-8444-444444444444';
+  const dump = {
+    audit_log: [{ id: 7, entity_id: fresh1, occurred_at: 'x', details: { path: `/api/circles/${fresh1}`, at: '2026-12-02T10:11:12.123456+00:00' } }],
+    circles: [{ id: fresh2, circle_code: 'CIR-20261202101112123-42', teacher_id: a, created_at: 'y' }, { id: fresh1, circle_code: 'ZZ', teacher_id: a, created_at: 'y' }],
+  };
+  const rows = new RowNormalizer(known).tables(dump);
+  const text = JSON.stringify(rows);
+  expect(!text.includes(fresh1) && !text.includes(fresh2), 'a new id stayed in the dump');
+  expect(text.includes(a) && text.includes('<time>') && text.includes('<code>'), 'known id, time or code not handled');
+  expect(!text.includes('occurred_at') && !text.includes('created_at') && !/"id":7/.test(text), 'a volatile column or the audit id stayed');
+  expect(rows.audit_log[0].includes('<new#1>') && rows.circles.some((line) => line.includes('<new#2>')), 'new ids are not numbered by first appearance');
+  const x1 = '55555555-5555-4555-8555-555555555555';
+  const y1 = '66666666-6666-4666-8666-666666666666';
+  const other = new RowNormalizer(known).tables({
+    audit_log: [{ id: 9, entity_id: x1, details: { path: `/api/circles/${x1}`, at: '2027-01-01T00:00:00Z' } }],
+    circles: [{ id: x1, circle_code: 'ZZ', teacher_id: a }, { id: y1, circle_code: 'CIR-20260101000000000-11', teacher_id: a }],
+  });
+  expect(JSON.stringify(other) === JSON.stringify(rows), 'the same rows with other new ids do not normalise equal');
+  expect(uuidsIn({ x: [{ id: a.toUpperCase() }] }).has(a), 'uuidsIn is not case-insensitive');
+  expect(compareTables({ t: ['a'] }, { t: ['a'] }).length === 0 && compareTables({ t: ['a'] }, { t: ['b'] })[0]?.path === 'rows:t', 'compareTables does not report a changed table');
+}
+
+// Write parity run with fake hosts and fake databases: same answer and rows pass, a different row or status fails.
+{
+  const db = (rows) => ({ rows });
+  const makeRun = (cases, answerB, rowsB) => {
+    const dumps = new Map([['A', { circles: [] }], ['B', { circles: [] }]]);
+    const hostA = { name: 'legacy', async send() { dumps.get('A').circles.push({ id: '77777777-7777-4777-8777-777777777777', name: 'x' }); return { status: 201, headers: {}, json: { id: '77777777-7777-4777-8777-777777777777' } }; } };
+    const hostB = { name: 'new', async send() { dumps.get('B').circles.push(rowsB); return answerB; } };
+    return new WriteParityRun({ cases, legacy: hostA, modern: hostB, dbA: 'A', dbB: 'B', dump: (name) => structuredClone({ ...dumps.get(name), audit_log: [] }) });
+  };
+  const writeCase = validateCase({ id: 'w', method: 'POST', path: '/api/circles', writes: true, tables: ['circles'], body: {}, roles: ['owner'] });
+  const same = await makeRun([writeCase], { status: 201, headers: {}, json: { id: '88888888-8888-4888-8888-888888888888' } }, { id: '88888888-8888-4888-8888-888888888888', name: 'x' }).run();
+  expect(writeReport(same).ok && same[0].changed, 'identical write results reported a diff or no change');
+  const badRow = await makeRun([writeCase], { status: 201, headers: {}, json: { id: '88888888-8888-4888-8888-888888888888' } }, { id: '88888888-8888-4888-8888-888888888888', name: 'y' }).run();
+  expect(!writeReport(badRow).ok && writeReport(badRow).text.includes('rows:circles+'), 'a different row was not reported');
+  const badStatus = await makeRun([writeCase], { status: 403, headers: {}, json: null }, { id: '88888888-8888-4888-8888-888888888888', name: 'x' }).run();
+  expect(!writeReport(badStatus).ok && badStatus[0].diffs.some((d) => d.path === 'status'), 'a different status was not reported');
+  expect(Object.keys(rowChanges({ t: [] }, { t: [{ id: a }] })).join() === 't+,t-' && db, 'rowChanges has the wrong keys');
 }
 
 // The shipped cases and goldens agree with the catalog (the `check` mode of the runner).

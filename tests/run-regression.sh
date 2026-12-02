@@ -48,6 +48,7 @@ Node suites (in run order):
   api-client-schema         generated client types match the committed OpenAPI contract (no DB)
   openapi-contract          committed OpenAPI spec is well formed, lists the catalog routes, equals the running host
   parity-live               golden responses replayed against the legacy AND the new host on a dar_reg_parity_* DB
+  parity-writes             the same write sent to the legacy host and to the new host on two cloned dar_reg_parity_* DBs: answers, rows and audit rows must match
   nginx-wave1-routes        the Wave 1 nginx switch names only routes both hosts serve, GET only (no DB)
   sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
   charge-inactive-month     a charge on a paused or ended enrollment answers 409, not 404 (no DB)
@@ -167,7 +168,7 @@ start_apps() {
   OLD_PID=$!
   cd "$APP/new"
   env ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://127.0.0.1:$PORT_NEW" \
-    ConnectionStrings__Default="$DBENV" Database__ApplyMigrationsOnStartup=false TZ=UTC Auth__RateLimit__PermitLimit=10000 Meet__EncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= Meet__InternalToken=regression-internal-token \
+    ConnectionStrings__Default="${DBENV_NEW:-$DBENV}" Database__ApplyMigrationsOnStartup=false TZ=UTC Auth__RateLimit__PermitLimit=10000 Meet__EncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= Meet__InternalToken=regression-internal-token \
     dotnet Dar.Api.dll > "$APP/$1-new.log" 2>&1 &
   NEW_PID=$!
   for _ in $(seq 1 60); do
@@ -226,6 +227,7 @@ suite_env() {
     "P28B_BASE_URL=http://127.0.0.1:$PORT_OLD" "P28B_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "P28B_NEW_URL=http://127.0.0.1:$PORT_NEW" "P28B_SETUP_TOKEN=$SETUP_TOKEN" "P28B_PASSWORD=P28B-StrongPass!"
     "P29_BASE_URL=http://127.0.0.1:$PORT_OLD" "P29_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "P29_NEW_URL=http://127.0.0.1:$PORT_NEW" "P29_SETUP_TOKEN=$SETUP_TOKEN" "P29_PASSWORD=P29-StrongPass!"
     "DAR_PARITY_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "DAR_PARITY_NEW_URL=http://127.0.0.1:$PORT_NEW" "DAR_PARITY_SETUP_TOKEN=$SETUP_TOKEN" "DAR_PARITY_PASSWORD=RegressionStrong!"
+    "DAR_PARITY_DB_LEGACY=$DBENV" "DAR_PARITY_DB_NEW=${DBENV_NEW:-$DBENV}"
     "DAR_PARITY_MODE=${DAR_PARITY_MODE:-replay}" "DAR_PARITY_TARGET=${DAR_PARITY_TARGET:-both}"
     "DAR_OPENAPI_URL=http://127.0.0.1:$PORT_NEW"
   )
@@ -311,6 +313,39 @@ run_suite() {
   [ "$rc" -ne 0 ] && FAILED=1
   SUITES_RUN=$((SUITES_RUN + 1))
   stop_apps
+  cleanup
+  ROLE=""
+  DB=""
+}
+
+# Write parity (tests/parity/run-writes.mjs): the legacy host runs on database A, the new host on database B.
+# B is a clone of A taken after the role accounts and the ZZ fixture were seeded, so both start identical.
+run_parity_writes() {
+  local name="parity-writes" db_a env_a db_b rc=0
+  if [ -n "${DAR_ONLY_SUITE:-}" ]; then case ",${DAR_ONLY_SUITE}," in *",$name,"*) ;; *) return 0 ;; esac; fi
+  echo "== $name =="
+  prepare_db "$name" || { FAILED=1; return; }
+  db_a="$DB"; env_a="$DBENV"; db_b="${DB}_clone"
+  start_apps "$name"
+  suite_env
+  (cd "$ROOT" && sudo -u deploy env "${SUITE_ENV[@]}" node tests/parity/run-parity.mjs seed > "$APP/$name-seed.json" 2> "$APP/$name-seed.err")     || { echo "$name SEED_FAILED"; tail -5 "$APP/$name-seed.err"; FAILED=1; stop_apps; cleanup; ROLE=""; DB=""; return; }
+  stop_apps
+  sudo -u postgres createdb -O "$ROLE" "$db_b" || { FAILED=1; cleanup; ROLE=""; DB=""; return; }
+  sudo -u postgres pg_dump -O -x "$db_a" | sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d "$db_b" >/dev/null || { echo "$name CLONE_FAILED"; FAILED=1; }
+  DBENV_NEW="Host=127.0.0.1;Port=5432;Database=$db_b;Username=$ROLE;Password=$PASS"
+  start_apps "$name"
+  suite_env
+  cd "$ROOT"
+  sudo -u deploy env "${SUITE_ENV[@]}" node tests/parity/run-writes.mjs > "$APP/$name.json" 2> "$APP/$name.err"
+  rc=$?
+  echo "$name EXIT=$rc"
+  tail -3 "$APP/$name.json" 2>/dev/null || true
+  if [ -s "$APP/$name.err" ] && [ "$rc" -ne 0 ]; then tail -5 "$APP/$name.err" || true; fi
+  [ "$rc" -ne 0 ] && FAILED=1
+  SUITES_RUN=$((SUITES_RUN + 1))
+  stop_apps
+  sudo -u postgres psql -c "DROP DATABASE IF EXISTS \"$db_b\" WITH (FORCE);" >/dev/null 2>&1 || true
+  DBENV_NEW=""
   cleanup
   ROLE=""
   DB=""
@@ -434,6 +469,7 @@ run_suite parity-harness tests/regression/parity-harness/run.mjs generic
 run_suite api-client-schema tests/regression/api-client-schema/run.mjs generic
 run_suite openapi-contract tests/regression/openapi-contract/run.mjs generic
 run_suite parity-live tests/parity/run-live.mjs generic
+run_parity_writes
 run_suite nginx-wave1-routes tests/regression/nginx-wave1-routes/run.mjs generic
 run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite charge-inactive-month tests/regression/charge-inactive-month/run.mjs generic

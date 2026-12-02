@@ -14,7 +14,11 @@ has PostgreSQL and the two published apps (the same place `tests/run-regression.
 | `lib/normalize.mjs` | uuids numbered by first appearance, timestamps and volatile keys replaced, cookie values never stored. |
 | `lib/compare.mjs` | Status, selected headers, JSON structure and values. `shapeOnly` compares types and keys only. |
 | `lib/parity-run.mjs` | `record`, `replay` (golden against a host) and `compare` (host A against host B, live). |
-| `lib/table-dump.mjs` | Row dump of the tables a writing case changes (ids and timestamps dropped) for A/B comparison. |
+| `lib/table-dump.mjs` | Raw row dump of the tables a writing case changes. |
+| `lib/row-normalizer.mjs` | Makes two databases comparable: drops times, turns generated codes into placeholders, numbers the ids the write created. |
+| `lib/write-parity.mjs` | Sends a write case to both hosts, compares the answers and what each request did to the rows (audit rows included). |
+| `write-cases/*.mjs` | The writing cases (circles, schedule slots, ...), run in file order on the same two databases. |
+| `run-writes.mjs` | Write parity entry point (below). |
 | `fixtures/zz-seed.sql` | The ZZ school (teachers, circles, charges, payments, expenses, attendance, a saved report, one scope row) applied by `seed`, so money values are not zero. |
 | `run-parity.mjs` | Command line. |
 
@@ -39,7 +43,11 @@ is sent (`tests/lib` guard). Never point it at production data: clone `dar_reg_b
 2. `record --target legacy`, review the golden, commit it.
 3. `replay --target new` must print `n/n cases match`. Volatile fields: `ignoreKeys` (any depth) or
    `ignorePaths` (`$.rows[].score`).
-4. Writing routes: set `writes: true`, `tables: [...]`, run on two cloned databases (A legacy, B new)
-   with `--allow-writes`, and compare the table dumps. Not exercised yet (first use in Wave 2).
+4. Writing routes: add a case to `write-cases/` with `writes: true` and `tables: [...]` (optional `setupSql` runs on both
+   databases first). `run-writes.mjs` needs two databases that are clones of one seeded database:
+   `DAR_PARITY_DB_LEGACY` (legacy host) and `DAR_PARITY_DB_NEW` (new host), both `dar_reg_parity_*`. The regression stage
+   `parity-writes` does it all: seeds the role accounts and the ZZ fixture on A, clones A to B, starts one host on each,
+   and prints one line per case (`ok 201 rows+ circle-create`). A case passes when the answers match AND the rows each
+   request added or removed (and the audit rows) match. Cases that are refused (401/403/409...) must change nothing.
 
 The unit suite is `tests/regression/parity-harness` (no database); it also runs `check`.

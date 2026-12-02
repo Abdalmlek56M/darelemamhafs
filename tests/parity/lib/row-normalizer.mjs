@@ -1,0 +1,74 @@
+// Makes the rows of two databases comparable after the same write: columns that differ by nature are dropped,
+// times and generated codes become placeholders, and ids the write created (not present before it) are numbered
+// by order of appearance in the sorted dump, so "the new slot belongs to the new circle" is still checked.
+const VOLATILE_COLUMNS = new Set(['created_at', 'updated_at', 'deleted_at', 'occurred_at', 'requested_at', 'trashed_at', 'restored_at']);
+const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
+const TIME = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}(?::?\d{2})?)?/g;
+const GENERATED_CODE = /\b(?:CIR|STU|TCH)-\d{17}-\d{2}\b/g;
+const NEW_ID = '<new>';
+
+const canonical = (value) => {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (value && typeof value === 'object') return `{${Object.keys(value).sort().map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
+  return JSON.stringify(value);
+};
+
+/** Every uuid that appears anywhere in the rows (lower-case). */
+export function uuidsIn(rowsByTable) {
+  return new Set([...JSON.stringify(rowsByTable).matchAll(UUID)].map((m) => m[0].toLowerCase()));
+}
+
+export class RowNormalizer {
+  /** `known`: the uuids that existed before the write. */
+  constructor(known) {
+    this.known = known;
+  }
+
+  #stripped(table, row) {
+    const out = {};
+    for (const [key, value] of Object.entries(row)) {
+      if (VOLATILE_COLUMNS.has(key) || (table === 'audit_log' && key === 'id')) continue;
+      out[key] = value;
+    }
+    return canonical(out).replace(TIME, '<time>').replace(GENERATED_CODE, '<code>');
+  }
+
+  #anonymous(text) {
+    return text.replace(UUID, (id) => (this.known.has(id.toLowerCase()) ? id.toLowerCase() : NEW_ID));
+  }
+
+  /** The rows of one table as sorted text lines. */
+  rows(table, rows) {
+    const items = rows.map((row) => this.#stripped(table, row)).map((raw) => ({ raw, anon: this.#anonymous(raw) }));
+    return items.sort((x, y) => (x.anon < y.anon ? -1 : x.anon > y.anon ? 1 : 0)).map((item) => item.raw);
+  }
+
+  /** { table: lines[] } for a whole dump; ids created by the write are numbered across all tables in table order. */
+  tables(dump) {
+    const numbers = new Map();
+    const out = {};
+    for (const table of Object.keys(dump).sort()) {
+      out[table] = this.rows(table, dump[table]).map((line) => line.replace(UUID, (id) => {
+        const key = id.toLowerCase();
+        if (this.known.has(key)) return key;
+        if (!numbers.has(key)) numbers.set(key, numbers.size + 1);
+        return `<new#${numbers.get(key)}>`;
+      }));
+    }
+    return out;
+  }
+}
+
+/** Differences between two normalised dumps: one entry per table that does not match, listing rows on only one side. */
+export function compareTables(expected, actual) {
+  const diffs = [];
+  for (const table of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
+    const left = expected[table] ?? [];
+    const right = actual[table] ?? [];
+    if (JSON.stringify(left) === JSON.stringify(right)) continue;
+    const onlyLeft = left.filter((line) => !right.includes(line));
+    const onlyRight = right.filter((line) => !left.includes(line));
+    diffs.push({ path: `rows:${table}`, kind: 'rows', expected: onlyLeft.length ? onlyLeft : `${left.length} rows`, actual: onlyRight.length ? onlyRight : `${right.length} rows` });
+  }
+  return diffs;
+}

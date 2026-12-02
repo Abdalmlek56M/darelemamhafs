@@ -12,6 +12,8 @@ export const ROLES = {
   manager: { username: 'zz_parity_manager', permissions: 'all-but-users-manage' },
   scopedManager: { username: 'zz_parity_scoped_manager', permissions: 'all-but-users-manage' },
   academic: { username: 'zz_parity_academic', permissions: ['dashboard.read', 'students.read', 'teachers.read', 'circles.read', 'schedule.read', 'attendance.read', 'audit.read'] },
+  // Wave 2 writes: may create and edit the roster and the schedule but has no money rights (finance.read / finance.edit).
+  editor: { username: 'zz_parity_editor', permissions: ['dashboard.read', 'students.read', 'students.create', 'students.edit', 'teachers.read', 'teachers.create', 'teachers.edit', 'circles.read', 'circles.create', 'circles.edit', 'schedule.read', 'schedule.edit'] },
   anonymous: { username: null, permissions: [] },
 };
 export const ROLE_NAMES = Object.keys(ROLES);

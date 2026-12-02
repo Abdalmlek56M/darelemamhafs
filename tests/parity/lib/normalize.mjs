@@ -2,11 +2,12 @@
 // placeholders so two runs on different databases can be compared structurally.
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const TIMESTAMP = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:?\d{2})?$/;
+const GENERATED_CODE = /^(?:CIR|STU|TCH)-\d{17}-\d{2}$/;
 const DEFAULT_VOLATILE_KEYS = ['createdAt', 'updatedAt', 'generatedAt', 'serverTime', 'lastLoginAt', 'expiresAt', 'requestId', 'traceId'];
 export const DEFAULT_HEADERS = ['content-type', 'cache-control', 'x-total-count', 'x-page', 'x-page-size', 'x-has-more'];
 const COOKIE_FLAGS = ['httponly', 'secure', 'samesite', 'path'];
 
-/** Replaces uuids by `<uuid#n>` (n = order of first appearance), timestamps by `<time>`, volatile keys by `<volatile>`. */
+/** Replaces uuids by `<uuid#n>` (n = order of first appearance), timestamps by `<time>`, generated record codes by `<code>`, volatile keys by `<volatile>`. */
 export class Normalizer {
   constructor({ volatileKeys = [], ignorePaths = [] } = {}) {
     this.volatileKeys = new Set([...DEFAULT_VOLATILE_KEYS, ...volatileKeys]);
@@ -36,6 +37,7 @@ export class Normalizer {
       if (!this.uuids.has(id)) this.uuids.set(id, this.uuids.size + 1);
       return `<uuid#${this.uuids.get(id)}>`;
     }
+    if (GENERATED_CODE.test(input)) return '<code>';
     return TIMESTAMP.test(input) ? '<time>' : input;
   }
 }

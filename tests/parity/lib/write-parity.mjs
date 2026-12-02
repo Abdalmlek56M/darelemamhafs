@@ -1,0 +1,60 @@
+// Write parity: the same request goes to the legacy host (database A) and to the new host (database B), two
+// clones of the same seeded database. Passing means the same answer AND the same rows afterwards, audit rows included.
+import { compareResponses, describeDiff } from './compare.mjs';
+import { expandCases } from './cases.mjs';
+import { normalizeResponse } from './normalize.mjs';
+import { RowNormalizer, compareTables, uuidsIn } from './row-normalizer.mjs';
+import { dumpTables } from './table-dump.mjs';
+
+const AUDIT = 'audit_log';
+
+/** What a request did to the rows: { 'table+': rows that appeared, 'table-': rows that went }, normalised. */
+export function rowChanges(before, after) {
+  const known = uuidsIn(before);
+  const [was, now] = [new RowNormalizer(known).tables(before), new RowNormalizer(known).tables(after)];
+  const out = {};
+  for (const table of Object.keys(now)) {
+    out[`${table}+`] = now[table].filter((line) => !was[table].includes(line));
+    out[`${table}-`] = was[table].filter((line) => !now[table].includes(line));
+  }
+  return out;
+}
+
+export class WriteParityRun {
+  /** `legacy` and `modern` are ParityTargets; `dbA` / `dbB` their connection strings; `prepare(db, sql)` runs setup SQL. */
+  constructor({ cases, legacy, modern, dbA, dbB, prepare = () => {}, dump = dumpTables }) {
+    this.items = expandCases(cases.filter((c) => c.writes));
+    Object.assign(this, { legacy, modern, dbA, dbB, prepare, dump });
+  }
+
+  async run() {
+    const results = [];
+    for (const item of this.items) results.push(await this.#one(item));
+    return results;
+  }
+
+  async #one({ id, case: c, role }) {
+    const tables = [...new Set([...c.tables, AUDIT])];
+    if (c.setupSql) for (const db of [this.dbA, this.dbB]) this.prepare(db, c.setupSql);
+    const beforeA = this.dump(this.dbA, tables);
+    const beforeB = this.dump(this.dbB, tables);
+    const options = { volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths, dropHeaders: c.ignoreHeaders };
+    const answerA = normalizeResponse(await this.legacy.send(role, c), options);
+    const answerB = normalizeResponse(await this.modern.send(role, c), options);
+    const diffs = compareResponses(answerA, answerB, { shapeOnly: c.shapeOnly });
+    const deltaA = rowChanges(beforeA, this.dump(this.dbA, tables));
+    const deltaB = rowChanges(beforeB, this.dump(this.dbB, tables));
+    const changed = Object.values(deltaA).some((lines) => lines.length > 0);
+    return { id, status: answerA.status, diffs: [...diffs, ...compareTables(deltaA, deltaB)], changed };
+  }
+}
+
+/** Text report like report() of the read harness, plus how many cases really changed rows and how many were refused. */
+export function writeReport(results) {
+  const lines = results.map((r) => `${r.diffs.length ? 'DIFF' : 'ok  '} ${String(r.status).padEnd(3)} ${r.changed ? 'rows+' : 'rows='} ${r.id}`);
+  for (const r of results.filter((x) => x.diffs.length)) lines.push('', `${r.id}:`, ...r.diffs.map((d) => `  ${describeDiff(d)}`));
+  const failed = results.filter((r) => r.diffs.length).length;
+  const changed = results.filter((r) => r.changed).length;
+  lines.push('', `${results.length - failed}/${results.length} write cases match (${changed} changed rows, ${results.length - changed} refused or no-op)`);
+  return { text: lines.join('\n'), ok: failed === 0 };
+}
