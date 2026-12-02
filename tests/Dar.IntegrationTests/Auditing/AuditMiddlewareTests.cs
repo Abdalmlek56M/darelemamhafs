@@ -35,6 +35,14 @@ public sealed class AuditMiddlewareTests
         var connection = IntegrationDatabase.Require();
         if (string.IsNullOrWhiteSpace(connection)) return null;
         var db = NpgsqlDataSource.Create(connection);
+        await using (var actor = db.CreateCommand("""
+            INSERT INTO app_users(id, username, display_name, password_hash, is_active)
+            VALUES (@id, 'zz_audit_actor', 'ZZ Audit Actor', 'x', FALSE) ON CONFLICT DO NOTHING;
+            """))
+        {
+            actor.Parameters.AddWithValue("id", ActorId);
+            await actor.ExecuteNonQueryAsync();
+        }
         var host = await new HostBuilder().ConfigureWebHost(web => web
             .UseTestServer()
             .ConfigureServices(services => { services.AddSingleton(db); services.AddRouting(); })

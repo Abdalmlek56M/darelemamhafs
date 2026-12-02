@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
@@ -23,7 +24,7 @@ public sealed class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddlewar
     private static readonly string[] ExcludedPrefixes =
         ["/api/auth", "/api/setup", "/api/admin/backups", "/api/admin/trash", "/api/admin/audit-log"];
 
-    public async Task InvokeAsync(HttpContext context, NpgsqlDataSource db)
+    public async Task InvokeAsync(HttpContext context)
     {
         var method = context.Request.Method.ToUpperInvariant();
         var inScope = scope.Applies(context.Request.Path);
@@ -38,7 +39,7 @@ public sealed class AuditMiddleware(RequestDelegate next, ILogger<AuditMiddlewar
             await next(context);
             return;
         }
-        await AuditAsync(context, db, method);
+        await AuditAsync(context, context.RequestServices.GetRequiredService<NpgsqlDataSource>(), method);
     }
 
     // Business records may only leave through the trash API; the other DELETE route deactivates accounts.

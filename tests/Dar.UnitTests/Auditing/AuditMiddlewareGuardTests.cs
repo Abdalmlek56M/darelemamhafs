@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Security.Claims;
 using System.Text.Json;
 using Dar.Common.Audit;
@@ -17,11 +18,12 @@ public sealed class AuditMiddlewareGuardTests
         var reached = false;
         var middleware = new AuditMiddleware(_ => { reached = true; return Task.CompletedTask; },
             NullLogger<AuditMiddleware>.Instance, scope ?? AuditScope.AllApi);
-        var context = new DefaultHttpContext { User = new ClaimsPrincipal(new ClaimsIdentity()) };
+        var services = new ServiceCollection().AddSingleton(NeverOpened).BuildServiceProvider();
+        var context = new DefaultHttpContext { RequestServices = services, User = new ClaimsPrincipal(new ClaimsIdentity()) };
         context.Request.Method = method;
         context.Request.Path = path;
         context.Response.Body = new MemoryStream();
-        await middleware.InvokeAsync(context, NeverOpened);
+        await middleware.InvokeAsync(context);
         context.Response.Body.Position = 0;
         return (context.Response.StatusCode, await new StreamReader(context.Response.Body).ReadToEndAsync(), reached);
     }
