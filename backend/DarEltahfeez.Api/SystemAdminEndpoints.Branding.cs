@@ -168,7 +168,8 @@ public static partial class SystemAdminEndpoints
                     : await backfill.RepairAvatarFileAsync(id, ct);
                 if (migrated is not null) { bytes = migrated.Content; contentType ??= migrated.ContentType; }
             }
-            if (bytes is null) return Results.NotFound();
+            // No picture yet is normal: 204 keeps the browser console free of a red 404 on every page load.
+            if (bytes is null) return Results.NoContent();
             return Results.File(bytes, contentType ?? MediaContentTypes.Png, enableRangeProcessing: false);
         }).RequireAuthorization();
 

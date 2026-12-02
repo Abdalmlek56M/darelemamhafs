@@ -148,6 +148,8 @@ pass('list/detail endpoints expose hasReceipt only, never the blob');
 // 2. Avatar PUT/GET round trip through the file path
 // ---------------------------------------------------------------------------------------------
 const avatarBytes = pngBytes('avatar');
+const avatarNone = await fetch(OLD + '/api/auth/profile/avatar', { headers: { cookie: c.admin } });
+assert.equal(avatarNone.status, 204, 'an account without a picture must get 204, not a 404 console error: ' + avatarNone.status);
 const avatarPut = await req(OLD, c.admin, 'PUT', '/api/auth/profile/avatar', {
   dataUrl: 'data:image/png;base64,' + avatarBytes.toString('base64'),
 });
