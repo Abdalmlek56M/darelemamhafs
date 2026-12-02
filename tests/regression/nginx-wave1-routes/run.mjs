@@ -31,6 +31,9 @@ const map = read('deploy', 'nginx', 'wave1-map.tpl.conf');
 if (!/GET\s+http:\/\/127\.0\.0\.1:__NEW_PORT__;/.test(map) || !/default\s+http:\/\/127\.0\.0\.1:__LEGACY_PORT__;/.test(map)) fail('the map must send GET to the new host and everything else to legacy');
 if (/\b(POST|PUT|PATCH|DELETE)\b\s+http/.test(map)) fail('the map must not route a write method to the new host');
 
+const proxyTpl = read('deploy', 'nginx', 'wave1-proxy.tpl.conf');
+if (!/add_header X-Dar-Route \$dar_wave1_route always;/.test(proxyTpl) || !/map \$request_method \$dar_wave1_route/.test(map)) fail('the X-Dar-Route marker header is missing');
+
 const out = mkdtempSync(join(tmpdir(), 'wave1-'));
 try {
   const run = spawnSync('bash', [join(root, 'deploy', 'nginx', 'render-wave1.sh'), out, '6180', '6181', 'http'], { encoding: 'utf8' });
