@@ -8,6 +8,8 @@
     input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='hidden'])
   ) { min-height: var(--touch) !important; }
   :is(.app-shell, .teacher-app, .supervisor-app, .modal-backdrop) :is(.icon-button, .small-icon-button, .close-modal, .t-text-button, .text-link, button[aria-label]:not([class*='primary']):not([class*='secondary'])) { min-width: var(--touch) !important; }
+  /* A checkbox or radio row is tapped on its label, so the whole row is the target (the box itself stays small). */
+  :is(.app-shell, .teacher-app, .supervisor-app, .modal-backdrop) label:has(> input:is([type='checkbox'], [type='radio'])) { min-height: var(--touch); align-items: center; }
   /* The main action of a dialog or form is larger than the rest. */
   .modal-backdrop .modal-actions .primary-button { min-height: var(--touch-primary) !important; }
 }
