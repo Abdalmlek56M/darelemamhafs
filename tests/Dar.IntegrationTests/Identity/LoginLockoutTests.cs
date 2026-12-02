@@ -104,13 +104,23 @@ public sealed class LoginLockoutTests
         Assert.Equal(429, u5!.StatusCode);
         Assert.Equal(u5.StatusCode, d5!.StatusCode);
         Assert.Equal(u5.StatusCode, l5!.StatusCode);
-        Assert.Equal(u5.Message, d5.Message);
-        Assert.Equal(u5.Message, l5.Message);
-        Assert.Equal(u5.RetryAfterSeconds, d5.RetryAfterSeconds);
-        Assert.Equal(u5.RetryAfterSeconds, l5.RetryAfterSeconds);
+        // The three answers are made one after another, so the countdown in the text may tick by a second.
+        AssertSameCountdown(u5.Message, d5.Message);
+        AssertSameCountdown(u5.Message, l5.Message);
+        Assert.InRange(Math.Abs((u5.RetryAfterSeconds ?? 0) - (d5.RetryAfterSeconds ?? 0)), 0, 2);
+        Assert.InRange(Math.Abs((u5.RetryAfterSeconds ?? 0) - (l5.RetryAfterSeconds ?? 0)), 0, 2);
         Assert.NotNull(await ReadAttemptAsync(ConnectionString!, unknown));
         Assert.NotNull(await ReadAttemptAsync(ConnectionString!, disabled.Username));
         Assert.NotNull(await ReadAttemptAsync(ConnectionString!, locked.Username));
+    }
+
+    /// <summary>Equal text apart from the number of seconds, and those numbers at most two seconds apart.</summary>
+    private static void AssertSameCountdown(string? expected, string? actual)
+    {
+        var number = new System.Text.RegularExpressions.Regex(@"d+");
+        Assert.Equal(number.Replace(expected ?? "", "#"), number.Replace(actual ?? "", "#"));
+        var (a, b) = (number.Match(expected ?? ""), number.Match(actual ?? ""));
+        if (a.Success && b.Success) Assert.InRange(Math.Abs(int.Parse(a.Value) - int.Parse(b.Value)), 0, 2);
     }
 
     [Fact]
