@@ -1,0 +1,74 @@
+{
+ "schema": 1,
+ "id": "student-attendance-month.manager",
+ "case": "student-attendance-month",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "3",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "circleId": "<uuid#1>",
+    "circleName": "ZZ-TEST Circle B",
+    "enrollmentId": "<uuid#2>",
+    "id": "<uuid#3>",
+    "markedAt": "<time>",
+    "note": null,
+    "scheduleSlotId": "<uuid#4>",
+    "sessionDate": "2026-01-06",
+    "startsAt": "11:00",
+    "status": "excused",
+    "studentCode": "ZZ-PAR-S3",
+    "studentId": "<uuid#5>",
+    "studentName": "ZZ-TEST Student Three",
+    "teacherId": "<uuid#6>",
+    "teacherName": "ZZ-TEST Teacher Two"
+   },
+   {
+    "circleId": "<uuid#7>",
+    "circleName": "ZZ-TEST Circle A",
+    "enrollmentId": "<uuid#8>",
+    "id": "<uuid#9>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR student note one",
+    "scheduleSlotId": "<uuid#10>",
+    "sessionDate": "2026-01-05",
+    "startsAt": "10:00",
+    "status": "present",
+    "studentCode": "ZZ-PAR-S1",
+    "studentId": "<uuid#11>",
+    "studentName": "ZZ-TEST Student One",
+    "teacherId": "<uuid#12>",
+    "teacherName": "ZZ-TEST Teacher One"
+   },
+   {
+    "circleId": "<uuid#7>",
+    "circleName": "ZZ-TEST Circle A",
+    "enrollmentId": "<uuid#13>",
+    "id": "<uuid#14>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR absent note",
+    "scheduleSlotId": "<uuid#10>",
+    "sessionDate": "2026-01-05",
+    "startsAt": "10:00",
+    "status": "absent",
+    "studentCode": "ZZ-PAR-S2",
+    "studentId": "<uuid#15>",
+    "studentName": "ZZ-TEST Student Two",
+    "teacherId": "<uuid#12>",
+    "teacherName": "ZZ-TEST Teacher One"
+   }
+  ]
+ }
+}

@@ -1,0 +1,39 @@
+{
+ "schema": 1,
+ "id": "teacher-attendance-paged.manager",
+ "case": "teacher-attendance-paged",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/teacher-attendance?month=2026-01&page=2&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "3",
+   "x-page": "2",
+   "x-page-size": "1"
+  },
+  "body": [
+   {
+    "circleId": "<uuid#1>",
+    "circleName": "ZZ-TEST Circle B",
+    "durationMinutes": 60,
+    "hourlyRateSnapshot": 60,
+    "id": "<uuid#2>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR",
+    "payableAmount": 0,
+    "scheduleSlotId": "<uuid#3>",
+    "sessionDate": "2026-01-06",
+    "startsAt": "11:00",
+    "status": "absent",
+    "teacherId": "<uuid#4>",
+    "teacherName": "ZZ-TEST Teacher Two"
+   }
+  ]
+ }
+}

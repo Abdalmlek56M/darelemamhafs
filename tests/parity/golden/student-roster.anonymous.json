@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "student-roster.anonymous",
+ "case": "student-roster",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance/roster?scheduleSlotId=c0000000-0000-4000-8000-00000000000a&date=2026-01-05",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

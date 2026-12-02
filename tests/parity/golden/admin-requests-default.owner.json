@@ -1,0 +1,25 @@
+{
+ "schema": 1,
+ "id": "admin-requests-default.owner",
+ "case": "admin-requests-default",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/requests",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "0",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "count": 0,
+   "requests": []
+  }
+ }
+}

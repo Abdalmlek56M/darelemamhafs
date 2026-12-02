@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "admin-requests-all.scopedManager",
+ "case": "admin-requests-all",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/requests?status=all",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "message": "هذا السجل خارج نطاقك."
+  }
+ }
+}

@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "student-roster-slot-b.scopedManager",
+ "case": "student-roster-slot-b",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance/roster?scheduleSlotId=c0000000-0000-4000-8000-00000000000b&date=2026-01-06",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "message": "هذا السجل خارج نطاقك."
+  }
+ }
+}

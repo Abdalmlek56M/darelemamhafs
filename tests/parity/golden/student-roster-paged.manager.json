@@ -1,0 +1,36 @@
+{
+ "schema": 1,
+ "id": "student-roster-paged.manager",
+ "case": "student-roster-paged",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance/roster?scheduleSlotId=c0000000-0000-4000-8000-00000000000a&date=2026-01-05&page=2&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "2",
+   "x-page-size": "1"
+  },
+  "body": [
+   {
+    "eligibilityReason": null,
+    "eligibleForDate": true,
+    "endsOn": null,
+    "enrollmentId": "<uuid#1>",
+    "enrollmentStatus": "active",
+    "note": "ZZ-PAR absent note",
+    "startsOn": "2026-01-01",
+    "status": "absent",
+    "studentCode": "ZZ-PAR-S2",
+    "studentId": "<uuid#2>",
+    "studentName": "ZZ-TEST Student Two"
+   }
+  ]
+ }
+}

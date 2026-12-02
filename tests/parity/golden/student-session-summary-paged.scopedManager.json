@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "id": "student-session-summary-paged.scopedManager",
+ "case": "student-session-summary-paged",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance/session-summary?month=2026-01&page=2&pageSize=2",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "4",
+   "x-page": "2",
+   "x-page-size": "2"
+  },
+  "body": [
+   {
+    "presentStudents": 0,
+    "scheduleSlotId": "<uuid#1>",
+    "sessionDate": "2026-01-12",
+    "totalStudents": 2
+   },
+   {
+    "presentStudents": 1,
+    "scheduleSlotId": "<uuid#1>",
+    "sessionDate": "2026-01-05",
+    "totalStudents": 2
+   }
+  ]
+ }
+}

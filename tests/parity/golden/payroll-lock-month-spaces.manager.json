@@ -1,0 +1,26 @@
+{
+ "schema": 1,
+ "id": "payroll-lock-month-spaces.manager",
+ "case": "payroll-lock-month-spaces",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/payroll/lock?month=%202026-01%20",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "isLocked": false,
+   "lockedAt": null,
+   "month": "2026-01",
+   "note": null,
+   "unlockNote": null,
+   "unlockedAt": null
+  }
+ }
+}

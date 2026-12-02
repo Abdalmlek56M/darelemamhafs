@@ -13,14 +13,13 @@
   "headers": {
    "content-type": "application/json; charset=utf-8",
    "cache-control": "no-store, no-cache, must-revalidate",
-   
    "x-page": "1",
    "x-page-size": "25"
   },
   "body": [
    {
     "actionCode": "auth.login",
-    "actorName": "zz_parity_academic",
+    "actorName": "zz_parity_supervisor",
     "actorUserId": "<uuid#1>",
     "afterData": "<ignored>",
     "beforeData": "<ignored>",
@@ -28,13 +27,13 @@
     "details": "<ignored>",
     "entityId": null,
     "entityType": "app_user",
-    "id": 17,
+    "id": 21,
     "occurredAt": "<time>",
     "restoredAt": null
    },
    {
     "actionCode": "auth.login",
-    "actorName": "zz_parity_scoped_manager",
+    "actorName": "zz_parity_attendance_editor",
     "actorUserId": "<uuid#2>",
     "afterData": "<ignored>",
     "beforeData": "<ignored>",
@@ -42,13 +41,13 @@
     "details": "<ignored>",
     "entityId": null,
     "entityType": "app_user",
-    "id": 16,
+    "id": 20,
     "occurredAt": "<time>",
     "restoredAt": null
    },
    {
     "actionCode": "auth.login",
-    "actorName": "zz_parity_manager",
+    "actorName": "zz_parity_attendance",
     "actorUserId": "<uuid#3>",
     "afterData": "<ignored>",
     "beforeData": "<ignored>",
@@ -56,7 +55,7 @@
     "details": "<ignored>",
     "entityId": null,
     "entityType": "app_user",
-    "id": 15,
+    "id": 19,
     "occurredAt": "<time>",
     "restoredAt": null
    }

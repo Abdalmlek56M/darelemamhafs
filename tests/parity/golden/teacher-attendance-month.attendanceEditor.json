@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "id": "teacher-attendance-month.attendanceEditor",
+ "case": "teacher-attendance-month",
+ "role": "attendanceEditor",
+ "request": {
+  "method": "GET",
+  "path": "/api/teacher-attendance?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "3",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "circleId": "<uuid#1>",
+    "circleName": "ZZ-TEST Circle A",
+    "durationMinutes": 60,
+    "hourlyRateSnapshot": null,
+    "id": "<uuid#2>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR",
+    "payableAmount": null,
+    "scheduleSlotId": "<uuid#3>",
+    "sessionDate": "2026-01-12",
+    "startsAt": "10:00",
+    "status": "present",
+    "teacherId": "<uuid#4>",
+    "teacherName": "ZZ-TEST Teacher One"
+   },
+   {
+    "circleId": "<uuid#5>",
+    "circleName": "ZZ-TEST Circle B",
+    "durationMinutes": 60,
+    "hourlyRateSnapshot": null,
+    "id": "<uuid#6>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR",
+    "payableAmount": null,
+    "scheduleSlotId": "<uuid#7>",
+    "sessionDate": "2026-01-06",
+    "startsAt": "11:00",
+    "status": "absent",
+    "teacherId": "<uuid#8>",
+    "teacherName": "ZZ-TEST Teacher Two"
+   },
+   {
+    "circleId": "<uuid#1>",
+    "circleName": "ZZ-TEST Circle A",
+    "durationMinutes": 60,
+    "hourlyRateSnapshot": null,
+    "id": "<uuid#9>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR",
+    "payableAmount": null,
+    "scheduleSlotId": "<uuid#3>",
+    "sessionDate": "2026-01-05",
+    "startsAt": "10:00",
+    "status": "present",
+    "teacherId": "<uuid#4>",
+    "teacherName": "ZZ-TEST Teacher One"
+   }
+  ]
+ }
+}

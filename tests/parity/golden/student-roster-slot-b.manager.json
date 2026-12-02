@@ -1,0 +1,36 @@
+{
+ "schema": 1,
+ "id": "student-roster-slot-b.manager",
+ "case": "student-roster-slot-b",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance/roster?scheduleSlotId=c0000000-0000-4000-8000-00000000000b&date=2026-01-06",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "eligibilityReason": null,
+    "eligibleForDate": true,
+    "endsOn": null,
+    "enrollmentId": "<uuid#1>",
+    "enrollmentStatus": "active",
+    "note": null,
+    "startsOn": "2026-01-01",
+    "status": "excused",
+    "studentCode": "ZZ-PAR-S3",
+    "studentId": "<uuid#2>",
+    "studentName": "ZZ-TEST Student Three"
+   }
+  ]
+ }
+}

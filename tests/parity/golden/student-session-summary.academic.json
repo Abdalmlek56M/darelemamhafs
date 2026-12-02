@@ -1,0 +1,71 @@
+{
+ "schema": 1,
+ "id": "student-session-summary.academic",
+ "case": "student-session-summary",
+ "role": "academic",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance/session-summary?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "8",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "presentStudents": 0,
+    "scheduleSlotId": "<uuid#1>",
+    "sessionDate": "2026-01-27",
+    "totalStudents": 1
+   },
+   {
+    "presentStudents": 0,
+    "scheduleSlotId": "<uuid#2>",
+    "sessionDate": "2026-01-26",
+    "totalStudents": 2
+   },
+   {
+    "presentStudents": 0,
+    "scheduleSlotId": "<uuid#1>",
+    "sessionDate": "2026-01-20",
+    "totalStudents": 1
+   },
+   {
+    "presentStudents": 0,
+    "scheduleSlotId": "<uuid#2>",
+    "sessionDate": "2026-01-19",
+    "totalStudents": 2
+   },
+   {
+    "presentStudents": 0,
+    "scheduleSlotId": "<uuid#1>",
+    "sessionDate": "2026-01-13",
+    "totalStudents": 1
+   },
+   {
+    "presentStudents": 0,
+    "scheduleSlotId": "<uuid#2>",
+    "sessionDate": "2026-01-12",
+    "totalStudents": 2
+   },
+   {
+    "presentStudents": 0,
+    "scheduleSlotId": "<uuid#1>",
+    "sessionDate": "2026-01-06",
+    "totalStudents": 1
+   },
+   {
+    "presentStudents": 1,
+    "scheduleSlotId": "<uuid#2>",
+    "sessionDate": "2026-01-05",
+    "totalStudents": 2
+   }
+  ]
+ }
+}

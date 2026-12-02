@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "id": "student-attendance-paged.scopedManager",
+ "case": "student-attendance-paged",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance?month=2026-01&page=1&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "1"
+  },
+  "body": [
+   {
+    "circleId": "<uuid#1>",
+    "circleName": "ZZ-TEST Circle A",
+    "enrollmentId": "<uuid#2>",
+    "id": "<uuid#3>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR student note one",
+    "scheduleSlotId": "<uuid#4>",
+    "sessionDate": "2026-01-05",
+    "startsAt": "10:00",
+    "status": "present",
+    "studentCode": "ZZ-PAR-S1",
+    "studentId": "<uuid#5>",
+    "studentName": "ZZ-TEST Student One",
+    "teacherId": "<uuid#6>",
+    "teacherName": "ZZ-TEST Teacher One"
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "student-session-summary.anonymous",
+ "case": "student-session-summary",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance/session-summary?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

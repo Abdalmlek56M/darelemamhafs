@@ -1,0 +1,55 @@
+{
+ "schema": 1,
+ "id": "teacher-attendance-month.scopedManager",
+ "case": "teacher-attendance-month",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/teacher-attendance?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "circleId": "<uuid#1>",
+    "circleName": "ZZ-TEST Circle A",
+    "durationMinutes": 60,
+    "hourlyRateSnapshot": 50,
+    "id": "<uuid#2>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR",
+    "payableAmount": 37.5,
+    "scheduleSlotId": "<uuid#3>",
+    "sessionDate": "2026-01-12",
+    "startsAt": "10:00",
+    "status": "present",
+    "teacherId": "<uuid#4>",
+    "teacherName": "ZZ-TEST Teacher One"
+   },
+   {
+    "circleId": "<uuid#1>",
+    "circleName": "ZZ-TEST Circle A",
+    "durationMinutes": 60,
+    "hourlyRateSnapshot": 50,
+    "id": "<uuid#5>",
+    "markedAt": "<time>",
+    "note": "ZZ-PAR",
+    "payableAmount": 50,
+    "scheduleSlotId": "<uuid#3>",
+    "sessionDate": "2026-01-05",
+    "startsAt": "10:00",
+    "status": "present",
+    "teacherId": "<uuid#4>",
+    "teacherName": "ZZ-TEST Teacher One"
+   }
+  ]
+ }
+}

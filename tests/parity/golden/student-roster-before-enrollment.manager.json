@@ -1,0 +1,49 @@
+{
+ "schema": 1,
+ "id": "student-roster-before-enrollment.manager",
+ "case": "student-roster-before-enrollment",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/student-attendance/roster?scheduleSlotId=c0000000-0000-4000-8000-00000000000a&date=2025-12-29",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "eligibilityReason": "before-circle-start",
+    "eligibleForDate": false,
+    "endsOn": null,
+    "enrollmentId": "<uuid#1>",
+    "enrollmentStatus": "active",
+    "note": null,
+    "startsOn": "2026-01-01",
+    "status": null,
+    "studentCode": "ZZ-PAR-S1",
+    "studentId": "<uuid#2>",
+    "studentName": "ZZ-TEST Student One"
+   },
+   {
+    "eligibilityReason": "before-circle-start",
+    "eligibleForDate": false,
+    "endsOn": null,
+    "enrollmentId": "<uuid#3>",
+    "enrollmentStatus": "active",
+    "note": null,
+    "startsOn": "2026-01-01",
+    "status": null,
+    "studentCode": "ZZ-PAR-S2",
+    "studentId": "<uuid#4>",
+    "studentName": "ZZ-TEST Student Two"
+   }
+  ]
+ }
+}

@@ -1,0 +1,28 @@
+{
+ "schema": 1,
+ "id": "admin-requests-bad-status.manager",
+ "case": "admin-requests-bad-status",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/requests?status=done",
+  "body": null
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/problem+json",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "errors": {
+    "status": [
+     "حالة غير صحيحة."
+    ]
+   },
+   "status": 400,
+   "title": "One or more validation errors occurred.",
+   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+  }
+ }
+}
