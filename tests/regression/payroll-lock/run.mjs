@@ -10,7 +10,7 @@ const PASSWORD = process.env.Q2_PASSWORD || 'Q2-StrongPass!';
 const REVIEWER = 'q2_reviewer';
 const NOFIN = 'q2_nofin';
 const ADMIN = 'q2_admin';
-const EXPECTED_TESTS = 22;
+const EXPECTED_TESTS = 23;
 
 requireEnv(['DAR_TEST_DATABASE', 'Q2_LEGACY_URL', 'Q2_NEW_URL', 'Q2_SETUP_TOKEN'], 'Q2_FAIL');
 assertSafeTargets({ db: CONN, urls: [LEGACY, NEW_API], requireDb: true, label: 'Q2_FAIL' });
@@ -233,6 +233,19 @@ try {
     const response = await newAdjust(fullNewCookie, f.attendance, 30);
     assertEq(response.status, 200, 'adjust unlocked');
     assertEq(Number(readAttendance(f.attendance).payableAmount), 30, 'pay after unlock');
+  });
+  await testCase('legacy_trash_blocked_in_locked_month', async () => {
+    const month = '2026-08';
+    const f = seedAttendance('2026-08-05', 60, 60, 'present');
+    await lockMonth(month, 'Q2 trash lock');
+    for (const [type, id] of [['teacher-attendance', f.attendance], ['schedule-slot', f.slot], ['circle', f.circle]]) {
+      const blocked = await request(LEGACY, adminCookie, 'POST', '/api/admin/trash', { entityType: type, entityId: id });
+      assertEq(blocked.status, 409, 'trash ' + type + ' in a locked month: ' + blocked.text.slice(0, 100));
+    }
+    assertEq(one('SELECT is_trashed FROM teacher_attendance WHERE id=' + q(f.attendance) + ';'), 'f', 'attendance stays live while locked');
+    assertEq((await unlock(month, 'Q2 trash unlock')).status, 200, 'unlock');
+    const allowed = await request(LEGACY, adminCookie, 'POST', '/api/admin/trash', { entityType: 'teacher-attendance', entityId: f.attendance });
+    assertEq(allowed.status, 200, 'trash after unlock: ' + allowed.text.slice(0, 100));
   });
   await testCase('new_audit_adjust', async () => {
     const f = seedAttendance('2026-12-15', 60, 60, 'present');

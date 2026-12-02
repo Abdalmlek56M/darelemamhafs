@@ -26,6 +26,7 @@ public static partial class SystemAdminEndpoints
             var displayName = GetDisplayName(snapshot, table);
             var dependencyError = await CheckTrashDependenciesAsync(connection, tx, type, request.EntityId, ct);
             if (dependencyError is not null) return Results.Conflict(new { message = dependencyError });
+            if (await Services.TrashPayrollGuard.IsBlockedAsync(connection, tx, type, request.EntityId, ct)) return Results.Conflict(new { message = Services.TrashPayrollGuard.Message });
             await using (var mark = new NpgsqlCommand($"UPDATE public.{table} SET is_trashed=TRUE WHERE id=@id AND is_trashed=FALSE;", connection, tx))
             { mark.Parameters.AddWithValue("id", request.EntityId); if (await mark.ExecuteNonQueryAsync(ct) == 0) return Results.Conflict(new { message = "السجل موجود بالفعل في سلة المهملات." }); }
             var afterSnapshot = await ReadSnapshotAsync(connection, tx, table, request.EntityId, ct) ?? snapshot;
@@ -56,6 +57,7 @@ public static partial class SystemAdminEndpoints
             }
             if (!SystemAdminService.TrashTables.TryGetValue(type!, out var table)) return Results.BadRequest(new { message = "نوع السجل غير مدعوم." });
             if (!CanManageTrashEntity(principal, type!)) return Results.Forbid();
+            if (await Services.TrashPayrollGuard.IsBlockedAsync(conn, tx, type!, entityId, ct)) return Results.Conflict(new { message = Services.TrashPayrollGuard.Message });
             await using (var restore = new NpgsqlCommand($"UPDATE public.{table} SET is_trashed=FALSE WHERE id=@id AND is_trashed=TRUE;", conn, tx)) { restore.Parameters.AddWithValue("id", entityId); if (await restore.ExecuteNonQueryAsync(ct) == 0) return Results.Conflict(new { message = "السجل غير موجود أو لا يمكن استعادته." }); }
             await using (var mark = new NpgsqlCommand("UPDATE trash_items SET restored_at=now(),purge_error=NULL WHERE id=@id;", conn, tx)) { mark.Parameters.AddWithValue("id", id); await mark.ExecuteNonQueryAsync(ct); }
             await RestoreRelatedRecordsAsync(conn, tx, id, ct);
