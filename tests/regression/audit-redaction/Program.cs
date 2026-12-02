@@ -53,7 +53,7 @@ Check("a client cannot fake the source", ClientAuditEvent.TryClean(Details("{\"s
 Check("unknown detail fields are refused", ClientAuditEvent.TryClean(Details("{\"accountPassword\":\"x\"}")) is null);
 Check("nested objects are refused", ClientAuditEvent.TryClean(Details("{\"kind\":{\"a\":1}}")) is null);
 Check("arrays are refused", ClientAuditEvent.TryClean(Details("{\"kind\":[1]}")) is null);
-Check("very long text is refused", ClientAuditEvent.TryClean(Details("{\"kind\":\"" + new string('x', 301) + "\"}")) is null);
+Check("very long text is cut, not refused", ClientAuditEvent.TryClean(Details("{\"targetLabel\":\"" + new string('x', 900) + "\"}")) is { } cut && cut.Length < 400 && Has(cut, "\"source\":\"client\""));
 Check("details that are not an object are refused", ClientAuditEvent.TryClean(Details("\"text\"")) is null);
 Check("duplicate detail fields are refused", ClientAuditEvent.TryClean(Details("{\"kind\":\"a\",\"kind\":\"b\"}")) is null);
 Check("only the known entity types are accepted", ClientAuditEvent.IsAllowedEntityType("data-export") && !ClientAuditEvent.IsAllowedEntityType("app_user") && !ClientAuditEvent.IsAllowedEntityType(null));

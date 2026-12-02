@@ -5,7 +5,7 @@ namespace DarEltahfeez.Api;
 
 /// <summary>
 /// N-SEC-13: the browser may report only a fixed set of events (export, report, reset) with a fixed
-/// set of plain values. Anything else is refused, and every saved row is marked as coming from the client.
+/// set of plain values. Anything else is refused (long text is cut to 300 characters), and every saved row is marked as coming from the client.
 /// </summary>
 public static class ClientAuditEvent
 {
@@ -35,16 +35,18 @@ public static class ClientAuditEvent
         {
             if (!DetailFields.Contains(property.Name) || kept.Count >= MaxFields) return null;
             if (kept.Any(item => item.Name == property.Name)) return null;
-            switch (property.Value.ValueKind)
-            {
-                case JsonValueKind.String when (property.Value.GetString() ?? string.Empty).Length > MaxStringLength:
-                case JsonValueKind.Object:
-                case JsonValueKind.Array:
-                    return null;
-            }
+            if (property.Value.ValueKind is JsonValueKind.Object or JsonValueKind.Array) return null;
             kept.Add((property.Name, property.Value));
         }
         return Build(kept);
+    }
+
+    /// <summary>A long label (for example many circle names in one report) is cut, never a reason to lose the audit row.</summary>
+    private static string Shorten(string text)
+    {
+        if (text.Length <= MaxStringLength) return text;
+        var length = char.IsHighSurrogate(text[MaxStringLength - 1]) ? MaxStringLength - 1 : MaxStringLength;
+        return text[..length];
     }
 
     private static string Build(List<(string Name, JsonElement Value)> kept)
@@ -56,7 +58,8 @@ public static class ClientAuditEvent
             foreach (var (name, value) in kept)
             {
                 writer.WritePropertyName(name);
-                value.WriteTo(writer);
+                if (value.ValueKind == JsonValueKind.String) writer.WriteStringValue(Shorten(value.GetString() ?? string.Empty));
+                else value.WriteTo(writer);
             }
             writer.WriteString("source", "client");
             writer.WriteEndObject();
