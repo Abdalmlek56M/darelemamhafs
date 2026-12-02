@@ -14,15 +14,7 @@ public sealed record BackupCreatedResult(Guid Id, string FileName, string ScopeC
 /// </summary>
 public sealed class SystemAdminService(NpgsqlDataSource dataSource, ILogger<SystemAdminService> logger, IConfiguration configuration)
 {
-    public static readonly IReadOnlyDictionary<string, string> TrashTables = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["student"] = "students", ["teacher"] = "teachers", ["circle"] = "circles",
-        ["student-note"] = "student_notes", ["teacher-note"] = "teacher_notes", ["student-attendance"] = "student_attendance", ["enrollment"] = "circle_enrollments",
-        ["monthly-charge"] = "monthly_charges", ["payment"] = "payments",
-        ["collection-report"] = "collection_reports", ["schedule-slot"] = "circle_schedule_slots",
-        ["teacher-attendance"] = "teacher_attendance", ["advertising-expense"] = "advertising_expenses",
-        ["operating-expense"] = "operating_expenses"
-    };
+    public static IReadOnlyDictionary<string, string> TrashTables => Dar.Common.Audit.AuditedTables.Trash;
 
     /// <summary>
     /// Financial and historical records may be soft-deleted for correction, but never purged.
@@ -44,21 +36,7 @@ public sealed class SystemAdminService(NpgsqlDataSource dataSource, ILogger<Syst
         ["admin"] = ["app_users", "permissions", "user_permissions", "audit_log", "school_settings", "trash_items", "system_backups"]
     };
 
-    /// <summary>
-    /// Audit restore is intentionally limited to descriptive profile fields.
-    /// Money, attendance, enrollment lifecycle, schedule assignments, and trash flags are
-    /// excluded: correcting those requires a reversal/void entry, never a history rewrite.
-    /// Removing a table here also removes its "restore previous values" button because
-    /// AuditMiddleware derives can_restore from this dictionary.
-    /// </summary>
-    internal static readonly IReadOnlyDictionary<string, string[]> RestoreColumns = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
-    {
-        ["students"] = ["student_code", "full_name", "age_years", "phone", "guardian_name", "guardian_phone", "joined_on", "status", "notes"],
-        ["teachers"] = ["teacher_code", "full_name", "phone", "status", "notes"],
-        ["circles"] = ["circle_code", "name", "schedule_text"],
-        ["student_notes"] = ["note_text"],
-        ["teacher_notes"] = ["note_text"]
-    };
+    internal static IReadOnlyDictionary<string, string[]> RestoreColumns => Dar.Common.Audit.AuditedTables.RestoreColumns;
 
     /// <summary>Same validated root used when creating/downloading backups.</summary>
     public string BackupRootPath => BackupRoot;

@@ -285,7 +285,7 @@ app.UseMiddleware<SameOriginGuardMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseMiddleware<AuditMiddleware>();
+app.UseAuditTrail();
 
 // Never auto-migrate a production web deployment. Legacy desktop/local development
 // keeps its existing behavior until the new migration CLI replaces this block.

@@ -2,7 +2,7 @@ using System.Globalization;
 using Npgsql;
 using NpgsqlTypes;
 
-namespace DarEltahfeez.Api;
+namespace Dar.Common.Audit;
 
 /// <summary>
 /// The single writer for the append-only <c>audit_log</c> table. Every explicit audit event uses this

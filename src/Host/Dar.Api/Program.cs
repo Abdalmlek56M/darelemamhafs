@@ -7,6 +7,7 @@ using Dar.Api.Features.System.Retention;
 using Dar.Api.Infrastructure.Errors;
 using Dar.Api.Infrastructure.Http;
 using Dar.Api.Infrastructure.Security;
+using Dar.Common.Audit;
 using Dar.Modules.Academic;
 using Dar.Modules.Auditing;
 using Dar.Modules.Identity;
@@ -105,6 +106,8 @@ app.UseMiddleware<SameOriginGuardMiddleware>();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+// Ported legacy-contract routes keep the legacy audit trail (rows, snapshots, direct-DELETE refusal); /api/v1 is not audited here.
+app.UseAuditTrail(new AuditScope(LegacyContract.AppliesTo));
 
 app.MapOpenApi("/api/openapi/{documentName}.json");
 app.MapHealthEndpoints();

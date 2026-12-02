@@ -236,18 +236,11 @@ public static partial class SystemAdminEndpoints
         return (string?)await cmd.ExecuteScalarAsync(ct);
     }
 
-    internal static async Task<string?> ReadSnapshotAsync(NpgsqlDataSource dataSource, string table, Guid id, CancellationToken ct)
-    {
-        await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return await ReadSnapshotAsync(conn, null, table, id, ct);
-    }
+    internal static Task<string?> ReadSnapshotAsync(NpgsqlDataSource dataSource, string table, Guid id, CancellationToken ct) =>
+        AuditSnapshotReader.ReadAsync(dataSource, table, id, ct);
 
-    internal static async Task<string?> ReadSnapshotAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, string table, Guid id, CancellationToken ct)
-    {
-        if (!SystemAdminService.RestoreColumns.ContainsKey(table) && !SystemAdminService.TrashTables.Values.Contains(table, StringComparer.OrdinalIgnoreCase) && table != "app_users") return null;
-        await using var cmd = new NpgsqlCommand($"SELECT (to_jsonb(t) - 'receipt_data' - 'logo_data' - 'avatar_data' - 'password_hash')::text FROM public.{table} t WHERE id=@id;", conn, tx);
-        cmd.Parameters.AddWithValue("id", id); return (string?)await cmd.ExecuteScalarAsync(ct);
-    }
+    internal static Task<string?> ReadSnapshotAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, string table, Guid id, CancellationToken ct) =>
+        AuditSnapshotReader.ReadAsync(conn, tx, table, id, ct);
 
     internal static async Task InsertAuditAsync(NpgsqlDataSource db, Guid? actor, string? actorName, string action, string entityType, Guid entityId, string? before, string? after, string path, string method, bool canRestore, CancellationToken ct)
     {
