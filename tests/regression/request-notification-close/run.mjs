@@ -18,6 +18,15 @@ const request = (base, cookie, method, path, body) => libRequest(base, cookie, m
 function assert(condition, message) { if (!condition) throw new Error(message); }
 function assertEq(actual, expected, message) { if (actual !== expected) throw new Error(message + ': got ' + actual + ' expected ' + expected); }
 
+// Request dates are counted from today (Cairo): the API refuses a request for a day that has passed,
+// so fixed calendar dates make the suite fail as soon as the calendar moves.
+function day(offset) {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+  const date = new Date(today + 'T00:00:00Z');
+  date.setUTCDate(date.getUTCDate() + offset);
+  return date.toISOString().slice(0, 10);
+}
+
 const results = [];
 async function testCase(name, fn) {
   try { await fn(); results.push({ name, ok: true }); }
@@ -74,7 +83,7 @@ try {
   }
 
   await testCase('new_approve_resolves_notification', async () => {
-    const id = await createRequest('2026-12-01', 'P1-5 approve');
+    const id = await createRequest(day(0), 'P1-5 approve');
     const response = await supervisorReview(id, true);
     assertEq(response.status, 200, 'review approve');
     assertEq(requestStatus(id), 'approved', 'request approved');
@@ -84,29 +93,29 @@ try {
     assertEq(teacherNotif, 'open', 'teacher notification open');
   });
   await testCase('new_reject_resolves_notification', async () => {
-    const id = await createRequest('2026-12-02', 'P1-5 reject');
+    const id = await createRequest(day(1), 'P1-5 reject');
     const response = await supervisorReview(id, false);
     assertEq(response.status, 200, 'review reject');
     assertEq(requestStatus(id), 'rejected', 'request rejected');
     assertEq(notificationStatus(id), 'resolved', 'notification resolved');
   });
   await testCase('teacher_cancel_resolves_notification', async () => {
-    const id = await createRequest('2026-12-03', 'P1-5 cancel');
+    const id = await createRequest(day(2), 'P1-5 cancel');
     const response = await request(NEW_API, teacherCookie, 'POST', '/api/v1/teacher/requests/' + id + '/cancel');
     assertEq(response.status, 200, 'teacher cancel');
     assertEq(requestStatus(id), 'cancelled', 'request cancelled');
     assertEq(notificationStatus(id), 'resolved', 'notification resolved');
   });
   await testCase('locked_review_keeps_notification_open', async () => {
-    const id = await createRequest('2027-01-05', 'P1-5 locked');
-    psql("INSERT INTO payroll_locks(billing_month,is_locked,locked_by,locked_at) VALUES ('2027-01-01',TRUE," + q(supervisorId) + ',now()) ON CONFLICT (billing_month) DO UPDATE SET is_locked=TRUE;');
+    const id = await createRequest(day(40), 'P1-5 locked');
+    psql("INSERT INTO payroll_locks(billing_month,is_locked,locked_by,locked_at) VALUES (date_trunc('month', " + q(day(40)) + "::date)::date,TRUE," + q(supervisorId) + ',now()) ON CONFLICT (billing_month) DO UPDATE SET is_locked=TRUE;');
     const response = await supervisorReview(id, true);
     assertEq(response.status, 409, 'locked review blocked');
     assertEq(requestStatus(id), 'pending', 'request remains pending');
     assertEq(notificationStatus(id), 'open', 'notification remains open');
   });
   await testCase('legacy_approve_resolves_notification', async () => {
-    const id = await createRequest('2026-12-04', 'P1-5 legacy approve');
+    const id = await createRequest(day(3), 'P1-5 legacy approve');
     const response = await legacyReview(id, true);
     assertEq(response.status, 200, 'legacy approve');
     assertEq(requestStatus(id), 'approved', 'legacy request approved');
@@ -114,14 +123,14 @@ try {
     assertEq(notificationResolvedBy(id), adminId, 'legacy resolved by admin');
   });
   await testCase('legacy_reject_resolves_notification', async () => {
-    const id = await createRequest('2026-12-05', 'P1-5 legacy reject');
+    const id = await createRequest(day(4), 'P1-5 legacy reject');
     const response = await legacyReview(id, false);
     assertEq(response.status, 200, 'legacy reject');
     assertEq(requestStatus(id), 'rejected', 'legacy request rejected');
     assertEq(notificationStatus(id), 'resolved', 'legacy notification resolved');
   });
   await testCase('legacy_reopen_reopens_notification', async () => {
-    const id = await createRequest('2026-12-06', 'P1-5 reopen');
+    const id = await createRequest(day(5), 'P1-5 reopen');
     assertEq((await supervisorReview(id, true)).status, 200, 'approve before reopen');
     assertEq(notificationStatus(id), 'resolved', 'resolved before reopen');
     const response = await request(LEGACY, adminCookie, 'POST', '/api/admin/requests/' + id + '/reopen');
@@ -130,20 +139,20 @@ try {
     assertEq(notificationStatus(id), 'open', 'notification reopened');
   });
   await testCase('legacy_delete_resolves_notification', async () => {
-    const id = await createRequest('2026-12-07', 'P1-5 delete');
+    const id = await createRequest(day(6), 'P1-5 delete');
     const response = await request(LEGACY, adminCookie, 'POST', '/api/admin/requests/' + id + '/delete');
     assertEq(response.status, 200, 'delete');
     assertEq(notificationStatus(id), 'resolved', 'notification resolved after delete');
   });
   await testCase('unrelated_notification_remains_open', async () => {
-    const id = await createRequest('2026-12-08', 'P1-5 unrelated');
+    const id = await createRequest(day(7), 'P1-5 unrelated');
     const other = randomUUID();
     psql("INSERT INTO notifications(id,user_id,role_scope,category,status,severity,title,body,entity_type,dedupe_key) VALUES (" + q(other) + ",NULL,'supervisor','attendance','open','info','Other','Other','other'," + q('other:' + other) + ');');
     assertEq((await supervisorReview(id, true)).status, 200, 'review unrelated');
     assertEq(one('SELECT status FROM notifications WHERE id=' + q(other) + ';'), 'open', 'unrelated stays open');
   });
   await testCase('already_reviewed_does_not_reopen', async () => {
-    const id = await createRequest('2026-12-09', 'P1-5 already');
+    const id = await createRequest(day(8), 'P1-5 already');
     assertEq((await supervisorReview(id, true)).status, 200, 'first review');
     const second = await supervisorReview(id, true);
     assertEq(second.status, 409, 'second review conflict');
