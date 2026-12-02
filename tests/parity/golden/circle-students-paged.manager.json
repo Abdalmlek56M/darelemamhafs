@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "id": "circle-students-paged.manager",
+ "case": "circle-students-paged",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/circles/b0000000-0000-4000-8000-00000000000a/students?page=1&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "1"
+  },
+  "body": [
+   {
+    "ageYears": 12,
+    "agreedMonthlyFee": 200,
+    "chargeId": null,
+    "currentMonthDue": 0,
+    "currentMonthPaid": 0,
+    "endsOn": null,
+    "enrollmentId": "<uuid#1>",
+    "enrollmentStatus": "active",
+    "startsOn": "2026-01-01",
+    "studentCode": "ZZ-PAR-S1",
+    "studentId": "<uuid#2>",
+    "studentName": "ZZ-TEST Student One"
+   }
+  ]
+ }
+}

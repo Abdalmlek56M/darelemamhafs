@@ -1,0 +1,23 @@
+{
+ "schema": 1,
+ "id": "v1-student-detail.anonymous",
+ "case": "v1-student-detail",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/v1/students/d0000000-0000-4000-8000-000000000001",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "content-type": "application/problem+json"
+  },
+  "body": {
+   "status": 401,
+   "title": "Unauthorized",
+   "traceId": "<volatile>",
+   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.2"
+  }
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "id": "students-paged.manager",
+ "case": "students-paged",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/students?page=2&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "3",
+   "x-page": "2",
+   "x-page-size": "1"
+  },
+  "body": [
+   {
+    "ageYears": 10,
+    "circleNames": "ZZ-TEST Circle B",
+    "createdAt": "<volatile>",
+    "currentMonthDue": 0,
+    "currentMonthPaid": 0,
+    "currentMonthPaymentStatus": "not-set",
+    "fullName": "ZZ-TEST Student Three",
+    "gender": null,
+    "guardianGender": null,
+    "guardianName": "ZZ-TEST Guardian",
+    "guardianPhone": "01000000033",
+    "id": "<uuid#1>",
+    "joinedOn": "2026-01-01",
+    "notes": null,
+    "phone": "01000000023",
+    "status": "active",
+    "studentCode": "ZZ-PAR-S3",
+    "updatedAt": "<volatile>"
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "student-history.anonymous",
+ "case": "student-history",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/students/d0000000-0000-4000-8000-000000000001/history",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

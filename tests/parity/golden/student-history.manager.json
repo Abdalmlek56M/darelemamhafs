@@ -1,0 +1,118 @@
+{
+ "schema": 1,
+ "id": "student-history.manager",
+ "case": "student-history",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/students/d0000000-0000-4000-8000-000000000001/history",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "attendance": [
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "id": "<uuid#1>",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR student note one",
+     "sessionDate": "2026-01-05",
+     "startsAt": "10:00",
+     "status": "present",
+     "teacherName": "ZZ-TEST Teacher One"
+    }
+   ],
+   "attendanceTotal": 1,
+   "attendanceVisible": true,
+   "charges": [
+    {
+     "amountDue": 150,
+     "balance": 150,
+     "billingMonth": "2026-02-01",
+     "circleName": "ZZ-TEST Circle A",
+     "id": "<uuid#2>",
+     "note": "ZZ-PAR discount",
+     "paidAmount": 0,
+     "payments": [],
+     "voidReason": null,
+     "voidedAt": null
+    },
+    {
+     "amountDue": 200,
+     "balance": 80,
+     "billingMonth": "2026-01-01",
+     "circleName": "ZZ-TEST Circle A",
+     "id": "<uuid#3>",
+     "note": "ZZ-PAR charge one",
+     "paidAmount": 120,
+     "payments": [
+      {
+       "amount": 120,
+       "hasReceipt": false,
+       "id": "<uuid#4>",
+       "method": "cash",
+       "note": "partial",
+       "paidAt": "<time>",
+       "reference": "ZZ-PAR-P1",
+       "voidBlockedReason": null,
+       "voidReason": null,
+       "voidedAt": null
+      }
+     ],
+     "voidReason": null,
+     "voidedAt": null
+    }
+   ],
+   "enrollments": [
+    {
+     "agreedMonthlyFee": 200,
+     "circleId": "<uuid#5>",
+     "circleName": "ZZ-TEST Circle A",
+     "endsOn": null,
+     "id": "<uuid#6>",
+     "startsOn": "2026-01-01",
+     "status": "active",
+     "teacherName": "ZZ-TEST Teacher One"
+    }
+   ],
+   "financeVisible": true,
+   "notes": [
+    {
+     "createdAt": "<volatile>",
+     "createdBy": "zz_parity_owner",
+     "id": "<uuid#7>",
+     "noteText": "ZZ-PAR student note"
+    }
+   ],
+   "notesTotal": 1,
+   "student": {
+    "ageYears": 12,
+    "circleNames": "ZZ-TEST Circle A",
+    "createdAt": "<volatile>",
+    "currentMonthDue": 0,
+    "currentMonthPaid": 0,
+    "currentMonthPaymentStatus": "not-set",
+    "fullName": "ZZ-TEST Student One",
+    "gender": null,
+    "guardianGender": null,
+    "guardianName": "ZZ-TEST Guardian",
+    "guardianPhone": "01000000031",
+    "id": "<uuid#8>",
+    "joinedOn": "2026-01-01",
+    "notes": null,
+    "phone": "01000000021",
+    "status": "active",
+    "studentCode": "ZZ-PAR-S1",
+    "updatedAt": "<volatile>"
+   }
+  }
+ }
+}

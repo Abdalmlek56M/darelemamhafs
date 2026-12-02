@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "circle-students.anonymous",
+ "case": "circle-students",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/circles/b0000000-0000-4000-8000-00000000000a/students",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

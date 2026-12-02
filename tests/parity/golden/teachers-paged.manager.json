@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "id": "teachers-paged.manager",
+ "case": "teachers-paged",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/teachers?page=1&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "1"
+  },
+  "body": [
+   {
+    "circleCount": 1,
+    "circleNames": "ZZ-TEST Circle A",
+    "createdAt": "<volatile>",
+    "fullName": "ZZ-TEST Teacher One",
+    "gender": null,
+    "hourlyRate": 50,
+    "id": "<uuid#1>",
+    "notes": null,
+    "phone": "01000000011",
+    "status": "active",
+    "teacherCode": "ZZ-PAR-T1",
+    "updatedAt": "<volatile>"
+   }
+  ]
+ }
+}

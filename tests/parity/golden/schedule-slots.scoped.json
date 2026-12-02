@@ -1,0 +1,35 @@
+{
+ "schema": 1,
+ "id": "schedule-slots.scoped",
+ "case": "schedule-slots",
+ "role": "scoped",
+ "request": {
+  "method": "GET",
+  "path": "/api/schedule-slots",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "circleId": "<uuid#1>",
+    "circleIsActive": true,
+    "circleName": "ZZ-TEST Circle A",
+    "dayOfWeek": 1,
+    "durationMinutes": 60,
+    "id": "<uuid#2>",
+    "isActive": true,
+    "startsAt": "10:00",
+    "teacherId": "<uuid#3>",
+    "teacherName": "ZZ-TEST Teacher One"
+   }
+  ]
+ }
+}

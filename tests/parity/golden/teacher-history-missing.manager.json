@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "teacher-history-missing.manager",
+ "case": "teacher-history-missing",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/teachers/ffffffff-0000-4000-8000-0000000000ff/history",
+  "body": null
+ },
+ "response": {
+  "status": 404,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

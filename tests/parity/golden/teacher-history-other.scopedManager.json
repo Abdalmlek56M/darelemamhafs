@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "teacher-history-other.scopedManager",
+ "case": "teacher-history-other",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/teachers/a0000000-0000-4000-8000-000000000002/history",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "message": "هذا السجل خارج نطاقك."
+  }
+ }
+}

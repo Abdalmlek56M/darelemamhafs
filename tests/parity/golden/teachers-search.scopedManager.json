@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "id": "teachers-search.scopedManager",
+ "case": "teachers-search",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/teachers?search=Teacher%20One",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "circleCount": 1,
+    "circleNames": "ZZ-TEST Circle A",
+    "createdAt": "<volatile>",
+    "fullName": "ZZ-TEST Teacher One",
+    "gender": null,
+    "hourlyRate": 50,
+    "id": "<uuid#1>",
+    "notes": null,
+    "phone": "01000000011",
+    "status": "active",
+    "teacherCode": "ZZ-PAR-T1",
+    "updatedAt": "<volatile>"
+   }
+  ]
+ }
+}

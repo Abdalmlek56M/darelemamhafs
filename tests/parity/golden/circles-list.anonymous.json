@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "circles-list.anonymous",
+ "case": "circles-list",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/circles",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

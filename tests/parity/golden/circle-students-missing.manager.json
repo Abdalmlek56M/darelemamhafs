@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "id": "circle-students-missing.manager",
+ "case": "circle-students-missing",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/circles/ffffffff-0000-4000-8000-0000000000ff/students",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "0",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": []
+ }
+}

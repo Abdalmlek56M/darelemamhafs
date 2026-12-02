@@ -1,0 +1,86 @@
+{
+ "schema": 1,
+ "id": "student-history-other-circle.manager",
+ "case": "student-history-other-circle",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/students/d0000000-0000-4000-8000-000000000003/history",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "attendance": [
+    {
+     "circleName": "ZZ-TEST Circle B",
+     "id": "<uuid#1>",
+     "markedAt": "<time>",
+     "note": null,
+     "sessionDate": "2026-01-06",
+     "startsAt": "11:00",
+     "status": "excused",
+     "teacherName": "ZZ-TEST Teacher Two"
+    }
+   ],
+   "attendanceTotal": 1,
+   "attendanceVisible": true,
+   "charges": [
+    {
+     "amountDue": 350,
+     "balance": 350,
+     "billingMonth": "2026-02-01",
+     "circleName": "ZZ-TEST Circle B",
+     "id": "<uuid#2>",
+     "note": "ZZ-PAR surcharge",
+     "paidAmount": 0,
+     "payments": [],
+     "voidReason": null,
+     "voidedAt": null
+    }
+   ],
+   "enrollments": [
+    {
+     "agreedMonthlyFee": 300,
+     "circleId": "<uuid#3>",
+     "circleName": "ZZ-TEST Circle B",
+     "endsOn": null,
+     "id": "<uuid#4>",
+     "startsOn": "2026-01-01",
+     "status": "active",
+     "teacherName": "ZZ-TEST Teacher Two"
+    }
+   ],
+   "financeVisible": true,
+   "notes": [],
+   "notesTotal": 0,
+   "student": {
+    "ageYears": 10,
+    "circleNames": "ZZ-TEST Circle B",
+    "createdAt": "<volatile>",
+    "currentMonthDue": 0,
+    "currentMonthPaid": 0,
+    "currentMonthPaymentStatus": "not-set",
+    "fullName": "ZZ-TEST Student Three",
+    "gender": null,
+    "guardianGender": null,
+    "guardianName": "ZZ-TEST Guardian",
+    "guardianPhone": "01000000033",
+    "id": "<uuid#5>",
+    "joinedOn": "2026-01-01",
+    "notes": null,
+    "phone": "01000000023",
+    "status": "active",
+    "studentCode": "ZZ-PAR-S3",
+    "updatedAt": "<volatile>"
+   }
+  }
+ }
+}

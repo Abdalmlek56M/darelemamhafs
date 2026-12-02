@@ -1,0 +1,31 @@
+{
+ "schema": 1,
+ "id": "v1-student-other-circle.manager",
+ "case": "v1-student-other-circle",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/v1/students/d0000000-0000-4000-8000-000000000003",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8"
+  },
+  "body": {
+   "ageYears": 10,
+   "createdAt": "<volatile>",
+   "fullName": "ZZ-TEST Student Three",
+   "guardianName": "ZZ-TEST Guardian",
+   "guardianPhone": "01000000033",
+   "id": "<uuid#1>",
+   "joinedOn": "2026-01-01",
+   "notes": null,
+   "phone": "01000000023",
+   "status": "active",
+   "studentCode": "ZZ-PAR-S3",
+   "updatedAt": "<volatile>"
+  }
+ }
+}

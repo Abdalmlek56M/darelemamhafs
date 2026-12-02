@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "circles-list.finance",
+ "case": "circles-list",
+ "role": "finance",
+ "request": {
+  "method": "GET",
+  "path": "/api/circles",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

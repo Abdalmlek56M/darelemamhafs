@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "student-detail-missing.scopedManager",
+ "case": "student-detail-missing",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/students/ffffffff-0000-4000-8000-0000000000ff",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "message": "هذا السجل خارج نطاقك."
+  }
+ }
+}

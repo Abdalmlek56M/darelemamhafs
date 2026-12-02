@@ -1,0 +1,85 @@
+{
+ "schema": 1,
+ "id": "teacher-history-other.manager",
+ "case": "teacher-history-other",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/teachers/a0000000-0000-4000-8000-000000000002/history",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "attendance": [
+    {
+     "circleName": "ZZ-TEST Circle B",
+     "durationMinutes": 60,
+     "hourlyRateSnapshot": 60,
+     "id": "<uuid#1>",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR",
+     "payableAmount": 0,
+     "presentStudentsCount": 0,
+     "scheduleSlotId": "<uuid#2>",
+     "sessionDate": "2026-01-06",
+     "startsAt": "11:00",
+     "status": "absent"
+    }
+   ],
+   "attendanceLimit": 100,
+   "attendanceTotal": 1,
+   "attendanceVisible": true,
+   "circles": [
+    {
+     "activeStudentCount": 1,
+     "circleCode": "ZZ-PAR-CB",
+     "id": "<uuid#3>",
+     "isActive": true,
+     "monthlyFee": 300,
+     "name": "ZZ-TEST Circle B"
+    }
+   ],
+   "circlesVisible": true,
+   "financeVisible": true,
+   "notes": [],
+   "scheduleSlots": [
+    {
+     "circleId": "<uuid#3>",
+     "circleName": "ZZ-TEST Circle B",
+     "dayOfWeek": 2,
+     "durationMinutes": 60,
+     "id": "<uuid#2>",
+     "isActive": true,
+     "startsAt": "11:00"
+    }
+   ],
+   "teacher": {
+    "circleCount": 1,
+    "circleNames": "ZZ-TEST Circle B",
+    "createdAt": "<volatile>",
+    "fullName": "ZZ-TEST Teacher Two",
+    "gender": null,
+    "hourlyRate": 60,
+    "id": "<uuid#4>",
+    "notes": null,
+    "phone": "01000000012",
+    "status": "active",
+    "teacherCode": "ZZ-PAR-T2",
+    "updatedAt": "<volatile>"
+   },
+   "totals": {
+    "payableTotal": 0,
+    "presentSessions": 0,
+    "totalHours": 0
+   }
+  }
+ }
+}

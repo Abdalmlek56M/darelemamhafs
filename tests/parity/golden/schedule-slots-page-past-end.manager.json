@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "id": "schedule-slots-page-past-end.manager",
+ "case": "schedule-slots-page-past-end",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/schedule-slots?page=9&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "9",
+   "x-page-size": "1"
+  },
+  "body": []
+ }
+}

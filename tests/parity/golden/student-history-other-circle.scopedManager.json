@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "student-history-other-circle.scopedManager",
+ "case": "student-history-other-circle",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/students/d0000000-0000-4000-8000-000000000003/history",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "message": "هذا السجل خارج نطاقك."
+  }
+ }
+}

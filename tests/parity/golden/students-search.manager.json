@@ -1,0 +1,43 @@
+{
+ "schema": 1,
+ "id": "students-search.manager",
+ "case": "students-search",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/students?search=Student%20One",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "ageYears": 12,
+    "circleNames": "ZZ-TEST Circle A",
+    "createdAt": "<volatile>",
+    "currentMonthDue": 0,
+    "currentMonthPaid": 0,
+    "currentMonthPaymentStatus": "not-set",
+    "fullName": "ZZ-TEST Student One",
+    "gender": null,
+    "guardianGender": null,
+    "guardianName": "ZZ-TEST Guardian",
+    "guardianPhone": "01000000031",
+    "id": "<uuid#1>",
+    "joinedOn": "2026-01-01",
+    "notes": null,
+    "phone": "01000000021",
+    "status": "active",
+    "studentCode": "ZZ-PAR-S1",
+    "updatedAt": "<volatile>"
+   }
+  ]
+ }
+}
