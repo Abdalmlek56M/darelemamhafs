@@ -53,7 +53,7 @@ export default function RoomStatusScreen({ status, onRequestReturn, onContinueHe
   const { icon: Icon, title, message, leaveLabel } = describe(status)
   return (
     <div className="auth-screen" dir="rtl">
-      <div className="auth-card glass" role="status">
+      <div className="auth-card glass room-guest-form" role="status">
         <Icon size={28} aria-hidden="true" />
         <h1>{title}</h1>
         <p>{message}</p>
