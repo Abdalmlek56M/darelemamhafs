@@ -170,7 +170,8 @@ public sealed class LoginLockoutTests
         {
             var sw = new Stopwatch();
             var fastest = double.MaxValue;
-            for (var i = 0; i < 5; i++)
+            // Three runs only: the same wrong username is locked after a few failures and a locked answer skips hashing.
+            for (var i = 0; i < 3; i++)
             {
                 sw.Restart();
                 await LoginFailureAsync(h, user, "wrong");

@@ -35,8 +35,9 @@ public sealed class Wave1RouteAccessTests(WebApplicationFactory<Program> factory
 
         Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.Equal(string.Empty, await response.Content.ReadAsStringAsync());
-        // Raw header text: the parsed CacheControl property reorders the directives.
-        Assert.Equal("no-store, no-cache, must-revalidate", string.Join(", ", response.Headers.GetValues("Cache-Control")));
+        // The client parses the header and may reorder the directives, so check each one.
+        var cacheControl = string.Join(", ", response.Headers.GetValues("Cache-Control"));
+        Assert.All(new[] { "no-store", "no-cache", "must-revalidate" }, directive => Assert.Contains(directive, cacheControl));
     }
 
     [Fact]
