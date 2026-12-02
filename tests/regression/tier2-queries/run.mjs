@@ -62,15 +62,9 @@ const NEW_TEACHERS = S.extractConst('backend/DarEltahfeez.Api/Pagination/LegacyT
 const NEW_CIRCLES = S.extractConst('backend/DarEltahfeez.Api/Pagination/LegacyCircleList.cs', 'LegacyCircleListSql');
 const NEW_SESSION = S.extractConst(S.SESSION_SUMMARY_FILE, 'LegacySessionSummarySql');
 const LOAD_SCOPE = S.extractConst(S.SCOPE_LOADER_FILE, 'LoadScopeSql');
-const STUDENT_COLUMNS = S.extractConst(S.STUDENT_REPO_FILE, 'SelectColumns');
-const SCOPE_FILTER = S.extractConst(S.STUDENT_REPO_FILE, 'ScopeFilter');
 
 const lit = (text) => q(text);
 const like = (text) => q('%' + text.replace(/[\\%_]/g, (c) => '\\' + c) + '%');
-const fillScope = (allScopes, userId) => S.fill(SCOPE_FILTER, {
-  allScopes: String(allScopes),
-  userId: userId ? lit(userId) : 'NULL::uuid'
-});
 const newStudentsList = (term, status, take, skip) => S.fill(NEW_STUDENTS, {
   search: lit(term), like: like(term), status: lit(status),
   take: take === null ? 'NULL' : String(take), skip: String(skip)
@@ -90,17 +84,6 @@ const newSession = (take, skip) => S.fill(NEW_SESSION, {
 const oldSession = (take, skip) => S.sessionSummaryOld({
   from: lit(monthStart), to: lit(nextMonth), take: take === null ? 'NULL' : String(take), skip: String(skip)
 });
-const newApiList = (allScopes, userId) => 'SELECT ' + STUDENT_COLUMNS
-  + ', COUNT(*) OVER() AS Total FROM students WHERE is_trashed=FALSE' + fillScope(allScopes, userId)
-  + " ORDER BY CASE status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 WHEN 'withdrawn' THEN 2 ELSE 3 END, full_name, id LIMIT 25 OFFSET 0;";
-const allowedStudentIds = (userId) => toIds(value('SELECT array_agg(id) FROM (SELECT id FROM students WHERE is_trashed=FALSE'
-  + fillScope(false, userId) + ') q;')).sort();
-const oldAllowedStudentIds = (userId) => {
-  const circles = rows(S.scopeOld(lit(userId)))[0].split('|')[1];
-  return toIds(value('SELECT array_agg(DISTINCT ce.student_id) FROM circle_enrollments ce'
-    + ' JOIN circles c ON c.id=ce.circle_id AND c.is_trashed=FALSE WHERE ce.is_trashed=FALSE'
-    + ` AND ce.circle_id = ANY(${q(circles)}::uuid[]);`)).sort();
-};
 const tokenPredicate = `s.is_trashed=FALSE AND (s.full_name ILIKE ${like(TOKEN)} OR s.student_code ILIKE ${like(TOKEN)}`
   + ` OR COALESCE(s.phone,'') ILIKE ${like(TOKEN)} OR COALESCE(s.guardian_name,'') ILIKE ${like(TOKEN)}`
   + ` OR COALESCE(s.guardian_phone,'') ILIKE ${like(TOKEN)})`;
@@ -212,44 +195,8 @@ for (const userId of [circleScoped, teacherScoped, mixedScoped, null]) {
   assert.deepEqual(actual.teachers, toIds(expected[2]).sort(), 'ScopeLoader expanded teachers differ for ' + userId);
   cases += 1;
 }
-for (const userId of [circleScoped, teacherScoped, mixedScoped]) {
-  assert.deepEqual(allowedStudentIds(userId), oldAllowedStudentIds(userId), 'inlined list scope differs for ' + userId);
-  cases += 1;
-}
-assert.deepEqual(allowedStudentIds(null), [], 'a missing principal id must match no students');
-const visibleStudent = allowedStudentIds(circleScoped)[0];
-const visibleSet = q('{' + allowedStudentIds(circleScoped).join(',') + '}');
-const hiddenStudent = value(`SELECT id FROM students WHERE is_trashed=FALSE AND id <> ALL(${visibleSet}::uuid[]) LIMIT 1;`);
-const getNew = (allScopes, userId, id) => value('SELECT id FROM students WHERE id=' + lit(id) + ' AND is_trashed=FALSE'
-  + fillScope(allScopes, userId) + ';') === '';
-assert.equal(getNew(false, circleScoped, visibleStudent), false, 'scoped detail denied an allowed student');
-assert.equal(getNew(false, circleScoped, hiddenStudent), true, 'scoped detail allowed an outside student');
-assert.equal(getNew(true, null, hiddenStudent), false, 'all-scope detail denied a student');
-assert.equal(getNew(false, null, visibleStudent), true, 'missing principal id must not read a student');
-const failOpenUser = value('SELECT gen_random_uuid();');
-assert.equal(getNew(false, failOpenUser, hiddenStudent), false, 'fail-open account lost AllScope');
-cases += 5;
-
-// ---------------------------------------------------------------------------
-// New API students list: ONE statement (WindowAgg total + inline scope), matching old rows.
-// ---------------------------------------------------------------------------
-const allowedCircleSet = rows(S.scopeOld(lit(teacherScoped)))[0].split('|')[1];
-const oldPageRows = rows(S.apiPageOld({ circles: q(allowedCircleSet), pageSize: 25, offset: 0 }));
-const newPageRows = rows(newApiList(false, teacherScoped));
-assert.deepEqual(newPageRows.map((line) => line.split('|').slice(0, -1).join('|')), oldPageRows,
-  'API list rows/order differ from the old COUNT+PAGE shape');
-assert.equal(Number(newPageRows[0].split('|').pop()),
-  Number(value(S.apiCountOld({ circles: q(allowedCircleSet), pageSize: 25, offset: 0 }))),
-  'API window total differs from the old independent COUNT');
-assert.ok(nodeTypes(planJson(newApiList(false, teacherScoped))).includes('WindowAgg'),
-  'API list total is not part of the same statement');
-const oldApiNodes = summarize(planJson(S.apiPageOld({ circles: q(allowedCircleSet), pageSize: 25, offset: 0 }))).nodes
-  + summarize(planJson(S.apiCountOld({ circles: q(allowedCircleSet), pageSize: 25, offset: 0 }))).nodes;
-const newApiPlan = summarize(planJson(newApiList(false, teacherScoped)), 'students');
-assert.equal(newApiPlan.subplans.filter((s) => /^SubPlan \d+$/.test(s.name) && s.referencesOuter).length, 0,
-  'API list has a per-row correlated subplan');
-assert.ok(newApiPlan.nodes < oldApiNodes, `API plan kept the separate COUNT plan work (${newApiPlan.nodes} vs ${oldApiNodes} nodes)`);
-cases += 5;
+// The versioned list and detail no longer carry their own scope SQL: they read through the shared student
+// repository, whose scope comes from ScopeLoader (checked above) and whose answers the parity goldens pin.
 
 // ---------------------------------------------------------------------------
 // Structural: round trips are merged in code, names/shapes intact.
@@ -257,10 +204,6 @@ cases += 5;
 const scopeSource = readFileSync(new URL('../../../' + S.SCOPE_LOADER_FILE, import.meta.url), 'utf8');
 assert.equal((scopeSource.match(/new NpgsqlCommand\(/g) || []).length, 1, 'ScopeLoader still issues several commands');
 assert.equal((scopeSource.match(/ExecuteReaderAsync/g) || []).length, 1, 'ScopeLoader still reads several times');
-const repoSource = readFileSync(new URL('../../../' + S.STUDENT_REPO_FILE, import.meta.url), 'utf8');
-assert.ok(repoSource.includes('COUNT(*) OVER() AS Total'), 'student list total is not in the same statement');
-assert.ok(repoSource.includes('ScopeFilter'), 'student list/detail scope is not inlined');
-assert.equal((repoSource.match(/OpenConnectionAsync/g) || []).length, 4, 'student repository opened an unexpected number of connections');
 for (const file of ['Features/GetStudent/GetStudent.cs', 'Features/ListStudents/ListStudents.cs']) {
   const source = readFileSync(new URL('../../../src/Modules/Secretariat/Dar.Modules.Secretariat/' + file, import.meta.url), 'utf8');
   assert.equal(source.includes('ScopeLoader.LoadAsync'), false, 'secretariat ' + file + ' still loads scope separately');
