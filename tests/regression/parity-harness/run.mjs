@@ -48,7 +48,7 @@ expect(dumpSql('students').includes("- 'created_at'"), 'table dump keeps volatil
 
 // Record, replay and compare against fake hosts; the write guard.
 class FakeTarget {
-  constructor(answer) { this.answer = answer; }
+  constructor(answer, name = 'legacy') { this.answer = answer; this.name = name; }
   async send(role, c) { return this.answer(role, c); }
 }
 const answerFrom = (money) => (role) => (role === 'anonymous'
@@ -60,20 +60,29 @@ try {
   const cases = [validateCase({ id: 'demo', method: 'GET', path: '/api/summary/profit', roles: ['owner', 'anonymous'] })];
   const run = new ParityRun({ store, cases });
   expect(await run.record(new FakeTarget(answerFrom(100))) === 2 && store.ids().join() === 'demo.anonymous,demo.owner', 'record did not write one golden per role');
-  expect(report(await run.replay(new FakeTarget(answerFrom(100)))).ok, 'replay of an identical host reports a diff');
-  const wrong = report(await run.replay(new FakeTarget(answerFrom(101))));
+  expect(report(await run.replay(new FakeTarget(answerFrom(100), 'new'))).ok, 'replay of an identical host reports a diff');
+  const wrong = report(await run.replay(new FakeTarget(answerFrom(101), 'new')));
   expect(!wrong.ok && wrong.text.includes('body.billed [value]'), 'replay missed a changed number');
-  expect(report(await run.compare(new FakeTarget(answerFrom(5)), new FakeTarget(answerFrom(5)))).ok, 'live compare of equal hosts reports a diff');
+  expect(report(await run.compare(new FakeTarget(answerFrom(5)), new FakeTarget(answerFrom(5), 'new'))).ok, 'live compare of equal hosts reports a diff');
   const writing = new ParityRun({ store, cases: [validateCase({ id: 'w', method: 'POST', path: '/api/x', writes: true, tables: ['students'] })] });
   let refused = false;
   try { await writing.record(new FakeTarget(answerFrom(1))); } catch { refused = true; }
   expect(refused, 'a writing case ran without --allow-writes');
 
   // Offline consistency: a golden without a case, and a case that is not a legacy route.
-  const catalog = { routes: [{ host: 'legacy', method: 'GET', path: '/api/summary/profit' }] };
+  const catalog = { routes: [{ host: 'legacy', method: 'GET', path: '/api/summary/profit' }, { host: 'new', method: 'GET', path: '/api/summary/profit' }] };
   expect(checkOffline({ cases, catalog, goldenIds: ['demo.owner'] }).length === 0, 'offline check rejects a consistent set');
   expect(checkOffline({ cases, catalog, goldenIds: ['old.owner'] }).length === 1, 'offline check missed a golden without a case');
-  expect(checkOffline({ cases: [validateCase({ id: 'z', method: 'GET', path: '/api/nope' })], catalog, goldenIds: [] }).length === 1, 'offline check missed an unknown route');
+  expect(checkOffline({ cases: [validateCase({ id: 'z', method: 'GET', path: '/api/nope' })], catalog, goldenIds: [] }).length === 2, 'offline check missed an unknown route');
+
+  // A case only the new host answers: recorded from it, replayed only against it, never against legacy.
+  const newOnly = [validateCase({ id: 'v1', method: 'GET', path: '/api/summary/profit', roles: ['owner'], hosts: ['new'] })];
+  const newRun = new ParityRun({ store, cases: newOnly });
+  expect(await newRun.record(new FakeTarget(answerFrom(7))) === 0, 'a new-only case was recorded from legacy');
+  expect(await newRun.record(new FakeTarget(answerFrom(7), 'new')) === 1, 'a new-only case was not recorded from the new host');
+  expect((await newRun.replay(new FakeTarget(answerFrom(7)))).length === 0, 'a new-only case was replayed against legacy');
+  expect(report(await newRun.replay(new FakeTarget(answerFrom(7), 'new'))).ok, 'a new-only case does not replay against the new host');
+  expect(throws(() => validateCase({ id: 'x', method: 'GET', path: '/api/x', hosts: ['mars'] })), 'an unknown host must be refused');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

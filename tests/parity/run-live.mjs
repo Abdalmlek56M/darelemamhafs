@@ -22,6 +22,8 @@ function step(args) {
 
 step(['seed']);
 if (record) step(['record', '--target', 'legacy']);
+// Cases only the new host answers (/api/v1/...) are recorded from it once, before their code is changed.
+if (process.env.DAR_PARITY_MODE === 'record-new') step(['record', '--target', 'new']);
 for (const host of replayTargets) step(['replay', '--target', host]);
 if (firstRun) console.log('NOTE no goldens were committed: recorded them from legacy; copy tests/parity/golden into the repository');
 console.log(`parity-live PASS (${record ? 'recorded from legacy, ' : ''}replayed against ${replayTargets.join(' and ')})`);

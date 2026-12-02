@@ -14,6 +14,7 @@ function problemsOf(c) {
   if (!String(c.path ?? '').startsWith('/')) problems.push('path must start with /');
   if (!c.roles.length || c.roles.some((r) => !ROLE_NAMES.includes(r))) problems.push(`roles must be among ${ROLE_NAMES.join(', ')}`);
   if (c.method !== 'GET' && !c.writes) problems.push('a non-GET case must set writes: true');
+  if (c.hosts && (!c.hosts.length || c.hosts.some((h) => !['legacy', 'new'].includes(h)))) problems.push('hosts must list legacy and/or new');
   if (c.writes && !c.tables?.length) problems.push('a writing case must list the tables it changes in `tables`');
   return problems;
 }
@@ -38,6 +39,9 @@ export async function loadCases(dir) {
   if (duplicate) throw new Error(`duplicate case id ${duplicate}`);
   return all;
 }
+
+/** The hosts that answer a case (legacy and new unless the case says otherwise); the first one is where its golden is recorded. */
+export const hostsOf = (c) => c.hosts ?? ['legacy', 'new'];
 
 /** Flat list of { id, case, role } for every case and role. */
 export const expandCases = (cases) => cases.flatMap((c) => c.roles.map((role) => ({ id: goldenId(c.id, role), case: c, role })));
