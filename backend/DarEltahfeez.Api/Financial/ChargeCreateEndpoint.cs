@@ -52,6 +52,11 @@ public static partial class DomainEndpoints
             if (chargeValue is null)
             {
                 await transaction.RollbackAsync(ct);
+                // A live enrollment with no active day in the month (paused, ended or not started yet) is not "missing".
+                await using var live = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM circle_enrollments WHERE id=@id AND is_trashed=FALSE);", connection);
+                live.Parameters.AddWithValue("id", request.EnrollmentId);
+                if ((bool)(await live.ExecuteScalarAsync(ct) ?? false))
+                    return Results.Conflict(new { message = "الطالب ليس له أي يوم نشط في هذا الشهر (متوقف أو منتهٍ أو يبدأ لاحقًا)، فلا يمكن إضافة استحقاق عليه." });
                 return Results.NotFound(new { message = "سجل الالتحاق غير موجود أو موجود في سلة المهملات." });
             }
             var id = (Guid)chargeValue;
