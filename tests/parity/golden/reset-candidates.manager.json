@@ -1,0 +1,114 @@
+{
+ "schema": 1,
+ "id": "reset-candidates.manager",
+ "case": "reset-candidates",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/reset-candidates",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "advertisingExpenses": [
+    {
+     "id": "<uuid#1>",
+     "label": "ZZ-TEST Circle A · ZZ-TEST · 10/01/2026"
+    }
+   ],
+   "collectionReports": [
+    {
+     "id": "<uuid#2>",
+     "label": "ZZ-PAR report · 2026-01-01"
+    }
+   ],
+   "generalOperatingExpenses": [
+    {
+     "id": "<uuid#3>",
+     "label": "20/01/2026 · مصروف عام للدار · مصروف تشغيلي"
+    }
+   ],
+   "monthlyCharges": [
+    {
+     "id": "<uuid#4>",
+     "label": "ZZ-TEST Student One · ZZ-TEST Circle A · 2026-02-01"
+    },
+    {
+     "id": "<uuid#5>",
+     "label": "ZZ-TEST Student Three · ZZ-TEST Circle B · 2026-02-01"
+    },
+    {
+     "id": "<uuid#6>",
+     "label": "ZZ-TEST Student One · ZZ-TEST Circle A · 2026-01-01"
+    },
+    {
+     "id": "<uuid#7>",
+     "label": "ZZ-TEST Student Two · ZZ-TEST Circle A · 2026-01-01"
+    }
+   ],
+   "operatingExpenses": [
+    {
+     "id": "<uuid#3>",
+     "label": "20/01/2026 · مصروف عام للدار · مصروف تشغيلي"
+    },
+    {
+     "id": "<uuid#8>",
+     "label": "05/01/2026 · ZZ-TEST Circle B · مصروف تشغيلي"
+    }
+   ],
+   "payments": [
+    {
+     "id": "<uuid#9>",
+     "label": "ZZ-TEST Student Two · ZZ-TEST Circle A · 11/01/2026"
+    },
+    {
+     "id": "<uuid#10>",
+     "label": "ZZ-TEST Student One · ZZ-TEST Circle A · 10/01/2026"
+    }
+   ],
+   "scheduleSlots": [
+    {
+     "id": "<uuid#11>",
+     "label": "ZZ-TEST Circle A · الاثنين · 10:00"
+    },
+    {
+     "id": "<uuid#12>",
+     "label": "ZZ-TEST Circle B · الثلاثاء · 11:00"
+    }
+   ],
+   "studentAttendance": [
+    {
+     "id": "<uuid#13>",
+     "label": "ZZ-TEST Student Three · ZZ-TEST Circle B · 06/01/2026 · excused"
+    },
+    {
+     "id": "<uuid#14>",
+     "label": "ZZ-TEST Student One · ZZ-TEST Circle A · 05/01/2026 · present"
+    },
+    {
+     "id": "<uuid#15>",
+     "label": "ZZ-TEST Student Two · ZZ-TEST Circle A · 05/01/2026 · absent"
+    }
+   ],
+   "teacherAttendance": [
+    {
+     "id": "<uuid#16>",
+     "label": "ZZ-TEST Teacher One · ZZ-TEST Circle A · 12/01/2026 · present"
+    },
+    {
+     "id": "<uuid#17>",
+     "label": "ZZ-TEST Teacher Two · ZZ-TEST Circle B · 06/01/2026 · absent"
+    },
+    {
+     "id": "<uuid#18>",
+     "label": "ZZ-TEST Teacher One · ZZ-TEST Circle A · 05/01/2026 · present"
+    }
+   ]
+  }
+ }
+}

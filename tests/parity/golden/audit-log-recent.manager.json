@@ -1,0 +1,65 @@
+{
+ "schema": 1,
+ "id": "audit-log-recent.manager",
+ "case": "audit-log-recent",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/audit-log?limit=3",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "actionCode": "auth.login",
+    "actorName": "zz_parity_academic",
+    "actorUserId": "<uuid#1>",
+    "afterData": "<ignored>",
+    "beforeData": "<ignored>",
+    "canRestore": false,
+    "details": "<ignored>",
+    "entityId": null,
+    "entityType": "app_user",
+    "id": 17,
+    "occurredAt": "<time>",
+    "restoredAt": null
+   },
+   {
+    "actionCode": "auth.login",
+    "actorName": "zz_parity_scoped_manager",
+    "actorUserId": "<uuid#2>",
+    "afterData": "<ignored>",
+    "beforeData": "<ignored>",
+    "canRestore": false,
+    "details": "<ignored>",
+    "entityId": null,
+    "entityType": "app_user",
+    "id": 16,
+    "occurredAt": "<time>",
+    "restoredAt": null
+   },
+   {
+    "actionCode": "auth.login",
+    "actorName": "zz_parity_manager",
+    "actorUserId": "<uuid#3>",
+    "afterData": "<ignored>",
+    "beforeData": "<ignored>",
+    "canRestore": false,
+    "details": "<ignored>",
+    "entityId": null,
+    "entityType": "app_user",
+    "id": 15,
+    "occurredAt": "<time>",
+    "restoredAt": null
+   }
+  ]
+ }
+}

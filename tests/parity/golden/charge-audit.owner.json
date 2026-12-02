@@ -1,0 +1,52 @@
+{
+ "schema": 1,
+ "id": "charge-audit.owner",
+ "case": "charge-audit",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/charge-audit?month=2026-02",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "count": 2,
+   "month": "2026-02",
+   "rows": [
+    {
+     "agreedFee": 200,
+     "amountDue": 150,
+     "balanceAfterCorrection": 200,
+     "chargeId": "<uuid#1>",
+     "circleName": "ZZ-TEST Circle A",
+     "difference": 50,
+     "enrollmentId": "<uuid#2>",
+     "paid": 0,
+     "studentCode": "ZZ-PAR-S1",
+     "studentName": "ZZ-TEST Student One"
+    },
+    {
+     "agreedFee": 300,
+     "amountDue": 350,
+     "balanceAfterCorrection": 300,
+     "chargeId": "<uuid#3>",
+     "circleName": "ZZ-TEST Circle B",
+     "difference": -50,
+     "enrollmentId": "<uuid#4>",
+     "paid": 0,
+     "studentCode": "ZZ-PAR-S3",
+     "studentName": "ZZ-TEST Student Three"
+    }
+   ],
+   "total": 2
+  }
+ }
+}

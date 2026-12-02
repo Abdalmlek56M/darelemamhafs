@@ -1,0 +1,49 @@
+{
+ "schema": 1,
+ "id": "teacher-notes-paged.manager",
+ "case": "teacher-notes-paged",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/teacher-notes?page=1&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "5",
+   "x-page": "1",
+   "x-page-size": "1"
+  },
+  "body": {
+   "banner": "ZZ-PAR banner",
+   "count": 1,
+   "notes": [
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-12",
+     "id": "<uuid#1>",
+     "kind": "session",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR",
+     "studentCode": null,
+     "studentName": null,
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    }
+   ],
+   "teachers": [
+    {
+     "id": "<uuid#2>",
+     "name": "ZZ-TEST Teacher One"
+    },
+    {
+     "id": "<uuid#3>",
+     "name": "ZZ-TEST Teacher Two"
+    }
+   ]
+  }
+ }
+}

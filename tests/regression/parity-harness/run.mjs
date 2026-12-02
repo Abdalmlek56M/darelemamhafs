@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { compareResponses } from '../../parity/lib/compare.mjs';
 import { validateCase, loadCases } from '../../parity/lib/cases.mjs';
 import { GoldenStore } from '../../parity/lib/golden.mjs';
-import { Normalizer } from '../../parity/lib/normalize.mjs';
+import { Normalizer, normalizeResponse } from '../../parity/lib/normalize.mjs';
 import { ROLES } from '../../parity/lib/roles.mjs';
 import { checkOffline } from '../../parity/lib/offline-check.mjs';
 import { ParityRun, report } from '../../parity/lib/parity-run.mjs';
@@ -88,6 +88,10 @@ const refusedProduction = spawnSync(process.execPath, [join(root, 'tests', 'pari
   env: { ...process.env, DAR_TEST_DATABASE: 'Host=127.0.0.1;Database=dar_prod;Username=x;Password=y', DAR_PARITY_LEGACY_URL: 'http://127.0.0.1:1', DAR_PARITY_PASSWORD: 'x' },
 });
 expect(refusedProduction.status === 2 && /refusing/.test(refusedProduction.stderr), 'record ran against a database that is not dar_reg_parity_*');
+
+// A case may drop headers that move with the data (a live total) before the comparison.
+const dropped = normalizeResponse({ status: 200, headers: { 'x-total-count': '9', 'x-page': '1' }, json: [] }, { dropHeaders: ['X-Total-Count'] });
+expect(!('x-total-count' in dropped.headers) && dropped.headers['x-page'] === '1', 'ignoreHeaders did not drop exactly the named header');
 
 // The ZZ fixture: only ZZ rows, a scope row for the restricted role, and every role has an account name.
 const zzSeed = readFileSync(join(root, 'tests', 'parity', 'fixtures', 'zz-seed.sql'), 'utf8');

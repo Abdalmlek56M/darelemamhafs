@@ -1,0 +1,85 @@
+{
+ "schema": 1,
+ "id": "teacher-notes.scopedManager",
+ "case": "teacher-notes",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/teacher-notes",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "4",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "banner": "ZZ-PAR banner",
+   "count": 4,
+   "notes": [
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-12",
+     "id": "<uuid#1>",
+     "kind": "session",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR",
+     "studentCode": null,
+     "studentName": null,
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    },
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-05",
+     "id": "<uuid#3>",
+     "kind": "session",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR",
+     "studentCode": null,
+     "studentName": null,
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    },
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-05",
+     "id": "<uuid#4>",
+     "kind": "student",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR absent note",
+     "studentCode": "ZZ-PAR-S2",
+     "studentName": "ZZ-TEST Student Two",
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    },
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-05",
+     "id": "<uuid#5>",
+     "kind": "student",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR student note one",
+     "studentCode": "ZZ-PAR-S1",
+     "studentName": "ZZ-TEST Student One",
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    }
+   ],
+   "teachers": [
+    {
+     "id": "<uuid#2>",
+     "name": "ZZ-TEST Teacher One"
+    },
+    {
+     "id": "<uuid#6>",
+     "name": "ZZ-TEST Teacher Two"
+    }
+   ]
+  }
+ }
+}

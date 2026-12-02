@@ -4,9 +4,9 @@
 //   compare host A -> host B, live        (both hosts started from the same checkout)
 import { compareResponses, describeDiff } from './compare.mjs';
 import { expandCases } from './cases.mjs';
-import { normalizeResponse } from './normalize.mjs';
+import { normalizeResponse, withoutHeaders } from './normalize.mjs';
 
-const optionsOf = (c) => ({ volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths });
+const optionsOf = (c) => ({ volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths, dropHeaders: c.ignoreHeaders });
 
 export class ParityRun {
   constructor({ store, cases, allowWrites = false }) {
@@ -38,7 +38,7 @@ export class ParityRun {
       const golden = this.store.load(item.id);
       if (!golden) { results.push({ id: item.id, diffs: [{ path: 'golden', kind: 'missing', expected: 'a recorded response' }] }); continue; }
       const actual = await this.#answer(target, item);
-      results.push({ id: item.id, diffs: compareResponses(golden.response, actual, { shapeOnly: item.case.shapeOnly }) });
+      results.push({ id: item.id, diffs: compareResponses(withoutHeaders(golden.response, item.case.ignoreHeaders), actual, { shapeOnly: item.case.shapeOnly }) });
     }
     return results;
   }

@@ -1,0 +1,21 @@
+{
+ "schema": 1,
+ "id": "reset-candidates-unknown.owner",
+ "case": "reset-candidates-unknown",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/reset-candidates/nope",
+  "body": null
+ },
+ "response": {
+  "status": 404,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "message": "نوع قوائم إعادة الضبط غير معروف."
+  }
+ }
+}

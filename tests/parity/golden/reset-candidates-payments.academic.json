@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "reset-candidates-payments.academic",
+ "case": "reset-candidates-payments",
+ "role": "academic",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/reset-candidates/payments",
+  "body": null
+ },
+ "response": {
+  "status": 403,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

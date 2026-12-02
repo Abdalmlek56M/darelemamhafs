@@ -1,0 +1,97 @@
+{
+ "schema": 1,
+ "id": "teacher-notes.manager",
+ "case": "teacher-notes",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/teacher-notes",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "5",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "banner": "ZZ-PAR banner",
+   "count": 5,
+   "notes": [
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-12",
+     "id": "<uuid#1>",
+     "kind": "session",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR",
+     "studentCode": null,
+     "studentName": null,
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    },
+    {
+     "circleName": "ZZ-TEST Circle B",
+     "date": "2026-01-06",
+     "id": "<uuid#3>",
+     "kind": "session",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR",
+     "studentCode": null,
+     "studentName": null,
+     "teacherId": "<uuid#4>",
+     "teacherName": "ZZ-TEST Teacher Two"
+    },
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-05",
+     "id": "<uuid#5>",
+     "kind": "session",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR",
+     "studentCode": null,
+     "studentName": null,
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    },
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-05",
+     "id": "<uuid#6>",
+     "kind": "student",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR absent note",
+     "studentCode": "ZZ-PAR-S2",
+     "studentName": "ZZ-TEST Student Two",
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    },
+    {
+     "circleName": "ZZ-TEST Circle A",
+     "date": "2026-01-05",
+     "id": "<uuid#7>",
+     "kind": "student",
+     "markedAt": "<time>",
+     "note": "ZZ-PAR student note one",
+     "studentCode": "ZZ-PAR-S1",
+     "studentName": "ZZ-TEST Student One",
+     "teacherId": "<uuid#2>",
+     "teacherName": "ZZ-TEST Teacher One"
+    }
+   ],
+   "teachers": [
+    {
+     "id": "<uuid#2>",
+     "name": "ZZ-TEST Teacher One"
+    },
+    {
+     "id": "<uuid#4>",
+     "name": "ZZ-TEST Teacher Two"
+    }
+   ]
+  }
+ }
+}

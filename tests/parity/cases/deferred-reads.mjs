@@ -26,7 +26,7 @@ export const cases = [
   { id: 'audit-log-empty-month', method: 'GET', path: '/api/admin/audit-log?month=2020-01', roles: ['manager'] },
   { id: 'audit-log-bad-month', method: 'GET', path: '/api/admin/audit-log?month=2025-13', roles: ['manager'] },
   // No month: the newest rows move with every login, so only the shape and the counts of keys are compared.
-  { id: 'audit-log-recent', method: 'GET', path: '/api/admin/audit-log?limit=3', roles: ['manager'], shapeOnly: true, ignorePaths: ['$[].details', '$[].beforeData', '$[].afterData'] },
+  { id: 'audit-log-recent', method: 'GET', path: '/api/admin/audit-log?limit=3', roles: ['manager'], shapeOnly: true, ignoreHeaders: ['x-total-count'], ignorePaths: ['$[].details', '$[].beforeData', '$[].afterData'] },
 
   { id: 'reset-candidates', method: 'GET', path: '/api/admin/reset-candidates', roles: ['owner', 'manager', 'scopedManager', 'academic', 'finance', 'anonymous'] },
   { id: 'reset-candidates-payments', method: 'GET', path: '/api/admin/reset-candidates/payments', roles: ['owner', 'scopedManager', 'academic', 'anonymous'] },

@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "id": "audit-log-paged.manager",
+ "case": "audit-log-paged",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/audit-log?month=2025-12&page=2&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "3",
+   "x-page": "2",
+   "x-page-size": "1"
+  },
+  "body": [
+   {
+    "actionCode": "payment.create",
+    "actorName": "zz_parity_owner",
+    "actorUserId": "<uuid#1>",
+    "afterData": null,
+    "beforeData": null,
+    "canRestore": false,
+    "details": {
+     "amount": 120.5,
+     "note": "ZZ-PAR payment"
+    },
+    "entityId": "<uuid#2>",
+    "entityType": "payment",
+    "id": 880000002,
+    "occurredAt": "<time>",
+    "restoredAt": null
+   }
+  ]
+ }
+}

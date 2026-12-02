@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "teacher-notes.anonymous",
+ "case": "teacher-notes",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/teacher-notes",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

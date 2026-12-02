@@ -1,0 +1,28 @@
+{
+ "schema": 1,
+ "id": "teacher-notes-bad-kind.manager",
+ "case": "teacher-notes-bad-kind",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/teacher-notes?kind=other",
+  "body": null
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/problem+json",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "errors": {
+    "kind": [
+     "استخدم all أو session أو student."
+    ]
+   },
+   "status": 400,
+   "title": "One or more validation errors occurred.",
+   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+  }
+ }
+}

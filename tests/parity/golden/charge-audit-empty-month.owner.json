@@ -1,0 +1,27 @@
+{
+ "schema": 1,
+ "id": "charge-audit-empty-month.owner",
+ "case": "charge-audit-empty-month",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/charge-audit?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "0",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": {
+   "count": 0,
+   "month": "2026-01",
+   "rows": [],
+   "total": 0
+  }
+ }
+}

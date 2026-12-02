@@ -58,9 +58,15 @@ export function pickHeaders(headers, names = DEFAULT_HEADERS) {
   return out;
 }
 
+/** The response without the named headers (a golden recorded before a case dropped them still compares). */
+export function withoutHeaders(response, names = []) {
+  const drop = new Set(names.map((name) => name.toLowerCase()));
+  return { ...response, headers: Object.fromEntries(Object.entries(response.headers ?? {}).filter(([name]) => !drop.has(name))) };
+}
+
 /** Normalized { status, headers, body } of a raw { status, headers, json, text } response. */
 export function normalizeResponse(raw, options = {}) {
   const normalizer = new Normalizer(options);
   const body = raw.json !== undefined && raw.json !== null ? normalizer.value(raw.json) : raw.text ?? null;
-  return { status: raw.status, headers: raw.headers ?? {}, body };
+  return withoutHeaders({ status: raw.status, headers: raw.headers ?? {}, body }, options.dropHeaders);
 }

@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "id": "reset-candidates-school-wide.scopedManager",
+ "case": "reset-candidates-school-wide",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/reset-candidates/collection-reports",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "0",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": []
+ }
+}

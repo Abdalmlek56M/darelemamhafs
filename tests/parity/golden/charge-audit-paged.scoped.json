@@ -1,0 +1,40 @@
+{
+ "schema": 1,
+ "id": "charge-audit-paged.scoped",
+ "case": "charge-audit-paged",
+ "role": "scoped",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/charge-audit?month=2026-02&page=1&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "1"
+  },
+  "body": {
+   "count": 1,
+   "month": "2026-02",
+   "rows": [
+    {
+     "agreedFee": 200,
+     "amountDue": 150,
+     "balanceAfterCorrection": 200,
+     "chargeId": "<uuid#1>",
+     "circleName": "ZZ-TEST Circle A",
+     "difference": 50,
+     "enrollmentId": "<uuid#2>",
+     "paid": 0,
+     "studentCode": "ZZ-PAR-S1",
+     "studentName": "ZZ-TEST Student One"
+    }
+   ],
+   "total": 1
+  }
+ }
+}

@@ -1,0 +1,36 @@
+{
+ "schema": 1,
+ "id": "teacher-notes-page-past-end.manager",
+ "case": "teacher-notes-page-past-end",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/teacher-notes?page=9&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "5",
+   "x-page": "9",
+   "x-page-size": "1"
+  },
+  "body": {
+   "banner": "ZZ-PAR banner",
+   "count": 0,
+   "notes": [],
+   "teachers": [
+    {
+     "id": "<uuid#1>",
+     "name": "ZZ-TEST Teacher One"
+    },
+    {
+     "id": "<uuid#2>",
+     "name": "ZZ-TEST Teacher Two"
+    }
+   ]
+  }
+ }
+}

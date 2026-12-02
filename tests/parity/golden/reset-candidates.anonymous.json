@@ -1,0 +1,18 @@
+{
+ "schema": 1,
+ "id": "reset-candidates.anonymous",
+ "case": "reset-candidates",
+ "role": "anonymous",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/reset-candidates",
+  "body": null
+ },
+ "response": {
+  "status": 401,
+  "headers": {
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": ""
+ }
+}

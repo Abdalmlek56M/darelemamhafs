@@ -1,0 +1,27 @@
+{
+ "schema": 1,
+ "id": "reset-candidates-paged.scopedManager",
+ "case": "reset-candidates-paged",
+ "role": "scopedManager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/reset-candidates/student-attendance?page=1&pageSize=1",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "1"
+  },
+  "body": [
+   {
+    "id": "<uuid#1>",
+    "label": "ZZ-TEST Student One · ZZ-TEST Circle A · 05/01/2026 · present"
+   }
+  ]
+ }
+}

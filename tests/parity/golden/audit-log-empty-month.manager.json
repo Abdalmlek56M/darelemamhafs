@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "id": "audit-log-empty-month.manager",
+ "case": "audit-log-empty-month",
+ "role": "manager",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/audit-log?month=2020-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "0",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": []
+ }
+}

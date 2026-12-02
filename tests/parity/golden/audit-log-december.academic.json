@@ -1,0 +1,83 @@
+{
+ "schema": 1,
+ "id": "audit-log-december.academic",
+ "case": "audit-log-december",
+ "role": "academic",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/audit-log?month=2025-12",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "3",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "actionCode": "system.job",
+    "actorName": "حساب غير معروف",
+    "actorUserId": null,
+    "afterData": null,
+    "beforeData": null,
+    "canRestore": false,
+    "details": {},
+    "entityId": null,
+    "entityType": "system",
+    "id": 880000003,
+    "occurredAt": "<time>",
+    "restoredAt": null
+   },
+   {
+    "actionCode": "payment.create",
+    "actorName": "zz_parity_owner",
+    "actorUserId": "<uuid#1>",
+    "afterData": null,
+    "beforeData": null,
+    "canRestore": false,
+    "details": {
+     "amount": null,
+     "note": "ZZ-PAR payment"
+    },
+    "entityId": "<uuid#2>",
+    "entityType": "payment",
+    "id": 880000002,
+    "occurredAt": "<time>",
+    "restoredAt": null
+   },
+   {
+    "actionCode": "student.update",
+    "actorName": "ZZ-PAR actor",
+    "actorUserId": "<uuid#1>",
+    "afterData": {
+     "full_name": "ZZ after",
+     "monthly_fee": null
+    },
+    "beforeData": {
+     "full_name": "ZZ before",
+     "monthly_fee": null,
+     "password_hash": "[محجوب]"
+    },
+    "canRestore": false,
+    "details": {
+     "method": "PUT",
+     "path": "/api/students/d0000000-0000-4000-8000-000000000001",
+     "request": {
+      "accountPassword": "[محجوب]",
+      "fullName": "ZZ",
+      "hourlyRate": null
+     }
+    },
+    "entityId": "<uuid#3>",
+    "entityType": "students",
+    "id": 880000001,
+    "occurredAt": "<time>",
+    "restoredAt": null
+   }
+  ]
+ }
+}
