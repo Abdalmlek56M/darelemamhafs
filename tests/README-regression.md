@@ -21,7 +21,7 @@ Two layers run the regression tests:
 4. **`DAR_BASELINE_DB`** — name of a disposable **schema-template** database. The harness clones
    its schema (`pg_dump -s -O -x`) into a fresh database named
    `dar_reg_<suite>_<unix-stamp>`, applies the post-Deploy migrations
-   `database/03[2-9]_*.sql` and `database/04[0-9]_*.sql`, and drops it afterwards.
+   `database/03[2-9]_*.sql` and `database/04[0-9]_*.sql` and `database/05[0-9]_*.sql`, and drops it afterwards.
    A missing `DAR_BASELINE_DB` fails the harness with exit 2 before the build starts — it never
    silently skips the DB-backed suites.
 5. **`node`** on the `deploy` login PATH (suites shell out to `psql` and use global `fetch`).

@@ -141,9 +141,9 @@ prepare_db() {
   sudo -u postgres pg_dump -s -O -x "$DAR_BASELINE_DB" | sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d "$DB" || return 1
   DBENV="Host=127.0.0.1;Port=5432;Database=$DB;Username=$ROLE;Password=$PASS"
   # Apply post-baseline migrations to the disposable schema (production applies them via deploy).
-  # 03[2-9] = the FINAL hardening migrations; 04[0-9] = Tier-2 additions (pg_trgm search, history...).
+  # 03[2-9] = the FINAL hardening migrations; 04[0-9] = Tier-2 additions (pg_trgm search, history...); 05[0-9] = later additive migrations.
   local migration_file
-  for migration_file in "$ROOT"/database/03[2-9]*.sql "$ROOT"/database/04[0-9]_*.sql; do
+  for migration_file in "$ROOT"/database/03[2-9]*.sql "$ROOT"/database/04[0-9]_*.sql "$ROOT"/database/05[0-9]_*.sql; do
     [ -e "$migration_file" ] || continue
     sudo -u postgres psql -q -v ON_ERROR_STOP=1 -d "$DB" -f "$migration_file" >/dev/null || return 1
   done
