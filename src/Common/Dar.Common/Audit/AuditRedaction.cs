@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace DarEltahfeez.Api;
+namespace Dar.Common.Audit;
 
 /// <summary>
 /// One place that decides what may be kept in, or shown from, the audit trail.

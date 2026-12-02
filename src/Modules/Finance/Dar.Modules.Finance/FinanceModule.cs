@@ -1,3 +1,4 @@
+using Dar.Modules.Finance.Features.ChargeAudit;
 using Dar.Modules.Finance.Features.CollectionReports;
 using Dar.Modules.Finance.Features.Collections;
 using Dar.Modules.Finance.Features.FinanceEntryOptions;
@@ -19,6 +20,7 @@ public static class FinanceModule
         services.AddScoped<FinanceEntryOptionsRepository>();
         services.AddScoped<ProfitSummaryRepository>();
         services.AddScoped<CollectionReportsRepository>();
+        services.AddScoped<ChargeAuditRepository>();
         services.AddScoped<ProfitSummaryHandler>();
         return services;
     }
@@ -32,6 +34,7 @@ public static class FinanceModule
         app.MapProfitSummary();
         app.MapTeacherAttendanceSummary();
         app.MapCollectionReportReads();
+        app.MapChargeAudit();
         return app;
     }
 }
