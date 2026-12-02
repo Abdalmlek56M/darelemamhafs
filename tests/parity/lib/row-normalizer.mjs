@@ -1,7 +1,9 @@
 // Makes the rows of two databases comparable after the same write: columns that differ by nature are dropped,
 // times and generated codes become placeholders, and ids the write created (not present before it) are numbered
 // by order of appearance in the sorted dump, so "the new slot belongs to the new circle" is still checked.
-const VOLATILE_COLUMNS = new Set(['created_at', 'updated_at', 'deleted_at', 'occurred_at', 'requested_at', 'trashed_at', 'restored_at']);
+const VOLATILE_COLUMNS = new Set(['created_at', 'updated_at', 'deleted_at', 'occurred_at', 'requested_at', 'trashed_at', 'restored_at', 'source_audit_id']);
+// Counters the database hands out (the audit row id, the status history row id) differ between two databases by nature.
+const COUNTER_TABLES = new Set(['audit_log', 'enrollment_status_history']);
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 const TIME = /\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}(?::?\d{2})?)?/g;
 const GENERATED_CODE = /\b(?:CIR|STU|TCH)-\d{17}-\d{2}\b/g;
@@ -30,7 +32,7 @@ export class RowNormalizer {
   #stripped(table, row) {
     const out = {};
     for (const [key, value] of Object.entries(row)) {
-      if (VOLATILE_COLUMNS.has(key) || (table === 'audit_log' && key === 'id')) continue;
+      if (VOLATILE_COLUMNS.has(key) || (COUNTER_TABLES.has(table) && key === 'id')) continue;
       out[key] = key === 'password_hash' ? hashMarker(value) : value;
     }
     return canonical(out).replace(TIME, '<time>').replace(GENERATED_CODE, '<code>');

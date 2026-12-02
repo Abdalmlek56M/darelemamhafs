@@ -15,7 +15,9 @@ const AUDIT = 'audit_log';
  */
 export function rowChanges(before, after, seedIds = uuidsIn(before)) {
   const known = seedIds;
-  const [was, now] = [new RowNormalizer(known).tables(before), new RowNormalizer(known).tables(after)];
+  const normalizer = new RowNormalizer(known);
+  const numbers = new Map();
+  const [was, now] = [normalizer.tables(before, numbers), normalizer.tables(after, numbers)];
   const out = {};
   for (const table of Object.keys(now)) {
     out[`${table}+`] = now[table].filter((line) => !was[table].includes(line));

@@ -132,6 +132,15 @@ try {
   const badStatus = await makeRun([writeCase], { status: 403, headers: {}, json: null }, { id: '88888888-8888-4888-8888-888888888888', name: 'x' }).run();
   expect(!writeReport(badStatus).ok && badStatus[0].diffs.some((d) => d.path === 'status'), 'a different status was not reported');
   expect(Object.keys(rowChanges({ t: [] }, { t: [{ id: a }] })).join() === 't+,t-' && db, 'rowChanges has the wrong keys');
+  // An id keeps its number between the dump before and after, and the status history counters are not compared.
+  const first = '99999999-9999-4999-8999-999999999999';
+  const second = '11111111-1111-4111-8111-111111111111';
+  const before = { a_first: [{ ref: first }], enrollment_status_history: [{ id: 1, source_audit_id: 5, enrollment_id: first }] };
+  const after = { a_first: [{ ref: first }, { ref: second }], enrollment_status_history: [{ id: 1, source_audit_id: 5, enrollment_id: first }, { id: 2, source_audit_id: 9, enrollment_id: second }] };
+  const delta = rowChanges(before, after, new Set());
+  expect(delta['a_first+'].length === 1 && delta['a_first-'].length === 0 && delta['enrollment_status_history-'].length === 0, 'a new row shifted the numbering of an unchanged one');
+  const other = rowChanges({ ...before, enrollment_status_history: [{ id: 7, source_audit_id: 44, enrollment_id: first }] }, { ...after, enrollment_status_history: [{ id: 7, source_audit_id: 44, enrollment_id: first }, { id: 8, source_audit_id: 51, enrollment_id: second }] }, new Set());
+  expect(JSON.stringify(other) === JSON.stringify(delta), 'history counters made two equal databases look different');
 }
 
 // The shipped cases and goldens agree with the catalog (the `check` mode of the runner).
