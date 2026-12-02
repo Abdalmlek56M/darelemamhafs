@@ -7,6 +7,7 @@ using Dar.Api.Features.System.Retention;
 using Dar.Api.Infrastructure.Errors;
 using Dar.Api.Infrastructure.Security;
 using Dar.Modules.Identity;
+using Dar.Modules.Finance;
 using Dar.Modules.Meet;
 using Dar.Modules.Secretariat;
 using Dar.Modules.Teaching;
@@ -82,6 +83,7 @@ builder.Services.AddSingleton<NpgsqlDataSource>(_ =>
 
 builder.Services.AddIdentityModule(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddSecretariatModule();
+builder.Services.AddFinanceModule();
 builder.Services.AddMeetModule(builder.Configuration);
 builder.Services.AddScoped<Dar.Api.Features.System.Retention.DataRetentionService>();
 builder.Services.AddHostedService<Dar.Api.Features.System.Retention.DataRetentionWorker>();
@@ -105,6 +107,7 @@ app.MapIdentityEndpoints();
 app.MapNotificationSyncEndpoints();
 app.MapRetentionEndpoints();
 app.MapSecretariatEndpoints();
+app.MapFinanceEndpoints();
 app.MapTeachingEndpoints();
 app.MapMeetEndpoints();
 

@@ -22,6 +22,7 @@
     <ProjectReference Include="..\..\src\Common\Dar.Common\Dar.Common.csproj" />
     <ProjectReference Include="..\..\src\Modules\Identity\Dar.Modules.Identity\Dar.Modules.Identity.csproj" />
     <ProjectReference Include="..\..\src\Modules\Meet\Dar.Modules.Meet\Dar.Modules.Meet.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Finance\Dar.Modules.Finance\Dar.Modules.Finance.csproj" />
   </ItemGroup>
 
 </Project>
