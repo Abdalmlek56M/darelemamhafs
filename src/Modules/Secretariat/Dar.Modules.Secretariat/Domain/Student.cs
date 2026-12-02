@@ -1,3 +1,5 @@
+using Dar.Modules.Secretariat.Contracts;
+
 namespace Dar.Modules.Secretariat.Domain;
 
 public sealed class Student
@@ -43,6 +45,10 @@ public sealed record StudentResponse(
         student.Notes,
         student.CreatedAt,
         student.UpdatedAt);
+
+    public static StudentResponse From(AdminStudent s) => new(
+        s.Id, s.StudentCode, s.FullName, s.AgeYears, s.Phone, s.GuardianName, s.GuardianPhone,
+        s.JoinedOn, s.Status, s.Notes, s.CreatedAt, s.UpdatedAt);
 }
 
 public static class StudentStatuses

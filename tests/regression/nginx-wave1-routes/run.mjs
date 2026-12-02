@@ -15,13 +15,17 @@ const fail = (message) => failures.push(message);
 
 const catalog = JSON.parse(read('docs', 'route-catalog.json'));
 const has = (host, path) => catalog.routes.some((r) => r.host === host && r.method === 'GET' && pathPattern(r.path).test(path) && r.path.split('/').length === path.split('/').length);
+// One real-looking path per regex location, so each regex is tested against a route both hosts serve.
+const SAMPLES = ['/api/collection-reports/95000000-0000-4000-8000-000000000001', '/api/admin/reset-candidates/payments',
+  '/api/students/d0000000-0000-4000-8000-000000000001', '/api/students/d0000000-0000-4000-8000-000000000001/history',
+  '/api/teachers/a0000000-0000-4000-8000-000000000001/history', '/api/circles/b0000000-0000-4000-8000-00000000000a/students'];
 const routesTpl = read('deploy', 'nginx', 'wave1-routes.tpl.conf');
 
 const locations = [...routesTpl.matchAll(/^location\s+(=\s+|~\s+)("[^"]+"|\S+)/gm)].map((m) => ({ kind: m[1].trim(), spec: m[2].replace(/^"|"$/g, '') }));
 if (locations.length < 10) fail(`only ${locations.length} locations found in wave1-routes.tpl.conf`);
 for (const { kind, spec } of locations) {
   // A regex location is only the report-by-id route; test it with a sample id.
-  const sample = kind === '~' ? '/api/collection-reports/95000000-0000-4000-8000-000000000001' : spec;
+  const sample = kind === '~' ? SAMPLES.find((s) => new RegExp(spec).test(s)) ?? `(no sample matches ${spec})` : spec;
   if (kind === '~' && !new RegExp(spec).test(sample)) fail(`regex ${spec} does not match its sample route`);
   if (!has('legacy', sample)) fail(`${sample} is not a legacy GET route in the catalog`);
   if (!has('new', sample)) fail(`${sample} is not served by the new host yet (catalog)`);

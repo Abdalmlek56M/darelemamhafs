@@ -1,18 +1,16 @@
 using System.Security.Claims;
 using Dar.Common.Domain;
-using Dar.Common.Permissions;
-using Dar.Modules.Secretariat.Abstractions;
 using Dar.Modules.Secretariat.Domain;
+using Dar.Modules.Secretariat.Persistence;
 
 namespace Dar.Modules.Secretariat.Features.GetStudent;
 
-public sealed class GetStudentHandler(IStudentRepository repository)
+public sealed class GetStudentHandler(StudentReadRepository repository)
 {
-    // Tier 2.7: the access scope is resolved by the same statement that reads the student, so a
-    // scoped supervisor detail request is one DB round trip instead of ScopeLoader + detail.
-    public async Task<StudentResponse> HandleAsync(Guid id, bool allScopes, Guid? userId, CancellationToken cancellationToken)
+    // A student outside the caller's circles reads as missing, as it always did on this URL.
+    public async Task<StudentResponse> HandleAsync(Guid id, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        var student = await repository.GetByIdAsync(id, allScopes, userId, cancellationToken)
+        var student = await repository.FindVisibleAsync(principal, id, financeVisible: false, cancellationToken)
                       ?? throw AppException.NotFound("الطالبة غير موجودة.");
         return StudentResponse.From(student);
     }
@@ -28,8 +26,7 @@ public static class GetStudentEndpoint
                 GetStudentHandler handler,
                 CancellationToken cancellationToken) =>
             {
-                var student = await handler.HandleAsync(
-                    id, ScopeLoader.IsAllScope(principal), ScopeLoader.UserId(principal), cancellationToken);
+                var student = await handler.HandleAsync(id, principal, cancellationToken);
                 return Results.Ok(student);
             })
             .RequireAuthorization("students.read")

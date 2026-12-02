@@ -1,36 +1,23 @@
 using System.Security.Claims;
 using Dar.Common.Domain;
-using Dar.Common.Permissions;
-using Dar.Modules.Secretariat.Abstractions;
+using Dar.Common.Pagination;
 using Dar.Modules.Secretariat.Domain;
+using Dar.Modules.Secretariat.Persistence;
 
 namespace Dar.Modules.Secretariat.Features.ListStudents;
 
 public sealed record ListStudentsQuery(string? Search, string? Status, int Page, int PageSize);
 
-public sealed class ListStudentsHandler(IStudentRepository repository)
+/// <summary>The versioned list. It reads through the same repository as GET /api/students and only reshapes the rows.</summary>
+public sealed class ListStudentsHandler(StudentReadRepository repository)
 {
-    /// <summary>
-    /// Tier 2.7: the access scope is resolved inside the same statement as the page + total, so a
-    /// scoped supervisor list request is one DB round trip instead of ScopeLoader + COUNT + page.
-    /// </summary>
     public async Task<PagedResult<StudentResponse>> HandleAsync(
-        ListStudentsQuery query,
-        bool allScopes,
-        Guid? userId,
-        CancellationToken cancellationToken)
+        ListStudentsQuery query, ClaimsPrincipal principal, CancellationToken cancellationToken)
     {
-        var result = await repository.ListAsync(
-            query.Search,
-            query.Status,
-            query.Page,
-            query.PageSize,
-            allScopes,
-            userId,
-            cancellationToken);
-
-        var items = result.Items.Select(StudentResponse.From).ToArray();
-        return new PagedResult<StudentResponse>(items, result.Page, result.PageSize, result.Total);
+        var paging = new PageRequest(query.Page, Math.Clamp(query.PageSize, 1, PageRequest.MaxPageSize));
+        var (rows, total) = await repository.ListAsync(
+            principal, new StudentFilter(query.Search, query.Status), paging, paged: true, financeVisible: false, cancellationToken);
+        return new PagedResult<StudentResponse>(rows.Select(StudentResponse.From).ToArray(), paging.Page, paging.PageSize, total);
     }
 }
 
@@ -48,10 +35,8 @@ public static class ListStudentsEndpoint
                 CancellationToken cancellationToken) =>
             {
                 var result = await handler.HandleAsync(
-                    new ListStudentsQuery(search, status, page ?? 1, pageSize ?? 25),
-                    ScopeLoader.IsAllScope(principal),
-                    ScopeLoader.UserId(principal),
-                    cancellationToken);
+                    new ListStudentsQuery(search, status, page ?? 1, pageSize ?? PageRequest.DefaultPageSize),
+                    principal, cancellationToken);
                 return Results.Ok(result);
             })
             .RequireAuthorization("students.read")

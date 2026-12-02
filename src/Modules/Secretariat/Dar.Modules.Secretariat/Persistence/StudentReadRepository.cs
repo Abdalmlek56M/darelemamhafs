@@ -100,9 +100,18 @@ public sealed class StudentReadRepository(NpgsqlDataSource dataSource)
     }
 
     /// <summary>One live student by id, or null. The caller has already applied the scope rule.</summary>
-    public async Task<AdminStudent?> FindAsync(Guid id, bool financeVisible, CancellationToken ct)
+    public Task<AdminStudent?> FindAsync(Guid id, bool financeVisible, CancellationToken ct) =>
+        FindAsync(id, financeVisible, scope: null, ct);
+
+    /// <summary>One live student by id inside the principal's scope, or null (outside the scope reads as missing).</summary>
+    public async Task<AdminStudent?> FindVisibleAsync(ClaimsPrincipal principal, Guid id, bool financeVisible, CancellationToken ct) =>
+        await FindAsync(id, financeVisible, await ScopeSql.LoadAsync(dataSource, principal, ct), ct);
+
+    private async Task<AdminStudent?> FindAsync(Guid id, bool financeVisible, AccessScope? scope, CancellationToken ct)
     {
-        await using var cmd = dataSource.CreateCommand(Query.Replace("{{STUDENT_SCOPE}}", "TRUE"));
+        var visible = scope is null ? "TRUE" : ScopeSql.StudentVisible("s.id");
+        await using var cmd = dataSource.CreateCommand(Query.Replace("{{STUDENT_SCOPE}}", visible));
+        if (scope is not null) ScopeSql.Bind(cmd, scope);
         BindFilter(cmd, default, id);
         cmd.Parameters.Add(new NpgsqlParameter("take", NpgsqlDbType.Bigint) { Value = DBNull.Value });
         cmd.Parameters.Add(new NpgsqlParameter("skip", NpgsqlDbType.Bigint) { Value = 0L });
