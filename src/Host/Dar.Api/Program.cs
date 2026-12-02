@@ -5,6 +5,7 @@ using Dar.Api.Features.System.MigrateDatabase;
 using Dar.Api.Features.System.NotificationSync;
 using Dar.Api.Features.System.Retention;
 using Dar.Api.Infrastructure.Errors;
+using Dar.Api.Infrastructure.Http;
 using Dar.Api.Infrastructure.Security;
 using Dar.Modules.Identity;
 using Dar.Modules.Finance;
@@ -29,7 +30,7 @@ if (args.Contains("--migrate", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
-builder.Services.AddProblemDetails();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context => LegacyContract.CustomizeProblem(context));
 builder.Services.AddExceptionHandler<AppExceptionHandler>();
 builder.Services.AddExceptionHandler<UnexpectedExceptionHandler>();
 builder.Services.AddOpenApi("v1");
@@ -93,7 +94,7 @@ var app = builder.Build();
 app.Services.GetRequiredService<Dar.Modules.Meet.LiveKit.LiveKitOptions>().LogStatus(app.Logger);
 
 app.UseExceptionHandler();
-app.UseStatusCodePages();
+app.UseStatusCodePages(LegacyContract.WriteStatusPageAsync);
 app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<SameOriginGuardMiddleware>();
