@@ -1,5 +1,7 @@
 import { Bell, CalendarDays, History, LogOut, Play, Users, Wallet } from 'lucide-react'
 import type { EarningsResponse, Slot, TodayResponse } from './teacherTypes'
+import TourLauncher from '../tour/TourLauncher'
+import { teacherTour } from '../tour/data/teacher'
 import { formatTime12 } from '../lib/dates'
 import { localDate, money, timeRange } from './teacherFormat'
 
@@ -20,6 +22,8 @@ type Props = {
   canSubscriptions: boolean
   canEarnings: boolean
   unread: number
+  /** The signed-in account id: the guided tour remembers its progress per person. */
+  tourUserId?: string
 }
 
 function SlotStatus({ slot }: { slot: Slot }) {
@@ -50,7 +54,7 @@ function SlotAction({ slot, onStart, onOpenLive, onOpenRoster }: Pick<Props, 'on
 
 export default function TeacherHome({
   today, earnings, loading, error, onRefresh, onStart, onOpenLive, onOpenRoster,
-  onNotifications, onSubscriptions, onCalendar, onHistory, onLogout, canSubscriptions, canEarnings, unread,
+  onNotifications, onSubscriptions, onCalendar, onHistory, onLogout, canSubscriptions, canEarnings, unread, tourUserId,
 }: Props) {
   if (loading && !today) return <div className="t-empty">جارٍ تحميل حلقاتك…</div>
   if (error) return <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={onRefresh}>إعادة المحاولة</button></div>
@@ -74,6 +78,7 @@ export default function TeacherHome({
           <p className="t-muted">حلقاتك اليوم — كل شيء في مكان واحد.</p>
         </div>
         <div className="t-header-actions">
+          <TourLauncher tour={teacherTour} userId={tourUserId} auto className="t-icon-button" />
           <button className="t-icon-button" aria-label="التنبيهات" onClick={onNotifications}><Bell size={20} /></button>
           <button className="t-icon-button" aria-label="تسجيل الخروج" onClick={onLogout}><LogOut size={18} /></button>
         </div>
@@ -84,7 +89,7 @@ export default function TeacherHome({
       {slots.length > 0 && !current && <div className="t-empty">انتهت حلقات اليوم.</div>}
 
       {current && (
-        <article className="t-live-card">
+        <article className="t-live-card" data-tour="teacher.home.current">
           <div className="t-live-head"><SlotStatus slot={current} /></div>
           <h2>{current.circleName}</h2>
           <p className="t-muted">{timeRange(current.startsAt, current.endsAt)} · {current.studentCount} طالبة</p>

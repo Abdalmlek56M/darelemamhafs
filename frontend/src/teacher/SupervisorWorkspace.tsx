@@ -1,3 +1,5 @@
+import TourLauncher from '../tour/TourLauncher'
+import { supervisorTour } from '../tour/data/supervisor'
 import { lazy, useEffect, useMemo, useState } from 'react'
 import { useUrlTabSync } from '../lib/urlTab'
 import {
@@ -188,7 +190,8 @@ export default function SupervisorWorkspace(props: Props) {
           <div className="sup-top-title"><span>مساحة الإشراف</span><h1>{sectionTitles[section]}</h1></div>
           <div className="sup-top-actions">
             {demo && <button className="sup-demo-chip" onClick={toggleDemo}><Sparkles size={13} /> بيانات تجريبية</button>}
-            <button className="sup-icon-button" onClick={() => setNotificationsOpen(true)} aria-label="التنبيهات"><Bell size={18} />{localUnread > 0 && <em>{localUnread}</em>}</button>
+            <TourLauncher tour={supervisorTour} userId={session.id} auto className="sup-icon-button" />
+            <button className="sup-icon-button" data-tour="supervisor.topbar.notifications" onClick={() => setNotificationsOpen(true)} aria-label="التنبيهات"><Bell size={18} />{localUnread > 0 && <em>{localUnread}</em>}</button>
             <button className="sup-avatar" onClick={onAccount} aria-label="حسابي">{session.displayName.slice(0, 1)}</button>
           </div>
         </header>

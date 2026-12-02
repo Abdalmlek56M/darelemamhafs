@@ -152,6 +152,7 @@ export default function TeacherAppView(props: TeacherAppState) {
             canSubscriptions={canSubscriptions}
             canEarnings={canEarnings}
             unread={unread}
+            tourUserId={session.id}
           />
         )}
         {page === 'live' && !activeSessionId && <div className="t-empty">لا توجد حلقة جارية.</div>}

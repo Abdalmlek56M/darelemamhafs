@@ -1,3 +1,5 @@
+import TourLauncher from './tour/TourLauncher'
+import { adminTour } from './tour/data/admin'
 import { lazy, useEffect, useState, type FormEvent } from 'react'
 import { AnimatePresence, m as motion } from 'framer-motion'
 import { BookOpen, KeyRound, LockKeyhole, LogOut, Moon, RefreshCw, Sun } from 'lucide-react'
@@ -90,6 +92,7 @@ function AdminShell() {
         <div className="welcome"><span className="eyebrow">مساحة إدارية خاصة</span><h1>{currentTitle}</h1><p>{branding.brandName}</p></div>
         <div className="top-actions">
           <button className="icon-button refresh-button" data-tour="admin.topbar.refresh" title={busy ? 'جارٍ تحديث القوائم' : 'تحديث كل القوائم'} aria-label="تحديث كل القوائم" aria-busy={busy} disabled={busy} onClick={() => { void refreshAll(); window.dispatchEvent(new Event('dar:refresh-system')) }}><RefreshCw size={17} /></button>
+          <TourLauncher tour={adminTour} userId={session.id} auto />
           <PersonalReminderCenter permission={ctx.notificationPermission} onEnableNotifications={ctx.enableNotifications} notify={ctx.notifySystem} />
           <button className="icon-button desktop-shell-action" aria-label="تغيير كلمة المرور" title="تغيير كلمة المرور" onClick={() => setPasswordDialogOpen(true)}><KeyRound size={17} /></button>
           <button className="icon-button theme-toggle desktop-shell-action" aria-label="تغيير المظهر" title={theme === 'dark' ? 'التحويل إلى الوضع الفاتح' : 'التحويل إلى الوضع الداكن'} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>

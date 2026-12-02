@@ -1,0 +1,5 @@
+/* Help button that starts the tour again. Icon only on phones (the name is in aria-label and title). */
+.tour-help { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid var(--line, rgba(177, 198, 230, .2)); border-radius: 13px; background: var(--surface, rgba(17, 27, 44, .68)); color: var(--muted, #95a4ba); font: inherit; font-size: 12px; font-weight: 700; cursor: pointer; }
+.tour-help:hover { color: var(--text, #eef3fc); }
+.tour-help:focus-visible { outline: 3px solid var(--accent-2, #8c9dff); outline-offset: 2px; }
+@media (max-width: 760px) { .tour-help .tour-help-label { display: none; } }

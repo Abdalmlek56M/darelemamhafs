@@ -32,9 +32,9 @@ export default function SupervisorMobileNav<Id extends string>({ items, barOrder
     <nav className="sup-mobile-nav" aria-label="تنقل الإشراف">
       {bar.map((item) => {
         const Icon = item.icon
-        return <button key={item.id} type="button" className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => onGo(item.id)}><Icon size={20} /><span>{item.label}</span></button>
+        return <button key={item.id} type="button" data-tour={'supervisor.bottomnav.' + item.id} className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => onGo(item.id)}><Icon size={20} /><span>{item.label}</span></button>
       })}
-      <button type="button" className={moreActive ? 'active' : ''} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <button type="button" data-tour="supervisor.bottomnav.more" className={moreActive ? 'active' : ''} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
         <MoreHorizontal size={20} />{badge && <em aria-hidden="true">{badge}</em>}<span>المزيد</span>
         {badge && <span className="sr-only">{unread} تنبيه جديد</span>}
       </button>

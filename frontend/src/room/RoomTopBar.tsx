@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useBackGuard } from '../lib/urlTab'
 import { LogOut, PhoneOff, ShieldAlert } from 'lucide-react'
 import type { LiveKitRoomInfo } from './roomTypes'
+import TourLauncher from '../tour/TourLauncher'
+import { roomTour } from '../tour/data/room'
 import RoomConfirmDialog from './RoomConfirmDialog'
 
 type Props = {
@@ -26,13 +28,14 @@ export default function RoomTopBar({ room, onLeave, onEndRoom }: Props) {
           )}
         </div>
         <div className="room-top-actions">
-          <button type="button" className="secondary-button compact-button" onClick={() => setConfirmLeave(true)}>
+          <TourLauncher tour={roomTour} userId="device" className="compact-button" />
+          <button type="button" data-tour="room.leave" className="secondary-button compact-button" onClick={() => setConfirmLeave(true)}>
             <LogOut size={15} /> مغادرة
           </button>
           {onEndRoom && (
             <>
               <span className="room-top-divider" aria-hidden="true" />
-              <button type="button" className="room-end-btn" onClick={() => setConfirmEnd(true)}>
+              <button type="button" data-tour="room.end" className="room-end-btn" onClick={() => setConfirmEnd(true)}>
                 <PhoneOff size={15} /> إنهاء للجميع
               </button>
             </>

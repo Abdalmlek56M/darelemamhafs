@@ -65,6 +65,7 @@ export default function RoomControlsBar({
           disabled={!micOn && !canUnmuteMic}
           aria-pressed={micOn}
           data-muted-by-host={hostMuted ? 'true' : 'false'}
+          data-tour="room.mic"
           title={hostMuted ? 'المعلمة كتمت صوتك' : !canUnmuteMic ? 'فقط المعلمة أو المشرفة يمكنها السماح بالصوت' : micOn ? 'كتم الميكروفون' : 'فتح الميكروفون'}
           onClick={onToggleMic}
         >
@@ -75,6 +76,7 @@ export default function RoomControlsBar({
         <button
           type="button"
           className={`room-ctrl-btn ${cameraOn ? 'primary-button' : 'secondary-button'}`}
+          data-tour="room.camera"
           disabled={!cameraOn && !canUseCamera}
           aria-pressed={cameraOn}
           onClick={onToggleCamera}
@@ -98,6 +100,7 @@ export default function RoomControlsBar({
         <button
           type="button"
           className={`room-ctrl-btn ${handRaised ? 'primary-button' : 'secondary-button'}`}
+          data-tour="room.hand"
           aria-pressed={handRaised}
           onClick={onToggleHand}
         >
@@ -119,6 +122,7 @@ export default function RoomControlsBar({
 
         <button
           type="button"
+          data-tour="room.people"
           className={`room-ctrl-btn room-desktop-only ${panelTab === 'participants' ? 'primary-button' : 'secondary-button'}`}
           onClick={() => onTogglePanel('participants')}
         >
@@ -130,6 +134,7 @@ export default function RoomControlsBar({
         <button
           type="button"
           className={`room-ctrl-btn ${panelTab === 'chat' ? 'primary-button' : 'secondary-button'}`}
+          data-tour="room.chat"
           aria-pressed={panelTab === 'chat'}
           onClick={() => onTogglePanel('chat')}
         >
@@ -141,6 +146,7 @@ export default function RoomControlsBar({
         <button
           type="button"
           className={`room-ctrl-btn ${moreOpen ? 'primary-button' : 'secondary-button'}`}
+          data-tour="room.more"
           aria-expanded={moreOpen}
           onClick={onToggleMore}
         >
