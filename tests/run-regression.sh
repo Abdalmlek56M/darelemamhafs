@@ -43,6 +43,7 @@ Node suites (in run order):
   audit-redaction           audit trail hides secrets and money fields (no DB)
   account-authority         one rule: edit only accounts at or below your permissions (no DB)
   scope-route-matrix        every legacy route has a scope check or a reason (no DB)
+  route-catalog             every route in code has a row in docs/route-catalog.json (no DB)
   sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
   charge-inactive-month     a charge on a paused or ended enrollment answers 409, not 404 (no DB)
   trash-list-order          the trash list shows a parent before its children (no DB)
@@ -420,6 +421,7 @@ run_suite media-root-setup tests/regression/media-root-setup/run.mjs generic
 run_suite audit-redaction tests/regression/audit-redaction/run.mjs generic
 run_suite account-authority tests/regression/account-authority/run.mjs generic
 run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
+run_suite route-catalog tests/regression/route-catalog/run.mjs generic
 run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite charge-inactive-month tests/regression/charge-inactive-month/run.mjs generic
 run_suite trash-list-order tests/regression/trash-list-order/run.mjs generic

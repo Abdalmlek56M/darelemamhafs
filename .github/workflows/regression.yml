@@ -61,6 +61,8 @@ jobs:
         run: node tests/regression/docs-migration-count/run.mjs
       - name: One current-state block in docs
         run: node tests/regression/docs-current-state/run.mjs
+      - name: Route catalog lists every route
+        run: node tests/regression/route-catalog/run.mjs
       - name: Workflow structure
         run: node tests/regression/ci-workflows/run.mjs
       - name: Deploy script behaviour (media setup, backup, restore drill; fake tools)

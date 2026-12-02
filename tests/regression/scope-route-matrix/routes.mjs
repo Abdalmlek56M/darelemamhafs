@@ -1,38 +1,7 @@
 // Reads the legacy API source and lists every registered route with its permission list and
 // whether a scope check is attached. Source-only: no server, no database.
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
-
-const BS = String.fromCharCode(92);
-
-function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
-    if (name === 'bin' || name === 'obj') continue;
-    const path = join(dir, name);
-    if (statSync(path).isDirectory()) walk(path, out);
-    else if (name.endsWith('.cs')) out.push(path);
-  }
-  return out;
-}
-
-// End of the statement that starts at `from`: first ';' outside brackets, strings and comments.
-function statementEnd(src, from) {
-  let depth = 0;
-  for (let i = from; i < src.length; i++) {
-    const c = src[i];
-    if (c === '"') {
-      if (src.startsWith('"""', i)) { i = src.indexOf('"""', i + 3) + 2; continue; }
-      i++;
-      while (i < src.length && src[i] !== '"') { if (src[i] === BS) i++; i++; }
-      continue;
-    }
-    if (c === '/' && src[i + 1] === '/') { i = src.indexOf('\n', i); continue; }
-    if ('({['.includes(c)) depth++;
-    else if (')}]'.includes(c)) depth--;
-    else if (c === ';' && depth <= 0) return i;
-  }
-  return src.length;
-}
+import { readFileSync } from 'node:fs';
+import { rel, statementEnd, walk, methodBody } from '../../parity/lib/cs-scan.mjs';
 
 function permissionList(text) {
   const at = text.lastIndexOf('RequireAuthorization(');
@@ -44,23 +13,6 @@ function permissionList(text) {
 const GROUP = /var\s+(\w+)\s*=\s*app\.MapGroup\(\s*"([^"]+)"\s*\)([^;]*);/g;
 const ROUTE = /(\w+)\.Map(Get|Post|Put|Delete|Patch)\(\s*"([^"]*)"/g;
 const SCOPE_WORDS = /ScopeLoader|ScopedWriteGuard|AccessScope|LegacyScope/;
-
-// Text of the method `name` (signature to closing brace), searched in every source file.
-function methodBody(sources, name) {
-  const sig = new RegExp(String.raw`^\s*(?:(?:private|public|internal|static|async|sealed|partial)\s+)+[^=;{}]*\b` + name + String.raw`\s*[(<]`, 'm');
-  for (const src of sources) {
-    const m = sig.exec(src);
-    if (!m) continue;
-    const open = src.indexOf('{', m.index);
-    if (open < 0) continue;
-    let depth = 0;
-    for (let i = open; i < src.length; i++) {
-      if (src[i] === '{') depth++;
-      else if (src[i] === '}' && --depth === 0) return src.slice(m.index, i + 1);
-    }
-  }
-  return '';
-}
 
 function reachesScope(sources, body, seen = new Set()) {
   if (SCOPE_WORDS.test(body)) return true;
@@ -89,11 +41,12 @@ export function legacyRoutes(apiRoot) {
         ?? (/AllowAnonymous/.test(body) ? ['(anonymous)'] : ['(none)']);
       routes.push({
         key: `${m[2].toUpperCase()} ${(group?.prefix ?? '') + m[3]}`,
-        file: relative(apiRoot, file).split(BS).join('/'),
+        file: rel(apiRoot, file),
         line: src.slice(0, m.index).split('\n').length,
         permissions,
         filter: body.includes('ScopedAccessEndpointFilter'),
         inline: reachesScope(sources, body),
+        body,
       });
     }
   }
