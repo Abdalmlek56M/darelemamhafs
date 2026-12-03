@@ -62,6 +62,7 @@ const wave7 = read('deploy', 'nginx', 'wave7-routes.tpl.conf').replace(/^#.*$/gm
 const wave7Specs = [...wave7.matchAll(/^location\s+=\s+(\S+)/gm)].map((m) => m[1]).sort();
 const expected7 = ['/api/auth/change-password', '/api/auth/config', '/api/auth/login', '/api/auth/logout', '/api/auth/me', '/api/setup/admin', '/api/setup/status'];
 if (JSON.stringify(wave7Specs) !== JSON.stringify(expected7)) fail(`wave 7 must name exactly ${expected7.join(', ')}`);
+for (const line of wave7.split('\n').filter((l) => l.includes('/api/auth/'))) if (!/limit_req zone=dar_auth burst=10 nodelay;/.test(line)) fail(`wave 7 must repeat the dar_auth limit: ${line.trim().slice(0, 60)}`);
 if (/server_name|\d+\.\d+\.\d+\.\d+|https?:\/\//.test(wave7)) fail('wave 7 template must carry no domain, address or URL');
 
 const proxy = read('deploy', 'nginx', 'wave2-proxy.tpl.conf');
