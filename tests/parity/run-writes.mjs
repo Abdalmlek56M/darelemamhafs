@@ -6,7 +6,7 @@
 // Anything else is refused before a request is sent (tests/lib guard).
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { assertSafeTargets, psqlStdin } from '../lib/index.mjs';
+import { assertSafeTargets, psql, psqlStdin } from '../lib/index.mjs';
 import { ParityTarget } from './lib/client.mjs';
 import { loadCases } from './lib/cases.mjs';
 import { WriteParityRun, writeReport } from './lib/write-parity.mjs';
@@ -27,7 +27,15 @@ modern.cookies = legacy.cookies; // one login per role, on the legacy host: the 
 // Sign every role in first, so sign-in rows are written before the first row dump.
 for (const role of new Set(cases.flatMap((c) => c.roles))) await legacy.cookieFor(role);
 
-const run = new WriteParityRun({ cases, legacy, modern, dbA, dbB, prepare: (db, sql) => psqlStdin(db, sql), snapshot: readSnapshot });
+// The audit id counter is not data: a transaction that rolls back (a unique violation, say) burns an id on the host that tried it. Before
+// every case both counters are set to the higher one, so the ids a case writes (and quotes in its answer) are the same on both sides.
+const SEQUENCE = `pg_get_serial_sequence('audit_log','id')`;
+const align = (a, b) => {
+  const last = (db) => Number(psql(db, `SELECT coalesce((SELECT last_value FROM pg_sequences WHERE sequencename = split_part(${SEQUENCE}, '.', 2)), 0)`));
+  const top = Math.max(last(a), last(b), 1);
+  for (const db of [a, b]) psql(db, `SELECT setval(${SEQUENCE}, ${top})`);
+};
+const run = new WriteParityRun({ cases, legacy, modern, dbA, dbB, prepare: (db, sql) => psqlStdin(db, sql), snapshot: readSnapshot, align });
 const { text, ok } = writeReport(await run.run());
 console.log(text);
 // The end state: every money row and the audit trail hashed table by table, and the money sums of the two databases, must be identical.

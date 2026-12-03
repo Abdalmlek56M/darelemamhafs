@@ -66,9 +66,19 @@ export function withoutHeaders(response, names = []) {
   return { ...response, headers: Object.fromEntries(Object.entries(response.headers ?? {}).filter(([name]) => !drop.has(name))) };
 }
 
+/**
+ * A list whose rows share one timestamp has no defined order (the tie breaks on a random id): a case may name the keys to order its
+ * rows by ("sortBy"), the same on both hosts, so only the content is compared. Anything but a list is returned unchanged.
+ */
+function sorted(body, keys) {
+  if (!Array.isArray(body) || !keys?.length) return body;
+  const key = (row) => JSON.stringify([...keys.map((name) => row?.[name] ?? null), row]);
+  return [...body].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
 /** Normalized { status, headers, body } of a raw { status, headers, json, text } response. */
 export function normalizeResponse(raw, options = {}) {
   const normalizer = new Normalizer(options);
-  const body = raw.json !== undefined && raw.json !== null ? normalizer.value(raw.json) : raw.text ?? null;
+  const body = sorted(raw.json !== undefined && raw.json !== null ? normalizer.value(raw.json) : raw.text ?? null, options.sortBy);
   return withoutHeaders({ status: raw.status, headers: raw.headers ?? {}, body }, options.dropHeaders);
 }

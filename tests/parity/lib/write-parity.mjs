@@ -48,10 +48,10 @@ export class WriteParityRun {
    * `legacy` and `modern` are ParityTargets; `dbA` / `dbB` their connection strings; `prepare(db, sql)` runs setup SQL.
    * `snapshot(db)` (optional) reads the money snapshot of tests/finance: with it every case also compares the cents each database moved.
    */
-  constructor({ cases, legacy, modern, dbA, dbB, prepare = () => {}, dump = dumpTables, snapshot = null }) {
+  constructor({ cases, legacy, modern, dbA, dbB, prepare = () => {}, dump = dumpTables, snapshot = null, align = () => {} }) {
     this.items = expandCases(cases.filter((c) => c.writes));
     this.moneyCache = new Map();
-    Object.assign(this, { legacy, modern, dbA, dbB, prepare, dump, snapshot });
+    Object.assign(this, { legacy, modern, dbA, dbB, prepare, dump, snapshot, align });
   }
 
   /** The money snapshot of a database; the one taken after the last case is reused as the next case's start. */
@@ -87,10 +87,11 @@ export class WriteParityRun {
   async #one({ id, case: c, role }) {
     const tables = [...new Set([...c.tables, AUDIT])];
     if (c.setupSql) this.#setup(c, tables);
+    this.align(this.dbA, this.dbB); // a rolled-back insert burns an id on one host only: the next audit id must not depend on it
     const beforeA = this.dump(this.dbA, tables);
     const beforeB = this.dump(this.dbB, tables);
     const money = this.snapshot ? { beforeA: this.#money(this.dbA), beforeB: this.#money(this.dbB) } : null;
-    const options = { volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths, dropHeaders: c.ignoreHeaders };
+    const options = { volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths, dropHeaders: c.ignoreHeaders, sortBy: c.sortBy };
     const answerA = normalizeResponse(await this.legacy.send(role, c), options);
     const answerB = normalizeResponse(await this.modern.send(role, c), options);
     const diffs = isAcceptedDefect(c, answerA, answerB) ? [] : compareResponses(answerA, answerB, { shapeOnly: c.shapeOnly });

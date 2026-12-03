@@ -38,9 +38,10 @@ export const cases = [
   move('trash-move-manager', 'student', S_AUDIT, ['manager']),
 
   // List: who sees what.
-  call('trash-list', 'GET', '/api/admin/trash', undefined, ['owner', 'manager', 'scopedManager', 'trashClerk', 'academic', 'finance', 'anonymous']),
+  // rows moved together share one deleted_at and then sort by their random id: compare the rows, not that arbitrary order
+  call('trash-list', 'GET', '/api/admin/trash', undefined, ['owner', 'manager', 'scopedManager', 'trashClerk', 'academic', 'finance', 'anonymous'], { sortBy: ['entityType', 'displayName'] }),
   call('trash-list-paged', 'GET', '/api/admin/trash?page=1&pageSize=2', undefined, ['owner', 'scopedManager']),
-  call('trash-list-bad-paging', 'GET', '/api/admin/trash?page=0&pageSize=1000', undefined, ['owner']),
+  call('trash-list-bad-paging', 'GET', '/api/admin/trash?page=0&pageSize=1000', undefined, ['owner'], { sortBy: ['entityType', 'displayName'] }),
 
   // Restore.
   restore('trash-restore-student', S_FREE),
