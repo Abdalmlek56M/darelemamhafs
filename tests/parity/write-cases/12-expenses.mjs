@@ -16,6 +16,9 @@ const opPut = (id, rowId, body, roles) => opCase(id, 'PUT', `/api/operating-expe
 const adPost = (id, body, roles) => adCase(id, 'POST', '/api/advertising-expenses', body, roles);
 const adPut = (id, rowId, body, roles) => adCase(id, 'PUT', `/api/advertising-expenses/${rowId}`, body, roles);
 
+// The legacy update closes its transaction while a reader is still open, so a missing row or circle ends in a 500 instead of the 404 it meant to send.
+const LEGACY_NOT_FOUND_500 = { legacyStatus: 500, newStatus: 404, why: 'legacy: rollback with an open reader throws, the new host answers the intended 404' };
+
 export const cases = [
   // Operating expenses: create (school-wide, linked, trimmed, rounded), refusals, update, scope.
   opPost('op-create-school', op()),
@@ -57,8 +60,8 @@ export const cases = [
   adPut('ad-update', AD_A, ad({ platform: '  ZZ new  ', dailyCost: 11.1, daysCount: 6, note: ' ZZ ' })),
   adPut('ad-update-clear-text', AD_A, ad({ platform: '  ', note: null })),
   adPut('ad-update-move-circle', AD_A, ad({ circleId: B })),
-  adPut('ad-update-unknown', MISSING, ad()),
-  adPut('ad-update-unknown-circle', AD_A, ad({ circleId: MISSING })),
+  { ...adPut('ad-update-unknown', MISSING, ad()), legacyDefect: LEGACY_NOT_FOUND_500 },
+  { ...adPut('ad-update-unknown-circle', AD_A, ad({ circleId: MISSING })), legacyDefect: LEGACY_NOT_FOUND_500 },
   adPut('ad-update-days-zero', AD_A, ad({ daysCount: 0 })),
   adPut('ad-update-scope', AD_A, ad({ circleId: A, dailyCost: 14 }), WRITERS),
 ];

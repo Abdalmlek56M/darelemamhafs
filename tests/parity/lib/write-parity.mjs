@@ -6,6 +6,7 @@ import { normalizeResponse } from './normalize.mjs';
 import { RowNormalizer, compareTables, uuidsIn } from './row-normalizer.mjs';
 import { dumpTables } from './table-dump.mjs';
 import { moneyDiffs } from './money-check.mjs';
+import { isAcceptedDefect } from './legacy-defect.mjs';
 import { STATE_TABLES, compareStates, stateHashes, stateReport } from './state-hash.mjs';
 import { diffSnapshots, describeChange } from '../../finance/lib/diff.mjs';
 import { OTHER_DATABASE } from '../../finance/lib/reconcile.mjs';
@@ -92,7 +93,7 @@ export class WriteParityRun {
     const options = { volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths, dropHeaders: c.ignoreHeaders };
     const answerA = normalizeResponse(await this.legacy.send(role, c), options);
     const answerB = normalizeResponse(await this.modern.send(role, c), options);
-    const diffs = compareResponses(answerA, answerB, { shapeOnly: c.shapeOnly });
+    const diffs = isAcceptedDefect(c, answerA, answerB) ? [] : compareResponses(answerA, answerB, { shapeOnly: c.shapeOnly });
     const deltaA = rowChanges(beforeA, this.dump(this.dbA, tables), this.seedIds);
     const deltaB = rowChanges(beforeB, this.dump(this.dbB, tables), this.seedIds);
     const changed = Object.values(deltaA).some((lines) => lines.length > 0);

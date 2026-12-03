@@ -10,6 +10,7 @@ import { validateCase, loadCases } from '../../parity/lib/cases.mjs';
 import { GoldenStore } from '../../parity/lib/golden.mjs';
 import { Normalizer, normalizeResponse } from '../../parity/lib/normalize.mjs';
 import { ROLES } from '../../parity/lib/roles.mjs';
+import { isAcceptedDefect, problemsOfDefect } from '../../parity/lib/legacy-defect.mjs';
 import { checkOffline } from '../../parity/lib/offline-check.mjs';
 import { ParityRun, report } from '../../parity/lib/parity-run.mjs';
 import { dumpSql } from '../../parity/lib/table-dump.mjs';
@@ -199,6 +200,12 @@ for (const script of ['run-parity.mjs', 'run-live.mjs', 'run-writes.mjs']) {
   const check = spawnSync(process.execPath, ['--check', join(root, 'tests', 'parity', script)], { encoding: 'utf8' });
   expect(check.status === 0, `tests/parity/${script} does not parse: ${check.stderr.split(String.fromCharCode(10))[0]}`);
 }
+
+// A documented legacy defect passes only for exactly the two named statuses.
+const defectCase = { legacyDefect: { legacyStatus: 500, newStatus: 404, why: 'legacy throws on a missing row' } };
+expect(isAcceptedDefect(defectCase, { status: 500 }, { status: 404 }), 'the documented defect was not accepted');
+expect(!isAcceptedDefect(defectCase, { status: 500 }, { status: 400 }) && !isAcceptedDefect(defectCase, { status: 200 }, { status: 404 }) && !isAcceptedDefect({}, { status: 500 }, { status: 404 }), 'a different status pair was accepted as the defect');
+expect(problemsOfDefect({ legacyStatus: 500, newStatus: 500, why: 'same status twice' }).length === 1 && problemsOfDefect({ legacyStatus: 500, newStatus: 404, why: 'short' }).length === 1, 'an incomplete defect description was accepted');
 
 if (failures.length) {
   for (const f of failures) console.error(`FAIL ${f}`);

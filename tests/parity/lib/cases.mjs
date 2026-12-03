@@ -4,6 +4,7 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { ROLE_NAMES } from './roles.mjs';
 import { goldenId } from './golden.mjs';
+import { problemsOfDefect } from './legacy-defect.mjs';
 
 const METHODS = new Set(['GET', 'POST', 'PUT', 'PATCH', 'DELETE']);
 
