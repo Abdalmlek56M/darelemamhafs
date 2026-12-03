@@ -1,4 +1,4 @@
-// Signed-in end-to-end smoke for the routes the new host answers (Waves 1-6). Reusable on staging and, with a ZZ account,
+// Signed-in end-to-end smoke for the routes the new host answers (Waves 1-7, incl. sign-in, session, logout). Reusable on staging and, with a ZZ account,
 // on production. Reads only unless SMOKE_WRITES=1 (then it creates ZZ-TEST rows through the write flow and prints their ids).
 //   SMOKE_BASE_URL   origin to test (required, nothing is built in)
 //   SMOKE_USERNAME / SMOKE_PASSWORD   a ZZ account holding the admin permissions (never printed, never stored)
@@ -54,6 +54,22 @@ for (const path of PUBLIC) step((await call('GET', path, undefined, false)).stat
 step((await call('GET', '/api/students', undefined, false)).status === 401, 'an anonymous GET /api/students is 401');
 if (!(await signIn())) { step(false, 'sign in with the smoke account'); process.exit(1); }
 step(true, 'sign in with the smoke account');
+
+// Wave 7: the session routes. Logout ends the session (revoked server side), a second sign-in gives a fresh one.
+{
+  const me = await call('GET', '/api/auth/me');
+  step(me.status === 200 && (EXPECT === 'any' || me.route === EXPECT) && typeof me.body === 'object', `GET /api/auth/me 200${EXPECT === 'any' ? '' : ` via ${EXPECT}`}`, `${me.status} route=${me.route ?? 'none'}`);
+  const cfg = await call('GET', '/api/auth/config', undefined, false);
+  step(cfg.status === 200 && (EXPECT === 'any' || cfg.route === EXPECT), 'GET /api/auth/config 200 without signing in', `${cfg.status} route=${cfg.route ?? 'none'}`);
+  const bad = await call('POST', '/api/auth/login', { username: USER, password: `${PASS}-wrong-zz`, rememberMe: false }, false);
+  step(bad.status === 401, 'a wrong password is 401', String(bad.status));
+  const out = await call('POST', '/api/auth/logout', {});
+  step(out.status === 200 || out.status === 204, 'POST /api/auth/logout ends the session', String(out.status));
+  const after = await call('GET', '/api/auth/me');
+  step(after.status === 401, 'the same cookie is 401 after logout', String(after.status));
+  if (!(await signIn())) { step(false, 'sign in again after logout'); process.exit(1); }
+  step(true, 'sign in again after logout');
+}
 
 const firstId = new Map();
 for (const template of READS) {
