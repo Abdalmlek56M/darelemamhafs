@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Dar.Modules.Identity.Infrastructure;
-using DarEltahfeez.Api;
 
 var failures = 0;
 void Check(string name, bool ok)
