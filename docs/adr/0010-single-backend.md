@@ -1,6 +1,6 @@
 # ADR-0010 — Single backend: Dar.Api serves everything, the legacy host is retired
 
-**Status:** Proposed — implemented on staging (Wave 7); production cutover prepared, not executed
+**Status:** Proposed — auth/session deployed to staging; Wave 7b routes implemented on the branch and under verification
 **Date:** 3 Dec 2026
 **Decider:** owner go required for the production cutover (see the plan in the notes: `LEGACY-RETIREMENT-PLAN.md`, cutover section)
 **Related:** supersedes ADR-0006 (admin cookie bridge) and ADR-0008 (slim admin cookie) as the live mechanism; their text stays as history.
@@ -28,18 +28,19 @@ rate limits, the lockout and the constant-cost unknown-user check, plus the one 
 5. The legacy unit `dar-legacy` is stopped by its exact name after nginx stops naming port 5080, then `backend/` is removed
    in a separate repository change after a soak period.
 
-## Not ported in Wave 7 (honest list)
+## Cutover gate
 
-Whatever the route catalog still lists as legacy-only (`docs/route-catalog.md`) blocks step 5: the repository script refuses
-to remove `backend/` while that count is not 0. At the time of writing the backups export and notifications routes are in that
-list unless a later change ports them.
+Wave 7b ports backups, export and admin notifications. The branch's route catalog lists zero legacy-only routes.
+Step 5 requires that count to stay at zero, full regression and staging verification, and a verified production cutover
+followed by a soak period.
 
 ## Consequences
 
 - One process, one deploy, one health check, one set of logs. Rollback of the nginx switch is a file restore; the cookie is
   shared, so nobody is signed out by a rollback.
-- Configuration that only the legacy host carried must exist for `Dar.Api`: `Auth__SetupToken`, the Turnstile keys and
-  `ExpectedHostname`, `Media__RootPath`, `Trash__AutoPurge__Enabled=true`. The cutover preflight checks key names only.
+- Configuration `Dar.Api` needs includes `Auth__SetupToken`, the Turnstile keys and `ExpectedHostname`, `Media__RootPath`,
+  and `Trash__AutoPurge__Enabled=true` after legacy stops. Backups require the configured PostgreSQL connection and tools
+  plus the same persistent `Backup__RootPath` as the legacy host so existing archives stay downloadable.
 - The data protection key ring is now a single point: never rotate it during the cutover window.
 
 ## Rollback

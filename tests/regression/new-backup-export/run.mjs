@@ -60,6 +60,10 @@ try {
       ok(/CREATE TABLE public\.students\b/.test(schema.stdout) && /CREATE TABLE public\.payments\b/.test(schema.stdout), 'the full archive restores the school tables');
     }
     eq(sql(`SELECT count(*) FROM audit_log WHERE action_code='backup.created' AND entity_id=${q(body.id)};`), '1', 'one backup.created audit row');
+    const audit = JSON.parse(sql(`SELECT after_data FROM audit_log WHERE action_code='backup.created' AND entity_id=${q(body.id)};`));
+    eq(audit.FileName, body.fileName, 'backup audit file name');
+    eq(audit.SizeBytes, body.sizeBytes, 'backup audit byte size');
+    eq(audit.ScopeCodes, body.scopeCodes, 'backup audit scope');
   }
   const listed = await call(admin, 'GET', '/api/admin/backups');
   eq(listed.status, 200, 'list status');

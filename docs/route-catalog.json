@@ -108,6 +108,7 @@
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "regression/api-error-envelope",
     "regression/new-backup-export",
+    "regression/nginx-wave2-routes",
     "regression/pagination-admin",
     "regression/tier1-backup-download"
    ],
@@ -143,6 +144,7 @@
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "regression/api-error-envelope",
     "regression/new-backup-export",
+    "regression/nginx-wave2-routes",
     "regression/pagination-admin",
     "regression/tier1-backup-download"
    ],
@@ -230,6 +232,8 @@
    "tests": [
     "regression/api-error-envelope",
     "regression/new-backup-export",
+    "regression/nginx-wave2-routes",
+    "regression/parity-harness",
     "regression/scope-enforcement",
     "regression/tier2-queries"
    ],
@@ -307,6 +311,7 @@
    "tablesWritten": [],
    "tests": [
     "regression/new-backup-export",
+    "regression/nginx-wave2-routes",
     "regression/pagination-admin",
     "regression/scope-enforcement",
     "tests/benchmarks"
@@ -381,7 +386,8 @@
     "notification_reads"
    ],
    "tests": [
-    "regression/new-backup-export"
+    "regression/new-backup-export",
+    "regression/nginx-wave2-routes"
    ],
    "frontend": [
     "frontend/src/pages/NotificationsPage.tsx"
@@ -3509,6 +3515,7 @@
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "regression/api-error-envelope",
     "regression/new-backup-export",
+    "regression/nginx-wave2-routes",
     "regression/pagination-admin",
     "regression/tier1-backup-download"
    ],
@@ -3534,6 +3541,7 @@
     "Dar.UnitTests/AuditMiddlewareGuardTests",
     "regression/api-error-envelope",
     "regression/new-backup-export",
+    "regression/nginx-wave2-routes",
     "regression/pagination-admin",
     "regression/tier1-backup-download"
    ],
@@ -3626,6 +3634,8 @@
    "tests": [
     "regression/api-error-envelope",
     "regression/new-backup-export",
+    "regression/nginx-wave2-routes",
+    "regression/parity-harness",
     "regression/scope-enforcement",
     "regression/tier2-queries"
    ],
@@ -3703,6 +3713,7 @@
    "tablesWritten": [],
    "tests": [
     "regression/new-backup-export",
+    "regression/nginx-wave2-routes",
     "regression/pagination-admin",
     "regression/scope-enforcement",
     "tests/benchmarks"
@@ -3771,7 +3782,8 @@
     "notification_reads"
    ],
    "tests": [
-    "regression/new-backup-export"
+    "regression/new-backup-export",
+    "regression/nginx-wave2-routes"
    ],
    "frontend": [
     "frontend/src/pages/NotificationsPage.tsx"

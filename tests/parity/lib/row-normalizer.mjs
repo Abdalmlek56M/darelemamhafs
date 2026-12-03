@@ -14,6 +14,11 @@ const NEW_ID = '<new>';
 
 // A password hash carries a random salt, so two hosts never store the same text; only its format is compared.
 const hashMarker = (value) => (typeof value === 'string' && value.startsWith('pbkdf2-sha256$') ? '<pbkdf2-hash>' : value);
+const backupAuditMetadata = (value) => ({
+  ...value,
+  FileName: typeof value.FileName === 'string' && /^DarEltahfeez_.+\.backup$/.test(value.FileName) ? '<backup-file>' : value.FileName,
+  SizeBytes: Number.isSafeInteger(value.SizeBytes) && value.SizeBytes > 0 ? '<backup-size>' : value.SizeBytes,
+});
 
 const canonical = (value) => {
   if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
@@ -37,6 +42,9 @@ export class RowNormalizer {
     for (const [key, value] of Object.entries(row)) {
       if (VOLATILE_COLUMNS.has(key) || (COUNTER_TABLES.has(table) && key === 'id')) continue;
       out[key] = key === 'password_hash' ? hashMarker(value) : value;
+      if (table === 'audit_log' && row.action_code === 'backup.created' && key === 'after_data' && value) {
+        out[key] = backupAuditMetadata(value);
+      }
     }
     return canonical(out).replace(TIME, '<time>').replace(GENERATED_CODE, '<code>');
   }

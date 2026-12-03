@@ -332,6 +332,9 @@ run_suite() {
 run_parity_writes() {
   local name="${1:-parity-writes}" script="${2:-tests/parity/run-writes.mjs}" db_a env_a db_b rc=0
   if [ -n "${DAR_ONLY_SUITE:-}" ]; then case ",${DAR_ONLY_SUITE}," in *",$name,"*) ;; *) return 0 ;; esac; fi
+  # Scheduled notifications have no equivalent worker on the legacy host.
+  local NotificationSync__ScheduledEnabled=false
+  export NotificationSync__ScheduledEnabled
   echo "== $name =="
   prepare_db "$name" || { FAILED=1; return; }
   db_a="$DB"; env_a="$DBENV"; db_b="${DB}_clone"

@@ -172,6 +172,17 @@ try {
   });
   await setupRun.run();
   expect(setupRun.seedIds.has(setupId), 'an id written by the setup SQL in both databases did not become a shared id');
+
+  const exportCase = validateCase({ id: 'export-circles', method: 'GET', path: '/api/admin/export', writes: true, tables: ['circles'], compareExportSections: true });
+  const exported = (circles) => ({ async send() { return { status: 200, headers: {}, json: { sections: { circles } } }; } });
+  const alpha = { id: nOne, name: 'Alpha' };
+  const beta = { id: nTwo, name: 'Beta' };
+  const checkExport = (circles) => new WriteParityRun({
+    cases: [exportCase], legacy: exported([alpha, beta]), modern: exported(circles), dbA: 'A', dbB: 'B',
+    dump: (_db, tables) => Object.fromEntries(tables.map((table) => [table, []])),
+  }).run();
+  expect(writeReport(await checkExport([{ ...beta, id: stray }, { ...alpha, id: setupId }])).ok, 'export rows sorted by generated IDs did not match');
+  expect(!writeReport(await checkExport([{ ...beta, id: stray }, { ...alpha, id: setupId, name: 'Changed' }])).ok, 'export parity missed a changed field');
 }
 
 // The shipped cases and goldens agree with the catalog (the `check` mode of the runner).

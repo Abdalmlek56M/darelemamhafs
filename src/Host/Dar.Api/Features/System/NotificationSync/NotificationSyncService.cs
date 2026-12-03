@@ -13,7 +13,8 @@ public sealed class NotificationSyncService(
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")))
+        if (!configuration.GetValue("NotificationSync:ScheduledEnabled", true)
+            || string.IsNullOrWhiteSpace(configuration.GetConnectionString("Default")))
             return;
 
         await Task.Delay(TimeSpan.FromSeconds(45), stoppingToken);

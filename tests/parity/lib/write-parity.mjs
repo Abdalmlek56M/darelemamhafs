@@ -23,6 +23,16 @@ function changedRows(dump, other) {
   return out;
 }
 
+/** Exports order sections by database-specific IDs. Compare the rows and their references across sections. */
+function normalizeWriteResponse(raw, options, compareExportSections, seedIds) {
+  const sections = raw.json?.sections;
+  if (compareExportSections && sections && Object.values(sections).every(Array.isArray)) {
+    const rows = new RowNormalizer(seedIds);
+    raw = { ...raw, json: { ...raw.json, sections: rows.tables(sections, rows.numbering(sections)) } };
+  }
+  return normalizeResponse(raw, options);
+}
+
 /**
  * What a request did to the rows: { 'table+': rows that appeared, 'table-': rows that went }, normalised.
  * `seedIds` are the ids both databases share (the fixture); any other id is numbered, so a row an earlier case created
@@ -67,7 +77,7 @@ export class WriteParityRun {
 
   async run() {
     const results = [];
-    const tables = [...new Set([...this.items.flatMap((item) => item.case.tables), AUDIT])];
+    const tables = [...new Set([...this.items.flatMap((item) => item.case.tables), ...STATE_TABLES, AUDIT])];
     this.seedIds = uuidsIn(this.dump(this.dbA, tables));
     for (const item of this.items) results.push(await this.#one(item));
     return results;
@@ -92,8 +102,8 @@ export class WriteParityRun {
     const beforeB = this.dump(this.dbB, tables);
     const money = this.snapshot ? { beforeA: this.#money(this.dbA), beforeB: this.#money(this.dbB) } : null;
     const options = { volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths, dropHeaders: c.ignoreHeaders, sortBy: c.sortBy };
-    const answerA = normalizeResponse(await this.legacy.send(role, c), options);
-    const answerB = normalizeResponse(await this.modern.send(role, c), options);
+    const answerA = normalizeWriteResponse(await this.legacy.send(role, c), options, c.compareExportSections, this.seedIds);
+    const answerB = normalizeWriteResponse(await this.modern.send(role, c), options, c.compareExportSections, this.seedIds);
     const diffs = isAcceptedDefect(c, answerA, answerB) ? [] : compareResponses(answerA, answerB, { shapeOnly: c.shapeOnly });
     const deltaA = rowChanges(beforeA, this.dump(this.dbA, tables), this.seedIds);
     const deltaB = rowChanges(beforeB, this.dump(this.dbB, tables), this.seedIds);

@@ -11,7 +11,7 @@ namespace Dar.IntegrationTests.Payroll;
 /// <summary>
 /// Double taps, retries and a month locked at the wrong moment. Twenty marks sent at once for the same lesson must leave one row
 /// and answer 200 every time (no 500, no duplicate); a duration edit that waits for the row must see a month locked meanwhile.
-/// Requires DAR_TEST_DATABASE (a disposable database). Dates sit in 2091 so no other test meets these rows.
+/// Requires DAR_TEST_DATABASE (a disposable database). The lock uses a month outside PayrollLockBoundaryTests' fixture.
 /// </summary>
 public sealed class AttendanceSubmitConcurrencyTests
 {
@@ -57,7 +57,8 @@ public sealed class AttendanceSubmitConcurrencyTests
     {
         if (string.IsNullOrWhiteSpace(IntegrationDatabase.Require())) return;
         await using var db = NpgsqlDataSource.Create(IntegrationDatabase.Require()!);
-        var day = new DateOnly(2091, 3, 4);
+        var day = new DateOnly(2094, 3, 4);
+        var month = new DateOnly(day.Year, day.Month, 1);
         var ids = await SeedAsync(db, day);
         var attendance = await InsertTeacherRowAsync(db, ids, day);
         var handler = new TeacherDurationHandler(db, new TeacherDurationRepository());
@@ -74,13 +75,13 @@ public sealed class AttendanceSubmitConcurrencyTests
             var edit = Task.Run(() => handler.UpdateAsync(attendance, new TeacherAttendanceDurationRequest(90), Principal(), CancellationToken.None));
             await Task.Delay(400);
             Assert.False(edit.IsCompleted, "the edit must wait for the row lock");
-            await ExecuteAsync(db, "INSERT INTO payroll_locks(billing_month,is_locked) VALUES(@d,TRUE)", new DateOnly(2091, 3, 1));
+            await ExecuteAsync(db, "INSERT INTO payroll_locks(billing_month,is_locked) VALUES(@d,TRUE)", month);
             await holding.CommitAsync();
 
             Assert.Equal(StatusCodes.Status409Conflict, ((await edit) as IStatusCodeHttpResult)?.StatusCode);
             Assert.Equal(60L, await ScalarAsync(db, "SELECT duration_minutes FROM teacher_attendance WHERE id=@id", attendance));
         }
-        finally { await ExecuteAsync(db, "DELETE FROM payroll_locks WHERE billing_month=@d", new DateOnly(2091, 3, 1)); }
+        finally { await ExecuteAsync(db, "DELETE FROM payroll_locks WHERE billing_month=@d", month); }
     }
 
     private static ClaimsPrincipal Principal() => new(new ClaimsIdentity(

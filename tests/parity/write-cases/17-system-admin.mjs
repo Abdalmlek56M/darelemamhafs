@@ -7,6 +7,7 @@ import { CIRCLE_A, MISSING, NOTIFICATION_SETUP, NOTIFICATION_TABLES, N_CIRCLE_A,
 const READERS = ['owner', 'manager', 'scopedManager', 'finance', 'supervisor', 'academic', 'attendance', 'anonymous'];
 const call = (id, method, path, body, roles = ['owner'], extra = {}) => ({ id, method, path, body, roles, writes: true, tables: NOTIFICATION_TABLES, ...extra });
 const FILE_KEYS = ['id', 'fileName', 'sizeBytes', 'createdAt', 'startedAt', 'completedAt'];
+const EXPORT_SECTIONS = { ignoreKeys: ['generatedAt'], compareExportSections: true };
 
 export const cases = [
   // Notifications: who sees what.
@@ -44,13 +45,13 @@ export const cases = [
   call('notification-resolve-anonymous', 'POST', `/api/admin/notifications/${N_RESOLVE}/resolve`, { note: 'x' }, ['anonymous']),
 
   // Export: only whole-school accounts with exports.manage; the data is the same on both hosts.
-  call('export-students', 'GET', '/api/admin/export?scopes=students,teachers', undefined, ['owner', 'trashClerk', 'manager'], { ignoreKeys: ['generatedAt'], sortBy: ['id'] }),
+  call('export-students', 'GET', '/api/admin/export?scopes=students,teachers', undefined, ['owner', 'trashClerk', 'manager'], EXPORT_SECTIONS),
   call('export-refused', 'GET', '/api/admin/export?scopes=students', undefined, ['finance', 'scopedManager', 'academic', 'anonymous']),
-  call('export-circle', 'GET', `/api/admin/export?entityType=circle&entityId=${CIRCLE_A}`, undefined, ['owner'], { ignoreKeys: ['generatedAt'] }),
-  call('export-circle-family', 'GET', '/api/admin/export?entityType=circle', undefined, ['owner'], { ignoreKeys: ['generatedAt'] }),
-  call('export-teacher-family', 'GET', '/api/admin/export?entityType=teacher', undefined, ['owner'], { ignoreKeys: ['generatedAt'] }),
-  call('export-student-family', 'GET', '/api/admin/export?entityType=student', undefined, ['owner'], { ignoreKeys: ['generatedAt'] }),
-  call('export-finance-only', 'GET', '/api/admin/export?scopes=finance', undefined, ['owner'], { ignoreKeys: ['generatedAt'] }),
+  call('export-circle', 'GET', `/api/admin/export?entityType=circle&entityId=${CIRCLE_A}`, undefined, ['owner'], EXPORT_SECTIONS),
+  call('export-circle-family', 'GET', '/api/admin/export?entityType=circle', undefined, ['owner'], EXPORT_SECTIONS),
+  call('export-teacher-family', 'GET', '/api/admin/export?entityType=teacher', undefined, ['owner'], EXPORT_SECTIONS),
+  call('export-student-family', 'GET', '/api/admin/export?entityType=student', undefined, ['owner'], EXPORT_SECTIONS),
+  call('export-finance-only', 'GET', '/api/admin/export?scopes=finance', undefined, ['owner'], EXPORT_SECTIONS),
   call('export-bad-scope', 'GET', '/api/admin/export?scopes=nope', undefined, ['owner']),
   call('export-id-without-type', 'GET', `/api/admin/export?entityId=${CIRCLE_A}`, undefined, ['owner']),
   call('export-bad-type', 'GET', '/api/admin/export?entityType=robot', undefined, ['owner']),
