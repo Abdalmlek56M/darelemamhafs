@@ -11,13 +11,24 @@ namespace Dar.IntegrationTests.Auditing;
 /// to the trash, a type in any letter case is kept under one name, and restoring the values before a change writes only descriptive columns.</summary>
 public sealed class TrashHandlerTests
 {
+    private static readonly Guid ActorId = Guid.Parse("7b000000-0000-4000-8000-0000000f1a06");
+
+    /// <summary>The acting account must exist: trash and audit rows reference it.</summary>
+    private static async Task EnsureActorAsync(NpgsqlDataSource db)
+    {
+        await using var insert = db.CreateCommand("INSERT INTO app_users(id, username, display_name, password_hash) VALUES (@id, 'zz_trash_actor', 'ZZ actor', 'not-a-real-hash') ON CONFLICT (id) DO NOTHING;");
+        insert.Parameters.AddWithValue("id", ActorId);
+        await insert.ExecuteNonQueryAsync();
+    }
+
     private static ClaimsPrincipal Actor(params string[] codes) => new(new ClaimsIdentity(
-        [new Claim(ClaimTypes.NameIdentifier, Guid.NewGuid().ToString()), new Claim("display_name", "ZZ actor"), .. codes.Select(c => new Claim("permission", c))], "test"));
+        [new Claim(ClaimTypes.NameIdentifier, ActorId.ToString()), new Claim("display_name", "ZZ actor"), .. codes.Select(c => new Claim("permission", c))], "test"));
 
     private static int Status(IResult result) => result switch { ForbidHttpResult => 403, IStatusCodeHttpResult s => s.StatusCode ?? 200, _ => 200 };
 
     private static async Task<Guid> AddStudentAsync(NpgsqlDataSource db, string name)
     {
+        await EnsureActorAsync(db);
         var id = Guid.NewGuid();
         await using var insert = db.CreateCommand("INSERT INTO students(id, student_code, full_name) VALUES (@id, @code, @name);");
         insert.Parameters.AddWithValue("id", id);
@@ -77,6 +88,7 @@ public sealed class TrashHandlerTests
     public async Task Money_never_goes_to_the_trash()
     {
         await using var db = NpgsqlDataSource.Create(IntegrationDatabase.Require());
+        await EnsureActorAsync(db);
         var result = await new TrashMoveHandler(db).MoveAsync(new TrashCreateRequest("Payment", Guid.NewGuid()), Actor("trash.manage"), default);
         Assert.Equal(409, Status(result));
     }
