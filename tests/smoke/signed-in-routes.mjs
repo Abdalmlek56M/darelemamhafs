@@ -1,15 +1,16 @@
-// Signed-in end-to-end smoke for the routes the new host answers (Waves 1-5). Reusable on staging and, with a ZZ account,
+// Signed-in end-to-end smoke for the routes the new host answers (Waves 1-6). Reusable on staging and, with a ZZ account,
 // on production. Reads only unless SMOKE_WRITES=1 (then it creates ZZ-TEST rows through the write flow and prints their ids).
 //   SMOKE_BASE_URL   origin to test (required, nothing is built in)
 //   SMOKE_USERNAME / SMOKE_PASSWORD   a ZZ account holding the admin permissions (never printed, never stored)
 //   SMOKE_EXPECT_ROUTE   new | legacy | any (default any): the X-Dar-Route header the nginx switch adds
-//   SMOKE_WRITES=1   also run write-flow.mjs, write-flow-attendance.mjs and write-flow-finance.mjs
+//   SMOKE_WRITES=1   also run write-flow.mjs, write-flow-attendance.mjs and write-flow-finance.mjs and write-flow-media.mjs
 //   SMOKE_REQUEST_ID   (with SMOKE_WRITES) the id of a pending ZZ attendance request: it is edited, rejected and trashed
 // Exit code 0 when every check passed, 1 otherwise.
 import { FOLLOW, PUBLIC, READS, SWITCHED_PREFIXES } from './routes.mjs';
 import { runWriteFlow } from './write-flow.mjs';
 import { runAttendanceFlow } from './write-flow-attendance.mjs';
 import { runFinanceFlow } from './write-flow-finance.mjs';
+import { runMediaFlow } from './write-flow-media.mjs';
 
 const BASE = (process.env.SMOKE_BASE_URL ?? '').replace(/\/$/, '');
 const USER = process.env.SMOKE_USERNAME ?? '';
@@ -26,8 +27,8 @@ let cookies = '';
 async function call(method, path, body, withCookies = true, headers = {}) {
   const response = await fetch(BASE + path, {
     method, redirect: 'manual',
-    headers: { ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...(withCookies && cookies ? { cookie: cookies } : {}), ...headers },
-    body: body === undefined ? undefined : JSON.stringify(body),
+    headers: { ...(body === undefined || body instanceof FormData ? {} : { 'content-type': 'application/json' }), ...(withCookies && cookies ? { cookie: cookies } : {}), ...headers },
+    body: body === undefined ? undefined : body instanceof FormData ? body : JSON.stringify(body),
   });
   const text = await response.text();
   let json = text;
@@ -74,7 +75,8 @@ if (WRITES) {
   const created = await runWriteFlow({ call, step, tag: `ZZ-TEST SMOKE ${Date.now().toString(36)}`, expectNew: EXPECT === 'new' });
   const wave4 = await runAttendanceFlow({ call, step, tag: 'wave4', expectNew: EXPECT === 'new', circleId: created.circleId, requestId: process.env.SMOKE_REQUEST_ID });
   const wave5 = await runFinanceFlow({ call, step, tag: `ZZ-TEST SMOKE W5 ${Date.now().toString(36)}`, expectNew: EXPECT === 'new', circleId: created.circleId });
-  console.log(`CREATED (clean these ZZ rows; money was voided, expenses and the saved report stay): ${JSON.stringify({ ...created, ...wave4, ...wave5 })}`);
+  const wave6 = await runMediaFlow({ call, step, tag: `ZZ-TEST SMOKE W6 ${Date.now().toString(36)}`, expectNew: EXPECT === 'new', circleId: created.circleId });
+  console.log(`CREATED (clean these ZZ rows; money was voided, expenses, the saved report and the disabled ZZ account stay): ${JSON.stringify({ ...created, ...wave4, ...wave5, ...wave6 })}`);
 }
 const failed = results.filter((ok) => !ok).length;
 console.log(`TOTAL ${results.length} FAIL ${failed}`);

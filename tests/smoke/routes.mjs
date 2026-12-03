@@ -26,6 +26,11 @@ export const READS = [
   '/api/student-attendance/session-summary?month={month}',
   '/api/teacher-attendance?month={month}',
   '/api/admin/requests?status=all',
+  // Wave 6 reads
+  '/api/admin/users',
+  '/api/admin/trash',
+  '/api/admin/settings',
+  '/api/admin/media/status',
 ];
 
 export const FOLLOW = [
