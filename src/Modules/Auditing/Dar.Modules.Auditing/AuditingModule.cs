@@ -3,6 +3,7 @@ using Dar.Modules.Auditing.Features.AuditActions;
 using Dar.Modules.Auditing.Features.AuditLog;
 using Dar.Modules.Auditing.Features.ResetCandidates;
 using Dar.Modules.Auditing.Features.Trash;
+using Dar.Modules.Auditing.Features.SystemAdmin;
 using Dar.Modules.Auditing.Persistence;
 
 namespace Dar.Modules.Auditing;
@@ -24,6 +25,10 @@ public static class AuditingModule
         services.AddScoped<TrashPurgeExpiredService>();
         services.AddScoped<AuditRestoreHandler>();
         services.AddScoped<AuditEventHandler>();
+        services.AddSingleton<BackupRootResolver>();
+        services.AddScoped<BackupCreator>();
+        services.AddScoped<ExportHandler>();
+        services.AddScoped<NotificationStore>();
         if (configuration?.GetValue<bool>("Trash:AutoPurge:Enabled") == true)
         {
             services.AddSingleton(TrashPurgeSchedule.From(configuration.GetValue<int?>("Trash:PurgeIntervalMinutes")));
@@ -37,6 +42,7 @@ public static class AuditingModule
         app.MapAuditLog();
         app.MapResetCandidates();
         app.MapAuditTrashWrites();
+        app.MapSystemAdmin();
         return app;
     }
 }
