@@ -8,6 +8,16 @@ import { dumpTables } from './table-dump.mjs';
 
 const AUDIT = 'audit_log';
 
+/** The rows of `dump` that `other` does not hold identically, per table. */
+function changedRows(dump, other) {
+  const out = {};
+  for (const [table, rows] of Object.entries(dump)) {
+    const same = new Set((other[table] ?? []).map((row) => JSON.stringify(row)));
+    out[table] = rows.filter((row) => !same.has(JSON.stringify(row)));
+  }
+  return out;
+}
+
 /**
  * What a request did to the rows: { 'table+': rows that appeared, 'table-': rows that went }, normalised.
  * `seedIds` are the ids both databases share (the fixture); any other id is numbered, so a row an earlier case created
@@ -16,7 +26,9 @@ const AUDIT = 'audit_log';
 export function rowChanges(before, after, seedIds = uuidsIn(before)) {
   const known = seedIds;
   const normalizer = new RowNormalizer(known);
-  const numbers = normalizer.numbering(after, before);
+  // Only rows the write touched take part in the numbering: rows both dumps share (a background job may have added some to
+  // one database only) must not move the numbers the changed rows get.
+  const numbers = normalizer.numbering(changedRows(after, before), changedRows(before, after));
   const [was, now] = [normalizer.tables(before, numbers), normalizer.tables(after, numbers)];
   const out = {};
   for (const table of Object.keys(now)) {

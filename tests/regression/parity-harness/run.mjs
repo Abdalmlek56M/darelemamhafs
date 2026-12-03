@@ -152,6 +152,13 @@ try {
   const other = rowChanges({ ...before, enrollment_status_history: [{ id: 7, source_audit_id: 44, enrollment_id: first }] }, { ...after, enrollment_status_history: [{ id: 7, source_audit_id: 44, enrollment_id: first }, { id: 8, source_audit_id: 51, enrollment_id: second }] }, new Set());
   expect(JSON.stringify(other) === JSON.stringify(delta), 'history counters made two equal databases look different');
 
+  // A row only one database holds (a background job added it) and that the write did not touch must not move the numbers.
+  const nOne = '33333333-3333-4333-8333-333333333333', nTwo = '44444444-4444-4444-8444-444444444444', stray = '22222222-2222-4222-8222-222222222222';
+  const noise = (extra) => ({ notes: [{ id: nOne, text: 'old' }, ...extra] });
+  const withStray = rowChanges(noise([{ id: stray, text: 'c' }]), { notes: [{ id: nOne, text: 'old' }, { id: stray, text: 'c' }, { id: nTwo, text: 'new' }] }, new Set());
+  const withoutStray = rowChanges(noise([]), { notes: [{ id: nOne, text: 'old' }, { id: nTwo, text: 'new' }] }, new Set());
+  expect(JSON.stringify(withStray) === JSON.stringify(withoutStray), 'an untouched row held by one database only moved the id numbers of the changed rows');
+
   // Ids a case's setup SQL wrote with the same literal value in both databases join the shared fixture (kept as they are).
   const setupId = '55555555-5555-4555-8555-555555555555';
   const setupDumps = new Map([['A', { circles: [] }], ['B', { circles: [] }]]);
