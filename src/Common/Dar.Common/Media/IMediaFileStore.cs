@@ -1,4 +1,4 @@
-namespace DarEltahfeez.Api.Media;
+namespace Dar.Common.Media;
 
 /// <summary>The three media families stored on disk by Tier 2.5.</summary>
 public enum MediaFileKind
@@ -50,3 +50,7 @@ public sealed class MediaSizeLimitExceededException(MediaFileKind kind, long act
 /// <summary>The content type cannot be mapped to a safe on-disk extension.</summary>
 public sealed class MediaUnsupportedContentTypeException(string? contentType)
     : InvalidOperationException($"Unsupported media content type: {contentType ?? "(null)"}");
+
+/// <summary>A file was written but reading it back did not give the hash in its name; nothing is recorded for it.</summary>
+public sealed class MediaVerificationException(string path)
+    : InvalidOperationException($"The stored media file does not match its content hash: {path}");

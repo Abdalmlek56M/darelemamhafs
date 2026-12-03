@@ -2,7 +2,7 @@ using Dar.Common.Security;
 using System.Net;
 using System.Threading.RateLimiting;
 using DarEltahfeez.Api;
-using DarEltahfeez.Api.Media;
+using Dar.Common.Media;
 using DarEltahfeez.Api.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -118,13 +118,7 @@ builder.Services.AddSingleton<SystemAdminService>();
 // FINAL Tier 2.5: receipts, branding logo and avatars are stored as files under a configurable
 // root (Media:RootPath / env Media__RootPath). Program.cs creates the store at startup so a bad
 // or read-only root fails fast instead of surfacing as a 500 on the first upload.
-var mediaOptions = MediaOptionsBinder.FromConfiguration(builder.Configuration);
-builder.Services.AddSingleton(mediaOptions);
-builder.Services.AddSingleton<IMediaFileStore, MediaFileStore>();
-builder.Services.AddSingleton<IReceiptImageProcessor, PassThroughReceiptImageProcessor>();
-builder.Services.AddSingleton<MediaBackfillService>();
-if (mediaOptions.BackfillOnStartup)
-    builder.Services.AddHostedService<MediaBackfillWorker>();
+var mediaOptions = builder.Services.AddDarMedia(builder.Configuration);
 
 builder.Services.AddHostedService<DarEltahfeez.Api.Services.TrashPurgeWorker>();
 
@@ -214,9 +208,7 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 
 // Fail fast (and leave an operator-visible log line) when the media root is missing/unwritable.
-var mediaStore = app.Services.GetRequiredService<IMediaFileStore>();
-app.Logger.LogInformation("Media file storage root resolved to {MediaRoot}", mediaStore.RootPath);
-MediaRootStartupCheck.Run(mediaOptions, mediaStore.RootPath, app.Environment.IsProduction(), app.Logger);
+app.CheckDarMediaRoot(mediaOptions);
 
 app.UseForwardedHeaders();
 app.Use(async (context, next) =>

@@ -1,6 +1,6 @@
 using System.Security.Cryptography;
 
-namespace DarEltahfeez.Api.Media;
+namespace Dar.Common.Media;
 
 /// <summary>
 /// File-system implementation of <see cref="IMediaFileStore"/>.
@@ -43,7 +43,12 @@ public sealed class MediaFileStore : IMediaFileStore
     {
         if (string.IsNullOrWhiteSpace(relativePath)) return null;
         var fullPath = ResolveExistingPathOrThrow(relativePath);
-        return File.Exists(fullPath) ? await File.ReadAllBytesAsync(fullPath, cancellationToken) : null;
+        if (!File.Exists(fullPath)) return null;
+        var bytes = await File.ReadAllBytesAsync(fullPath, cancellationToken);
+        // A file named after its hash that no longer hashes to it is damaged: it counts as missing, so a row that still has the
+        // old database bytes writes it again from those bytes instead of serving a damaged receipt.
+        var stem = Path.GetFileNameWithoutExtension(fullPath);
+        return IsHashName(stem) && !string.Equals(Convert.ToHexString(SHA256.HashData(bytes)), stem, StringComparison.OrdinalIgnoreCase) ? null : bytes;
     }
 
     public bool Exists(string? relativePath)
@@ -79,8 +84,12 @@ public sealed class MediaFileStore : IMediaFileStore
         var fullPath = ResolveNewPathOrThrow(relativePath);
 
         Directory.CreateDirectory(Path.GetDirectoryName(fullPath)!);
-        if (!File.Exists(fullPath))
+        // A file already under this name is trusted only when its bytes hash to the name (a torn or damaged copy is replaced
+        // atomically); the file just written is read back and hashed again, so a stored file always matches its name.
+        if (!File.Exists(fullPath) || !await HashMatchesAsync(fullPath, hash, cancellationToken))
             await WriteAtomicallyAsync(fullPath, content, cancellationToken);
+        if (!await HashMatchesAsync(fullPath, hash, cancellationToken))
+            throw new MediaVerificationException(relativePath);
 
         return new MediaFileWriteResult(kind, relativePath, content.Length, normalizedContentType);
     }
@@ -100,11 +109,11 @@ public sealed class MediaFileStore : IMediaFileStore
 
             try
             {
-                File.Move(tempPath, fullPath, overwrite: false);
+                File.Move(tempPath, fullPath, overwrite: true);
             }
             catch (IOException) when (File.Exists(fullPath))
             {
-                // Content-addressed name: a concurrent writer already stored identical bytes.
+                // Content-addressed name: a concurrent writer already stored identical bytes (checked by the read-back after the save).
             }
 
             RestrictFilePermissions(fullPath);
@@ -113,6 +122,15 @@ public sealed class MediaFileStore : IMediaFileStore
         {
             TryDelete(tempPath);
         }
+    }
+
+    private static bool IsHashName(string stem) => stem.Length == 64 && stem.All(Uri.IsHexDigit);
+
+    private static async Task<bool> HashMatchesAsync(string fullPath, string expectedHash, CancellationToken cancellationToken)
+    {
+        await using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read, WriteBufferBytes, FileOptions.Asynchronous);
+        var actual = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken)).ToLowerInvariant();
+        return string.Equals(actual, expectedHash, StringComparison.Ordinal);
     }
 
     private static void RestrictFilePermissions(string fullPath)

@@ -1,4 +1,4 @@
-namespace DarEltahfeez.Api.Media;
+namespace Dar.Common.Media;
 
 /// <summary>
 /// Configuration for the Tier 2.5 file-backed media store. Bound manually from the "Media"

@@ -1,6 +1,7 @@
+using Microsoft.Extensions.Logging;
 using Npgsql;
 
-namespace DarEltahfeez.Api.Media;
+namespace Dar.Common.Media;
 
 /// <summary>
 /// Deliberate batch backfill of legacy BYTEA rows (admin endpoint, status counts and the

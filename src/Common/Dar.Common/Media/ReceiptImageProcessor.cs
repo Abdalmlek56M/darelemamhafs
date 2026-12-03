@@ -1,4 +1,4 @@
-namespace DarEltahfeez.Api.Media;
+namespace Dar.Common.Media;
 
 /// <summary>Outcome of the receipt image hook. ContentType must be one of the supported image types
 /// (image/jpeg, image/png, image/webp) and must match the returned bytes; the upload endpoint

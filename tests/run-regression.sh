@@ -172,7 +172,7 @@ start_apps() {
   OLD_PID=$!
   cd "$APP/new"
   env ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://127.0.0.1:$PORT_NEW" \
-    ConnectionStrings__Default="${DBENV_NEW:-$DBENV}" Database__ApplyMigrationsOnStartup=false TZ=UTC Auth__RateLimit__PermitLimit=10000 Meet__EncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= Meet__InternalToken=regression-internal-token \
+    ConnectionStrings__Default="${DBENV_NEW:-$DBENV}" Media__RootPath="$APP/media" Database__ApplyMigrationsOnStartup=false TZ=UTC Auth__RateLimit__PermitLimit=10000 Meet__EncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= Meet__InternalToken=regression-internal-token \
     dotnet Dar.Api.dll > "$APP/$1-new.log" 2>&1 &
   NEW_PID=$!
   for _ in $(seq 1 60); do
@@ -232,7 +232,7 @@ suite_env() {
     "P29_BASE_URL=http://127.0.0.1:$PORT_OLD" "P29_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "P29_NEW_URL=http://127.0.0.1:$PORT_NEW" "P29_SETUP_TOKEN=$SETUP_TOKEN" "P29_PASSWORD=P29-StrongPass!"
     "DAR_PARITY_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "DAR_PARITY_NEW_URL=http://127.0.0.1:$PORT_NEW" "DAR_PARITY_SETUP_TOKEN=$SETUP_TOKEN" "DAR_PARITY_PASSWORD=RegressionStrong!"
     "DAR_PARITY_DB_LEGACY=$DBENV" "DAR_PARITY_DB_NEW=${DBENV_NEW:-$DBENV}"
-    "DAR_PARITY_MODE=${DAR_PARITY_MODE:-replay}" "DAR_PARITY_TARGET=${DAR_PARITY_TARGET:-both}"
+    "DAR_PARITY_FILES=${DAR_PARITY_FILES:-}" "DAR_PARITY_MODE=${DAR_PARITY_MODE:-replay}" "DAR_PARITY_TARGET=${DAR_PARITY_TARGET:-both}"
     "DAR_OPENAPI_URL=http://127.0.0.1:$PORT_NEW"
   )
 }
@@ -511,6 +511,7 @@ run_suite tier2-history tests/regression/tier2-history/run.mjs q6
 run_suite tier2-queries tests/regression/tier2-queries/run.mjs generic
 run_suite tier2-history-fk tests/regression/tier2-history-fk/run.mjs q6
 run_suite_as_root tier2-blobs tests/regression/tier2-blobs/run.mjs q6
+run_suite_as_root media-cross-host tests/regression/media-cross-host/run.mjs q6
 run_suite security-permissions tests/regression/security-permissions/run.mjs q6
 run_plain_suite docs-migration-count "node tests/regression/docs-migration-count/run.mjs"
 run_plain_suite tier2-deploy "node tests/regression/tier2-deploy/run.mjs"

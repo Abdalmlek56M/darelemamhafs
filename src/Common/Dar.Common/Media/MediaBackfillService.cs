@@ -1,7 +1,8 @@
+using Microsoft.Extensions.Logging;
 using System.Diagnostics;
 using Npgsql;
 
-namespace DarEltahfeez.Api.Media;
+namespace Dar.Common.Media;
 
 /// <summary>Per-family counters of a deliberate BYTEA-to-file backfill run.</summary>
 public sealed record MediaBackfillCounters(int Attempted, int Migrated, int Skipped, int Failed);

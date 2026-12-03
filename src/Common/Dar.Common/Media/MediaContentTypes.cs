@@ -1,4 +1,4 @@
-namespace DarEltahfeez.Api.Media;
+namespace Dar.Common.Media;
 
 /// <summary>
 /// Small byte-level helper for the image formats the product accepts (JPG, PNG, WebP).
