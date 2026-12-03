@@ -7,6 +7,7 @@ using Dar.Modules.Identity.Features.Settings;
 using Dar.Modules.Identity.Features.ChangePassword;
 using Dar.Modules.Identity.Features.GetCurrentUser;
 using Dar.Modules.Identity.Features.GoogleSignIn;
+using Dar.Modules.Identity.Features.LegacyAuth;
 using Dar.Modules.Identity.Features.ListPermissions;
 using Dar.Modules.Identity.Features.Logout;
 using Dar.Modules.Identity.Features.PasswordSignIn;
@@ -74,6 +75,10 @@ public static class IdentityModule
         services.AddScoped<SettingsWriter>();
         services.AddScoped<SettingsHandler>();
         services.AddScoped<AvatarHandler>();
+        services.AddScoped<LegacyLoginHandler>();
+        services.AddScoped<LegacyLoginAudit>();
+        services.AddScoped<LegacySetupHandler>();
+        services.AddScoped<LegacyPasswordChangeHandler>();
 
         services.AddAuthentication(AuthSession.Scheme)
             .AddCookie(options =>
@@ -161,6 +166,10 @@ public static class IdentityModule
                     policy.RequireAuthenticatedUser().RequireClaim("permission", permission.Code));
             }
 
+            // The sign-in routes of the admin SPA read the admin cookie only; the teacher session never reaches them (as in dar-legacy).
+            options.AddPolicy(LegacyAuthEndpoints.AdminCookiePolicy, policy =>
+                policy.AddAuthenticationSchemes(AdminSessionBridge.Scheme).RequireAuthenticatedUser());
+
             options.AddPolicy("schedule.access", policy =>
                 policy.RequireAuthenticatedUser().RequireAssertion(context =>
                     context.User.HasClaim("permission", "schedule.read") ||
@@ -211,6 +220,7 @@ public static class IdentityModule
         group.MapGetCurrentUser();
         group.MapLogout();
 
+        app.MapLegacyAuth();
         app.MapSetUserEmail();
         app.MapListPermissions();
         app.MapAdminUsers();

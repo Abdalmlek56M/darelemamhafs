@@ -7,6 +7,10 @@ public interface IIdentityRepository
     Task<AuthUser?> FindByEmailAsync(string email, CancellationToken ct);
     Task<AuthUser?> FindByUsernameAsync(string username, CancellationToken ct);
     Task<AuthUser?> FindByUsernameForLoginAsync(string username, CancellationToken ct);
+    /// <summary>The account for the legacy password login: any state (disabled and locked accounts included), matched on the lower-cased username.</summary>
+    Task<AuthUser?> FindForLegacyLoginAsync(string normalizedUsername, CancellationToken ct);
+    /// <summary>Ends every cookie of the account (session_version + 1), the logout-everywhere rule.</summary>
+    Task RevokeSessionsAsync(Guid userId, CancellationToken ct);
     Task<DateTimeOffset?> GetLoginLockedUntilAsync(string username, CancellationToken ct);
     Task<(int FailedAttempts, DateTimeOffset? LoginLockedUntil)> RegisterLoginFailureAsync(string username, CancellationToken ct);
     Task<(bool Allowed, DateTimeOffset? LoginLockedUntil)> TryCompleteLoginAsync(string username, CancellationToken ct);

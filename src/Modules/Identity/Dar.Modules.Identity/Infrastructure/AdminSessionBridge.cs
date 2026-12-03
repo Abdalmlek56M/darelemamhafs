@@ -12,10 +12,11 @@ using Dar.Modules.Identity.Domain;
 namespace Dar.Modules.Identity.Infrastructure;
 
 /// <summary>
-/// Reads the legacy admin cookie (<c>DarEltahfeez.Admin</c>, issued by dar-legacy on 5080)
-/// so the modular API can serve admin screens on the same origin without a second login.
-/// See ADR-0006: shared Data Protection key ring + explicit legacy ticket purpose.
-/// The bridge is read-only: it never signs in, never renews and never rewrites the cookie.
+/// The admin cookie (<c>DarEltahfeez.Admin</c>) so the modular API serves the admin screens on the same origin
+/// without a second login. See ADR-0006: shared Data Protection key ring + explicit ticket purpose.
+/// Since Wave 7 this host also OWNS the cookie: it issues, slides and ends it with the options dar-legacy used
+/// (Strict, HttpOnly, Secure as the request, 8 hours sliding, 30 days for remember-me), so the same cookie is
+/// valid on both hosts and a rollback to dar-legacy keeps everybody signed in.
 /// </summary>
 public static class AdminSessionBridge
 {
@@ -47,11 +48,13 @@ public static class AdminSessionBridge
                     Name = CookieName,
                     HttpOnly = true,
                     SameSite = SameSiteMode.Strict,
-                    SecurePolicy = isDevelopment ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always,
+                    // As dar-legacy: nginx terminates TLS and forwards X-Forwarded-Proto, so production stays Secure
+                    // while plain-HTTP staging does not issue a cookie the browser would drop.
+                    SecurePolicy = CookieSecurePolicy.SameAsRequest,
                     Path = "/"
                 };
                 options.ExpireTimeSpan = TimeSpan.FromHours(8);
-                options.SlidingExpiration = false;
+                options.SlidingExpiration = true;
                 options.Events.OnValidatePrincipal = ValidatePrincipalAsync;
                 options.Events.OnRedirectToLogin = context =>
                 {
@@ -78,7 +81,7 @@ public static class AdminSessionBridge
                     "Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationMiddleware",
                     LegacyTicketSchemeName,
                     "v2");
-                options.TicketDataFormat = new TicketDataFormat(protector);
+                options.TicketDataFormat = new SlimAdminTicketDataFormat(new TicketDataFormat(protector));
             });
 
         services.Configure<AuthenticationOptions>(options =>
@@ -99,6 +102,13 @@ public static class AdminSessionBridge
         return services;
     }
 
+    /// <summary>A revoked, missing or unreadable ticket also clears the cookie, as dar-legacy always did.</summary>
+    private static async Task RejectAsync(CookieValidatePrincipalContext context)
+    {
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync(Scheme);
+    }
+
     private static async Task ValidatePrincipalAsync(CookieValidatePrincipalContext context)
     {
         var logger = context.HttpContext.RequestServices
@@ -108,8 +118,8 @@ public static class AdminSessionBridge
         var principal = context.Principal;
         if (!Guid.TryParse(principal?.FindFirstValue(ClaimTypes.NameIdentifier), out var userId))
         {
-            logger.LogInformation("Legacy admin cookie rejected: no usable user id claim.");
-            context.RejectPrincipal();
+            logger.LogInformation("Admin cookie rejected: no usable user id claim.");
+            await RejectAsync(context);
             return;
         }
 
@@ -122,15 +132,15 @@ public static class AdminSessionBridge
         catch (Exception exception)
         {
             // A database outage must not silently authenticate a stale cookie.
-            logger.LogWarning(exception, "Legacy admin cookie rejected: the user lookup failed.");
+            logger.LogWarning(exception, "Admin cookie rejected: the user lookup failed.");
             context.RejectPrincipal();
             return;
         }
 
         if (user is null)
         {
-            logger.LogInformation("Legacy admin cookie rejected: user {UserId} is missing, inactive or locked.", userId);
-            context.RejectPrincipal();
+            logger.LogInformation("Admin cookie rejected: user {UserId} is missing, inactive or locked.", userId);
+            await RejectAsync(context);
             return;
         }
 
@@ -138,11 +148,11 @@ public static class AdminSessionBridge
         if (!int.TryParse(versionClaim, out var version) || version != user.SessionVersion)
         {
             logger.LogInformation(
-                "Legacy admin cookie rejected: session version changed for {UserId} (cookie {CookieVersion}, current {CurrentVersion}).",
+                "Admin cookie rejected: session version changed for {UserId} (cookie {CookieVersion}, current {CurrentVersion}).",
                 userId,
                 versionClaim,
                 user.SessionVersion);
-            context.RejectPrincipal();
+            await RejectAsync(context);
             return;
         }
 

@@ -59,6 +59,19 @@ public sealed class IdentityRepository(NpgsqlDataSource dataSource) : IIdentityR
             new { username });
     }
 
+    public async Task<AuthUser?> FindForLegacyLoginAsync(string normalizedUsername, CancellationToken ct)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        return await connection.QuerySingleOrDefaultAsync<AuthUser>(
+            UserSelect + " WHERE lower(u.username)=@normalizedUsername LIMIT 1;", new { normalizedUsername });
+    }
+
+    public async Task RevokeSessionsAsync(Guid userId, CancellationToken ct)
+    {
+        await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await connection.ExecuteAsync("UPDATE app_users SET session_version=session_version+1 WHERE id=@userId;", new { userId });
+    }
+
     public async Task<DateTimeOffset?> GetLoginLockedUntilAsync(string username, CancellationToken ct)
     {
         await using var connection = await dataSource.OpenConnectionAsync(ct);
