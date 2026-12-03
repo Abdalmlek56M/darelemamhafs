@@ -73,7 +73,7 @@ for (const { from, path: template } of FOLLOW) {
 if (WRITES) {
   const created = await runWriteFlow({ call, step, tag: `ZZ-TEST SMOKE ${Date.now().toString(36)}`, expectNew: EXPECT === 'new' });
   const wave4 = await runAttendanceFlow({ call, step, tag: 'wave4', expectNew: EXPECT === 'new', circleId: created.circleId, requestId: process.env.SMOKE_REQUEST_ID });
-  const wave5 = await runFinanceFlow({ call, step, tag: 'wave5', expectNew: EXPECT === 'new', circleId: created.circleId });
+  const wave5 = await runFinanceFlow({ call, step, tag: `ZZ-TEST SMOKE W5 ${Date.now().toString(36)}`, expectNew: EXPECT === 'new', circleId: created.circleId });
   console.log(`CREATED (clean these ZZ rows; money was voided, expenses and the saved report stay): ${JSON.stringify({ ...created, ...wave4, ...wave5 })}`);
 }
 const failed = results.filter((ok) => !ok).length;
