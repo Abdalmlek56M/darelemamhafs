@@ -6,6 +6,8 @@ export const READS = [
   '/api/collections?month={month}',
   '/api/finance-entry-options?month={month}',
   '/api/collection-reports?month={month}',
+  '/api/operating-expenses?month={month}',
+  '/api/advertising-expenses?month={month}',
   '/api/summary/collections?month={month}',
   '/api/summary/finance-entry-options?month={month}',
   '/api/summary/profit?month={month}',
@@ -37,4 +39,4 @@ export const FOLLOW = [
 export const PUBLIC = ['/health', '/'];
 
 /** Every read that must come from the new host once the nginx switch is on (the header names the host that answered). */
-export const SWITCHED_PREFIXES = ['/api/admin/', '/api/collections', '/api/finance-entry-options', '/api/collection-reports', '/api/summary/', '/api/students', '/api/teachers', '/api/circles', '/api/schedule-slots', '/api/student-attendance', '/api/teacher-attendance'];
+export const SWITCHED_PREFIXES = ['/api/admin/', '/api/collections', '/api/finance-entry-options', '/api/collection-reports', '/api/operating-expenses', '/api/advertising-expenses', '/api/summary/', '/api/students', '/api/teachers', '/api/circles', '/api/schedule-slots', '/api/student-attendance', '/api/teacher-attendance'];
