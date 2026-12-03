@@ -9,16 +9,10 @@ namespace DarEltahfeez.Api;
 /// </summary>
 internal static class IdempotencySupport
 {
-    internal const string HeaderName = "Idempotency-Key";
-    internal const int MaxKeyLength = 128;
+    internal const string HeaderName = Dar.Common.Domain.IdempotencyKey.HeaderName;
+    internal const int MaxKeyLength = Dar.Common.Domain.IdempotencyKey.MaxLength;
 
-    internal static string? ReadKey(HttpRequest request)
-    {
-        if (!request.Headers.TryGetValue(HeaderName, out var values)) return null;
-        var raw = values.ToString().Trim();
-        if (raw.Length == 0) return null;
-        return raw.Length <= MaxKeyLength ? raw : null;
-    }
+    internal static string? ReadKey(HttpRequest request) => Dar.Common.Domain.IdempotencyKey.Read(request);
 
     internal static async Task<PaymentReplay?> FindPaymentAsync(
         NpgsqlConnection connection, NpgsqlTransaction? transaction, string key, CancellationToken ct)
