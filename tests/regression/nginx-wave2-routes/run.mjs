@@ -1,4 +1,4 @@
-// The Wave 2, 3 and 4 nginx switch (deploy/nginx/wave2-*.tpl.conf, wave3-routes.tpl.conf, wave4-routes.tpl.conf): every location names a route that both hosts serve for every
+// The Wave 2, 3, 4 and 5 nginx switch (deploy/nginx/wave2-*.tpl.conf, wave3-routes.tpl.conf, wave4-routes.tpl.conf, wave5-routes.tpl.conf): every location names a route that both hosts serve for every
 // method its class sends to the new host, and no method outside the class map reaches the new host. The render script
 // must fill every placeholder. No server needed.
 import { spawnSync } from 'node:child_process';
@@ -21,7 +21,11 @@ const SAMPLES = ['/api/students/' + ID('d'), '/api/students/' + ID('d') + '/stat
   '/api/circles/' + ID('b') + '/with-schedule', '/api/schedule-slots/' + ID('c'),
   '/api/enrollments/' + ID('e') + '/pause', '/api/enrollments/' + ID('e') + '/resume', '/api/enrollments/' + ID('e') + '/end',
   '/api/teacher-attendance/' + ID('9') + '/duration', '/api/admin/requests/' + ID('5'),
-  ...['review', 'delete', 'reopen'].map((a) => '/api/admin/requests/' + ID('5') + '/' + a)];
+  ...['review', 'delete', 'reopen'].map((a) => '/api/admin/requests/' + ID('5') + '/' + a),
+  '/api/charges/' + ID('f'), '/api/charges/' + ID('f') + '/void', '/api/payments/' + ID('9') + '/void',
+  '/api/operating-expenses/' + ID('9'), '/api/advertising-expenses/' + ID('9')];
+// Paths of the receipt routes: they stay on the legacy host until the media wave, so no wave 5 location may match them.
+const RECEIPT_PATHS = ['/api/payments/with-receipt', '/api/payments/' + ID('9') + '/receipt', '/api/payments/' + ID('9')];
 
 const map = read('deploy', 'nginx', 'wave2-map.tpl.conf');
 const sends = new Map();
@@ -34,9 +38,9 @@ if (!/default\s+http:\/\/127\.0\.0\.1:__LEGACY_PORT__;/.test(map)) fail('everyth
 if (/DELETE|GET/.test(read('deploy', 'nginx', 'wave3-routes.tpl.conf').replace(/^#.*$/gm, ''))) fail('wave 3 sends POST and PATCH only');
 if (/DELETE/.test(map.replace(/^#.*$/gm, ''))) fail('DELETE must stay on the legacy host');
 
-const routes = [read('deploy', 'nginx', 'wave2-routes.tpl.conf'), read('deploy', 'nginx', 'wave3-routes.tpl.conf'), read('deploy', 'nginx', 'wave4-routes.tpl.conf')].join('\n');
+const routes = [read('deploy', 'nginx', 'wave2-routes.tpl.conf'), read('deploy', 'nginx', 'wave3-routes.tpl.conf'), read('deploy', 'nginx', 'wave4-routes.tpl.conf'), read('deploy', 'nginx', 'wave5-routes.tpl.conf')].join('\n');
 const locations = [...routes.matchAll(/^location\s+(=\s+|~\s+)("[^"]+"|\S+)\s*\{\s*set \$dar_class (\w+);/gm)].map((m) => ({ kind: m[1].trim(), spec: m[2].replace(/^"|"$/g, ''), cls: m[3] }));
-if (locations.length < 26) fail(`only ${locations.length} locations found in the wave2 and wave3 route templates`);
+if (locations.length < 36) fail(`only ${locations.length} locations found in the wave2 to wave5 route templates`);
 for (const { kind, spec, cls } of locations) {
   const samples = kind === '~' ? SAMPLES.filter((s) => new RegExp(spec).test(s)) : [spec];
   if (!samples.length) { fail(`regex ${spec} has no sample route`); continue; }
@@ -45,6 +49,10 @@ for (const { kind, spec, cls } of locations) {
     if (!serves('legacy', method, sample)) fail(`${method} ${sample} is not a legacy route in the catalog`);
     if (!serves('new', method, sample)) fail(`${method} ${sample} is not served by the new host yet (catalog)`);
   }
+}
+for (const path of RECEIPT_PATHS) {
+  const hit = locations.find((l) => (l.kind === '=' ? l.spec === path : new RegExp(l.spec).test(path)) && /payments/.test(l.spec));
+  if (hit) fail(`${path} must stay on the legacy host (receipts, media wave) but ${hit.spec} sends it to the new host`);
 }
 const listed = new Set(locations.map((l) => l.spec));
 const wave1 = read('deploy', 'nginx', 'wave1-routes.tpl.conf');
@@ -64,8 +72,10 @@ try {
   if (run3.status !== 0) fail(`render-wave3.sh failed: ${run3.stderr.trim()}`);
   const run4 = spawnSync('bash', [join(root, 'deploy', 'nginx', 'render-wave4.sh'), out], { encoding: 'utf8' });
   if (run4.status !== 0) fail(`render-wave4.sh failed: ${run4.stderr.trim()}`);
+  const run5 = spawnSync('bash', [join(root, 'deploy', 'nginx', 'render-wave5.sh'), out], { encoding: 'utf8' });
+  if (run5.status !== 0) fail(`render-wave5.sh failed: ${run5.stderr.trim()}`);
   const files = readdirSync(out);
-  if (files.length !== 5) fail(`render wrote ${files.length} files, expected 5`);
+  if (files.length !== 6) fail(`render wrote ${files.length} files, expected 6`);
   for (const file of files) if (/__[A-Z_]+__/.test(readFileSync(join(out, file), 'utf8'))) fail(`${file} still has an unfilled placeholder`);
   const rendered = readFileSync(join(out, 'dar-wave2-map.conf'), 'utf8');
   if (!/"GP:POST"\s+http:\/\/127\.0\.0\.1:6181;/.test(rendered) || !/default\s+http:\/\/127\.0\.0\.1:6180;/.test(rendered)) fail('the rendered map does not use the given ports');
