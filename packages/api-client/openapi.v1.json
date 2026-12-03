@@ -152,6 +152,154 @@
         }
       }
     },
+    "/api/branding": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "GetBranding",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BrandingResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/settings": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "GetAdminSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSettingsResponse"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Internal Server Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "SaveAdminSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSettingsWriteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/profile/avatar": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "GetOwnAvatar",
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "SaveOwnAvatar",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileAvatarRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AvatarSaved"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
+    },
     "/api/v1/system/notifications/sync": {
       "post": {
         "tags": [
@@ -1765,6 +1913,117 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/with-receipt": {
+      "post": {
+        "tags": [
+          "finance"
+        ],
+        "operationId": "CreatePaymentWithReceipt",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/IFormFile"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReplayedPayment"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentWithReceipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiMessage"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/payments/{id}/receipt": {
+      "get": {
+        "tags": [
+          "finance"
+        ],
+        "operationId": "GetPaymentReceipt",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/json": {
                 "schema": {
@@ -4916,6 +5175,55 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ApiMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/status": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "GetMediaStatus",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/media/backfill": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "RunMediaBackfill",
+        "parameters": [
+          {
+            "name": "dryRun",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MediaBackfillResult"
                 }
               }
             }
@@ -8295,6 +8603,162 @@
           }
         }
       },
+      "AdminSettingsResponse": {
+        "required": [
+          "brandName",
+          "logoDataUrl",
+          "facebookUrl",
+          "tiktokUrl",
+          "whatsappUrl",
+          "trashRetentionDays",
+          "updatedAt",
+          "whatsappTemplateAbsence",
+          "whatsappTemplateUnpaid",
+          "whatsappTemplateTeacherFollowup",
+          "whatsappTemplateStudentFollowup",
+          "teacherNotesBanner",
+          "teacherNotesBannerActive"
+        ],
+        "type": "object",
+        "properties": {
+          "brandName": {
+            "type": "string"
+          },
+          "logoDataUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "facebookUrl": {
+            "type": "string"
+          },
+          "tiktokUrl": {
+            "type": "string"
+          },
+          "whatsappUrl": {
+            "type": "string"
+          },
+          "trashRetentionDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "whatsappTemplateAbsence": {
+            "type": "string"
+          },
+          "whatsappTemplateUnpaid": {
+            "type": "string"
+          },
+          "whatsappTemplateTeacherFollowup": {
+            "type": "string"
+          },
+          "whatsappTemplateStudentFollowup": {
+            "type": "string"
+          },
+          "teacherNotesBanner": {
+            "type": "string"
+          },
+          "teacherNotesBannerActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminSettingsWriteRequest": {
+        "required": [
+          "brandName",
+          "logoDataUrl",
+          "clearLogo",
+          "facebookUrl",
+          "tiktokUrl",
+          "whatsappUrl",
+          "trashRetentionDays"
+        ],
+        "type": "object",
+        "properties": {
+          "brandName": {
+            "type": "string"
+          },
+          "logoDataUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "clearLogo": {
+            "type": "boolean"
+          },
+          "facebookUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tiktokUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whatsappUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "trashRetentionDays": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "whatsappTemplateAbsence": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whatsappTemplateUnpaid": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whatsappTemplateTeacherFollowup": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whatsappTemplateStudentFollowup": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "teacherNotesBanner": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "teacherNotesBannerActive": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
       "AdminStudent": {
         "required": [
           "id",
@@ -9031,6 +9495,17 @@
           }
         }
       },
+      "AvatarSaved": {
+        "required": [
+          "saved"
+        ],
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          }
+        }
+      },
       "BoardOperation": {
         "required": [
           "op",
@@ -9194,6 +9669,45 @@
             "items": {
               "$ref": "#/components/schemas/BotArtifactRequest"
             }
+          }
+        }
+      },
+      "BrandingResponse": {
+        "required": [
+          "brandName",
+          "logoDataUrl",
+          "facebookUrl",
+          "tiktokUrl",
+          "whatsappUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "brandName": {
+            "type": "string"
+          },
+          "logoDataUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "facebookUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tiktokUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whatsappUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -10980,6 +11494,10 @@
           }
         }
       },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
+      },
       "JsonElement": {},
       "ManualJoinRequest": {
         "required": [
@@ -10999,6 +11517,134 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "MediaBackfillCounters": {
+        "required": [
+          "attempted",
+          "migrated",
+          "skipped",
+          "failed"
+        ],
+        "type": "object",
+        "properties": {
+          "attempted": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "migrated": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "skipped": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "failed": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MediaBackfillResult": {
+        "required": [
+          "dryRun",
+          "receipts",
+          "avatars",
+          "logos",
+          "elapsedMilliseconds"
+        ],
+        "type": "object",
+        "properties": {
+          "dryRun": {
+            "type": "boolean"
+          },
+          "receipts": {
+            "$ref": "#/components/schemas/MediaBackfillCounters"
+          },
+          "avatars": {
+            "$ref": "#/components/schemas/MediaBackfillCounters"
+          },
+          "logos": {
+            "$ref": "#/components/schemas/MediaBackfillCounters"
+          },
+          "elapsedMilliseconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          }
+        }
+      },
+      "MediaCounts": {
+        "required": [
+          "receipts",
+          "avatars",
+          "logos"
+        ],
+        "type": "object",
+        "properties": {
+          "receipts": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "avatars": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "logos": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "MediaStatus": {
+        "required": [
+          "rootPath",
+          "fileBacked",
+          "pending"
+        ],
+        "type": "object",
+        "properties": {
+          "rootPath": {
+            "type": "string"
+          },
+          "fileBacked": {
+            "$ref": "#/components/schemas/MediaCounts"
+          },
+          "pending": {
+            "$ref": "#/components/schemas/MediaCounts"
           }
         }
       },
@@ -11449,6 +12095,63 @@
           }
         }
       },
+      "PaymentWithReceipt": {
+        "required": [
+          "id",
+          "monthlyChargeId",
+          "amount",
+          "paidAt",
+          "method",
+          "reference",
+          "note",
+          "hasReceipt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "monthlyChargeId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "amount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "null",
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "paidAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "method": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reference": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasReceipt": {
+            "type": "boolean"
+          }
+        }
+      },
       "PaymentWriteRequest": {
         "required": [
           "monthlyChargeId",
@@ -11640,6 +12343,17 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ProfileAvatarRequest": {
+        "required": [
+          "dataUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "dataUrl": {
+            "type": "string"
           }
         }
       },
@@ -12660,6 +13374,21 @@
               "type": "string",
               "format": "uuid"
             }
+          }
+        }
+      },
+      "SettingsSaved": {
+        "required": [
+          "saved",
+          "message"
+        ],
+        "type": "object",
+        "properties": {
+          "saved": {
+            "type": "boolean"
+          },
+          "message": {
+            "type": "string"
           }
         }
       },

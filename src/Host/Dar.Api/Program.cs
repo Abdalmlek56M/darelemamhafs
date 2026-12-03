@@ -1,3 +1,4 @@
+using Dar.Common.Media;
 using System.Net;
 using System.Threading.RateLimiting;
 using Dar.Api.Features.Health;
@@ -86,6 +87,7 @@ builder.Services.AddSingleton<NpgsqlDataSource>(_ =>
     return NpgsqlDataSource.Create(connectionString);
 });
 
+var mediaOptions = builder.Services.AddDarMedia(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddSecretariatModule();
 builder.Services.AddFinanceModule();
@@ -98,6 +100,7 @@ builder.Services.AddHostedService<Dar.Api.Features.System.Retention.DataRetentio
 builder.Services.AddHostedService<NotificationSyncService>();
 
 var app = builder.Build();
+app.CheckDarMediaRoot(mediaOptions);
 app.Services.GetRequiredService<Dar.Modules.Meet.LiveKit.LiveKitOptions>().LogStatus(app.Logger);
 
 app.UseExceptionHandler();

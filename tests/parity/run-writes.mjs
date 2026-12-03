@@ -19,7 +19,7 @@ const [legacyUrl, newUrl, password, dbA, dbB] = ['DAR_PARITY_LEGACY_URL', 'DAR_P
 for (const db of [dbA, dbB]) assertSafeTargets({ label: 'PARITY-WRITES', db, urls: [legacyUrl, newUrl], requireDb: true, requireUrls: true, allowDbPatterns: ['dar_reg_parity_*'] });
 if (dbA === dbB) { console.error('PARITY-WRITES refusing: both hosts point at the same database'); process.exit(2); }
 
-const cases = await loadCases(join(dirname(fileURLToPath(import.meta.url)), 'write-cases'));
+const cases = await loadCases(join(dirname(fileURLToPath(import.meta.url)), 'write-cases'), (process.env.DAR_PARITY_FILES ?? '').split(',').filter(Boolean));
 const legacy = new ParityTarget({ name: 'legacy', base: legacyUrl, password });
 const modern = new ParityTarget({ name: 'new', base: newUrl, loginBase: legacyUrl, password });
 modern.cookies = legacy.cookies; // one login per role, on the legacy host: the new host accepts that cookie (ADR-0006)

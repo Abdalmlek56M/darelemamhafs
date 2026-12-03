@@ -28,7 +28,7 @@ export function validateCase(input) {
   return c;
 }
 
-/** Every case in the directory, validated, with unique ids. */
+/** Every case in the directory (or only the files starting with one of the given prefixes), validated, with unique ids. */
 export async function loadCases(dir) {
   const all = [];
   for (const name of readdirSync(dir).filter((n) => n.endsWith('.mjs')).sort()) {

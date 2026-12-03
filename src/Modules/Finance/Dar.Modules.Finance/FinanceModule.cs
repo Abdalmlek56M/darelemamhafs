@@ -5,6 +5,7 @@ using Dar.Modules.Finance.Features.Collections;
 using Dar.Modules.Finance.Features.Expenses;
 using Dar.Modules.Finance.Features.FinanceEntryOptions;
 using Dar.Modules.Finance.Features.Payments;
+using Dar.Modules.Finance.Features.Receipts;
 using Dar.Modules.Finance.Features.ProfitSummary;
 using Dar.Modules.Finance.Features.TeacherAttendanceSummary;
 using Dar.Modules.Finance.Persistence;
@@ -37,6 +38,9 @@ public static class FinanceModule
         services.AddScoped<ChargeVoidHandler>();
         services.AddScoped<PaymentCreateHandler>();
         services.AddScoped<PaymentVoidHandler>();
+        services.AddScoped<ReceiptRepository>();
+        services.AddScoped<ReceiptUploadHandler>();
+        services.AddScoped<ReceiptDownloadHandler>();
         services.AddScoped<OperatingExpenseHandler>();
         services.AddScoped<AdvertisingExpenseHandler>();
         return services;
@@ -54,6 +58,7 @@ public static class FinanceModule
         app.MapChargeAudit();
         app.MapChargeWrites();
         app.MapPaymentWrites();
+        app.MapReceipts();
         app.MapExpenses();
         app.MapCollectionReportCreate();
         return app;
