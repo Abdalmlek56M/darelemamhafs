@@ -5,11 +5,11 @@ import { pickHeaders } from './normalize.mjs';
 import { ROLES } from './roles.mjs';
 
 /** One request, returned as { status, headers, json, text } with the headers worth comparing. */
-export async function exchange(base, cookie, method, path, body) {
+export async function exchange(base, cookie, method, path, body, headers = {}) {
   const response = await fetch(base + path, {
     method,
     redirect: 'manual',
-    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}) },
+    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(cookie ? { cookie } : {}), ...headers },
     body: body ? JSON.stringify(body) : undefined,
   });
   const text = await response.text();
@@ -36,7 +36,7 @@ export class ParityTarget {
   }
 
   async send(role, c) {
-    return exchange(this.base, await this.cookieFor(role), c.method, c.path, c.body);
+    return exchange(this.base, await this.cookieFor(role), c.method, c.path, c.body, c.headers);
   }
 }
 

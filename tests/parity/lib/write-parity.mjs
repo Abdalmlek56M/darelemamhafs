@@ -5,6 +5,10 @@ import { expandCases } from './cases.mjs';
 import { normalizeResponse } from './normalize.mjs';
 import { RowNormalizer, compareTables, uuidsIn } from './row-normalizer.mjs';
 import { dumpTables } from './table-dump.mjs';
+import { moneyDiffs } from './money-check.mjs';
+import { STATE_TABLES, compareStates, stateHashes, stateReport } from './state-hash.mjs';
+import { diffSnapshots, describeChange } from '../../finance/lib/diff.mjs';
+import { OTHER_DATABASE } from '../../finance/lib/reconcile.mjs';
 
 const AUDIT = 'audit_log';
 
@@ -39,10 +43,25 @@ export function rowChanges(before, after, seedIds = uuidsIn(before)) {
 }
 
 export class WriteParityRun {
-  /** `legacy` and `modern` are ParityTargets; `dbA` / `dbB` their connection strings; `prepare(db, sql)` runs setup SQL. */
-  constructor({ cases, legacy, modern, dbA, dbB, prepare = () => {}, dump = dumpTables }) {
+  /**
+   * `legacy` and `modern` are ParityTargets; `dbA` / `dbB` their connection strings; `prepare(db, sql)` runs setup SQL.
+   * `snapshot(db)` (optional) reads the money snapshot of tests/finance: with it every case also compares the cents each database moved.
+   */
+  constructor({ cases, legacy, modern, dbA, dbB, prepare = () => {}, dump = dumpTables, snapshot = null }) {
     this.items = expandCases(cases.filter((c) => c.writes));
-    Object.assign(this, { legacy, modern, dbA, dbB, prepare, dump });
+    this.moneyCache = new Map();
+    Object.assign(this, { legacy, modern, dbA, dbB, prepare, dump, snapshot });
+  }
+
+  /** The money snapshot of a database; the one taken after the last case is reused as the next case's start. */
+  #money(db) {
+    if (!this.moneyCache.has(db)) this.moneyCache.set(db, this.snapshot(db));
+    return this.moneyCache.get(db);
+  }
+
+  #moneyAfter(db) {
+    this.moneyCache.delete(db);
+    return this.#money(db);
   }
 
   async run() {
@@ -59,6 +78,7 @@ export class WriteParityRun {
    */
   #setup(c, tables) {
     for (const db of [this.dbA, this.dbB]) this.prepare(db, c.setupSql);
+    this.moneyCache.clear();
     const inB = uuidsIn(this.dump(this.dbB, tables));
     for (const id of uuidsIn(this.dump(this.dbA, tables))) if (inB.has(id)) this.seedIds.add(id);
   }
@@ -68,6 +88,7 @@ export class WriteParityRun {
     if (c.setupSql) this.#setup(c, tables);
     const beforeA = this.dump(this.dbA, tables);
     const beforeB = this.dump(this.dbB, tables);
+    const money = this.snapshot ? { beforeA: this.#money(this.dbA), beforeB: this.#money(this.dbB) } : null;
     const options = { volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths, dropHeaders: c.ignoreHeaders };
     const answerA = normalizeResponse(await this.legacy.send(role, c), options);
     const answerB = normalizeResponse(await this.modern.send(role, c), options);
@@ -75,7 +96,23 @@ export class WriteParityRun {
     const deltaA = rowChanges(beforeA, this.dump(this.dbA, tables), this.seedIds);
     const deltaB = rowChanges(beforeB, this.dump(this.dbB, tables), this.seedIds);
     const changed = Object.values(deltaA).some((lines) => lines.length > 0);
-    return { id, status: answerA.status, diffs: [...diffs, ...compareTables(deltaA, deltaB)], changed };
+    const cents = money ? moneyDiffs({ ...money, afterA: this.#moneyAfter(this.dbA), afterB: this.#moneyAfter(this.dbB) }) : [];
+    return { id, status: answerA.status, diffs: [...diffs, ...compareTables(deltaA, deltaB), ...cents], changed };
+  }
+
+  /**
+   * After the last case: every row of every money table and the audit trail hashed for both databases, and (with a snapshot reader)
+   * the whole money snapshot of one against the other. Both must be identical.
+   */
+  finalState() {
+    const [dumpA, dumpB] = [this.dump(this.dbA, STATE_TABLES), this.dump(this.dbB, STATE_TABLES)];
+    const [legacy, modern] = [stateHashes(dumpA, this.seedIds), stateHashes(dumpB, this.seedIds)];
+    const diffs = compareStates(legacy, modern);
+    if (this.snapshot) {
+      const moved = diffSnapshots(this.snapshot(this.dbA), this.snapshot(this.dbB), { skip: OTHER_DATABASE }).map(describeChange);
+      if (moved.length) diffs.push({ path: 'state:money-snapshot', kind: 'money', expected: 'the same sums on both databases', actual: moved });
+    }
+    return { lines: stateReport(legacy, modern), diffs };
   }
 }
 

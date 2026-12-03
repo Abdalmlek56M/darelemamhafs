@@ -10,6 +10,8 @@ import { assertSafeTargets, psqlStdin } from '../lib/index.mjs';
 import { ParityTarget } from './lib/client.mjs';
 import { loadCases } from './lib/cases.mjs';
 import { WriteParityRun, writeReport } from './lib/write-parity.mjs';
+import { describeDiff } from './lib/compare.mjs';
+import { readSnapshot } from '../finance/lib/snapshot.mjs';
 
 const env = (name) => process.env[name] ?? (console.error(`set ${name}`), process.exit(2));
 const [legacyUrl, newUrl, password, dbA, dbB] = ['DAR_PARITY_LEGACY_URL', 'DAR_PARITY_NEW_URL', 'DAR_PARITY_PASSWORD', 'DAR_PARITY_DB_LEGACY', 'DAR_PARITY_DB_NEW'].map(env);
@@ -25,7 +27,11 @@ modern.cookies = legacy.cookies; // one login per role, on the legacy host: the 
 // Sign every role in first, so sign-in rows are written before the first row dump.
 for (const role of new Set(cases.flatMap((c) => c.roles))) await legacy.cookieFor(role);
 
-const run = new WriteParityRun({ cases, legacy, modern, dbA, dbB, prepare: (db, sql) => psqlStdin(db, sql) });
+const run = new WriteParityRun({ cases, legacy, modern, dbA, dbB, prepare: (db, sql) => psqlStdin(db, sql), snapshot: readSnapshot });
 const { text, ok } = writeReport(await run.run());
 console.log(text);
-process.exit(ok ? 0 : 1);
+// The end state: every money row and the audit trail hashed table by table, and the money sums of the two databases, must be identical.
+const state = run.finalState();
+console.log(['', 'final state (every money row and the audit trail, hashed):', ...state.lines, ...state.diffs.map((d) => `  ${describeDiff(d)}`)].join('
+'));
+process.exit(ok && state.diffs.length === 0 ? 0 : 1);
