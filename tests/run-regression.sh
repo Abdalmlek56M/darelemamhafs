@@ -46,6 +46,7 @@ Node suites (in run order):
   route-catalog             every route in code has a row in docs/route-catalog.json (no DB)
   parity-harness            parity harness unit suite: normalise, compare, record, replay (no DB)
   money-reconcile           money snapshot, invariants, diff and the harness catching a wrong cent (no DB)
+  shadow-compare            shadow compare engine with fake hosts: equal passes, a cent is reported, writes refused (no DB)
   api-client-schema         generated client types match the committed OpenAPI contract (no DB)
   openapi-contract          committed OpenAPI spec is well formed, lists the catalog routes, equals the running host
   parity-live               golden responses replayed against the legacy AND the new host on a dar_reg_parity_* DB
@@ -470,6 +471,7 @@ run_suite scope-route-matrix tests/regression/scope-route-matrix/run.mjs generic
 run_suite route-catalog tests/regression/route-catalog/run.mjs generic
 run_suite parity-harness tests/regression/parity-harness/run.mjs generic
 run_suite money-reconcile tests/regression/money-reconcile/run.mjs generic
+run_suite shadow-compare tests/regression/shadow-compare/run.mjs generic
 run_suite api-client-schema tests/regression/api-client-schema/run.mjs generic
 run_suite openapi-contract tests/regression/openapi-contract/run.mjs generic
 run_suite parity-live tests/parity/run-live.mjs generic

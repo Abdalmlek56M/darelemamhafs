@@ -1,0 +1,8 @@
+# Recorded reads for the shadow compare (GET only). Replace the ids with real ones of the environment before use.
+GET /api/charges
+GET /api/payments
+GET /api/operating-expenses
+GET /api/advertising-expenses
+GET /api/collection-reports
+GET /api/students
+GET /api/teachers

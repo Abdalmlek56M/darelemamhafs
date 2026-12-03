@@ -27,12 +27,15 @@ public sealed class FinanceJsonShapeTests
         Assert.Contains("\"totalAmount\":null", JsonSerializer.Serialize(new CreatedAdvertisingExpense(A, null), Web));
     }
 
+    // The JSON encoder writes Arabic as backslash-u escapes (char 92, built here so no editor turns them back into letters).
+    private static readonly string EscapedArabic = string.Concat(new[] { "062E", "0637", "0623" }.Select(h => (char)92 + "u" + h));
+
     [Fact]
     public void Payment_answers_keep_their_order()
     {
         Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","monthlyChargeId":"22222222-2222-4222-8222-222222222222","amount":120.00,"paidAt":"2026-01-10T09:00:00+00:00","method":"cash","reference":null,"note":null}""",
             JsonSerializer.Serialize(new CreatedPayment(A, B, 120.00m, At, "cash", null, null), Web));
-        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","monthlyChargeId":"22222222-2222-4222-8222-222222222222","voidedAt":"2026-01-10T09:00:00+00:00","voidReason":"خطأ"}""".Replace("خطأ", "\u062E\u0637\u0623"),
+        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","monthlyChargeId":"22222222-2222-4222-8222-222222222222","voidedAt":"2026-01-10T09:00:00+00:00","voidReason":"ESC"}""".Replace("ESC", EscapedArabic),
             JsonSerializer.Serialize(new VoidedPayment(A, B, At, "خطأ"), Web));
     }
 
