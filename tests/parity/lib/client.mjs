@@ -2,6 +2,7 @@
 // hosts accept (the new host reads the legacy cookie through its bridge scheme, ADR-0006).
 import { createUser, login, request, setupAdmin } from '../../lib/index.mjs';
 import { pickHeaders } from './normalize.mjs';
+import { resolvePath } from './path-placeholders.mjs';
 import { ROLES } from './roles.mjs';
 
 /** One request, returned as { status, headers, json, text } with the headers worth comparing. */
@@ -35,8 +36,18 @@ export class ParityTarget {
     return this.cookies.get(role);
   }
 
+  /** The id of an account on this host, read once from its own user list (owner session). */
+  async userId(username) {
+    if (!this.userIds) {
+      const listed = await exchange(this.base, await this.cookieFor('owner'), 'GET', '/api/admin/users');
+      this.userIds = new Map((listed.json ?? []).map((u) => [u.username, u.id]));
+    }
+    return this.userIds.get(username) ?? '00000000-0000-0000-0000-000000000000';
+  }
+
   async send(role, c) {
-    return exchange(this.base, await this.cookieFor(role), c.method, c.path, c.body, c.headers);
+    const path = await resolvePath(c.path, (name) => this.userId(name));
+    return exchange(this.base, await this.cookieFor(role), c.method, path, c.body, c.headers);
   }
 }
 

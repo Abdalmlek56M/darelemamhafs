@@ -18,6 +18,8 @@ export const ROLES = {
   enroller: { username: 'zz_parity_enroller', permissions: ['dashboard.read', 'students.read', 'students.edit', 'circles.read'] },
   // Wave 4 attendance: may mark and correct attendance but sees no money (no finance.read), so rate and pay stay hidden.
   attendanceEditor: { username: 'zz_parity_attendance_editor', permissions: ['dashboard.read', 'attendance.read', 'attendance.edit'] },
+  // Wave 6 users: may manage accounts but holds only a few codes, so "grant what you do not hold" and "edit a stronger account" are refused.
+  userAdmin: { username: 'zz_parity_user_admin', permissions: ['dashboard.read', 'users.manage', 'students.read', 'finance.read'] },
   anonymous: { username: null, permissions: [] },
 };
 export const ROLE_NAMES = Object.keys(ROLES);

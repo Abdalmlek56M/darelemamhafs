@@ -2,6 +2,7 @@ using Dar.Common.Security;
 using System.Security.Claims;
 using Dar.Common.Domain;
 using Dar.Modules.Identity.Abstractions;
+using Dar.Modules.Identity.Features.AdminUsers;
 using Dar.Modules.Identity.Features.ChangePassword;
 using Dar.Modules.Identity.Features.GetCurrentUser;
 using Dar.Modules.Identity.Features.GoogleSignIn;
@@ -64,6 +65,9 @@ public static class IdentityModule
         services.AddScoped<ChangePasswordHandler>();
         services.AddScoped<GoogleSignInHandler>();
         services.AddScoped<SetUserEmailHandler>();
+        services.AddScoped<AdminUserReader>();
+        services.AddScoped<AdminUserGuards>();
+        services.AddScoped<AdminUserHandler>();
 
         services.AddAuthentication(AuthSession.Scheme)
             .AddCookie(options =>
@@ -203,6 +207,7 @@ public static class IdentityModule
 
         app.MapSetUserEmail();
         app.MapListPermissions();
+        app.MapAdminUsers();
 
         return app;
     }

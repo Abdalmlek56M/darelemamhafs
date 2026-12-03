@@ -1,0 +1,132 @@
+using System.Security.Claims;
+using System.Text.Json;
+using Dar.Common.Accounts;
+using Dar.Common.Audit;
+using Dar.Common.Security;
+using Npgsql;
+
+namespace Dar.Modules.Identity.Features.AdminUsers;
+
+/// <summary>The SQL of the users screen's writes. Every method runs on the caller's connection and transaction.</summary>
+public static class AdminUserWriter
+{
+    private static object Db(object? value) => value ?? DBNull.Value;
+
+    public static async Task InsertAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, AdminUserWriteRequest request, string? gender, CancellationToken ct)
+    {
+        await using var insert = new NpgsqlCommand("""
+            INSERT INTO app_users(id, username, display_name, password_hash, is_active, is_locked, teacher_id, locked_at, lock_reason, gender)
+            VALUES (@id, @username, @display, @hash, TRUE, @locked, @teacher,
+                    CASE WHEN @locked THEN now() ELSE NULL END,
+                    CASE WHEN @locked THEN @lockReason ELSE NULL END,
+                    @gender);
+            """, connection, tx);
+        insert.Parameters.AddWithValue("id", id);
+        insert.Parameters.AddWithValue("username", request.Username.Trim().ToLowerInvariant());
+        insert.Parameters.AddWithValue("display", request.DisplayName.Trim());
+        insert.Parameters.AddWithValue("hash", PasswordHash.Hash(request.Password!));
+        insert.Parameters.AddWithValue("locked", request.IsLocked);
+        insert.Parameters.AddWithValue("teacher", Db(request.TeacherId));
+        insert.Parameters.AddWithValue("lockReason", Db(request.IsLocked ? request.LockReason?.Trim() : null));
+        insert.Parameters.AddWithValue("gender", Db(gender));
+        await insert.ExecuteNonQueryAsync(ct);
+    }
+
+    /// <summary>Updates name, state, gender and (when given) the password; the session version moves when the account is disabled or the password changes.</summary>
+    public static async Task<bool> UpdateAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, AdminUserWriteRequest request, string? gender, CancellationToken ct)
+    {
+        var withPassword = !string.IsNullOrEmpty(request.Password);
+        var sql = "UPDATE app_users SET username=@username, display_name=@display, is_active=@active, gender=@gender, "
+            + (withPassword ? "password_hash=@hash, " : "")
+            + "session_version=session_version+CASE WHEN @bump THEN 1 ELSE 0 END, updated_at=now() WHERE id=@id;";
+        await using var update = new NpgsqlCommand(sql, connection, tx);
+        update.Parameters.AddWithValue("id", id);
+        update.Parameters.AddWithValue("username", request.Username.Trim().ToLowerInvariant());
+        update.Parameters.AddWithValue("display", request.DisplayName.Trim());
+        update.Parameters.AddWithValue("active", request.IsActive);
+        update.Parameters.AddWithValue("gender", Db(gender));
+        update.Parameters.AddWithValue("bump", !request.IsActive || withPassword);
+        if (withPassword) update.Parameters.AddWithValue("hash", PasswordHash.Hash(request.Password!));
+        return await update.ExecuteNonQueryAsync(ct) > 0;
+    }
+
+    public static Task ReplacePermissionsAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, string[] codes, CancellationToken ct) =>
+        UserPermissions.ReplaceAsync(connection, tx, id, codes, ct);
+
+    public static async Task ReplaceScopesAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, Guid actorId, ScopeSelection scope, CancellationToken ct)
+    {
+        await using (var clear = new NpgsqlCommand("DELETE FROM app_user_scopes WHERE user_id=@id;", connection, tx))
+        {
+            clear.Parameters.AddWithValue("id", id);
+            await clear.ExecuteNonQueryAsync(ct);
+        }
+        foreach (var (type, ids) in new[] { ("circle", scope.Circles), ("teacher", scope.Teachers) })
+        foreach (var scopeId in ids)
+        {
+            await using var insert = new NpgsqlCommand(
+                "INSERT INTO app_user_scopes(user_id, scope_type, scope_id, created_by) VALUES (@user, @type, @scope, @actor);", connection, tx);
+            insert.Parameters.AddWithValue("user", id);
+            insert.Parameters.AddWithValue("type", type);
+            insert.Parameters.AddWithValue("scope", scopeId);
+            insert.Parameters.AddWithValue("actor", actorId);
+            await insert.ExecuteNonQueryAsync(ct);
+        }
+    }
+
+    /// <summary>Soft-disables the account (no delete) and ends its sessions. False when no such account.</summary>
+    public static async Task<bool> DeactivateAsync(NpgsqlDataSource db, Guid id, CancellationToken ct)
+    {
+        await using var cmd = db.CreateCommand("UPDATE app_users SET is_active=FALSE, session_version=session_version+1, updated_at=now() WHERE id=@id RETURNING id;");
+        cmd.Parameters.AddWithValue("id", id);
+        return await cmd.ExecuteScalarAsync(ct) is not null;
+    }
+
+    /// <summary>
+    /// Lock state, teacher link, optional scope replacement and the audit row, in the caller's transaction. The session version moves when
+    /// the lock or the link changed. False when the account does not exist.
+    /// </summary>
+    public static async Task<bool> ApplyAccessAsync(
+        NpgsqlConnection connection, NpgsqlTransaction tx, ClaimsPrincipal principal, Guid id,
+        AdminUserAccessRequest access, ScopeSelection scope, bool replaceScopes, CancellationToken ct)
+    {
+        var actorId = AuditActor.IdOrEmpty(principal);
+        bool currentLocked;
+        Guid? currentTeacherId;
+        await using (var current = new NpgsqlCommand("SELECT is_locked, teacher_id FROM app_users WHERE id=@id FOR UPDATE;", connection, tx))
+        {
+            current.Parameters.AddWithValue("id", id);
+            await using var reader = await current.ExecuteReaderAsync(ct);
+            if (!await reader.ReadAsync(ct)) return false;
+            currentLocked = reader.GetBoolean(0);
+            currentTeacherId = reader.IsDBNull(1) ? null : reader.GetGuid(1);
+        }
+        var changed = access.IsLocked != currentLocked || access.TeacherId != currentTeacherId;
+        if (!await UpdateAccessAsync(connection, tx, id, actorId, access, changed, ct)) return false;
+        if (replaceScopes) await ReplaceScopesAsync(connection, tx, id, actorId, scope, ct);
+        await AuditLogWriter.WriteAsync(connection, tx, actorId, principal.FindFirst("display_name")?.Value ?? "مدير النظام",
+            "user.access.update", "app_user", id,
+            detailsJson: JsonSerializer.Serialize(new { isLocked = access.IsLocked, teacherId = access.TeacherId, scopeCircles = scope.Circles, scopeTeachers = scope.Teachers }),
+            requestPath: $"/api/admin/users/{id}/access", httpMethod: "PUT", cancellationToken: ct);
+        return true;
+    }
+
+    private static async Task<bool> UpdateAccessAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, Guid actorId, AdminUserAccessRequest access, bool changed, CancellationToken ct)
+    {
+        await using var update = new NpgsqlCommand("""
+            UPDATE app_users
+            SET is_locked=@locked, teacher_id=@teacher, lock_reason=@lockReason,
+                locked_at=CASE WHEN @locked THEN COALESCE(locked_at, now()) ELSE NULL END,
+                locked_by=CASE WHEN @locked THEN COALESCE(locked_by, @actor) ELSE NULL END,
+                session_version=session_version+CASE WHEN @changed THEN 1 ELSE 0 END,
+                updated_at=now()
+            WHERE id=@id;
+            """, connection, tx);
+        update.Parameters.AddWithValue("id", id);
+        update.Parameters.AddWithValue("locked", access.IsLocked);
+        update.Parameters.AddWithValue("changed", changed);
+        update.Parameters.AddWithValue("actor", actorId);
+        update.Parameters.AddWithValue("teacher", Db(access.TeacherId));
+        update.Parameters.AddWithValue("lockReason", Db(access.IsLocked ? access.LockReason?.Trim() : null));
+        return await update.ExecuteNonQueryAsync(ct) > 0;
+    }
+}
