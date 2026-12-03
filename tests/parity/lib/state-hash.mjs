@@ -25,3 +25,14 @@ export const stateReport = (legacy, modern) =>
   Object.keys(legacy).map((table) => `${legacy[table].hash === modern[table]?.hash ? 'ok  ' : 'DIFF'} ${table.padEnd(20)} legacy ${legacy[table].rows} rows ${legacy[table].hash}  new ${modern[table]?.rows} rows ${modern[table]?.hash}`);
 
 export { uuidsIn };
+
+/** Debug aid (DAR_PARITY_STATE_DEBUG=1): the normalized rows that only one side has, per differing table, cut to 300 characters. */
+export function stateRowDifferences(rawA, rawB, seedIds, tables) {
+  const strip = (raw) => ({ ...raw, audit_log: (raw.audit_log ?? []).filter((row) => !String(row.action_code ?? '').startsWith('auth.')) });
+  const [a, b] = [strip(rawA), strip(rawB)].map((raw) => { const n = new RowNormalizer(seedIds); return n.tables(raw, n.numbering(raw)); });
+  return tables.map((table) => {
+    const [onlyA, onlyB] = [new Set(a[table] ?? []), new Set(b[table] ?? [])];
+    return [`-- ${table}`, ...[...onlyA].filter((l) => !onlyB.has(l)).slice(0, 4).map((l) => `legacy only: ${l.slice(0, 300)}`),
+      ...[...onlyB].filter((l) => !onlyA.has(l)).slice(0, 4).map((l) => `new only:    ${l.slice(0, 300)}`)].join('\n');
+  }).join('\n');
+}

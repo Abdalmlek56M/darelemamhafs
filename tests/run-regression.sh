@@ -53,7 +53,7 @@ Node suites (in run order):
   parity-writes             the same write sent to the legacy host and to the new host on two cloned dar_reg_parity_* DBs: answers, rows and audit rows must match
   nginx-wave1-routes        the Wave 1 nginx switch names only routes both hosts serve, GET only (no DB)
   parity-auth               Wave 7: sign-in, session, lockout, own-password change and logout on both hosts: answers, cookie shapes, audit rows (DB)
-  auth-timing               Wave 7: unknown user vs wrong password cost the same, 30 parallel logins, lock rows consistent, on both hosts (DB)
+  parity-auth-timing             Wave 7: unknown user vs wrong password cost the same, 30 parallel logins, lock rows consistent, on both hosts (DB)
   cutover-static            the prepared nginx static hosting sends the CSP and the SPA entry routes of the legacy host (no DB)
   wave7-auth-contract       the new host keeps every legacy auth route, permission, rate limit, cookie option and Arabic message (no DB)
   nginx-wave2-routes        the Wave 2 nginx switch (reads and writes) names only routes both hosts serve per method (no DB)
@@ -237,7 +237,7 @@ suite_env() {
     "P29_BASE_URL=http://127.0.0.1:$PORT_OLD" "P29_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "P29_NEW_URL=http://127.0.0.1:$PORT_NEW" "P29_SETUP_TOKEN=$SETUP_TOKEN" "P29_PASSWORD=P29-StrongPass!"
     "DAR_PARITY_LEGACY_URL=http://127.0.0.1:$PORT_OLD" "DAR_PARITY_NEW_URL=http://127.0.0.1:$PORT_NEW" "DAR_PARITY_SETUP_TOKEN=$SETUP_TOKEN" "DAR_PARITY_PASSWORD=RegressionStrong!"
     "DAR_PARITY_DB_LEGACY=$DBENV" "DAR_PARITY_DB_NEW=${DBENV_NEW:-$DBENV}"
-    "DAR_PARITY_FILES=${DAR_PARITY_FILES:-}" "DAR_PARITY_MODE=${DAR_PARITY_MODE:-replay}" "DAR_PARITY_TARGET=${DAR_PARITY_TARGET:-both}"
+    "DAR_PARITY_FILES=${DAR_PARITY_FILES:-}" "DAR_PARITY_STATE_DEBUG=${DAR_PARITY_STATE_DEBUG:-}" "DAR_PARITY_MODE=${DAR_PARITY_MODE:-replay}" "DAR_PARITY_TARGET=${DAR_PARITY_TARGET:-both}"
     "DAR_OPENAPI_URL=http://127.0.0.1:$PORT_NEW"
   )
 }
@@ -482,7 +482,7 @@ run_suite openapi-contract tests/regression/openapi-contract/run.mjs generic
 run_suite parity-live tests/parity/run-live.mjs generic
 run_parity_writes
 run_parity_writes parity-auth tests/parity/run-auth.mjs
-run_parity_writes auth-timing tests/parity/auth-timing.mjs
+run_parity_writes parity-auth-timing tests/parity/auth-timing.mjs
 run_suite nginx-wave1-routes tests/regression/nginx-wave1-routes/run.mjs generic
 run_suite nginx-wave2-routes tests/regression/nginx-wave2-routes/run.mjs generic
 run_plain_suite wave7-auth-contract "node tests/regression/wave7-auth-contract/run.mjs"

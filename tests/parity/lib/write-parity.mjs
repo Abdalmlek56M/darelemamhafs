@@ -7,7 +7,7 @@ import { RowNormalizer, compareTables, uuidsIn } from './row-normalizer.mjs';
 import { dumpTables } from './table-dump.mjs';
 import { moneyDiffs } from './money-check.mjs';
 import { isAcceptedDefect } from './legacy-defect.mjs';
-import { STATE_TABLES, compareStates, stateHashes, stateReport } from './state-hash.mjs';
+import { STATE_TABLES, compareStates, stateHashes, stateReport, stateRowDifferences } from './state-hash.mjs';
 import { diffSnapshots, describeChange } from '../../finance/lib/diff.mjs';
 import { OTHER_DATABASE } from '../../finance/lib/reconcile.mjs';
 
@@ -110,6 +110,7 @@ export class WriteParityRun {
     const [dumpA, dumpB] = [this.dump(this.dbA, STATE_TABLES), this.dump(this.dbB, STATE_TABLES)];
     const [legacy, modern] = [stateHashes(dumpA, this.seedIds), stateHashes(dumpB, this.seedIds)];
     const diffs = compareStates(legacy, modern);
+    if (diffs.length && process.env.DAR_PARITY_STATE_DEBUG) console.error(stateRowDifferences(dumpA, dumpB, this.seedIds, diffs.map((d) => d.path.slice(6))));
     if (this.snapshot) {
       const moved = diffSnapshots(this.snapshot(this.dbA), this.snapshot(this.dbB), { skip: OTHER_DATABASE }).map(describeChange);
       if (moved.length) diffs.push({ path: 'state:money-snapshot', kind: 'money', expected: 'the same sums on both databases', actual: moved });
