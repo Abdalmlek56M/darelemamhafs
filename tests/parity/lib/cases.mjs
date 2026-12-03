@@ -29,9 +29,9 @@ export function validateCase(input) {
 }
 
 /** Every case in the directory (or only the files starting with one of the given prefixes), validated, with unique ids. */
-export async function loadCases(dir) {
+export async function loadCases(dir, only = []) {
   const all = [];
-  for (const name of readdirSync(dir).filter((n) => n.endsWith('.mjs')).sort()) {
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.mjs') && (!only.length || only.some((prefix) => n.startsWith(prefix)))).sort()) {
     const mod = await import(pathToFileURL(join(dir, name)).href);
     for (const input of mod.cases ?? []) all.push(validateCase(input));
   }

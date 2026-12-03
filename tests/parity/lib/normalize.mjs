@@ -68,17 +68,18 @@ export function withoutHeaders(response, names = []) {
 
 /**
  * A list whose rows share one timestamp has no defined order (the tie breaks on a random id): a case may name the keys to order its
- * rows by ("sortBy"), the same on both hosts, so only the content is compared. Anything but a list is returned unchanged.
+ * rows by ("sortBy", before the ids are numbered), the same on both hosts, so only the content is compared. Anything but a list is returned unchanged.
  */
 function sorted(body, keys) {
   if (!Array.isArray(body) || !keys?.length) return body;
-  const key = (row) => JSON.stringify([...keys.map((name) => row?.[name] ?? null), row]);
+  const masked = (row) => JSON.stringify(row).replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '<id>');
+  const key = (row) => JSON.stringify([...keys.map((name) => row?.[name] ?? null), masked(row)]);
   return [...body].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
 }
 
 /** Normalized { status, headers, body } of a raw { status, headers, json, text } response. */
 export function normalizeResponse(raw, options = {}) {
   const normalizer = new Normalizer(options);
-  const body = sorted(raw.json !== undefined && raw.json !== null ? normalizer.value(raw.json) : raw.text ?? null, options.sortBy);
+  const body = raw.json !== undefined && raw.json !== null ? normalizer.value(sorted(raw.json, options.sortBy)) : raw.text ?? null; // sorted first: the id numbers follow the order
   return withoutHeaders({ status: raw.status, headers: raw.headers ?? {}, body }, options.dropHeaders);
 }
