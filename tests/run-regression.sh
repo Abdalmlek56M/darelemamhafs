@@ -64,6 +64,7 @@ Node suites (in run order):
   accounts-source-guard     wave 2 account and session rules present in code (no DB)
   attendance-writers-characterization  pins what the teacher attendance/pay writers do today (no DB)
   backup-behaviour          backup/restore-drill scripts with fake tools (no DB)
+  new-backup-export         backups create/download/list, export and admin notifications answered by the new host (Wave 7b)
   q1                        approval-paths (Q1)
   q2                        payroll-lock (Q2)
   q3                        parity-q3 (Q3; open mismatches allow-listed by Q3_ALLOWED_MISMATCHES)
@@ -496,6 +497,7 @@ run_plain_suite backup-behaviour "bash tests/regression/backup-behaviour/run.sh"
 run_suite tier1-permission-catalog tests/regression/tier1-permission-catalog/run.mjs q6
 run_suite tier1-trash-purge tests/regression/tier1-trash-purge/run.mjs q6
 run_suite tier1-backup-download tests/regression/tier1-backup-download/run.mjs q6
+run_suite new-backup-export tests/regression/new-backup-export/run.mjs q6
 run_suite tier1-attendance-unique tests/regression/tier1-attendance-unique/run.mjs q6
 run_suite tier1-student-joined tests/regression/tier1-student-joined/run.mjs q6
 run_suite tier1-circle-schedule tests/regression/tier1-circle-schedule/run.mjs q6
