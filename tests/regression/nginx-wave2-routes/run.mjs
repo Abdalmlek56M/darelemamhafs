@@ -1,4 +1,4 @@
-// The Wave 2, 3, 4, 5 and 6 nginx switch (deploy/nginx/wave2-*.tpl.conf, wave3-routes.tpl.conf ... wave6-routes.tpl.conf): every location names a route that both hosts serve for every
+// The Wave 2, 3, 4, 5, 6 and 7 nginx switch (deploy/nginx/wave2-*.tpl.conf, wave3-routes.tpl.conf ... wave6-routes.tpl.conf): every location names a route that both hosts serve for every
 // method its class sends to the new host, and no method outside the class map reaches the new host. The render script
 // must fill every placeholder. No server needed.
 import { spawnSync } from 'node:child_process';
@@ -39,9 +39,9 @@ if (/DELETE|GET/.test(read('deploy', 'nginx', 'wave3-routes.tpl.conf').replace(/
 // DELETE reaches the new host only through the classes D and UD.
 for (const [cls, methods] of sends) if (methods.includes('DELETE') && !['D', 'UD'].includes(cls)) fail(`class ${cls} must not send DELETE to the new host`);
 
-const routes = [read('deploy', 'nginx', 'wave2-routes.tpl.conf'), read('deploy', 'nginx', 'wave3-routes.tpl.conf'), read('deploy', 'nginx', 'wave4-routes.tpl.conf'), read('deploy', 'nginx', 'wave5-routes.tpl.conf'), read('deploy', 'nginx', 'wave6-routes.tpl.conf')].join('\n');
+const routes = [read('deploy', 'nginx', 'wave2-routes.tpl.conf'), read('deploy', 'nginx', 'wave3-routes.tpl.conf'), read('deploy', 'nginx', 'wave4-routes.tpl.conf'), read('deploy', 'nginx', 'wave5-routes.tpl.conf'), read('deploy', 'nginx', 'wave6-routes.tpl.conf'), read('deploy', 'nginx', 'wave7-routes.tpl.conf')].join('\n');
 const locations = [...routes.matchAll(/^location\s+(=\s+|~\s+)("[^"]+"|\S+)\s*\{\s*set \$dar_class (\w+);/gm)].map((m) => ({ kind: m[1].trim(), spec: m[2].replace(/^"|"$/g, ''), cls: m[3] }));
-if (locations.length < 52) fail(`only ${locations.length} locations found in the wave2 to wave6 route templates`);
+if (locations.length < 59) fail(`only ${locations.length} locations found in the wave2 to wave7 route templates`);
 for (const { kind, spec, cls } of locations) {
   const samples = kind === '~' ? SAMPLES.filter((s) => new RegExp(spec).test(s)) : [spec];
   if (!samples.length) { fail(`regex ${spec} has no sample route`); continue; }
@@ -55,6 +55,14 @@ const listed = new Set(locations.map((l) => l.spec));
 const wave1 = read('deploy', 'nginx', 'wave1-routes.tpl.conf');
 const wave1Specs = new Set([...wave1.matchAll(/^location\s+(?:=|~)\s+("[^"]+"|\S+)/gm)].map((m) => m[1].replace(/^"|"$/g, '')));
 for (const spec of listed) if (wave1Specs.has(spec)) fail(`${spec} is in both wave1-routes and wave2-routes`);
+
+// Wave 7 (sign-in and session): exactly the routes of AuthEndpoints, nothing that could hide a legacy-only route, and the production
+// vhost is never rendered from this template (it carries no domain or address; production renames its snippets).
+const wave7 = read('deploy', 'nginx', 'wave7-routes.tpl.conf').replace(/^#.*$/gm, '');
+const wave7Specs = [...wave7.matchAll(/^location\s+=\s+(\S+)/gm)].map((m) => m[1]).sort();
+const expected7 = ['/api/auth/change-password', '/api/auth/config', '/api/auth/login', '/api/auth/logout', '/api/auth/me', '/api/setup/admin', '/api/setup/status'];
+if (JSON.stringify(wave7Specs) !== JSON.stringify(expected7)) fail(`wave 7 must name exactly ${expected7.join(', ')}`);
+if (/server_name|\d+\.\d+\.\d+\.\d+|https?:\/\//.test(wave7)) fail('wave 7 template must carry no domain, address or URL');
 
 const proxy = read('deploy', 'nginx', 'wave2-proxy.tpl.conf');
 if (!/add_header X-Dar-Route \$dar_wave2_route always;/.test(proxy) || !/map "\$dar_class:\$request_method" \$dar_wave2_route/.test(map)) fail('the X-Dar-Route marker header is missing');
@@ -73,8 +81,10 @@ try {
   if (run5.status !== 0) fail(`render-wave5.sh failed: ${run5.stderr.trim()}`);
   const run6 = spawnSync('bash', [join(root, 'deploy', 'nginx', 'render-wave6.sh'), out], { encoding: 'utf8' });
   if (run6.status !== 0) fail(`render-wave6.sh failed: ${run6.stderr.trim()}`);
+  const run7 = spawnSync('bash', [join(root, 'deploy', 'nginx', 'render-wave7.sh'), out], { encoding: 'utf8' });
+  if (run7.status !== 0) fail(`render-wave7.sh failed: ${run7.stderr.trim()}`);
   const files = readdirSync(out);
-  if (files.length !== 7) fail(`render wrote ${files.length} files, expected 7`);
+  if (files.length !== 8) fail(`render wrote ${files.length} files, expected 8`);
   for (const file of files) if (/__[A-Z_]+__/.test(readFileSync(join(out, file), 'utf8'))) fail(`${file} still has an unfilled placeholder`);
   const rendered = readFileSync(join(out, 'dar-wave2-map.conf'), 'utf8');
   if (!/"GP:POST"\s+http:\/\/127\.0\.0\.1:6181;/.test(rendered) || !/default\s+http:\/\/127\.0\.0\.1:6180;/.test(rendered)) fail('the rendered map does not use the given ports');
