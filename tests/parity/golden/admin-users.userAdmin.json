@@ -13,7 +13,7 @@
   "headers": {
    "content-type": "application/json; charset=utf-8",
    "cache-control": "no-store, no-cache, must-revalidate",
-   "x-total-count": "12",
+   "x-total-count": "13",
    "x-page": "1",
    "x-page-size": "25"
   },
@@ -440,6 +440,26 @@
     "scopeTeacherIds": [],
     "teacherId": null,
     "username": "zz_parity_user_admin"
+   },
+   {
+    "createdAt": "<volatile>",
+    "displayName": "zz_parity_trash_clerk",
+    "gender": null,
+    "id": "<uuid#14>",
+    "isActive": true,
+    "isLocked": false,
+    "lockReason": null,
+    "permissionCodes": [
+     "audit.read",
+     "audit.restore",
+     "dashboard.read",
+     "exports.manage",
+     "trash.manage"
+    ],
+    "scopeCircleIds": [],
+    "scopeTeacherIds": [],
+    "teacherId": null,
+    "username": "zz_parity_trash_clerk"
    }
   ]
  }
