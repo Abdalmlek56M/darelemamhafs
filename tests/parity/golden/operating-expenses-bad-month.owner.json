@@ -1,0 +1,28 @@
+{
+ "schema": 1,
+ "id": "operating-expenses-bad-month.owner",
+ "case": "operating-expenses-bad-month",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/operating-expenses?month=2026-1",
+  "body": null
+ },
+ "response": {
+  "status": 400,
+  "headers": {
+   "content-type": "application/problem+json",
+   "cache-control": "no-store, no-cache, must-revalidate"
+  },
+  "body": {
+   "errors": {
+    "month": [
+     "حدد الشهر بصيغة YYYY-MM."
+    ]
+   },
+   "status": 400,
+   "title": "One or more validation errors occurred.",
+   "type": "https://tools.ietf.org/html/rfc9110#section-15.5.1"
+  }
+ }
+}

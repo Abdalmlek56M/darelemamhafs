@@ -1,0 +1,45 @@
+{
+ "schema": 1,
+ "id": "operating-expenses.owner",
+ "case": "operating-expenses",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/operating-expenses?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "amount": 40,
+    "category": "ZZ-TEST",
+    "circleId": null,
+    "circleName": null,
+    "createdAt": "<volatile>",
+    "description": "ZZ-PAR school expense",
+    "expenseDate": "2026-01-20",
+    "id": "<uuid#1>",
+    "note": null
+   },
+   {
+    "amount": 75.25,
+    "category": "ZZ-TEST",
+    "circleId": "<uuid#2>",
+    "circleName": "ZZ-TEST Circle B",
+    "createdAt": "<volatile>",
+    "description": "ZZ-PAR linked expense",
+    "expenseDate": "2026-01-05",
+    "id": "<uuid#3>",
+    "note": null
+   }
+  ]
+ }
+}

@@ -1,0 +1,37 @@
+{
+ "schema": 1,
+ "id": "advertising-expenses.finance",
+ "case": "advertising-expenses",
+ "role": "finance",
+ "request": {
+  "method": "GET",
+  "path": "/api/advertising-expenses?month=2026-01",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "1",
+   "x-page": "1",
+   "x-page-size": "25"
+  },
+  "body": [
+   {
+    "circleId": "<uuid#1>",
+    "circleName": "ZZ-TEST Circle A",
+    "createdAt": "<volatile>",
+    "dailyCost": 10.5,
+    "daysCount": 5,
+    "id": "<uuid#2>",
+    "monthAmount": 52.5,
+    "note": "ZZ-PAR ad",
+    "overlapDays": 5,
+    "platform": "ZZ-TEST",
+    "startDate": "2026-01-10",
+    "totalAmount": 52.5
+   }
+  ]
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "id": "operating-expenses-page-past-end.owner",
+ "case": "operating-expenses-page-past-end",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/operating-expenses?month=2026-01&page=9&pageSize=2",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "2",
+   "x-page": "9",
+   "x-page-size": "2"
+  },
+  "body": []
+ }
+}
