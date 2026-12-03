@@ -1,0 +1,22 @@
+{
+ "schema": 1,
+ "id": "admin-users-page-past-end.owner",
+ "case": "admin-users-page-past-end",
+ "role": "owner",
+ "request": {
+  "method": "GET",
+  "path": "/api/admin/users?page=50&pageSize=5",
+  "body": null
+ },
+ "response": {
+  "status": 200,
+  "headers": {
+   "content-type": "application/json; charset=utf-8",
+   "cache-control": "no-store, no-cache, must-revalidate",
+   "x-total-count": "12",
+   "x-page": "50",
+   "x-page-size": "5"
+  },
+  "body": []
+ }
+}
