@@ -52,6 +52,8 @@ Node suites (in run order):
   parity-live               golden responses replayed against the legacy AND the new host on a dar_reg_parity_* DB
   parity-writes             the same write sent to the legacy host and to the new host on two cloned dar_reg_parity_* DBs: answers, rows and audit rows must match
   nginx-wave1-routes        the Wave 1 nginx switch names only routes both hosts serve, GET only (no DB)
+  parity-auth               Wave 7: sign-in, session, lockout, own-password change and logout on both hosts: answers, cookie shapes, audit rows (DB)
+  wave7-auth-contract       the new host keeps every legacy auth route, permission, rate limit, cookie option and Arabic message (no DB)
   nginx-wave2-routes        the Wave 2 nginx switch (reads and writes) names only routes both hosts serve per method (no DB)
   signed-in-smoke           the signed-in smoke (tests/smoke) names only routes the new host serves and holds no origin or password (no DB)
   sql-parameter-binding     SQL @parameters of the Meet scope repository are all bound (no DB)
@@ -172,7 +174,7 @@ start_apps() {
   OLD_PID=$!
   cd "$APP/new"
   env ASPNETCORE_ENVIRONMENT=Development ASPNETCORE_URLS="http://127.0.0.1:$PORT_NEW" \
-    ConnectionStrings__Default="${DBENV_NEW:-$DBENV}" Media__RootPath="$APP/media" Database__ApplyMigrationsOnStartup=false TZ=UTC Auth__RateLimit__PermitLimit=10000 Meet__EncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= Meet__InternalToken=regression-internal-token \
+    ConnectionStrings__Default="${DBENV_NEW:-$DBENV}" Media__RootPath="$APP/media" Database__ApplyMigrationsOnStartup=false TZ=UTC Auth__RateLimit__PermitLimit=10000 Auth__SetupToken="$SETUP_TOKEN" Meet__EncryptionKey=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA= Meet__InternalToken=regression-internal-token \
     dotnet Dar.Api.dll > "$APP/$1-new.log" 2>&1 &
   NEW_PID=$!
   for _ in $(seq 1 60); do
@@ -325,7 +327,7 @@ run_suite() {
 # Write parity (tests/parity/run-writes.mjs): the legacy host runs on database A, the new host on database B.
 # B is a clone of A taken after the role accounts and the ZZ fixture were seeded, so both start identical.
 run_parity_writes() {
-  local name="parity-writes" db_a env_a db_b rc=0
+  local name="${1:-parity-writes}" script="${2:-tests/parity/run-writes.mjs}" db_a env_a db_b rc=0
   if [ -n "${DAR_ONLY_SUITE:-}" ]; then case ",${DAR_ONLY_SUITE}," in *",$name,"*) ;; *) return 0 ;; esac; fi
   echo "== $name =="
   prepare_db "$name" || { FAILED=1; return; }
@@ -340,7 +342,7 @@ run_parity_writes() {
   start_apps "$name"
   suite_env
   cd "$ROOT"
-  sudo -u deploy env "${SUITE_ENV[@]}" node tests/parity/run-writes.mjs > "$APP/$name.json" 2> "$APP/$name.err"
+  sudo -u deploy env "${SUITE_ENV[@]}" node "$script" > "$APP/$name.json" 2> "$APP/$name.err"
   rc=$?
   echo "$name EXIT=$rc"
   tail -3 "$APP/$name.json" 2>/dev/null || true
@@ -476,8 +478,10 @@ run_suite api-client-schema tests/regression/api-client-schema/run.mjs generic
 run_suite openapi-contract tests/regression/openapi-contract/run.mjs generic
 run_suite parity-live tests/parity/run-live.mjs generic
 run_parity_writes
+run_parity_writes parity-auth tests/parity/run-auth.mjs
 run_suite nginx-wave1-routes tests/regression/nginx-wave1-routes/run.mjs generic
 run_suite nginx-wave2-routes tests/regression/nginx-wave2-routes/run.mjs generic
+run_plain_suite wave7-auth-contract "node tests/regression/wave7-auth-contract/run.mjs"
 run_suite signed-in-smoke tests/regression/signed-in-smoke/run.mjs generic
 run_suite sql-parameter-binding tests/regression/sql-parameter-binding/run.mjs generic
 run_suite charge-inactive-month tests/regression/charge-inactive-month/run.mjs generic

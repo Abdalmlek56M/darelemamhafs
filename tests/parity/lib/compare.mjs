@@ -51,3 +51,10 @@ export function describeDiff(diff) {
   if ('actual' in diff) parts.push(`actual ${JSON.stringify(diff.actual)}`);
   return parts.join(' ');
 }
+
+/** Differences between any two plain values (used by the session parity run, whose steps are not single responses). */
+export function diffValues(expected, actual) {
+  const out = [];
+  walk(expected, actual, '$', false, out);
+  return out;
+}
