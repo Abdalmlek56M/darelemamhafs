@@ -42,32 +42,23 @@ export class ParityTarget {
       const listed = await exchange(this.base, await this.cookieFor('owner'), 'GET', '/api/admin/users');
       this.userIds = new Map((listed.json ?? []).map((u) => [u.username, u.id]));
     }
-    return this.userIds.get(username) ?? '00000000-0000-0000-0000-000000000000';
+    return this.userIds.get(username);
+  }
+
+  /** The id of the open trash item of a record (read fresh every time: items come and go). */
+  async trashId(entityId) {
+    const listed = await exchange(this.base, await this.cookieFor('owner'), 'GET', '/api/admin/trash');
+    return (listed.json ?? []).find((item) => item.entityId === entityId)?.id;
+  }
+
+  /** The id of the newest audit row about a record that can still be restored. */
+  async auditId(entityId) {
+    const listed = await exchange(this.base, await this.cookieFor('owner'), 'GET', '/api/admin/audit-log?limit=2000');
+    return (listed.json ?? []).find((row) => row.entityId === entityId && row.canRestore && !row.restoredAt)?.id;
   }
 
   async send(role, c) {
-    const path = await resolvePath(c.path, (name) => this.userId(name));
+    const path = await resolvePath(c.path, { user: (n) => this.userId(n), trash: (n) => this.trashId(n), audit: (n) => this.auditId(n) });
     return exchange(this.base, await this.cookieFor(role), c.method, path, c.body, c.headers);
   }
-}
 
-/** The permission codes of a role: 'all', 'all-but-users-manage' or an explicit list. */
-export function permissionsFor(spec, everything) {
-  if (spec === 'all') return everything;
-  if (spec === 'all-but-users-manage') return everything.filter((code) => code !== 'users.manage');
-  return spec;
-}
-
-/** Creates the role accounts on the legacy host of a disposable database (200/201/409 are all fine). */
-export async function seedRoles({ legacyBase, setupToken, password }) {
-  const owner = ROLES.owner.username;
-  await setupAdmin(legacyBase, setupToken, { username: owner, password, displayName: owner });
-  const cookie = await login(legacyBase, owner, password);
-  const listed = await request(legacyBase, cookie, 'GET', '/api/admin/permissions');
-  const everything = (listed.json ?? []).map((p) => p.code);
-  for (const [role, spec] of Object.entries(ROLES)) {
-    if (!spec.username || role === 'owner') continue;
-    await createUser(legacyBase, cookie, spec.username, permissionsFor(spec.permissions, everything), { password });
-  }
-  return Object.keys(ROLES);
-}

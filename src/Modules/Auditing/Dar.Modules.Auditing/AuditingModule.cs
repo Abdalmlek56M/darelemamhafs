@@ -1,12 +1,15 @@
+using Dar.Modules.Auditing.Features;
+using Dar.Modules.Auditing.Features.AuditActions;
 using Dar.Modules.Auditing.Features.AuditLog;
 using Dar.Modules.Auditing.Features.ResetCandidates;
+using Dar.Modules.Auditing.Features.Trash;
 using Dar.Modules.Auditing.Persistence;
 
 namespace Dar.Modules.Auditing;
 
 /// <summary>
 /// Audit log and data-reset lists, moved from the legacy API on the same URLs and with the same JSON
-/// (Wave 1 deferred reads). Writes (restore-before, trash, audit events) stay in the legacy host for now.
+/// (Wave 1 deferred reads) and, from Wave 6, the trash, restore-before and audit-event writes.
 /// </summary>
 public static class AuditingModule
 {
@@ -14,6 +17,13 @@ public static class AuditingModule
     {
         services.AddScoped<AuditLogRepository>();
         services.AddScoped<ResetCandidatesRepository>();
+        services.AddScoped<TrashReader>();
+        services.AddScoped<TrashMoveHandler>();
+        services.AddScoped<TrashRestoreHandler>();
+        services.AddScoped<TrashPurgeHandler>();
+        services.AddScoped<TrashPurgeExpiredService>();
+        services.AddScoped<AuditRestoreHandler>();
+        services.AddScoped<AuditEventHandler>();
         return services;
     }
 
@@ -21,6 +31,7 @@ public static class AuditingModule
     {
         app.MapAuditLog();
         app.MapResetCandidates();
+        app.MapAuditTrashWrites();
         return app;
     }
 }

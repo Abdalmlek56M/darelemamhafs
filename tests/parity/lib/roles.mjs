@@ -20,6 +20,8 @@ export const ROLES = {
   attendanceEditor: { username: 'zz_parity_attendance_editor', permissions: ['dashboard.read', 'attendance.read', 'attendance.edit'] },
   // Wave 6 users: may manage accounts but holds only a few codes, so "grant what you do not hold" and "edit a stronger account" are refused.
   userAdmin: { username: 'zz_parity_user_admin', permissions: ['dashboard.read', 'users.manage', 'students.read', 'finance.read'] },
+  // Wave 6 trash and audit actions: may use the trash and restore audit values, but holds no delete, edit or money permission.
+  trashClerk: { username: 'zz_parity_trash_clerk', permissions: ['dashboard.read', 'trash.manage', 'audit.read', 'audit.restore', 'exports.manage'] },
   anonymous: { username: null, permissions: [] },
 };
 export const ROLE_NAMES = Object.keys(ROLES);

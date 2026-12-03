@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Dar.Common.Audit;
 using Dar.Common.Pagination;
 using DarEltahfeez.Api.Services;
 using Npgsql;

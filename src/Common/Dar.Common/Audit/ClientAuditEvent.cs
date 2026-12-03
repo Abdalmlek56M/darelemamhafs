@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-namespace DarEltahfeez.Api;
+namespace Dar.Common.Audit;
 
 /// <summary>
 /// N-SEC-13: the browser may report only a fixed set of events (export, report, reset) with a fixed
