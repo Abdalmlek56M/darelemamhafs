@@ -1,4 +1,5 @@
 using System.Text.Json;
+using NpgsqlTypes;
 using Dar.Common.Pagination;
 using Dar.Modules.Finance.Contracts;
 using Npgsql;
@@ -43,5 +44,18 @@ public sealed class CollectionReportsRepository(NpgsqlDataSource dataSource)
         var snapshot = JsonDocument.Parse(reader.GetString(3)).RootElement.Clone();
         return new CollectionReportDetail(
             id, reader.GetString(1), reader.GetFieldValue<DateOnly>(2), snapshot, reader.GetFieldValue<DateTimeOffset>(4));
+    }
+
+    /// <summary>Saves a frozen copy of the collection sheet of a month (the snapshot is jsonb) and returns its id and time.</summary>
+    public async Task<CreatedCollectionReport> InsertAsync(string title, DateOnly month, string snapshotJson, Guid actor, CancellationToken ct)
+    {
+        await using var cmd = dataSource.CreateCommand("INSERT INTO collection_reports(title,billing_month,snapshot,saved_by) VALUES(@title,@month,@snapshot,@actor) RETURNING id,created_at;");
+        cmd.Parameters.AddWithValue("title", title);
+        cmd.Parameters.AddWithValue("month", month);
+        cmd.Parameters.AddWithValue("snapshot", NpgsqlDbType.Jsonb, snapshotJson);
+        cmd.Parameters.AddWithValue("actor", actor);
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        await reader.ReadAsync(ct);
+        return new CreatedCollectionReport(reader.GetGuid(0), title, month, reader.GetFieldValue<DateTimeOffset>(1));
     }
 }
