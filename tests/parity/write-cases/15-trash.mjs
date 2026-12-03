@@ -53,8 +53,8 @@ export const cases = [
   call('trash-restore-unknown-id', 'POST', `/api/admin/trash/${MISSING}/restore`),
   call('trash-restore-bad-id', 'POST', '/api/admin/trash/not-a-guid/restore'),
   // Restoring a circle whose teacher got another class at the same time is refused (schedule overlap), then works once the clash is gone.
-  move('trash-move-circle-three', 'circle', C_THREE, ['owner'], { setupSql: OVERLAP_ON }),
-  restore('trash-restore-circle-overlap', C_THREE),
+  move('trash-move-circle-three', 'circle', C_THREE, ['owner']),
+  restore('trash-restore-circle-overlap', C_THREE, ['owner'], { setupSql: OVERLAP_ON }), // the clash is added while the circle's own slot is in the trash
   restore('trash-restore-circle-after-clash', C_THREE, ['owner'], { setupSql: OVERLAP_OFF }),
   move('trash-move-teacher-three', 'teacher', T_THREE),
 
