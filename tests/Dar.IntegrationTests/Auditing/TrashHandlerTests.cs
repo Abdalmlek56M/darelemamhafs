@@ -89,7 +89,7 @@ public sealed class TrashHandlerTests
     {
         await using var db = NpgsqlDataSource.Create(IntegrationDatabase.Require());
         await EnsureActorAsync(db);
-        var result = await new TrashMoveHandler(db).MoveAsync(new TrashCreateRequest("Payment", Guid.NewGuid()), Actor("trash.manage"), default);
+        var result = await new TrashMoveHandler(db).MoveAsync(new TrashCreateRequest("Payment", Guid.NewGuid()), Actor("trash.manage", "finance.delete"), default);
         Assert.Equal(409, Status(result));
     }
 
@@ -109,7 +109,7 @@ public sealed class TrashHandlerTests
 
         Assert.Equal(200, Status(await handler.RestoreBeforeAsync(auditId, actor, default)));
         Assert.Equal("ZZ-TEST Before Change", await ScalarAsync<string>(db, "SELECT full_name FROM students WHERE id=@id", student));
-        Assert.Equal(409, Status(await handler.RestoreBeforeAsync(auditId, actor, default)));
+        Assert.Equal(404, Status(await handler.RestoreBeforeAsync(auditId, actor, default))); // like legacy: a restored row is no longer restorable
     }
 
     [Fact]

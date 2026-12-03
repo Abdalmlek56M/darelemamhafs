@@ -27,7 +27,7 @@
     "details": "<ignored>",
     "entityId": null,
     "entityType": "app_user",
-    "id": 21,
+    "id": 22,
     "occurredAt": "<time>",
     "restoredAt": null
    },
@@ -41,7 +41,7 @@
     "details": "<ignored>",
     "entityId": null,
     "entityType": "app_user",
-    "id": 20,
+    "id": 21,
     "occurredAt": "<time>",
     "restoredAt": null
    },
@@ -55,7 +55,7 @@
     "details": "<ignored>",
     "entityId": null,
     "entityType": "app_user",
-    "id": 19,
+    "id": 20,
     "occurredAt": "<time>",
     "restoredAt": null
    }
