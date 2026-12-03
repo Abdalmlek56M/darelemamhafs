@@ -32,6 +32,5 @@ const { text, ok } = writeReport(await run.run());
 console.log(text);
 // The end state: every money row and the audit trail hashed table by table, and the money sums of the two databases, must be identical.
 const state = run.finalState();
-console.log(['', 'final state (every money row and the audit trail, hashed):', ...state.lines, ...state.diffs.map((d) => `  ${describeDiff(d)}`)].join('
-'));
+console.log(['', 'final state (every money row and the audit trail, hashed):', ...state.lines, ...state.diffs.map((d) => `  ${describeDiff(d)}`)].join(String.fromCharCode(10)));
 process.exit(ok && state.diffs.length === 0 ? 0 : 1);

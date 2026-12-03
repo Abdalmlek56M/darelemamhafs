@@ -194,6 +194,12 @@ expect(/zz_parity_scoped/.test(zzSeed) && /INSERT INTO app_user_scopes/.test(zzS
 expect(!/(DELETE|UPDATE|TRUNCATE|DROP)\s/i.test(zzSeed.replace(/ON CONFLICT[^;]*/gi, '')), 'the fixture may only insert');
 expect(Object.entries(ROLES).every(([role, spec]) => role === 'anonymous' || /^zz_parity_/.test(spec.username)), 'a parity role does not use a zz_parity_ account');
 
+// Every runner script must at least load: a syntax slip in run-writes.mjs once reached the server unnoticed.
+for (const script of ['run-parity.mjs', 'run-live.mjs', 'run-writes.mjs']) {
+  const check = spawnSync(process.execPath, ['--check', join(root, 'tests', 'parity', script)], { encoding: 'utf8' });
+  expect(check.status === 0, `tests/parity/${script} does not parse: ${check.stderr.split(String.fromCharCode(10))[0]}`);
+}
+
 if (failures.length) {
   for (const f of failures) console.error(`FAIL ${f}`);
   process.exit(1);
