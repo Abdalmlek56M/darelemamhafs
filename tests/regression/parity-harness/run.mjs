@@ -151,6 +151,19 @@ try {
   expect(delta['a_first+'].length === 1 && delta['a_first-'].length === 0 && delta['enrollment_status_history-'].length === 0, 'a new row shifted the numbering of an unchanged one');
   const other = rowChanges({ ...before, enrollment_status_history: [{ id: 7, source_audit_id: 44, enrollment_id: first }] }, { ...after, enrollment_status_history: [{ id: 7, source_audit_id: 44, enrollment_id: first }, { id: 8, source_audit_id: 51, enrollment_id: second }] }, new Set());
   expect(JSON.stringify(other) === JSON.stringify(delta), 'history counters made two equal databases look different');
+
+  // Ids a case's setup SQL wrote with the same literal value in both databases join the shared fixture (kept as they are).
+  const setupId = '55555555-5555-4555-8555-555555555555';
+  const setupDumps = new Map([['A', { circles: [] }], ['B', { circles: [] }]]);
+  const quiet = { name: 'host', async send() { return { status: 403, headers: {}, json: null }; } };
+  const setupRun = new WriteParityRun({
+    cases: [validateCase({ id: 'setup-ids', method: 'POST', path: '/api/circles', writes: true, tables: ['circles'], body: {}, roles: ['owner'], setupSql: 'x' })],
+    legacy: quiet, modern: quiet, dbA: 'A', dbB: 'B',
+    prepare: (name) => setupDumps.get(name).circles.push({ id: setupId, name: 'seeded by setup' }),
+    dump: (name) => structuredClone({ ...setupDumps.get(name), audit_log: [] }),
+  });
+  await setupRun.run();
+  expect(setupRun.seedIds.has(setupId), 'an id written by the setup SQL in both databases did not become a shared id');
 }
 
 // The shipped cases and goldens agree with the catalog (the `check` mode of the runner).

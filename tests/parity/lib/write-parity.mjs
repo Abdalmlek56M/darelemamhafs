@@ -41,9 +41,19 @@ export class WriteParityRun {
     return results;
   }
 
+  /**
+   * Runs a case's setup SQL on both databases. The ids it wrote with the same literal value in both are part of the fixture
+   * from now on (shared, so they keep their real value instead of being numbered by a fingerprint of their rows).
+   */
+  #setup(c, tables) {
+    for (const db of [this.dbA, this.dbB]) this.prepare(db, c.setupSql);
+    const inB = uuidsIn(this.dump(this.dbB, tables));
+    for (const id of uuidsIn(this.dump(this.dbA, tables))) if (inB.has(id)) this.seedIds.add(id);
+  }
+
   async #one({ id, case: c, role }) {
     const tables = [...new Set([...c.tables, AUDIT])];
-    if (c.setupSql) for (const db of [this.dbA, this.dbB]) this.prepare(db, c.setupSql);
+    if (c.setupSql) this.#setup(c, tables);
     const beforeA = this.dump(this.dbA, tables);
     const beforeB = this.dump(this.dbB, tables);
     const options = { volatileKeys: c.ignoreKeys, ignorePaths: c.ignorePaths, dropHeaders: c.ignoreHeaders };
