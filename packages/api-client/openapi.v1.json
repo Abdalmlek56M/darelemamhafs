@@ -1929,17 +1929,8 @@
         "tags": [
           "finance"
         ],
+        "description": "multipart/form-data: monthlyChargeId, amount, method, reference, note, receipt (the image file).",
         "operationId": "CreatePaymentWithReceipt",
-        "requestBody": {
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/IFormFile"
-              }
-            }
-          },
-          "required": true
-        },
         "responses": {
           "200": {
             "description": "OK",
@@ -11493,10 +11484,6 @@
             }
           }
         }
-      },
-      "IFormFile": {
-        "type": "string",
-        "format": "binary"
       },
       "JsonElement": {},
       "ManualJoinRequest": {

@@ -16,7 +16,8 @@ public static class ReceiptEndpoints
     {
         app.MapPost("/api/payments/with-receipt", (HttpRequest http, ClaimsPrincipal principal, ReceiptUploadHandler handler, CancellationToken ct) => handler.UploadAsync(http, principal, ct))
             .RequireAuthorization("finance.create").AddEndpointFilter<ReceiptUploadScopeFilter>().DisableAntiforgery()
-            .Accepts<IFormFile>("multipart/form-data")
+            // No Accepts(): that metadata makes routing answer a JSON body with 415, legacy answers 400 with an Arabic message (the handler checks).
+            .WithDescription("multipart/form-data: monthlyChargeId, amount, method, reference, note, receipt (the image file).")
             .Produces<PaymentWithReceipt>(StatusCodes.Status201Created).Produces<ReplayedPayment>(StatusCodes.Status200OK)
             .ProducesValidationProblem().Produces<ApiMessage>(StatusCodes.Status400BadRequest)
             .Produces<ApiMessage>(StatusCodes.Status404NotFound).Produces<ApiMessage>(StatusCodes.Status409Conflict)
