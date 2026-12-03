@@ -390,7 +390,8 @@
    "tests": [
     "regression/finance-permission-matrix",
     "regression/payroll-lock",
-    "regression/scope-enforcement"
+    "regression/scope-enforcement",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/PayrollLockPanel.tsx"
@@ -421,7 +422,8 @@
    "tests": [
     "regression/finance-permission-matrix",
     "regression/payroll-lock",
-    "regression/scope-enforcement"
+    "regression/scope-enforcement",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/PayrollLockPanel.tsx"
@@ -450,7 +452,8 @@
     "students"
    ],
    "tests": [
-    "regression/payroll-lock"
+    "regression/payroll-lock",
+    "tests/smoke"
    ],
    "frontend": []
   },
@@ -504,7 +507,8 @@
    "tablesWritten": [],
    "tests": [
     "regression/pagination-admin",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/hooks/useAdminBadge.ts",
@@ -533,7 +537,9 @@
     "circles",
     "students"
    ],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/pages/AdminRequestsPage.tsx"
    ]
@@ -561,7 +567,9 @@
     "notifications",
     "students"
    ],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/pages/AdminRequestsPage.tsx"
    ]
@@ -594,7 +602,8 @@
     "teacher_sessions"
    ],
    "tests": [
-    "regression/tier0-money"
+    "regression/tier0-money",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/pages/AdminRequestsPage.tsx"
@@ -627,7 +636,9 @@
     "teacher_attendance",
     "teacher_sessions"
    ],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/pages/AdminRequestsPage.tsx"
    ]
@@ -2532,7 +2543,8 @@
     "regression/pagination-stability",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/ManagementReportBuilder.tsx",
@@ -2567,7 +2579,8 @@
     "regression/pagination-stability",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/ManagementReportBuilder.tsx",
@@ -2599,7 +2612,8 @@
     "regression/attendance-writers-characterization",
     "regression/pagination-stability",
     "regression/scope-enforcement",
-    "regression/supervisor-pagination"
+    "regression/supervisor-pagination",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/dialogs/StudentAttendanceDialog.tsx"
@@ -2629,7 +2643,8 @@
    "tests": [
     "regression/pagination-stability",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.ts"
@@ -3021,7 +3036,8 @@
     "regression/money-rules",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts",
@@ -3064,7 +3080,8 @@
     "regression/money-rules",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts",
@@ -3104,7 +3121,8 @@
     "teacher_attendance"
    ],
    "tests": [
-    "regression/attendance-writers-characterization"
+    "regression/attendance-writers-characterization",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
@@ -3429,7 +3447,8 @@
    "tests": [
     "regression/finance-permission-matrix",
     "regression/payroll-lock",
-    "regression/scope-enforcement"
+    "regression/scope-enforcement",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/PayrollLockPanel.tsx"
@@ -3454,7 +3473,8 @@
    "tests": [
     "regression/finance-permission-matrix",
     "regression/payroll-lock",
-    "regression/scope-enforcement"
+    "regression/scope-enforcement",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/PayrollLockPanel.tsx"
@@ -3477,7 +3497,8 @@
    "tablesRead": [],
    "tablesWritten": [],
    "tests": [
-    "regression/payroll-lock"
+    "regression/payroll-lock",
+    "tests/smoke"
    ],
    "frontend": []
   },
@@ -3526,7 +3547,8 @@
    "tablesWritten": [],
    "tests": [
     "regression/pagination-admin",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/hooks/useAdminBadge.ts",
@@ -3549,7 +3571,9 @@
    },
    "tablesRead": [],
    "tablesWritten": [],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/pages/AdminRequestsPage.tsx"
    ]
@@ -3570,7 +3594,9 @@
    },
    "tablesRead": [],
    "tablesWritten": [],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/pages/AdminRequestsPage.tsx"
    ]
@@ -3592,7 +3618,8 @@
    "tablesRead": [],
    "tablesWritten": [],
    "tests": [
-    "regression/tier0-money"
+    "regression/tier0-money",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/pages/AdminRequestsPage.tsx"
@@ -3614,7 +3641,9 @@
    },
    "tablesRead": [],
    "tablesWritten": [],
-   "tests": [],
+   "tests": [
+    "tests/smoke"
+   ],
    "frontend": [
     "frontend/src/pages/AdminRequestsPage.tsx"
    ]
@@ -4401,7 +4430,8 @@
     "regression/pagination-stability",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/ManagementReportBuilder.tsx",
@@ -4440,7 +4470,8 @@
     "regression/pagination-stability",
     "regression/scope-enforcement",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/ManagementReportBuilder.tsx",
@@ -4482,7 +4513,8 @@
     "regression/attendance-writers-characterization",
     "regression/pagination-stability",
     "regression/scope-enforcement",
-    "regression/supervisor-pagination"
+    "regression/supervisor-pagination",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/components/dialogs/StudentAttendanceDialog.tsx"
@@ -4517,7 +4549,8 @@
    "tests": [
     "regression/pagination-stability",
     "regression/supervisor-pagination",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarDataLoaders.ts"
@@ -4918,7 +4951,8 @@
     "regression/money-rules",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts",
@@ -4948,7 +4982,8 @@
     "regression/money-rules",
     "regression/pagination-admin",
     "regression/scope-enforcement",
-    "tests/benchmarks"
+    "tests/benchmarks",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts",
@@ -4996,7 +5031,8 @@
     "students"
    ],
    "tests": [
-    "regression/attendance-writers-characterization"
+    "regression/attendance-writers-characterization",
+    "tests/smoke"
    ],
    "frontend": [
     "frontend/src/application/useDarActionsA.ts"
