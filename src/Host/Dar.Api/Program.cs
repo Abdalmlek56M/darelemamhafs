@@ -91,7 +91,7 @@ var mediaOptions = builder.Services.AddDarMedia(builder.Configuration);
 builder.Services.AddIdentityModule(builder.Configuration, builder.Environment.IsDevelopment());
 builder.Services.AddSecretariatModule();
 builder.Services.AddFinanceModule();
-builder.Services.AddAuditingModule();
+builder.Services.AddAuditingModule(builder.Configuration);
 builder.Services.AddAcademicModule();
 builder.Services.AddAttendanceModule();
 builder.Services.AddMeetModule(builder.Configuration);

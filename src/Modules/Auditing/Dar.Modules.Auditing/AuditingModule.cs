@@ -13,7 +13,7 @@ namespace Dar.Modules.Auditing;
 /// </summary>
 public static class AuditingModule
 {
-    public static IServiceCollection AddAuditingModule(this IServiceCollection services)
+    public static IServiceCollection AddAuditingModule(this IServiceCollection services, IConfiguration? configuration = null)
     {
         services.AddScoped<AuditLogRepository>();
         services.AddScoped<ResetCandidatesRepository>();
@@ -24,6 +24,11 @@ public static class AuditingModule
         services.AddScoped<TrashPurgeExpiredService>();
         services.AddScoped<AuditRestoreHandler>();
         services.AddScoped<AuditEventHandler>();
+        if (configuration?.GetValue<bool>("Trash:AutoPurge:Enabled") == true)
+        {
+            services.AddSingleton(TrashPurgeSchedule.From(configuration.GetValue<int?>("Trash:PurgeIntervalMinutes")));
+            services.AddHostedService<TrashPurgeWorker>();
+        }
         return services;
     }
 

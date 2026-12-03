@@ -53,6 +53,7 @@ Node suites (in run order):
   parity-writes             the same write sent to the legacy host and to the new host on two cloned dar_reg_parity_* DBs: answers, rows and audit rows must match
   nginx-wave1-routes        the Wave 1 nginx switch names only routes both hosts serve, GET only (no DB)
   parity-auth               Wave 7: sign-in, session, lockout, own-password change and logout on both hosts: answers, cookie shapes, audit rows (DB)
+  auth-timing               Wave 7: unknown user vs wrong password cost the same, 30 parallel logins, lock rows consistent, on both hosts (DB)
   wave7-auth-contract       the new host keeps every legacy auth route, permission, rate limit, cookie option and Arabic message (no DB)
   nginx-wave2-routes        the Wave 2 nginx switch (reads and writes) names only routes both hosts serve per method (no DB)
   signed-in-smoke           the signed-in smoke (tests/smoke) names only routes the new host serves and holds no origin or password (no DB)
@@ -479,6 +480,7 @@ run_suite openapi-contract tests/regression/openapi-contract/run.mjs generic
 run_suite parity-live tests/parity/run-live.mjs generic
 run_parity_writes
 run_parity_writes parity-auth tests/parity/run-auth.mjs
+run_parity_writes auth-timing tests/parity/auth-timing.mjs
 run_suite nginx-wave1-routes tests/regression/nginx-wave1-routes/run.mjs generic
 run_suite nginx-wave2-routes tests/regression/nginx-wave2-routes/run.mjs generic
 run_plain_suite wave7-auth-contract "node tests/regression/wave7-auth-contract/run.mjs"
