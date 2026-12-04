@@ -16,11 +16,19 @@ import { ParityRun, report } from '../../parity/lib/parity-run.mjs';
 import { dumpSql } from '../../parity/lib/table-dump.mjs';
 import { RowNormalizer, compareTables, uuidsIn } from '../../parity/lib/row-normalizer.mjs';
 import { WriteParityRun, rowChanges, writeReport } from '../../parity/lib/write-parity.mjs';
+import { normalizeInitialLockout } from '../../parity/auth/host.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..', '..');
 const failures = [];
 const expect = (condition, message) => { if (!condition) failures.push(message); };
 const throws = (fn) => { try { fn(); return false; } catch { return true; } };
+
+const lockout = (seconds) => ({ message: `تم إيقاف محاولات الدخول مؤقتًا. أعد المحاولة بعد ${seconds} ثانية.` });
+const thirty = normalizeInitialLockout(lockout(30), 429, '30');
+const twentyNine = normalizeInitialLockout(lockout(29), 429, '29');
+expect(thirty.message === twentyNine.message, 'an initial countdown second changed parity');
+expect(normalizeInitialLockout(lockout(29), 429, '30').message === lockout(29).message, 'lockout text disagrees with Retry-After');
+expect(normalizeInitialLockout(lockout(31), 429, '31').message === lockout(31).message, 'lockout beyond its initial duration was hidden');
 
 // Normalizer: uuids by order of appearance, times, volatile keys, ignored paths.
 const a = '11111111-1111-4111-8111-111111111111';

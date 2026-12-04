@@ -5,6 +5,14 @@ import { psql } from '../../lib/index.mjs';
 import { Normalizer } from '../lib/normalize.mjs';
 
 const DAY = 86_400_000;
+const LOCKOUT_SECONDS = /^(تم إيقاف محاولات الدخول مؤقتًا\. أعد المحاولة بعد )([1-9]\d?)( ثانية\.)$/;
+
+/** Initial lockout responses can differ by a second when the hosts are checked in sequence. */
+export function normalizeInitialLockout(body, status, retryAfter) {
+  const match = status === 429 && typeof body?.message === 'string' && body.message.match(LOCKOUT_SECONDS);
+  if (!match || match[2] !== retryAfter || Number(retryAfter) > 30) return body;
+  return { ...body, message: `${match[1]}<remaining seconds>${match[3]}` };
+}
 
 /** `session`, `deleted`, `~30d` or `~8h` for the cookie's Expires / Max-Age, from the clock of the run. */
 function lifetime(attributes) {
@@ -44,7 +52,7 @@ export class AuthHost {
     try { json = JSON.parse(text); } catch { /* an empty or text body */ }
     return {
       status: response.status,
-      body: json === null ? text : this.seen.value(json),
+      body: json === null ? text : this.seen.value(normalizeInitialLockout(json, response.status, response.headers.get('retry-after'))),
       retryAfter: response.headers.has('retry-after'),
       cookies: cookies.map(cookieShape),
     };
@@ -54,7 +62,9 @@ export class AuthHost {
   rows(sinceAudit) {
     const q = (sql) => JSON.parse(psql(this.db, `SELECT coalesce(json_agg(t), '[]') FROM (${sql}) t`));
     const audit = q(`SELECT action_code, entity_type, entity_id, actor_user_id, actor_display_name, details, before_data, after_data, request_path, http_method, can_restore FROM audit_log WHERE id > ${sinceAudit} AND (action_code LIKE 'auth.%' OR action_code LIKE 'setup.%') ORDER BY id`);
-    const attempts = q(`SELECT username, failed_attempts, locked_until IS NOT NULL AS locked FROM login_attempts WHERE username LIKE 'zz_w7_%' ORDER BY username`);
+    const attempts = q(`SELECT username, failed_attempts, locked_until IS NOT NULL AS locked,
+      round(extract(epoch FROM (locked_until - last_failed_at)))::int AS lock_seconds
+      FROM login_attempts WHERE username LIKE 'zz_w7_%' ORDER BY username`);
     const users = q(`SELECT username, session_version, is_active, is_locked, split_part(password_hash, '$', 1) || '$' || split_part(password_hash, '$', 2) AS hash_format FROM app_users WHERE username LIKE 'zz_w7_%' ORDER BY username`);
     return { audit, attempts, users };
   }

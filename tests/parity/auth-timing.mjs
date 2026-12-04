@@ -5,6 +5,7 @@
 //     unlock a locked account and leave one consistent lock row.
 // Environment as run-auth.mjs. Nothing is stored: cookies live in memory only.
 import { psql, assertSafeTargets } from '../lib/index.mjs';
+import assert from 'node:assert/strict';
 import { AuthHost } from './auth/host.mjs';
 import { PASSWORD, seed } from './auth/fixture.mjs';
 
@@ -16,21 +17,42 @@ const hosts = [['legacy', 'DAR_PARITY_LEGACY_URL', 'DAR_PARITY_DB_LEGACY'], ['ne
 });
 const failures = [];
 const check = (ok, message) => { console.log(`${ok ? 'ok  ' : 'FAIL'} ${message}`); if (!ok) failures.push(message); };
-const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
+const median = (values) => {
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0 ? (sorted[middle - 1] + sorted[middle]) / 2 : sorted[middle];
+};
 const login = (h, username, password) => fetch(`${h.base}/api/auth/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ username, password }) });
-const timed = async (h, username) => { const t = process.hrtime.bigint(); const r = await login(h, username, 'definitely-wrong'); await r.text(); return Number(process.hrtime.bigint() - t) / 1e6; };
+const timed = async (h, username) => {
+  const t = process.hrtime.bigint();
+  const response = await login(h, username, 'definitely-wrong');
+  await response.text();
+  assert.equal(response.status, 401, `${h.name}: timed request must reach password verification`);
+  return Number(process.hrtime.bigint() - t) / 1e6;
+};
+
+async function timingPair(h, index) {
+  // Clear previous failures and reverse the order on every pair to balance connection and DB warm-up.
+  psql(h.db, "DELETE FROM login_attempts WHERE username LIKE 'zz_w7_%'");
+  const unknown = `zz_w7_nobody_${index}`;
+  if (index % 2 === 0) return [await timed(h, unknown), await timed(h, 'zz_w7_plain')];
+  const knownMs = await timed(h, 'zz_w7_plain');
+  return [await timed(h, unknown), knownMs];
+}
 
 for (const h of hosts) {
   seed(h.db);
-  const unknown = [], known = [];
-  for (let i = 0; i < 16; i++) {
-    // alternate, and clear the lock rows so a lock never short-circuits the measured path
-    psql(h.db, `DELETE FROM login_attempts WHERE username LIKE 'zz_w7_%'`);
-    unknown.push(await timed(h, `zz_w7_nobody_${i}`));
-    known.push(await timed(h, 'zz_w7_plain'));
+  for (let i = 0; i < 4; i++) await timingPair(h, i);
+  const unknown = [], known = [], differences = [];
+  for (let i = 0; i < 24; i++) {
+    const [unknownMs, knownMs] = await timingPair(h, i);
+    unknown.push(unknownMs);
+    known.push(knownMs);
+    differences.push((unknownMs - knownMs) / Math.max(unknownMs, knownMs));
   }
   const [mu, mk] = [median(unknown), median(known)];
-  check(Math.abs(mu - mk) / Math.max(mu, mk) < 0.35, `${h.name}: unknown user ${mu.toFixed(0)} ms vs wrong password ${mk.toFixed(0)} ms (median of 16)`);
+  const medianDifference = median(differences);
+  check(Math.abs(medianDifference) < 0.35, `${h.name}: unknown user ${mu.toFixed(0)} ms vs wrong password ${mk.toFixed(0)} ms (24 pairs; median pair difference ${(medianDifference * 100).toFixed(1)}%)`);
 
   psql(h.db, `DELETE FROM login_attempts WHERE username LIKE 'zz_w7_%'`);
   const good = await Promise.all(Array.from({ length: 30 }, () => login(h, 'zz_w7_second', PASSWORD)));
