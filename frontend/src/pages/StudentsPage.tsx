@@ -111,8 +111,8 @@ export default function StudentsPage({ ctx }: Props) {
         actions={(student) => <>
           {ctx.has('students.edit') && <button className="small-icon-button" title="تعديل" onClick={() => ctx.openStudentEdit(student)}><Pencil size={15}/></button>}
           {ctx.has('students.edit') && student.status === 'active' && <button className="small-icon-button" title="إلحاق بحلقة" onClick={() => ctx.openEnrollmentCreate(student.id, '', 0)}><BookOpen size={15}/></button>}
-          {ctx.has('students.create') && <button className="small-icon-button" title="تكرار بيانات الطالب لإنشاء سجل مستقل" aria-label={`نسخ بيانات ${student.fullName} لإنشاء سجل مستقل`} onClick={() => ctx.duplicateStudent(student)}><Copy size={15}/></button>}
-          {ctx.has('students.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل إلى سلة المهملات" onClick={() => void ctx.deleteStudent(student)}><Trash2 size={15}/></button>}
+          {ctx.has('students.create') && <button className="small-icon-button" title="تكرار بيانات الطالب لإنشاء سجل مستقل" data-card-label="نسخ البيانات" aria-label={`نسخ بيانات ${student.fullName} لإنشاء سجل مستقل`} onClick={() => ctx.duplicateStudent(student)}><Copy size={15}/></button>}
+          {ctx.has('students.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل إلى سلة المهملات" data-card-label="نقل للمهملات" onClick={() => void ctx.deleteStudent(student)}><Trash2 size={15}/></button>}
           <select className="inline-status-select" title="الانسحاب النهائي ينهي جميع التحاقات الطالب. الإيقاف الإداري لا يوقف التحاقات الحلقات." aria-label={`حالة ${student.fullName}`} value={student.status} disabled={!ctx.has('students.edit')} onChange={(event) => void ctx.changeStudentStatus(student, event.target.value as StudentStatus)}>
             {Object.entries(statusLabels).map(([value, label]) => <option value={value} key={value}>{String(label)}</option>)}
           </select>

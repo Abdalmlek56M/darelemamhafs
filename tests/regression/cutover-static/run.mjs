@@ -35,6 +35,10 @@ const code = template.replace(/^#.*$/gm, '');
 if (/server_name|\d+\.\d+\.\d+\.\d+/.test(code)) fail('the static template carries a domain or address');
 if (!/location = \/sw\.js[^\n]*no-cache, max-age=0, must-revalidate/.test(template)) fail('sw.js must be revalidated on every load');
 if (!/location \^~ \/fonts\/[^\n]*immutable/.test(template)) fail('fonts must be cached for a year');
+if (!/types\s*\{\s*application\/manifest\+json webmanifest;/.test(template)) fail('both PWA manifests must be served as application/manifest+json');
+if (!/location \^~ \/assets\/\s*\{[\s\S]*?location ~ \\.mjs\$\s*\{\s*types\s*\{\s*text\/javascript mjs;/.test(template)) {
+  fail('the PDF.js module worker under /assets/ must be served as JavaScript');
+}
 
 const out = mkdtempSync(join(tmpdir(), 'cutover-static-'));
 try {
