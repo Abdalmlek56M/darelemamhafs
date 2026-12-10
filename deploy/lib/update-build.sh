@@ -32,39 +32,49 @@ build_and_stage() {
   LEGACY_NEW="$APP_ROOT/legacy.new"
   API_NEW="$APP_ROOT/api.new"
   if [ "$SKIP_BUILD" -eq 1 ]; then
-    [ -d "$LEGACY_NEW" ] || fail "--skip-build: $LEGACY_NEW does not exist; run once without --skip-build"
+    if [ "$SINGLE_HOST" -eq 0 ]; then
+      [ -d "$LEGACY_NEW" ] || fail "--skip-build: $LEGACY_NEW does not exist; run once without --skip-build"
+    fi
     [ -d "$API_NEW" ] || fail "--skip-build: $API_NEW does not exist; run once without --skip-build"
     info "reusing prepared artifacts: $LEGACY_NEW and $API_NEW"
   else
     $SUDO install -d -m 0755 -o "$REPO_OWNER" -g "$REPO_OWNER" "$APP_ROOT"
-    if [ -e "$LEGACY_NEW" ] || [ -e "$API_NEW" ]; then
+    if [ -e "$API_NEW" ] || { [ "$SINGLE_HOST" -eq 0 ] && [ -e "$LEGACY_NEW" ]; }; then
       fail "stale $LEGACY_NEW or $API_NEW exists; remove it or rerun with --skip-build"
     fi
-    $SUDO install -d -m 0755 -o "$REPO_OWNER" -g "$REPO_OWNER" "$LEGACY_NEW"
+    [ "$SINGLE_HOST" -eq 1 ] || $SUDO install -d -m 0755 -o "$REPO_OWNER" -g "$REPO_OWNER" "$LEGACY_NEW"
     $SUDO install -d -m 0755 -o "$REPO_OWNER" -g "$REPO_OWNER" "$API_NEW"
     info "frontend: npm ci + npm run build"
     run_as_owner npm ci --prefix "$REPO_DIR/frontend" --no-audit --no-fund
     run_as_owner npm run build --prefix "$REPO_DIR/frontend"
-    info "backend: dotnet publish legacy -> $LEGACY_NEW"
-    run_as_owner dotnet publish "$REPO_DIR/backend/DarEltahfeez.Api/DarEltahfeez.Api.csproj" \
-      -c Release -o "$LEGACY_NEW" --nologo
+    if [ "$SINGLE_HOST" -eq 0 ]; then
+      info "backend: dotnet publish legacy -> $LEGACY_NEW"
+      run_as_owner dotnet publish "$REPO_DIR/backend/DarEltahfeez.Api/DarEltahfeez.Api.csproj" \
+        -c Release -o "$LEGACY_NEW" --nologo
+    fi
     info "backend: dotnet publish api -> $API_NEW"
     run_as_owner dotnet publish "$REPO_DIR/src/Host/Dar.Api/Dar.Api.csproj" \
       -c Release -o "$API_NEW" --nologo
-    info "frontend: copy dist into legacy wwwroot"
-    run_as_owner mkdir -p "$LEGACY_NEW/wwwroot"
-    run_as_owner cp -a "$REPO_DIR/frontend/dist/." "$LEGACY_NEW/wwwroot/"
-    run_as_owner tee "$LEGACY_NEW/.deploy-meta" >/dev/null <<EOF
+    run_as_owner tee "$API_NEW/.deploy-meta" >/dev/null <<EOF
 DEPLOY_STAMP=$STAMP
 DEPLOY_COMMIT=$AFTER_COMMIT
 DEPLOY_AT=$(date -Is)
 DEPLOY_BACKUP=$DUMP_FILE
 EOF
-    run_as_owner cp "$LEGACY_NEW/.deploy-meta" "$API_NEW/.deploy-meta"
+    if [ "$SINGLE_HOST" -eq 0 ]; then
+      info "frontend: copy dist into legacy wwwroot"
+      run_as_owner mkdir -p "$LEGACY_NEW/wwwroot"
+      run_as_owner cp -a "$REPO_DIR/frontend/dist/." "$LEGACY_NEW/wwwroot/"
+      run_as_owner cp "$API_NEW/.deploy-meta" "$LEGACY_NEW/.deploy-meta"
+    fi
   fi
-  [ -f "$LEGACY_NEW/DarEltahfeez.Api.dll" ] || fail "legacy publish output is missing DarEltahfeez.Api.dll"
+  if [ "$SINGLE_HOST" -eq 0 ]; then
+    [ -f "$LEGACY_NEW/DarEltahfeez.Api.dll" ] || fail "legacy publish output is missing DarEltahfeez.Api.dll"
+    [ -f "$LEGACY_NEW/wwwroot/index.html" ] || fail "frontend build output is missing index.html"
+  else
+    [ -f "$REPO_DIR/frontend/dist/index.html" ] || fail "frontend build output is missing index.html"
+  fi
   [ -f "$API_NEW/Dar.Api.dll" ] || fail "api publish output is missing Dar.Api.dll"
-  [ -f "$LEGACY_NEW/wwwroot/index.html" ] || fail "frontend build output is missing index.html"
   if [ -d "$API_NEW/database" ]; then
     info "migration files staged with the api"
   else

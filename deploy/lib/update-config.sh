@@ -20,7 +20,27 @@ APP_ROOT="${DAR_APP_ROOT:-/opt/dar/app}"
 BACKUP_DB_DIR="${DAR_BACKUP_DB_DIR:-/var/lib/dar/backups/db}"
 LOG_DIR="${DAR_LOG_DIR:-/var/log/dar}"
 STATE_DIR="${DAR_STATE_DIR:-/var/lib/dar/deploy}"
-SERVICES="dar-legacy dar-api"
+# Single-host mode (ADR-0010): once the legacy host is retired (unit disabled) Dar.Api alone serves /api and nginx serves the SPA
+# from $WEB_ROOT/current. DAR_SINGLE_HOST=0|1 overrides the detection.
+WEB_ROOT="${DAR_WEB_ROOT:-/var/lib/dar/web}"
+if [ -n "${DAR_SINGLE_HOST:-}" ]; then
+  SINGLE_HOST="$DAR_SINGLE_HOST"
+elif systemctl is-enabled --quiet dar-legacy.service 2>/dev/null; then
+  SINGLE_HOST=0
+else
+  SINGLE_HOST=1
+fi
+if [ "$SINGLE_HOST" -eq 1 ]; then
+  SERVICES="dar-api"
+  SVC_UNITS="dar-api.service"
+  APP_PORT_CHECKS="5081"
+else
+  SERVICES="dar-legacy dar-api"
+  SVC_UNITS="dar-legacy.service dar-api.service"
+  APP_PORT_CHECKS="5080 5081"
+fi
+OLD_WEB=""
+WEB_SWAPPED=0
 # Single concurrent deploy: a non-blocking flock on this file. It is group-writable
 # for the repository owner so the deploy user can take it without root rights.
 LOCK_FILE="${DAR_DEPLOY_LOCK_FILE:-$STATE_DIR/update.lock}"

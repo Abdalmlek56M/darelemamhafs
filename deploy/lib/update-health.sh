@@ -49,16 +49,32 @@ smoke_all() {
     if ! check_http "$label" "$url"; then
       failures=$((failures + 1))
     fi
-  done <<'SMOKE'
-legacy health|http://127.0.0.1:5080/health/ready
-api health|http://127.0.0.1:5081/health/ready
-home page|http://127.0.0.1:5080/
-management page|http://127.0.0.1:5080/management
-teacher portal|http://127.0.0.1:5080/teacher
-supervisor portal|http://127.0.0.1:5080/supervisor
-api ping|http://127.0.0.1:5081/api/v1/ping
-SMOKE
+  done < <(smoke_targets)
+  if [ "$SINGLE_HOST" -eq 1 ] && [ ! -f "$WEB_ROOT/current/index.html" ]; then
+    printf '    smoke FAIL SPA index.html missing under %s/current\n' "$WEB_ROOT" >&2
+    failures=$((failures + 1))
+  fi
   [ "$failures" -eq 0 ]
+}
+
+# One "label|url" line per smoke target for the active mode (single-host has no 5080 and no SPA on the app port).
+smoke_targets() {
+  if [ "$SINGLE_HOST" -eq 1 ]; then
+    printf '%s\n' 'api health|http://127.0.0.1:5081/health/ready' 'api ping|http://127.0.0.1:5081/api/v1/ping'
+    return 0
+  fi
+  printf '%s\n' 'legacy health|http://127.0.0.1:5080/health/ready' 'api health|http://127.0.0.1:5081/health/ready' \
+    'home page|http://127.0.0.1:5080/' 'management page|http://127.0.0.1:5080/management' \
+    'teacher portal|http://127.0.0.1:5080/teacher' 'supervisor portal|http://127.0.0.1:5080/supervisor' \
+    'api ping|http://127.0.0.1:5081/api/v1/ping'
+}
+
+# Ready on every app port of the active mode.
+wait_all_ready() {
+  local port
+  for port in $APP_PORT_CHECKS; do
+    wait_ready "http://127.0.0.1:$port/health/ready" || return 1
+  done
 }
 
 wait_meet_bot_active() {
@@ -142,6 +158,8 @@ smoke_login_and_money_read() {
   *) warn "$SMOKE_ENV_FILE permissions are $mode, expected 600/640" ;;
   esac
   step "Post-deploy smoke: real login + money read"
+  local SMOKE_PORT=5080
+  [ "$SINGLE_HOST" -eq 1 ] && SMOKE_PORT=5081
   local jar resp payload code month body_head
   jar="$(mktemp)"
   resp="$(mktemp)"
@@ -152,7 +170,7 @@ smoke_login_and_money_read() {
 
   code="$(curl -sS -o "$resp" -w '%{http_code}' -c "$jar" -b "$jar" \
     -H 'Content-Type: application/json' --data @"$payload" --max-time 20 \
-    "http://127.0.0.1:5080/api/auth/login" 2>/dev/null || true)"
+    "http://127.0.0.1:${SMOKE_PORT}/api/auth/login" 2>/dev/null || true)"
   rm -f -- "$payload"
   unset SMOKE_PASSWORD
   case "$code" in
@@ -173,7 +191,7 @@ smoke_login_and_money_read() {
 
   month="$(date +%Y-%m)"
   code="$(curl -sS -o "$resp" -w '%{http_code}' -b "$jar" --max-time 20 \
-    "http://127.0.0.1:5080/api/collections?month=$month" 2>/dev/null || true)"
+    "http://127.0.0.1:${SMOKE_PORT}/api/collections?month=$month" 2>/dev/null || true)"
   body_head="$(head -c 1 "$resp" 2>/dev/null || true)"
   rm -f -- "$jar"
   case "$code" in
@@ -203,7 +221,7 @@ smoke_login_and_money_read() {
 restart_and_smoke() {
   step "Restart services and smoke"
   start_services
-  if ! wait_ready "http://127.0.0.1:5080/health/ready" || ! wait_ready "http://127.0.0.1:5081/health/ready"; then
+  if ! wait_all_ready; then
     warn "services did not become ready after the swap"
     rollback_binaries
     fail "new binaries failed the readiness check; binaries rolled back automatically"

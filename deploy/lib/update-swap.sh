@@ -14,23 +14,27 @@ stop_services() {
   if [ "$MEET_BOT_ENABLED" -eq 1 ]; then
     $SUDO systemctl stop "$MEET_BOT_SERVICE" || true
   fi
-  $SUDO systemctl stop dar-legacy.service dar-api.service || true
+  # shellcheck disable=SC2086
+  $SUDO systemctl stop $SVC_UNITS || true
 }
 
 start_services() {
-  $SUDO systemctl start dar-legacy.service dar-api.service || true
+  # shellcheck disable=SC2086
+  $SUDO systemctl start $SVC_UNITS || true
   if [ "$MEET_BOT_ENABLED" -eq 1 ]; then
     $SUDO systemctl start "$MEET_BOT_SERVICE" || true
   fi
-  if $SUDO systemctl is-active --quiet dar-legacy.service && $SUDO systemctl is-active --quiet dar-api.service; then
-    SERVICES_STOPPED=0
-  fi
+  local unit all_active=1
+  for unit in $SVC_UNITS; do
+    $SUDO systemctl is-active --quiet "$unit" || all_active=0
+  done
+  [ "$all_active" -eq 1 ] && SERVICES_STOPPED=0
 }
 
 swap_binaries() {
   step "Swap binaries"
   $SUDO install -d -m 0755 -o dar -g dar "$APP_ROOT"
-  if [ -d "$APP_ROOT/legacy" ]; then
+  if [ "$SINGLE_HOST" -eq 0 ] && [ -d "$APP_ROOT/legacy" ]; then
     OLD_LEGACY="$APP_ROOT/legacy.old.$STAMP"
     $SUDO mv "$APP_ROOT/legacy" "$OLD_LEGACY"
     info "previous legacy kept at $OLD_LEGACY"
@@ -40,14 +44,16 @@ swap_binaries() {
     $SUDO mv "$APP_ROOT/api" "$OLD_API"
     info "previous api kept at $OLD_API"
   fi
-  if ! $SUDO mv "$APP_ROOT/legacy.new" "$APP_ROOT/legacy"; then
+  if [ "$SINGLE_HOST" -eq 0 ] && ! $SUDO mv "$APP_ROOT/legacy.new" "$APP_ROOT/legacy"; then
     if [ -n "$OLD_LEGACY" ] && [ -d "$OLD_LEGACY" ]; then
       $SUDO mv "$OLD_LEGACY" "$APP_ROOT/legacy" || true
     fi
     fail "could not move the new legacy binaries into place"
   fi
   if ! $SUDO mv "$APP_ROOT/api.new" "$APP_ROOT/api"; then
-    $SUDO mv "$APP_ROOT/legacy" "$APP_ROOT/legacy.failed.$STAMP" || true
+    if [ "$SINGLE_HOST" -eq 0 ]; then
+      $SUDO mv "$APP_ROOT/legacy" "$APP_ROOT/legacy.failed.$STAMP" || true
+    fi
     if [ -n "$OLD_LEGACY" ] && [ -d "$OLD_LEGACY" ]; then
       $SUDO mv "$OLD_LEGACY" "$APP_ROOT/legacy" || true
     fi
@@ -56,9 +62,27 @@ swap_binaries() {
     fi
     fail "could not move the new api binaries into place"
   fi
-  $SUDO chown -R dar:dar "$APP_ROOT/legacy" "$APP_ROOT/api"
+  if [ "$SINGLE_HOST" -eq 1 ]; then
+    $SUDO chown -R dar:dar "$APP_ROOT/api"
+    publish_spa
+  else
+    $SUDO chown -R dar:dar "$APP_ROOT/legacy" "$APP_ROOT/api"
+  fi
   swap_meet_bot
   SWAPPED=1
+}
+
+# Single-host: nginx serves the SPA from $WEB_ROOT/current (same layout as the cutover kit). A new stamp directory is
+# copied first and only then is the symlink flipped, so a failed copy never changes what visitors get.
+publish_spa() {
+  local dist="$REPO_DIR/frontend/dist"
+  [ -f "$dist/index.html" ] || fail "frontend build output is missing index.html"
+  $SUDO install -d -m 0755 "$WEB_ROOT"
+  $SUDO cp -a "$dist" "$WEB_ROOT/$STAMP"
+  OLD_WEB="$(readlink "$WEB_ROOT/current" 2>/dev/null || true)"
+  $SUDO ln -sfn "$WEB_ROOT/$STAMP" "$WEB_ROOT/current"
+  WEB_SWAPPED=1
+  info "SPA published at $WEB_ROOT/$STAMP (previous: ${OLD_WEB:-none})"
 }
 
 swap_meet_bot() {
