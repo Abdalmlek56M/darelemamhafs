@@ -29,6 +29,7 @@ whose owner decision is not recorded — do not invent it).
 | [0007](0007-meet-recording-architecture.md) | Google Meet recording/live architecture | Accepted — partially implemented (3.0/3.1; bot 3.2+) | 22 Nov 2026 | migrations 026/036/038, `src/Modules/Meet`, recorder bot |
 | [0008](0008-slim-admin-cookie.md) | Slim admin cookie: permissions read from DB per request | Accepted — implemented (B7) | 27 Nov 2026 | `SlimAdminCookieTicketDataFormat.cs`, `tests/regression/b7-cookie-size` |
 | [0009](0009-enrollment-status-history-fk.md) | Enrollment status history: derived FK is `ON DELETE CASCADE` + cascade-aware append-only guard, `source_audit_id` stays `RESTRICT` (audit never pruned), migration split into 039a/039b and measured lock/runtime | Accepted — implemented (batch 3) | 27 Nov 2026 | `database/039a_*.sql`, `database/039b_*.sql`, `tests/regression/tier2-history`, `tests/regression/tier2-history-fk` |
+| [0011](0011-school-assistant-embed.md) | School assistant inside the Dar site: signed server-to-server, read-only | Accepted — partially implemented | 10 Dec 2026 | `src/Host/Dar.Api/Features/Assistant`, `src/Common/Dar.Common/Assistant/AssistantSigner.cs` |
 
 > `../02-architecture.md` §9 keeps a broader decision log (items #1–#33, including rejected
 > options). Only decisions with architecture-level trade-offs become ADR files.

@@ -1,6 +1,7 @@
 using Dar.Common.Media;
 using System.Net;
 using System.Threading.RateLimiting;
+using Dar.Api.Features.Assistant;
 using Dar.Api.Features.Health;
 using Dar.Api.Features.System.MigrateDatabase;
 using Dar.Api.Features.System.NotificationSync;
@@ -98,6 +99,7 @@ builder.Services.AddMeetModule(builder.Configuration);
 builder.Services.AddScoped<Dar.Api.Features.System.Retention.DataRetentionService>();
 builder.Services.AddHostedService<Dar.Api.Features.System.Retention.DataRetentionWorker>();
 builder.Services.AddHostedService<NotificationSyncService>();
+builder.Services.AddHttpClient();
 
 var app = builder.Build();
 app.CheckDarMediaRoot(mediaOptions);
@@ -126,6 +128,7 @@ app.MapAcademicEndpoints();
 app.MapAttendanceEndpoints();
 app.MapTeachingEndpoints();
 app.MapMeetEndpoints();
+app.MapAssistantEndpoints();
 
 app.MapGet("/api/v1/ping", () => Results.Ok(new
 {
