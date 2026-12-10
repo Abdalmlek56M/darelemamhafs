@@ -14,7 +14,9 @@ cleanup_retention() {
   local component
   local count
   local path
-  for component in legacy api; do
+  local components="legacy api"
+  [ "$SINGLE_HOST" -eq 1 ] && components="api"
+  for component in $components; do
     count=0
     while IFS= read -r path; do
       [ -n "$path" ] || continue
@@ -34,6 +36,20 @@ cleanup_retention() {
       fi
     done < <(find "$APP_ROOT" -maxdepth 1 -type d -name "$component.failed.*" -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-)
   done
+  if [ "$SINGLE_HOST" -eq 1 ] && [ -d "$WEB_ROOT" ]; then
+    # Keep the five newest published SPA stamps; never the one `current` points at.
+    local keep_current
+    keep_current="$(readlink "$WEB_ROOT/current" 2>/dev/null || true)"
+    count=0
+    while IFS= read -r path; do
+      [ -n "$path" ] || continue
+      count=$((count + 1))
+      if [ "$count" -gt 5 ] && [ "$path" != "$keep_current" ]; then
+        $SUDO rm -rf -- "$path"
+        info "removed old SPA copy: $path"
+      fi
+    done < <(find "$WEB_ROOT" -mindepth 1 -maxdepth 1 -type d -printf '%T@ %p\n' 2>/dev/null | sort -rn | cut -d' ' -f2-)
+  fi
   if [ "$MEET_BOT_ENABLED" -eq 1 ]; then
     local bot_parent
     bot_parent="$(dirname -- "$MEET_BOT_DIR")"

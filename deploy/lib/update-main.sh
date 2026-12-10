@@ -37,6 +37,7 @@ print_plan() {
   echo "  migration     : $(find "$REPO_DIR/database" -maxdepth 1 -type f -name '*.sql' | wc -l | tr -d ' ') files in repository"
   echo "  planned steps :"
   echo "    1. single-deploy flock on $LOCK_FILE"
+  if [ "$SINGLE_HOST" -eq 1 ]; then echo "  mode          : single-host (Dar.Api only; SPA published to $WEB_ROOT/current)"; else echo "  mode          : two-host (legacy + Dar.Api)"; fi
   echo "    2. preflight (deploy/preflight.sh)"
   echo "    3. database backup -> $BACKUP_DB_DIR/dar-pre-deploy-$STAMP.dump (+sha256)"
   echo "    4. git pull --ff-only"

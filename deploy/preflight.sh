@@ -185,8 +185,15 @@ if command -v node >/dev/null 2>&1; then
   fi
 fi
 
+# Single-host mode (ADR-0010): the legacy unit is disabled once Dar.Api serves everything. DAR_SINGLE_HOST=0|1 overrides.
+if [ -n "${DAR_SINGLE_HOST:-}" ]; then SINGLE_HOST="$DAR_SINGLE_HOST"
+elif $SUDO systemctl is-enabled --quiet dar-legacy.service 2>/dev/null; then SINGLE_HOST=0
+else SINGLE_HOST=1; fi
+SERVICE_LIST="nginx postgresql dar-legacy dar-api"
+[ "$SINGLE_HOST" -eq 1 ] && SERVICE_LIST="nginx postgresql dar-api"
+
 section "Services"
-for service in nginx postgresql dar-legacy dar-api; do
+for service in $SERVICE_LIST; do
   if $SUDO systemctl is-active --quiet "$service" 2>/dev/null; then
     ok "$service is active"
   else
@@ -209,7 +216,7 @@ check_health() {
     soft "$label failed ($url)"
   fi
 }
-check_health "http://127.0.0.1:5080/health/ready" "dar-legacy /health/ready"
+[ "$SINGLE_HOST" -eq 1 ] || check_health "http://127.0.0.1:5080/health/ready" "dar-legacy /health/ready"
 check_health "http://127.0.0.1:5081/health/ready" "dar-api /health/ready"
 check_health "http://127.0.0.1:5081/api/v1/ping" "dar-api /api/v1/ping"
 
@@ -296,7 +303,9 @@ else
 fi
 
 section "Published binaries"
-if [ -f "$APP_ROOT/legacy/DarEltahfeez.Api.dll" ]; then
+if [ "$SINGLE_HOST" -eq 1 ]; then
+  ok "single-host mode: legacy binary not required"
+elif [ -f "$APP_ROOT/legacy/DarEltahfeez.Api.dll" ]; then
   ok "dar-legacy binary present"
 else
   soft "dar-legacy binary missing at $APP_ROOT/legacy"
@@ -306,10 +315,12 @@ if [ -f "$APP_ROOT/api/Dar.Api.dll" ]; then
 else
   soft "dar-api binary missing at $APP_ROOT/api"
 fi
-if [ -f "$APP_ROOT/legacy/wwwroot/index.html" ]; then
-  ok "admin SPA build present in wwwroot"
+SPA_INDEX="$APP_ROOT/legacy/wwwroot/index.html"
+[ "$SINGLE_HOST" -eq 1 ] && SPA_INDEX="${DAR_WEB_ROOT:-/var/lib/dar/web}/current/index.html"
+if [ -f "$SPA_INDEX" ]; then
+  ok "admin SPA build present ($SPA_INDEX)"
 else
-  warn "admin SPA build is missing from $APP_ROOT/legacy/wwwroot"
+  warn "admin SPA build is missing ($SPA_INDEX)"
 fi
 
 section "Summary"
