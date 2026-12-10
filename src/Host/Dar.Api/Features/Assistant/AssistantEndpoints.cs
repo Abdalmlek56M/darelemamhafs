@@ -1,6 +1,8 @@
 using System.Text;
 using System.Text.Json;
 using Dar.Common.Assistant;
+using Dar.Modules.Attendance.Persistence;
+using Dar.Modules.Finance.Persistence;
 
 namespace Dar.Api.Features.Assistant;
 
@@ -19,7 +21,7 @@ public static class AssistantEndpoints
     }
 
     private static async Task<IResult> AskAsync(AssistantAskRequest request, HttpContext http, IConfiguration config,
-        IHttpClientFactory clients, CancellationToken ct)
+        IHttpClientFactory clients, StudentAttendanceReadRepository attendance, CollectionsRepository collections, CancellationToken ct)
     {
         var baseUrl = config["Assistant:BaseUrl"];
         var secret = config["Assistant:Secret"];
@@ -33,7 +35,8 @@ public static class AssistantEndpoints
 
         var name = http.User.FindFirst("display_name")?.Value ?? http.User.Identity?.Name ?? "";
         var history = (request.History ?? []).TakeLast(6).Select(t => new { from = t.From == "assistant" ? "assistant" : "user", text = (t.Text ?? "")[..Math.Min((t.Text ?? "").Length, 1500)] });
-        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name }, question, history });
+        var context = await AssistantContext.BuildAsync(http.User, attendance, collections, ct);
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name }, question, history, context });
 
         const string path = "/embed/ask";
         var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(global::System.Globalization.CultureInfo.InvariantCulture);
