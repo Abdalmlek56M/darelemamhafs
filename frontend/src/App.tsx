@@ -15,6 +15,8 @@ import PersonalReminderCenter from './components/common/PersonalReminderCenter'
 import LazyBoundary from './components/common/LazyBoundary'
 import DialogErrorBoundary from './components/common/DialogErrorBoundary'
 import AdminMobileNav from './components/layout/AdminMobileNav'
+import { canUseAssistant } from './lib/assistantChat'
+const AssistantDrawer = lazy(() => import('./components/assistant/AssistantDrawer'))
 import { useAdminBadge } from './hooks/useAdminBadge'
 import { request } from './services/apiClient'
 import { useUrlTabSync } from './lib/urlTab'
@@ -122,6 +124,8 @@ function AdminShell() {
     </main>
 
     {visiblePages.length > 0 && <AdminMobileNav pages={visiblePages} page={page} waiting={{ requests: waiting.requests, notifications: waiting.notifications }} account={{ displayName: session.displayName, username: session.username, avatarUrl: avatarAvailable ? '/api/auth/profile/avatar?v=' + avatarVersion : null, initial: session.displayName.slice(0, 1), theme }} onNavigate={navigate} onAvatarError={() => setAvatarAvailable(false)} onPassword={() => setPasswordDialogOpen(true)} onTheme={() => setTheme(theme === 'dark' ? 'light' : 'dark')} onLogout={() => void logout()} />}
+
+    {canUseAssistant(has) && <LazyBoundary label="" page="المساعد" onHome={() => navigate('dashboard')}><AssistantDrawer /></LazyBoundary>}
 
     <DialogErrorBoundary page={currentTitle || 'لوحة الإدارة'} onHome={() => navigate('dashboard')}>
     {ZZErrorBomb && <ZZErrorBomb scope="dialog" />}
