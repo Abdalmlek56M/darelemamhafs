@@ -23,6 +23,13 @@ public static class AssistantEndpoints
         return app;
     }
 
+    // One visitor address may ask 25 questions and send 15 voice phrases (plus 200 live previews) per Cairo day, so a single address
+    // can never use up the assistant's shared public allowance. Signed-in users are not counted here (they have their own per-minute limit).
+    private static readonly DailyCap VisitorAsks = new(25), VisitorVoice = new(15), VisitorPreviews = new(200);
+    private static string Visitor(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    private static IResult DailyLimit() =>
+        Results.Json(new { message = "وصلت للحد اليومي للأسئلة. جرّب بكرة، أو تواصل مع الإدارة مباشرة." }, statusCode: StatusCodes.Status429TooManyRequests);
+
     private static readonly string[] Surfaces = ["home", "login", "portal", "teacher", "supervisor", "admin"];
 
     private static async Task<IResult> AskAsync(AssistantAskRequest request, HttpContext http, IConfiguration config,
@@ -39,6 +46,7 @@ public static class AssistantEndpoints
         var question = request.Question?.Trim();
         if (string.IsNullOrEmpty(question) || question.Length > maxQuestion)
             return Results.BadRequest(new { message = $"اكتب سؤالًا لا يزيد عن {maxQuestion} حرف." });
+        if (tier == "public" && !VisitorAsks.Allow(Visitor(http), DateTimeOffset.UtcNow)) return DailyLimit();
         var surface = Surfaces.Contains(request.Surface) ? request.Surface : null;
 
         var name = http.User.FindFirst("display_name")?.Value ?? http.User.Identity?.Name ?? "";
@@ -64,6 +72,7 @@ public static class AssistantEndpoints
         if (string.IsNullOrEmpty(request.Audio) || request.Audio.Length > 3_400_000)
             return Results.BadRequest(new { message = "التسجيل غير صالح." });
         var tier = AssistantTier.Of(http.User);
+        if (tier == "public" && !(request.Interim == true ? VisitorPreviews : VisitorVoice).Allow(Visitor(http), DateTimeOffset.UtcNow)) return DailyLimit();
         var name = tier == "public" ? "" : http.User.FindFirst("display_name")?.Value ?? http.User.Identity?.Name ?? "";
         var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name, tier }, audio = request.Audio, interim = request.Interim == true });
         return await ForwardAsync(root, secret, "/embed/transcribe", body, TimeSpan.FromSeconds(60), clients, ct);
