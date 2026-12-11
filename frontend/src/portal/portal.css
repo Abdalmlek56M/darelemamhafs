@@ -6,7 +6,7 @@
 .portal-top > div { flex: 1; min-width: 0; }
 .portal-top small { color: var(--muted); font-size: 12px; }
 .portal-top h1 { margin: 0; font-size: 18px; overflow-wrap: anywhere; }
-.portal-mark { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; color: #06201c; background: linear-gradient(140deg, var(--accent), var(--accent-2)); }
+.portal-mark { width: 44px; height: 44px; flex: none; border-radius: 14px; display: grid; place-items: center; color: var(--on-accent); background: linear-gradient(140deg, var(--accent), var(--accent-2)); }
 .portal-icon { width: 48px; height: 48px; flex: none; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--text); display: grid; place-items: center; cursor: pointer; }
 .portal-main { max-width: 760px; margin: 0 auto; padding: 18px clamp(16px, 5vw, 24px); display: grid; gap: 16px; }
 @media (min-width: 900px) { .portal-main { max-width: 1040px; grid-template-columns: 1.3fr 1fr; align-items: start; } .portal-live { grid-column: 1 / -1; } }
@@ -21,7 +21,7 @@
 .portal-lock { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
 .portal-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; border-radius: 14px; border: 0; background: #16a34a; color: #fff; font: 800 15px var(--font-ui); text-decoration: none; cursor: pointer; }
 .portal-btn.secondary { background: transparent; color: var(--text); border: 1px solid var(--line); }
-.portal-help .portal-btn, .portal-form .portal-btn { background: var(--accent); color: #06201c; }
+.portal-help .portal-btn, .portal-form .portal-btn { background: var(--accent); color: var(--on-accent); }
 .portal-form .portal-btn.secondary, .portal-btn.secondary { background: transparent; color: var(--text); }
 .portal-btn:disabled { opacity: .6; cursor: progress; }
 .portal-btn:focus-visible, .portal-icon:focus-visible, .portal-form input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
@@ -57,5 +57,5 @@
 .portal-goal-add > div { display: flex; gap: 8px; flex-wrap: wrap; }
 .portal-goal-add input { flex: 1 1 180px; min-height: 48px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 16px var(--font-ui); }
 .portal-goal-add input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
-.portal-goals .portal-btn { background: var(--accent); color: #06201c; }
+.portal-goals .portal-btn { background: var(--accent); color: var(--on-accent); }
 .portal-fine { margin: 10px 0 0; color: var(--muted); font-size: 12px; }

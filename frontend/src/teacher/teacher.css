@@ -54,7 +54,7 @@
   font: inherit; font-size: 12px; font-weight: 800;
   -webkit-tap-highlight-color: transparent;
 }
-.t-primary { border: 0; background: var(--accent); color: #06201c; box-shadow: 0 12px 30px rgba(113, 213, 192, .14); }
+.t-primary { border: 0; background: var(--accent); color: var(--on-accent); box-shadow: 0 12px 30px rgba(113, 213, 192, .14); }
 .t-primary:disabled { opacity: .55; box-shadow: none; }
 .t-danger { background: #ff8a8a; color: #2a0808; }
 .t-full { width: 100%; }
@@ -179,7 +179,7 @@
 .t-login { min-height: 100%; display: grid; place-items: center; padding: 18px; }
 .t-login-card { width: min(100%, 420px); border: 1px solid var(--line); border-radius: 24px; background: rgba(17, 27, 44, .78); box-shadow: var(--shadow); padding: 24px 20px; display: flex; flex-direction: column; gap: 8px; }
 .t-login-card h1 { margin: 0; font-size: 24px; }
-.t-brand-mark { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 15px; background: linear-gradient(140deg, var(--accent), var(--accent-2)); color: #07121e; }
+.t-brand-mark { width: 48px; height: 48px; display: grid; place-items: center; border-radius: 15px; background: linear-gradient(140deg, var(--accent), var(--accent-2)); color: var(--on-accent); }
 .t-form { display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
 .t-form label { display: flex; flex-direction: column; gap: 5px; font-size: 12px; color: var(--muted); }
 .t-form input { min-height: 44px; border: 1px solid var(--line); border-radius: 12px; background: #0a1320; color: var(--text); padding: 9px 11px; font: inherit; font-size: 12px; outline: none; }

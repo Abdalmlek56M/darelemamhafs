@@ -37,7 +37,7 @@ import { parseMoneyInput } from '../lib/money'
 
 export function useDarApplicationState() {
 
-  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('dar-theme') as Theme) || 'dark')
+  const [theme, setTheme] = useState<Theme>(() => (localStorage.getItem('dar-theme') as Theme) || 'light')
   const [gate, setGate] = useState<Gate>('checking')
   const [branding, setBranding] = useState<Branding>(() => ({ ...defaultBranding, brandName: localStorage.getItem('dar-brand-name') || defaultBranding.brandName }))
   const [avatarVersion, setAvatarVersion] = useState(0)

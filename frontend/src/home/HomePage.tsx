@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, LogIn } from 'lucide-react'
+import { BookOpen, LogIn, MessageCircle } from 'lucide-react'
 import SocialLinks from '../components/common/SocialLinks'
+import { t } from '../i18n'
 import HomeLiveNow from './HomeLiveNow'
-import { FaqSection, PortalsSection, ProgramsSection, StepsSection } from './HomeSections'
+import { AboutSection, EnrolBand, FaqSection, LevelsSection, PortalsSection, ProgramsSection, SoonSection, StatsSection, StepsSection, TrustStrip } from './HomeSections'
+import { portals } from './homeContent'
 import './home.css'
+import './home-academy.css'
 
 type Branding = {
   brandName: string
@@ -25,44 +28,73 @@ export default function HomePage() {
       .catch(() => setBranding(fallback))
   }, [])
 
+  const enrol = branding.whatsappUrl
   return (
     <div className="home-page" dir="rtl">
       <header className="home-nav">
         <a className="home-brand" href="/">
           <span className="home-logo">{branding.logoDataUrl ? <img src={branding.logoDataUrl} alt="" /> : <BookOpen size={24} />}</span>
-          <span><strong>{branding.brandName}</strong><small>دار تحفيظ القرآن الكريم</small></span>
+          <span><strong>{branding.brandName}</strong><small>{t('login.brandTag')}</small></span>
         </a>
-        <nav aria-label="التنقل الرئيسي">
-          <a href="#portals">البوابات</a>
-          <a href="#about">البرامج</a>
-          <a href="#start">كيف تبدأ</a>
-          <a href="#live">مباشر الآن</a>
-          <a href="#faq">أسئلة</a>
-          <a className="home-login-link" href="/login"><LogIn size={15} aria-hidden="true" /> تسجيل الدخول</a>
+        <nav aria-label={t('home.nav.about')}>
+          <a href="#about">{t('home.nav.about')}</a>
+          <a href="#programs">{t('home.nav.programs')}</a>
+          <a href="#levels">{t('home.nav.levels')}</a>
+          <a href="#portals">{t('home.nav.portals')}</a>
+          <a href="#start">{t('home.nav.start')}</a>
+          <a href="#contact">{t('home.nav.contact')}</a>
+          <a className="home-login-link" href="/login"><LogIn size={15} aria-hidden="true" /> {t('home.nav.login')}</a>
         </nav>
       </header>
 
       <main className="home-main">
         <section className="home-hero">
-          <p className="home-verse">﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾</p>
-          <h1>{branding.brandName}<em>لتعليم القرآن الكريم والتجويد</em></h1>
-          <p>بيئة تعليمية منظمة تجمع حلقات التحفيظ الفردية والجماعية، ومتابعة الحضور والالتزام اليومي للطلاب والمعلمات والمشرفات.</p>
+          <p className="home-verse">{t('home.hero.verse')}</p>
+          <h1>{branding.brandName}<em>{t('home.hero.subtitle')}</em></h1>
+          <p>{t('home.hero.text')}</p>
           <div className="home-actions">
-            <a className="home-primary" href="/login"><LogIn size={18} aria-hidden="true" /> تسجيل الدخول</a>
-            <a className="home-secondary" href="#portals">اختر بوابتك</a>
+            {enrol
+              ? <a className="home-primary" href={enrol} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> {t('home.hero.cta')}</a>
+              : <a className="home-primary" href="#start">{t('home.hero.cta')}</a>}
+            <a className="home-secondary" href="/login"><LogIn size={18} aria-hidden="true" /> {t('home.hero.ctaLogin')}</a>
           </div>
         </section>
 
-        <PortalsSection />
+        <TrustStrip />
+        <AboutSection />
         <ProgramsSection />
-        <StepsSection contactUrl={branding.whatsappUrl} />
+        <LevelsSection />
+        <StatsSection />
+        <PortalsSection />
+        <StepsSection contactUrl={enrol} />
+        <EnrolBand contactUrl={enrol} />
         <HomeLiveNow />
+        <section className="home-two-soon">
+          <SoonSection id="voices" title={t('home.voices.title')} text={t('home.voices.soon')} />
+          <SoonSection id="gallery" title={t('home.gallery.title')} text={t('home.gallery.soon')} />
+        </section>
         <FaqSection />
       </main>
 
-      <footer className="home-footer">
-        <SocialLinks branding={branding} />
-        <span>© 2026 {branding.brandName} — جميع الحقوق محفوظة</span>
+      <footer className="home-footer" id="contact">
+        <div className="home-footer-grid">
+          <div>
+            <strong>{branding.brandName}</strong>
+            <p>{t('home.contact.text')}</p>
+            {enrol ? <a className="home-primary" href={enrol} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> {t('home.contact.whatsapp')}</a> : <p className="home-placeholder">{t('home.contact.noChannel')}</p>}
+            <SocialLinks branding={branding} />
+          </div>
+          <nav aria-label={t('home.footer.links')}>
+            <strong>{t('home.footer.links')}</strong>
+            <a href="#about">{t('home.nav.about')}</a><a href="#programs">{t('home.nav.programs')}</a><a href="#levels">{t('home.nav.levels')}</a><a href="#start">{t('home.nav.start')}</a><a href="#faq">{t('home.faq.title')}</a>
+          </nav>
+          <nav aria-label={t('home.footer.portals')}>
+            <strong>{t('home.footer.portals')}</strong>
+            {portals().map((p) => <a key={p.id} href={p.href}>{p.title}</a>)}
+            <a href="/login">{t('home.nav.login')}</a>
+          </nav>
+        </div>
+        <span className="home-rights">{t('home.footer.rights', { brand: branding.brandName })}</span>
       </footer>
     </div>
   )

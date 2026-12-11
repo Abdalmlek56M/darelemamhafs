@@ -27,7 +27,7 @@
   overflow-y: auto;
 }
 .sup-brand { display: flex; align-items: center; gap: 10px; padding: 4px 6px 12px; border-bottom: 1px solid var(--line); }
-.sup-brand-mark { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 13px; color: #07131a; background: linear-gradient(140deg, var(--accent), #8c9dff); box-shadow: 0 8px 22px rgba(113, 213, 192, .18); }
+.sup-brand-mark { width: 40px; height: 40px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 13px; color: var(--on-accent); background: linear-gradient(140deg, var(--accent), #8c9dff); box-shadow: 0 8px 22px rgba(113, 213, 192, .18); }
 .sup-brand strong { display: block; font-size: 14px; }
 .sup-brand small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 

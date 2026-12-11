@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import LazyBoundary from './components/common/LazyBoundary'
 import RootErrorBoundary from './components/common/RootErrorBoundary'
 import { reportUiError } from './lib/errorReporting'
+import { initLocale } from './i18n'
 import './styles/index.css'
 
 const AdminApp = lazy(() => import('./App'))
@@ -12,7 +13,13 @@ const MemberPortalComingSoonPage = lazy(() => import('./pages/MemberPortalComing
 const MeetingRoomPage = lazy(() => import('./room/MeetingRoomPage'))
 const TeacherApp = lazy(() => import('./teacher/TeacherApp'))
 const ZZErrorBomb = import.meta.env.VITE_ZZ_TEST_ERRORS === '1' ? lazy(() => import('./test/ErrorBomb')) : null
+initLocale() // Arabic (rtl) today; English is scaffolded only (src/i18n)
 const path = window.location.pathname
+// White (light) is the base look everywhere. A person who picked dark in the admin keeps it; the meeting room stays dark by design.
+try {
+  const saved = localStorage.getItem('dar-theme')
+  document.documentElement.dataset.theme = path === '/room' || path.startsWith('/room/') ? 'dark' : saved === 'dark' ? 'dark' : 'light'
+} catch { document.documentElement.dataset.theme = 'light' }
 const isHome = path === '/' || path === '/home'
 const isLogin = path === '/login' || path === '/login/'
 const isPortal = path === '/portal' || path.startsWith('/portal/')

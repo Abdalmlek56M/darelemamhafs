@@ -1,29 +1,24 @@
-import { BookOpen, CalendarCheck, GraduationCap, HeartHandshake, Smartphone, Users, UserRound, ShieldCheck, type LucideIcon } from 'lucide-react'
+import { BookOpen, CalendarCheck, GraduationCap, HeartHandshake, Smartphone, Users, UserRound, ShieldCheck, ClipboardCheck, Repeat, Mic, LineChart, type LucideIcon } from 'lucide-react'
+import { t, type MessageKey } from '../i18n'
 
-/** Home page copy. Only general facts about how the platform works: no fees, times or promises the administration has not published. */
+/** Home page content. Text comes from the i18n catalog; only general facts about the platform (no fees, times, counts or promises the administration has not published). */
 export type Portal = { id: string; title: string; text: string; href: string; Icon: LucideIcon }
+type Entry = { Icon: LucideIcon; title: string; text: string }
 
-export const PORTALS: Portal[] = [
-  { id: 'student', title: 'بوابة الطالب', text: 'للطلاب من كل الأعمار: حلقاتك ومواعيدك والدخول للحلقة المباشرة.', href: '/login?portal=student', Icon: GraduationCap },
-  { id: 'guardian', title: 'بوابة ولي الأمر', text: 'تابع أبناءك: الحضور والمواعيد والإشعارات في مكان واحد.', href: '/login?portal=guardian', Icon: HeartHandshake },
-  { id: 'teacher', title: 'بوابة المعلمة', text: 'حلقات اليوم وتسجيل الحضور والمستحقات من الموبايل.', href: '/login?portal=teacher', Icon: UserRound },
-  { id: 'supervisor', title: 'بوابة المشرفة', text: 'متابعة الحلقات والغياب والمعلمات لحظة بلحظة.', href: '/login?portal=supervisor', Icon: ShieldCheck },
-]
+const entries = (prefix: string, icons: LucideIcon[]): Entry[] => icons.map((Icon, i) => ({ Icon, title: t(`${prefix}.${i + 1}.title` as MessageKey), text: t(`${prefix}.${i + 1}.text` as MessageKey) }))
 
-export const PROGRAMS = [
-  { Icon: BookOpen, title: 'حفظ وتجويد ومراجعة', text: 'حلقات لتصحيح التلاوة وإتقان الأحكام وتثبيت الحفظ بالمراجعة المنتظمة.' },
-  { Icon: Users, title: 'فردي وجماعي', text: 'اختر الحلقة الفردية لمتابعة أدق، أو الجماعية لجو من التنافس والتشجيع.' },
-  { Icon: GraduationCap, title: 'للصغار والكبار', text: 'برامج للأطفال، وللكبار والمبتدئين الذين يبدؤون بلا ولي أمر.' },
-  { Icon: CalendarCheck, title: 'جدول أسبوعي واضح', text: 'مواعيد ثابتة، وتنبيه قبل الحلقة، وتسجيل حضور يومي.' },
-  { Icon: Smartphone, title: 'من الموبايل مباشرة', text: 'ثبّت التطبيق على جهازك وادخل حلقتك بضغطة واحدة.' },
-] as const
+export const portals = (): Portal[] => ([
+  ['student', GraduationCap], ['guardian', HeartHandshake], ['teacher', UserRound], ['supervisor', ShieldCheck],
+] as const).map(([id, Icon]) => ({ id, Icon, href: `/login?portal=${id}`, title: t(`home.portals.${id}.title` as MessageKey), text: t(`home.portals.${id}.text` as MessageKey) }))
 
-export const STEPS = [
-  { title: 'تواصل مع الإدارة', text: 'عبر واتساب أو صفحاتنا، وعرّفنا بمستواك وعمرك.' },
-  { title: 'نحدّد الحلقة المناسبة', text: 'مستوى ومعلمة ومواعيد تناسبك.' },
-  { title: 'نفعّل حسابك', text: 'الإدارة تنشئ لك حسابًا، وتربط حساب ولي الأمر لو لزم.' },
-  { title: 'ابدأ وتابع', text: 'ادخل بوابتك، شوف جدولك، وانضم لحلقتك.' },
-] as const
+export const trust = () => entries('home.trust', [ClipboardCheck, Users, GraduationCap, Smartphone])
+export const method = () => entries('home.method', [Mic, BookOpen, Repeat, LineChart])
+export const programs = () => entries('home.programs', [BookOpen, Users, GraduationCap, CalendarCheck, Smartphone])
+export const levels = () => entries('home.levels', [BookOpen, Repeat, ShieldCheck])
+export const steps = () => [1, 2, 3, 4].map((n) => ({ title: t(`home.start.${n}.title` as MessageKey), text: t(`home.start.${n}.text` as MessageKey) }))
+
+/** Numbers the owner has approved for publication. Empty until then: the section shows a "coming soon" line instead of invented figures. */
+export const APPROVED_STATS: { value: string; label: string }[] = []
 
 export const FAQ = [
   { q: 'هل البوابة للأطفال فقط؟', a: 'لا. بوابة الطالب لكل المشتركين من أي عمر، وولي الأمر اختياري لمن لديه أبناء مسجلون.' },

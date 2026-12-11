@@ -5,8 +5,12 @@ import MotionRoot from '../components/common/MotionRoot'
 import { defaultBranding } from '../domain/defaults'
 import type { Branding, LoginCredentials, Notice, Session, SetupCredentials } from '../domain/types'
 import { request } from '../services/apiClient'
-import { ApiError, loginErrorMessage } from '../lib/userMessages'
+import { ApiError } from '../lib/userMessages'
 import { resolvePortalPath, resolvePostLoginPath } from '../lib/roleRedirect'
+import { t, type MessageKey } from '../i18n'
+import RoleSwitch, { readRole, type LoginRole } from '../login/RoleSwitch'
+import BrandPanel from '../login/BrandPanel'
+import '../login/login.css'
 import { MIN_SETUP_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
 
 type V1Session = {
@@ -22,19 +26,26 @@ function readPermissions(session: V1Session): string[] {
   return session.permissions ?? session.permissionCodes ?? []
 }
 
-const PORTAL_LABEL: Record<string, string> = { student: 'دخول بوابة الطالب', guardian: 'دخول بوابة ولي الأمر', teacher: 'دخول بوابة المعلمة', supervisor: 'دخول بوابة المشرفة' }
 /** The home page links here with ?portal=…: only a label, the server still decides where each account lands. */
 export function loginEyebrow(search: string): string {
-  return PORTAL_LABEL[new URLSearchParams(search).get('portal') ?? ''] ?? 'تسجيل الدخول'
+  const role = readRole(search)
+  return t(`login.eyebrow.${role || 'default'}` as MessageKey)
 }
 
 /** What the person is told under the school name: matches the door they came through, never "admin only". */
 export function loginDescription(search: string): string {
-  const portal = new URLSearchParams(search).get('portal') ?? ''
-  if (portal === 'student') return 'ادخل بحساب الطالب الذي أعطتك إياه الإدارة لتتابع حلقاتك وتدخل الحلقة المباشرة.'
-  if (portal === 'guardian') return 'ادخل بحساب ولي الأمر الذي أعطتك إياه الإدارة لتتابع أبناءك.'
-  if (portal === 'teacher' || portal === 'supervisor') return 'ادخلي بحساب الدار لتصلي إلى حلقاتك ومهامك اليومية.'
-  return 'سجّل دخولك بحسابك في الدار، وهتفتح لك بوابتك تلقائيًا: طالب، ولي أمر، معلمة، مشرفة أو إدارة.'
+  const role = readRole(search)
+  return t(`login.desc.${role || 'default'}` as MessageKey)
+}
+
+/** A sign-in failure as words plus what to try next. */
+export function loginErrorHelp(error: unknown): { text: string; hint: string } {
+  if (error instanceof ApiError) {
+    if (error.status === 401) return { text: t('login.error.badCredentials'), hint: t('login.error.badCredentialsHint') }
+    if (error.status === 429) return { text: t('login.error.tooMany'), hint: t('login.error.genericHint') }
+    if (error.status === 0) return { text: t('login.error.network'), hint: t('login.error.networkHint') }
+  }
+  return { text: error instanceof Error && error.message ? error.message : t('login.error.generic'), hint: t('login.error.genericHint') }
 }
 
 export default function UnifiedLoginPage() {
@@ -44,6 +55,8 @@ export default function UnifiedLoginPage() {
   const [login, setLogin] = useState<LoginCredentials>({ username: '', password: '', rememberMe: false })
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<Notice | null>(null)
+  const [errorHelp, setErrorHelp] = useState<{ text: string; hint: string } | null>(null)
+  const [search, setSearch] = useState(() => (typeof window === 'undefined' ? '' : window.location.search))
 
   const nextTarget = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('next')
@@ -79,6 +92,7 @@ export default function UnifiedLoginPage() {
 
   const signInAndRedirect = async (credentials: LoginCredentials) => {
     setSaving(true)
+    setErrorHelp(null)
     try {
       const signedIn = await request<V1Session>('/api/v1/auth/password', {
         method: 'POST',
@@ -94,10 +108,7 @@ export default function UnifiedLoginPage() {
       window.location.replace(resolvePostLoginPath(perms, nextTarget))
       return true
     } catch (error) {
-      const message = error instanceof ApiError && error.status === 401
-        ? loginErrorMessage(401, error.message, error.serverMessage)
-        : error instanceof Error ? error.message : 'تعذر تسجيل الدخول. راجع البيانات.'
-      setToast({ tone: 'error', text: message })
+      setErrorHelp(loginErrorHelp(error))
       return false
     } finally {
       setSaving(false)
@@ -133,26 +144,51 @@ export default function UnifiedLoginPage() {
     }
   }
 
+  const pickRole = (role: LoginRole) => {
+    try {
+      const url = new URL(window.location.href)
+      url.searchParams.set('portal', role)
+      window.history.replaceState({}, '', url)
+    } catch { /* the address is best-effort */ }
+    setSearch('?' + new URLSearchParams({ portal: role }).toString())
+    setErrorHelp(null)
+  }
+  const whatsapp = branding.whatsappUrl
+  const forgot = <details className="login-forgot">
+    <summary>{t('login.forgot.summary')}</summary>
+    <p>{t('login.forgot.body')}</p>
+    {whatsapp ? <a className="login-forgot-link" href={whatsapp} target="_blank" rel="noopener noreferrer">{t('login.forgot.whatsapp')}</a> : <p>{t('login.forgot.noChannel')}</p>}
+  </details>
+
   if (gate === 'checking') return <ConnectionCheckingView branding={branding} />
 
   return (
     <MotionRoot>
-      <AuthPage
-        description={loginDescription(typeof window === 'undefined' ? '' : window.location.search)}
-        eyebrow={loginEyebrow(typeof window === 'undefined' ? '' : window.location.search)}
-        mode={gate}
-        branding={branding}
-        setup={setup}
-        setSetup={setSetup}
-        login={login}
-        setLogin={setLogin}
-        saving={saving}
-        onSetup={onSetup}
-        onLogin={onLogin}
-        onQuickLogin={signInAndRedirect}
-        toast={toast}
-        clearToast={() => setToast(null)}
-      />
+      <div className="login-split">
+        <BrandPanel brandName={branding.brandName} logoDataUrl={branding.logoDataUrl} />
+        <div className="login-main">
+          <AuthPage
+            above={gate === 'login' ? <RoleSwitch value={readRole(search)} onChange={pickRole} /> : undefined}
+            forgot={forgot}
+            errorHelp={errorHelp}
+            description={loginDescription(search)}
+            eyebrow={loginEyebrow(search)}
+            mode={gate}
+            branding={branding}
+            setup={setup}
+            setSetup={setSetup}
+            login={login}
+            setLogin={setLogin}
+            saving={saving}
+            onSetup={onSetup}
+            onLogin={onLogin}
+            onQuickLogin={signInAndRedirect}
+            toast={toast}
+            clearToast={() => setToast(null)}
+          />
+          <p className="login-noaccount">{t('login.noAccount')} <a href="/#start">{t('login.noAccountLink')}</a></p>
+        </div>
+      </div>
     </MotionRoot>
   )
 }
