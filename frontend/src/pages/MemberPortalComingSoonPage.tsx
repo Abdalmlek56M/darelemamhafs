@@ -1,22 +1,17 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Bot, CalendarDays, ClipboardCheck, LogOut, Wallet } from 'lucide-react'
+import { BookOpen, Bot, LogOut } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { apiGet } from '../services/typedApi'
 import { resolvePortalPath } from '../lib/roleRedirect'
 import PortalLive from '../portal/PortalLive'
+import PortalOverview from '../portal/PortalOverview'
 import PortalPassword from '../portal/PortalPassword'
 import PortalGoals from '../portal/PortalGoals'
 import '../portal/portal.css'
 
 /** Student and guardian portal (route /portal). The filename is kept so route-catalog and parity tooling still match.
- *  A student is not always a child: the wording works for an adult member with no guardian, and for a guardian with children.
- *  Schedule, attendance and payments need the /api/v1/portal/* host (docs/design/student-guardian-accounts.md): shown as "being prepared", never faked. */
+ *  A student is not always a child: the wording works for an adult member with no guardian, and for a guardian with children. */
 const GUARDIAN_PERMISSION = 'guardian.portal'
-const SOON = [
-  { Icon: CalendarDays, title: 'مواعيدي', text: 'جدول الحلقات الأسبوعي والحصص الجاية.' },
-  { Icon: ClipboardCheck, title: 'حضوري', text: 'حضور وغياب الشهر.' },
-  { Icon: Wallet, title: 'الاشتراك والمدفوعات', text: 'المستحق والمدفوع (لولي الأمر).' },
-] as const
 
 export default function MemberPortalComingSoonPage() {
   const [displayName, setDisplayName] = useState('')
@@ -57,14 +52,8 @@ export default function MemberPortalComingSoonPage() {
     </header>
     <main className="portal-main">
       <PortalLive />
+      <PortalOverview />
       {!isGuardian && <PortalGoals userKey={userKey} />}
-      <section className="portal-card" aria-labelledby="portal-soon-title" data-portal-section="soon">
-        <h2 id="portal-soon-title">خدماتي</h2>
-        <ul className="portal-tiles">
-          {SOON.map(({ Icon, title, text }) => <li key={title} aria-disabled="true"><span aria-hidden="true"><Icon size={22} /></span><div><strong>{title}</strong><small>{text}</small></div><em>قيد التجهيز</em></li>)}
-        </ul>
-        <p className="portal-muted">الأقسام دي بتتفعّل قريبًا. لحد وقتها، الإدارة بترد على أي استفسار.</p>
-      </section>
       <section className="portal-card portal-help" data-portal-section="help">
         <h2><Bot size={20} aria-hidden="true" /> محتاج مساعدة؟</h2>
         <p className="portal-muted">اسأل مساعد الدار عن المواعيد والتواصل، بالكتابة أو بالمايك.</p>

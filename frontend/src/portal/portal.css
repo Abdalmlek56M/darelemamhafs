@@ -59,3 +59,27 @@
 .portal-goal-add input:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
 .portal-goals .portal-btn { background: var(--accent); color: var(--on-accent); }
 .portal-fine { margin: 10px 0 0; color: var(--muted); font-size: 12px; }
+
+/* Live overview: schedule, attendance, payments, child switcher (R2/R3). */
+.portal-overview { grid-column: 1 / -1; display: grid; gap: 14px; }
+.portal-overview-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.portal-overview-head h2 { margin: 0; }
+.portal-child-switch, .portal-tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.portal-child-switch button, .portal-tabs button { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font: 700 14px var(--font-ui); cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+.portal-child-switch button.is-active, .portal-tabs button.is-active { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.portal-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.portal-kpi { padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface-strong) 70%, transparent); display: grid; gap: 4px; text-align: center; }
+.portal-kpi span { font-size: 12px; color: var(--muted); }
+.portal-kpi strong { font-size: 20px; }
+.portal-kpi.is-ok strong { color: var(--ok); }
+.portal-kpi.is-warn strong { color: var(--warn); }
+.portal-kpi.is-bad strong { color: var(--bad); }
+.portal-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.portal-list li { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface-strong) 65%, transparent); }
+.portal-list li span { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 13px; }
+.portal-att-row { flex-direction: row !important; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.portal-att-row small { display: block; color: var(--muted); font-size: 12px; }
+.portal-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.portal-pill.is-present { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.portal-pill.is-absent { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
+.portal-pill.is-excused { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }

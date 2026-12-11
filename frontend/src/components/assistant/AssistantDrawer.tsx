@@ -3,7 +3,7 @@ import { Bot, Check, Copy, Maximize2, Minimize2, Minus, RotateCcw, Sparkles, Tra
 import { request } from '../../services/apiClient'
 import { cleanQuestion, loadDraft, loadTurns, recentTurns, replyBlocks, saveDraft, saveTurns, shortcutFor, suggestionsFor, SURFACE_LABEL, tagline, TIER_LABEL, type AssistantTurn, type Surface, type Tier } from '../../lib/assistantChat'
 import { useVoiceInput } from '../../lib/useVoiceInput'
-import AssistantComposer from './AssistantComposer'
+import AssistantComposer, { type PendingAttachment } from './AssistantComposer'
 import './assistant.css'
 
 const storage = typeof window === 'undefined' ? undefined : window.sessionStorage
@@ -29,6 +29,9 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
   const [lastQuestion, setLastQuestion] = useState('')
   const [copied, setCopied] = useState<number | null>(null)
   const [tier, setTier] = useState<Tier | null>(null) // who the server says is asking (it decides from the real session)
+  const [attachments, setAttachments] = useState<PendingAttachment[]>([])
+  const [notes, setNotes] = useState<string[]>([])
+  const [proposalCount, setProposalCount] = useState(0)
   const endRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLTextAreaElement>(null)
   const micRef = useRef<HTMLButtonElement>(null)
@@ -53,20 +56,29 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
 
   const close = useCallback(() => { stopVoice(); setOpen(false); setExpanded(false) }, [stopVoice])
 
-  async function ask(raw: string) {
+  async function ask(raw: string, starterId?: string) {
     const question = cleanQuestion(raw)
-    if (!question || busy) return
+    const sendingFiles = attachments
+    if (!question && !starterId && sendingFiles.length === 0) return
+    if (busy) return
     stopVoice()
     const history = recentTurns(turns)
-    setTurns((all) => [...all, { from: 'user', text: question }])
-    setText(''); setError(''); setBusy(true); setLastQuestion(question)
+    const displayPrompt = question || (sendingFiles.length > 0 ? `📎 ${sendingFiles.map((f) => f.name).join('، ')}` : '')
+    if (displayPrompt) setTurns((all) => [...all, { from: 'user', text: displayPrompt }])
+    setText(''); setAttachments([]); setError(''); setNotes([]); setBusy(true); setLastQuestion(question)
     try {
-      const answer = await request<{ reply: string; tier?: Tier }>('/api/v1/assistant/ask', { method: 'POST', body: JSON.stringify({ question, history, surface }) })
+      const payload: Record<string, unknown> = { question, history, surface }
+      if (starterId) payload.starter = starterId
+      if (sendingFiles.length > 0) payload.attachments = sendingFiles
+      const answer = await request<{ reply: string; tier?: Tier; notes?: string[]; proposals?: unknown[] }>('/api/v1/assistant/ask', { method: 'POST', body: JSON.stringify(payload) })
       setTurns((all) => [...all, { from: 'assistant', text: answer.reply }])
       if (answer.tier) setTier(answer.tier)
+      if (Array.isArray(answer.notes) && answer.notes.length > 0) setNotes(answer.notes)
+      if (Array.isArray(answer.proposals) && answer.proposals.length > 0) setProposalCount((c) => c + answer.proposals!.length)
       setLastQuestion('')
     } catch (e) {
       setText((current) => current || question) // the question comes back to the box so nothing typed is lost
+      if (sendingFiles.length > 0) setAttachments(sendingFiles)
       setError(e instanceof Error && e.message ? e.message : 'المساعد مش متاح دلوقتي، جرّب تاني بعد شوية.')
     } finally { setBusy(false) }
   }
@@ -114,8 +126,9 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
   async function copy(index: number, value: string) {
     try { await navigator.clipboard.writeText(value); setCopied(index); setTimeout(() => setCopied(null), 1500) } catch { /* clipboard blocked */ }
   }
-  function reset() { stopVoice(); setTurns([]); setError(''); setLastQuestion(''); boxRef.current?.focus() }
+  function reset() { stopVoice(); setTurns([]); setAttachments([]); setNotes([]); setProposalCount(0); setError(''); setLastQuestion(''); boxRef.current?.focus() }
   const visitor = tier === 'public' || (!tier && (surface === 'home' || surface === 'login'))
+  const allowFiles = surface === 'teacher' || surface === 'supervisor' || surface === 'admin' || tier === 'teacher' || tier === 'supervisor' || tier === 'admin'
 
   return <>
     {!open && <button ref={fabRef} type="button" className="assistant-fab" data-nav={surface === 'teacher' || surface === 'supervisor' || surface === 'admin' ? '' : undefined} aria-label="اسأل مساعد الدار" title="اسأل مساعد الدار (Alt+A)" onClick={() => setOpen(true)}>
@@ -143,10 +156,26 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
             {turn.from === 'assistant' && <button type="button" className="assistant-copy" aria-label="نسخ الرد" onClick={() => void copy(i, turn.text)}>{copied === i ? <><Check size={14} /> اتنسخ</> : <><Copy size={14} /> نسخ</>}</button>}
           </div>)}
           {busy && <div className="assistant-turn assistant assistant-typing" role="status" aria-label="المساعد بيكتب"><i /><i /><i /></div>}
+          {notes.length > 0 && <div className="assistant-notes" role="status">{notes.map((n, i) => <p key={i}>{n}</p>)}</div>}
+          {proposalCount > 0 && <div className="assistant-proposal-banner" role="status">تمت إضافة {proposalCount} اقتراح لقائمة الموافقات في لوحة الإدارة للمراجعة قبل التنفيذ.</div>}
           {error && <div className="assistant-error" role="alert"><span>{error}</span>{lastQuestion && <button type="button" onClick={retry}><RotateCcw size={14} /> حاول تاني</button>}</div>}
           <div ref={endRef} />
         </div>
-        <AssistantComposer ref={boxRef} micRef={micRef} text={text} setText={setText} busy={busy} voice={voice} onSend={() => void ask(text)} onKey={boxKey} />
+        <AssistantComposer
+          ref={boxRef}
+          micRef={micRef}
+          text={text}
+          setText={setText}
+          busy={busy}
+          voice={voice}
+          onSend={() => void ask(text)}
+          onKey={boxKey}
+          canAttach={!visitor}
+          allowFiles={allowFiles}
+          attachments={attachments}
+          onAddAttachments={(items) => setAttachments((prev) => [...prev, ...items].slice(0, allowFiles ? 3 : 2))}
+          onRemoveAttachment={(idx) => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
+        />
         <p className="assistant-hint">Enter للإرسال · Shift+Enter سطر جديد · Alt+E تكبير · Esc إغلاق</p>
       </section>
     </>}

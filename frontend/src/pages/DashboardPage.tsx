@@ -12,6 +12,7 @@ import { formatTime12, remainingLabel } from '../lib/dates'
 import type { DarApplicationContext } from '../application/useDarApplication'
 import { findTeacherCircleByName } from '../application/selectors'
 import TodayPanel from '../components/dashboard/TodayPanel'
+import AssistantApprovalsPanel from '../components/dashboard/AssistantApprovalsPanel'
 import { useAdminBadge } from '../hooks/useAdminBadge'
 
 
@@ -41,6 +42,7 @@ export default function DashboardPage({ ctx }: Props) {
   ]
   return <motion.div key="dashboard" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}} transition={{duration:.2}}>
           <TodayPanel name={ctx.session?.displayName ?? ''} has={ctx.has} pendingRequests={badge.requests} unreadNotifications={badge.notifications} runningSessions={ctx.nextSessions.filter((slot) => slot.isRunning).length} balance={ctx.has('finance.read') ? ctx.currentMonthTotals.balance : null} onOpen={ctx.changePage} onAddStudent={ctx.openStudentCreate} />
+          <AssistantApprovalsPanel enabled={ctx.has('users.manage') || ctx.has('students.create')} />
           <section className="section-heading">
 <div>
 <span className="eyebrow">ملخص فعلي</span>

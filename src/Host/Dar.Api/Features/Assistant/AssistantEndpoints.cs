@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using System.Text;
 using System.Text.Json;
 using Dar.Common.Assistant;
@@ -6,7 +7,8 @@ using Dar.Modules.Finance.Persistence;
 
 namespace Dar.Api.Features.Assistant;
 
-public sealed record AssistantAskRequest(string? Question, AssistantTurn[]? History, string? Surface);
+public sealed record AssistantAttachment(string? Kind, string? Name, string? Data);
+public sealed record AssistantAskRequest(string? Question, AssistantTurn[]? History, string? Surface, string? Starter = null, AssistantAttachment[]? Attachments = null);
 public sealed record AssistantTurn(string? From, string? Text);
 public sealed record AssistantTranscribeRequest(string? Audio, bool? Interim);
 
@@ -18,8 +20,14 @@ public static class AssistantEndpoints
     {
         // Open to everyone, but WHAT the assistant may say is decided here from the real session (see AssistantTier), never from the request.
         // Visitors get a small per-IP allowance (policy "assistant"); the assistant also keeps a separate small daily budget for them.
-        app.MapPost("/api/v1/assistant/ask", AskAsync).AllowAnonymous().RequireRateLimiting("assistant").WithTags("assistant");
+        app.MapPost("/api/v1/assistant/ask", AskAsync)
+            .AllowAnonymous()
+            .RequireRateLimiting("assistant")
+            .WithMetadata(new RequestSizeLimitAttribute(10 * 1024 * 1024))
+            .WithTags("assistant");
         app.MapPost("/api/v1/assistant/transcribe", TranscribeAsync).AllowAnonymous().RequireRateLimiting("assistant").WithTags("assistant");
+        app.MapGet("/api/v1/assistant/starters", StartersAsync).AllowAnonymous().RequireRateLimiting("assistant").WithTags("assistant");
+        app.MapAssistantActionEndpoints();
         return app;
     }
 
@@ -32,19 +40,49 @@ public static class AssistantEndpoints
 
     private static readonly string[] Surfaces = ["home", "login", "portal", "teacher", "supervisor", "admin"];
 
+    internal static bool TryResolveConfig(IConfiguration config, out Uri root, out string secret)
+    {
+        var baseUrl = config["Assistant:BaseUrl"];
+        secret = config["Assistant:Secret"] ?? "";
+        if (string.IsNullOrWhiteSpace(baseUrl) || secret.Length < AssistantSigner.MinSecretLength
+            || !Uri.TryCreate(baseUrl, UriKind.Absolute, out root!) || root.Scheme != Uri.UriSchemeHttps)
+        {
+            root = null!;
+            return false;
+        }
+        return true;
+    }
+
+    internal static IResult NotConfigured() =>
+        Results.Json(new { message = "المساعد غير مفعّل على هذا الخادم." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+
+    private static async Task<IResult> StartersAsync(HttpContext http, IConfiguration config, IHttpClientFactory clients, CancellationToken ct)
+    {
+        if (!TryResolveConfig(config, out var root, out var secret)) return NotConfigured();
+        var tier = AssistantTier.Of(http.User);
+        var name = tier == "public" ? "" : http.User.FindFirst("display_name")?.Value ?? http.User.Identity?.Name ?? "";
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name, tier } });
+        return await ForwardAsync(root, secret, "/embed/starters", body, TimeSpan.FromSeconds(15), clients, ct);
+    }
+
     private static async Task<IResult> AskAsync(AssistantAskRequest request, HttpContext http, IConfiguration config,
         IHttpClientFactory clients, StudentAttendanceReadRepository attendance, CollectionsRepository collections, CancellationToken ct)
     {
-        var baseUrl = config["Assistant:BaseUrl"];
-        var secret = config["Assistant:Secret"];
-        if (string.IsNullOrWhiteSpace(baseUrl) || secret is null || secret.Length < AssistantSigner.MinSecretLength
-            || !Uri.TryCreate(baseUrl, UriKind.Absolute, out var root) || root.Scheme != Uri.UriSchemeHttps)
-            return Results.Json(new { message = "المساعد غير مفعّل على هذا الخادم." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+        if (!TryResolveConfig(config, out var root, out var secret)) return NotConfigured();
 
         var tier = AssistantTier.Of(http.User);
         var maxQuestion = tier == "public" ? 600 : 2000;
-        var question = request.Question?.Trim();
-        if (string.IsNullOrEmpty(question) || question.Length > maxQuestion)
+        var question = request.Question?.Trim() ?? "";
+        var starter = string.IsNullOrWhiteSpace(request.Starter) ? null : request.Starter.Trim();
+        var attachments = tier == "public"
+            ? null
+            : (request.Attachments ?? [])
+                .Where(a => a is not null && !string.IsNullOrWhiteSpace(a.Data) && a.Data.Length <= 8_200_000)
+                .Take(3)
+                .Select(a => new { kind = a.Kind == "file" ? "file" : "image", name = (a.Name ?? "file")[..Math.Min((a.Name ?? "file").Length, 120)], data = a.Data })
+                .ToArray();
+        var hasAttachments = attachments is { Length: > 0 };
+        if ((string.IsNullOrEmpty(question) && starter is null && !hasAttachments) || question.Length > maxQuestion)
             return Results.BadRequest(new { message = $"اكتب سؤالًا لا يزيد عن {maxQuestion} حرف." });
         if (tier == "public" && !VisitorAsks.Allow(Visitor(http), DateTimeOffset.UtcNow)) return DailyLimit();
         var surface = Surfaces.Contains(request.Surface) ? request.Surface : null;
@@ -54,7 +92,7 @@ public static class AssistantEndpoints
         // Signed with the rest of the body: only "admin" lets the assistant read school-wide data with its service account,
         // and a visitor never carries a name or any school data.
         object? context = tier == "public" ? null : await AssistantContext.BuildAsync(http.User, attendance, collections, ct);
-        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name = tier == "public" ? "" : name, tier }, surface, question, history, context });
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name = tier == "public" ? "" : name, tier }, surface, question, starter, attachments, history, context });
 
         return await ForwardAsync(root, secret, "/embed/ask", body, TimeSpan.FromSeconds(90), clients, ct);
     }
@@ -63,11 +101,7 @@ public static class AssistantEndpoints
     private static async Task<IResult> TranscribeAsync(AssistantTranscribeRequest request, HttpContext http, IConfiguration config,
         IHttpClientFactory clients, CancellationToken ct)
     {
-        var baseUrl = config["Assistant:BaseUrl"];
-        var secret = config["Assistant:Secret"];
-        if (string.IsNullOrWhiteSpace(baseUrl) || secret is null || secret.Length < AssistantSigner.MinSecretLength
-            || !Uri.TryCreate(baseUrl, UriKind.Absolute, out var root) || root.Scheme != Uri.UriSchemeHttps)
-            return Results.Json(new { message = "المساعد غير مفعّل على هذا الخادم." }, statusCode: StatusCodes.Status503ServiceUnavailable);
+        if (!TryResolveConfig(config, out var root, out var secret)) return NotConfigured();
         // Base64 of at most ~2.4 MB of audio (the assistant enforces the exact limit and the WAV header).
         if (string.IsNullOrEmpty(request.Audio) || request.Audio.Length > 3_400_000)
             return Results.BadRequest(new { message = "التسجيل غير صالح." });
@@ -78,7 +112,7 @@ public static class AssistantEndpoints
         return await ForwardAsync(root, secret, "/embed/transcribe", body, TimeSpan.FromSeconds(60), clients, ct);
     }
 
-    private static async Task<IResult> ForwardAsync(Uri root, string secret, string path, byte[] body, TimeSpan timeout, IHttpClientFactory clients, CancellationToken ct)
+    internal static async Task<IResult> ForwardAsync(Uri root, string secret, string path, byte[] body, TimeSpan timeout, IHttpClientFactory clients, CancellationToken ct)
     {
         var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(global::System.Globalization.CultureInfo.InvariantCulture);
         var nonce = AssistantSigner.NewNonce();

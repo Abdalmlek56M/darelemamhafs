@@ -27,9 +27,23 @@ SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck disable=SC2034
 REPO_DIR="${DAR_REPO_DIR:-$(cd -- "$SCRIPT_DIR/.." && pwd)}"
 APP_ROOT="${DAR_APP_ROOT:-/opt/dar/app}"
+WEB_ROOT="${DAR_WEB_ROOT:-/var/lib/dar/web}"
 LOG_DIR="${DAR_LOG_DIR:-/var/log/dar}"
 STATE_DIR="${DAR_STATE_DIR:-/var/lib/dar/deploy}"
-SERVICES="dar-legacy dar-api"
+if [ -n "${DAR_SINGLE_HOST:-}" ]; then
+  SINGLE_HOST="$DAR_SINGLE_HOST"
+elif systemctl is-enabled --quiet dar-legacy.service 2>/dev/null; then
+  SINGLE_HOST=0
+else
+  SINGLE_HOST=1
+fi
+if [ "$SINGLE_HOST" -eq 1 ]; then
+  SERVICES="dar-api"
+  SVC_UNITS="dar-api.service"
+else
+  SERVICES="dar-legacy dar-api"
+  SVC_UNITS="dar-legacy.service dar-api.service"
+fi
 ROLLBACK_STAMP="$(date +%Y%m%d-%H%M%S)"
 LOG_FILE=""
 TARGET_STAMP=""
@@ -100,12 +114,29 @@ if [ ! -d "$APP_ROOT" ]; then
 fi
 
 list_stamps() {
-  local legacy_dir
+  local dir
   local stamp
-  echo "Available rollback stamps under $APP_ROOT:"
-  for legacy_dir in "$APP_ROOT"/legacy.old.*; do
-    [ -d "$legacy_dir" ] || continue
-    stamp="${legacy_dir##*/legacy.old.}"
+  local commit
+  local meta
+  echo "Available rollback stamps under $APP_ROOT (single_host=$SINGLE_HOST):"
+  if [ "$SINGLE_HOST" -eq 1 ]; then
+    for dir in "$APP_ROOT"/api.old.*; do
+      [ -d "$dir" ] || continue
+      stamp="${dir##*/api.old.}"
+      commit="unknown"
+      meta="$dir/.deploy-meta"
+      if [ -f "$meta" ]; then
+        commit="$(sed -n 's/^DEPLOY_COMMIT=//p' "$meta" | head -n 1)"
+      fi
+      web_has="no"
+      [ -d "$WEB_ROOT/$stamp" ] && web_has="yes"
+      printf '  %-20s api=yes web=%-3s commit=%s\n' "$stamp" "$web_has" "${commit:-unknown}"
+    done
+    return
+  fi
+  for dir in "$APP_ROOT"/legacy.old.*; do
+    [ -d "$dir" ] || continue
+    stamp="${dir##*/legacy.old.}"
     if [ -d "$APP_ROOT/api.old.$stamp" ]; then
       commit="unknown"
       meta="$APP_ROOT/legacy.old.$stamp/.deploy-meta"
@@ -133,17 +164,31 @@ fi
 
 LEGACY_OLD="$APP_ROOT/legacy.old.$TARGET_STAMP"
 API_OLD="$APP_ROOT/api.old.$TARGET_STAMP"
-if [ ! -d "$LEGACY_OLD" ] || [ ! -d "$API_OLD" ]; then
-  echo "Rollback copies for stamp '$TARGET_STAMP' are incomplete or missing:" >&2
-  [ -d "$LEGACY_OLD" ] || echo "  missing: $LEGACY_OLD" >&2
-  [ -d "$API_OLD" ] || echo "  missing: $API_OLD" >&2
-  echo "" >&2
-  list_stamps >&2
-  exit 1
-fi
-if [ ! -f "$LEGACY_OLD/DarEltahfeez.Api.dll" ] || [ ! -f "$API_OLD/Dar.Api.dll" ]; then
-  echo "Rollback copies do not contain the expected .NET binaries." >&2
-  exit 1
+WEB_OLD="$WEB_ROOT/$TARGET_STAMP"
+if [ "$SINGLE_HOST" -eq 1 ]; then
+  if [ ! -d "$API_OLD" ]; then
+    echo "Rollback copy for stamp '$TARGET_STAMP' is missing: $API_OLD" >&2
+    echo "" >&2
+    list_stamps >&2
+    exit 1
+  fi
+  if [ ! -f "$API_OLD/Dar.Api.dll" ]; then
+    echo "Rollback copy does not contain Dar.Api.dll." >&2
+    exit 1
+  fi
+else
+  if [ ! -d "$LEGACY_OLD" ] || [ ! -d "$API_OLD" ]; then
+    echo "Rollback copies for stamp '$TARGET_STAMP' are incomplete or missing:" >&2
+    [ -d "$LEGACY_OLD" ] || echo "  missing: $LEGACY_OLD" >&2
+    [ -d "$API_OLD" ] || echo "  missing: $API_OLD" >&2
+    echo "" >&2
+    list_stamps >&2
+    exit 1
+  fi
+  if [ ! -f "$LEGACY_OLD/DarEltahfeez.Api.dll" ] || [ ! -f "$API_OLD/Dar.Api.dll" ]; then
+    echo "Rollback copies do not contain the expected .NET binaries." >&2
+    exit 1
+  fi
 fi
 
 $SUDO install -d -m 0755 -o root -g root "$LOG_DIR"
@@ -175,7 +220,8 @@ fail() {
 on_exit() {
   if [ "$SERVICES_STOPPED" -eq 1 ]; then
     printf '\nWARN: rollback exited with the services stopped; restarting them.\n' >&2
-    $SUDO systemctl start dar-legacy.service dar-api.service >/dev/null 2>&1 || true
+    # shellcheck disable=SC2086
+    $SUDO systemctl start $SVC_UNITS >/dev/null 2>&1 || true
     SERVICES_STOPPED=0
   fi
 }
@@ -207,7 +253,9 @@ check_http() {
 }
 
 target_commit="unknown"
-if [ -f "$LEGACY_OLD/.deploy-meta" ]; then
+if [ -f "$API_OLD/.deploy-meta" ]; then
+  target_commit="$(sed -n 's/^DEPLOY_COMMIT=//p' "$API_OLD/.deploy-meta" | head -n 1)"
+elif [ -f "$LEGACY_OLD/.deploy-meta" ]; then
   target_commit="$(sed -n 's/^DEPLOY_COMMIT=//p' "$LEGACY_OLD/.deploy-meta" | head -n 1)"
 fi
 
@@ -223,28 +271,42 @@ warn "The database is NOT rolled back. Additive migrations stay applied; older b
 
 if [ "$DRY_RUN" -eq 1 ]; then
   echo "DRY RUN - no changes will be made."
+  echo "  single host: $SINGLE_HOST"
   echo "  would stop : $SERVICES"
-  echo "  would move : $APP_ROOT/legacy -> $APP_ROOT/legacy.rolledback.$ROLLBACK_STAMP"
-  echo "  would move : $LEGACY_OLD -> $APP_ROOT/legacy"
+  if [ "$SINGLE_HOST" -eq 0 ]; then
+    echo "  would move : $APP_ROOT/legacy -> $APP_ROOT/legacy.rolledback.$ROLLBACK_STAMP"
+    echo "  would move : $LEGACY_OLD -> $APP_ROOT/legacy"
+  elif [ -d "$WEB_OLD" ]; then
+    echo "  would link : $WEB_ROOT/current -> $WEB_OLD"
+  fi
   echo "  would move : $APP_ROOT/api -> $APP_ROOT/api.rolledback.$ROLLBACK_STAMP"
   echo "  would move : $API_OLD -> $APP_ROOT/api"
   echo "  would start: $SERVICES"
-  echo "  smoke      : /health/ready 5080 + 5081, /, /management, /teacher, /supervisor, /api/v1/ping"
   echo "DRY_RUN_OK"
   exit 0
 fi
 
 CURRENT_LEGACY_BACKUP=""
 CURRENT_API_BACKUP=""
+PREVIOUS_WEB_TARGET=""
+if [ "$SINGLE_HOST" -eq 1 ] && [ -L "$WEB_ROOT/current" ]; then
+  PREVIOUS_WEB_TARGET="$(readlink -f "$WEB_ROOT/current" || true)"
+fi
 
 restore_current() {
   step "Restoring the binaries that were live before this rollback"
-  $SUDO systemctl stop dar-legacy.service dar-api.service || true
-  if [ -d "$APP_ROOT/legacy" ]; then
-    $SUDO mv "$APP_ROOT/legacy" "$APP_ROOT/legacy.rollback-failed.$ROLLBACK_STAMP" || true
+  # shellcheck disable=SC2086
+  $SUDO systemctl stop $SVC_UNITS || true
+  if [ "$SINGLE_HOST" -eq 1 ] && [ -n "$PREVIOUS_WEB_TARGET" ] && [ -d "$PREVIOUS_WEB_TARGET" ]; then
+    $SUDO ln -sfn "$PREVIOUS_WEB_TARGET" "$WEB_ROOT/current" || true
   fi
-  if [ -n "$CURRENT_LEGACY_BACKUP" ] && [ -d "$CURRENT_LEGACY_BACKUP" ]; then
-    $SUDO mv "$CURRENT_LEGACY_BACKUP" "$APP_ROOT/legacy"
+  if [ "$SINGLE_HOST" -eq 0 ]; then
+    if [ -d "$APP_ROOT/legacy" ]; then
+      $SUDO mv "$APP_ROOT/legacy" "$APP_ROOT/legacy.rollback-failed.$ROLLBACK_STAMP" || true
+    fi
+    if [ -n "$CURRENT_LEGACY_BACKUP" ] && [ -d "$CURRENT_LEGACY_BACKUP" ]; then
+      $SUDO mv "$CURRENT_LEGACY_BACKUP" "$APP_ROOT/legacy"
+    fi
   fi
   if [ -d "$APP_ROOT/api" ]; then
     $SUDO mv "$APP_ROOT/api" "$APP_ROOT/api.rollback-failed.$ROLLBACK_STAMP" || true
@@ -252,16 +314,18 @@ restore_current() {
   if [ -n "$CURRENT_API_BACKUP" ] && [ -d "$CURRENT_API_BACKUP" ]; then
     $SUDO mv "$CURRENT_API_BACKUP" "$APP_ROOT/api"
   fi
-  $SUDO systemctl start dar-legacy.service dar-api.service || true
+  # shellcheck disable=SC2086
+  $SUDO systemctl start $SVC_UNITS || true
   SERVICES_STOPPED=0
 }
 
 step "Stop services"
 SERVICES_STOPPED=1
-$SUDO systemctl stop dar-legacy.service dar-api.service || true
+# shellcheck disable=SC2086
+$SUDO systemctl stop $SVC_UNITS || true
 
 step "Swap back to $TARGET_STAMP"
-if [ -d "$APP_ROOT/legacy" ]; then
+if [ "$SINGLE_HOST" -eq 0 ] && [ -d "$APP_ROOT/legacy" ]; then
   CURRENT_LEGACY_BACKUP="$APP_ROOT/legacy.rolledback.$ROLLBACK_STAMP"
   $SUDO mv "$APP_ROOT/legacy" "$CURRENT_LEGACY_BACKUP"
   info "current legacy kept at $CURRENT_LEGACY_BACKUP"
@@ -271,36 +335,59 @@ if [ -d "$APP_ROOT/api" ]; then
   $SUDO mv "$APP_ROOT/api" "$CURRENT_API_BACKUP"
   info "current api kept at $CURRENT_API_BACKUP"
 fi
-if ! $SUDO mv "$LEGACY_OLD" "$APP_ROOT/legacy"; then
-  restore_current
-  fail "could not move the legacy rollback copy into place"
+if [ "$SINGLE_HOST" -eq 0 ]; then
+  if ! $SUDO mv "$LEGACY_OLD" "$APP_ROOT/legacy"; then
+    restore_current
+    fail "could not move the legacy rollback copy into place"
+  fi
 fi
 if ! $SUDO mv "$API_OLD" "$APP_ROOT/api"; then
   restore_current
   fail "could not move the api rollback copy into place"
 fi
-$SUDO chown -R dar:dar "$APP_ROOT/legacy" "$APP_ROOT/api"
+if [ "$SINGLE_HOST" -eq 1 ]; then
+  $SUDO chown -R dar:dar "$APP_ROOT/api"
+  if [ -d "$WEB_OLD" ]; then
+    $SUDO ln -sfn "$WEB_OLD" "$WEB_ROOT/current"
+    info "web root switched to $WEB_OLD"
+  else
+    warn "no web release directory $WEB_OLD found; keeping current SPA symlink"
+  fi
+else
+  $SUDO chown -R dar:dar "$APP_ROOT/legacy" "$APP_ROOT/api"
+fi
 
 step "Start services"
-$SUDO systemctl start dar-legacy.service dar-api.service || true
+# shellcheck disable=SC2086
+$SUDO systemctl start $SVC_UNITS || true
 
 step "Readiness"
-if ! wait_ready "http://127.0.0.1:5080/health/ready" || ! wait_ready "http://127.0.0.1:5081/health/ready"; then
-  warn "rolled-back binaries did not become ready"
-  restore_current
-  fail "rollback failed the readiness check; previous binaries restored"
+if [ "$SINGLE_HOST" -eq 1 ]; then
+  if ! wait_ready "http://127.0.0.1:5081/health/ready"; then
+    warn "rolled-back api binary did not become ready"
+    restore_current
+    fail "rollback failed the readiness check; previous binaries restored"
+  fi
+else
+  if ! wait_ready "http://127.0.0.1:5080/health/ready" || ! wait_ready "http://127.0.0.1:5081/health/ready"; then
+    warn "rolled-back binaries did not become ready"
+    restore_current
+    fail "rollback failed the readiness check; previous binaries restored"
+  fi
 fi
 SERVICES_STOPPED=0
 
 step "Smoke"
 failures=0
-check_http "legacy health" "http://127.0.0.1:5080/health/ready" || failures=$((failures + 1))
 check_http "api health" "http://127.0.0.1:5081/health/ready" || failures=$((failures + 1))
-check_http "home page" "http://127.0.0.1:5080/" || failures=$((failures + 1))
-check_http "management page" "http://127.0.0.1:5080/management" || failures=$((failures + 1))
-check_http "teacher portal" "http://127.0.0.1:5080/teacher" || failures=$((failures + 1))
-check_http "supervisor portal" "http://127.0.0.1:5080/supervisor" || failures=$((failures + 1))
 check_http "api ping" "http://127.0.0.1:5081/api/v1/ping" || failures=$((failures + 1))
+if [ "$SINGLE_HOST" -eq 0 ]; then
+  check_http "legacy health" "http://127.0.0.1:5080/health/ready" || failures=$((failures + 1))
+  check_http "home page" "http://127.0.0.1:5080/" || failures=$((failures + 1))
+  check_http "management page" "http://127.0.0.1:5080/management" || failures=$((failures + 1))
+  check_http "teacher portal" "http://127.0.0.1:5080/teacher" || failures=$((failures + 1))
+  check_http "supervisor portal" "http://127.0.0.1:5080/supervisor" || failures=$((failures + 1))
+fi
 if [ "$failures" -ne 0 ]; then
   warn "rolled-back binaries failed $failures smoke check(s)"
   restore_current

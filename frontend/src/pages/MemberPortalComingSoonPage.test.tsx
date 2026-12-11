@@ -87,4 +87,38 @@ describe('Member portal (student / guardian)', () => {
     await waitFor(() => expect(screen.getByText('بوابة ولي الأمر')).toBeTruthy())
     expect(screen.queryByRole('heading', { name: /ورد اليوم/ })).toBeNull()
   })
+
+  it('shows real schedule, attendance, payments, and child switcher when /api/v1/portal/overview returns students', async () => {
+    requestMock.mockImplementation(async (url: string) => {
+      if (url === '/api/v1/auth/me') return { displayName: 'أم سارة', permissionCodes: ['guardian.portal'] }
+      if (url === '/api/v1/rooms/home') return { rooms: [] }
+      if (url === '/api/v1/portal/overview') {
+        return {
+          isGuardian: true,
+          month: '2026-12',
+          students: [
+            {
+              id: 's1', fullName: 'سارة', status: 'active', circles: [],
+              schedule: [{ dayOfWeek: 0, startsAt: '16:00', durationMinutes: 60, circleName: 'حلقة النور', teacherName: 'مريم' }],
+              attendance: { month: '2026-12', present: 6, absent: 1, excused: 0, recent: [{ date: '2026-12-10', status: 'present', circleName: 'حلقة النور', note: null }] },
+              finance: { month: '2026-12', due: 300, paid: 200, balance: 100, payments: [] },
+            },
+            {
+              id: 's2', fullName: 'يوسف', status: 'active', circles: [],
+              schedule: [{ dayOfWeek: 2, startsAt: '18:00', durationMinutes: 45, circleName: 'حلقة الفجر', teacherName: 'آية' }],
+              attendance: { month: '2026-12', present: 8, absent: 0, excused: 0, recent: [] },
+              finance: { month: '2026-12', due: 250, paid: 250, balance: 0, payments: [] },
+            },
+          ],
+        }
+      }
+      return {}
+    })
+    render(<MemberPortalComingSoonPage />)
+    await waitFor(() => expect(screen.getByText('حلقة النور')).toBeTruthy())
+    fireEvent.click(screen.getByRole('tab', { name: 'يوسف' }))
+    expect(screen.getByText('حلقة الفجر')).toBeTruthy()
+    fireEvent.click(screen.getByRole('tab', { name: /الحضور/ }))
+    expect(screen.getByText('8')).toBeTruthy()
+  })
 })
