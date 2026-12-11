@@ -27,6 +27,7 @@ const KIND_LABEL: Record<string, string> = {
   dar_create_circle: 'إنشاء حلقة جديدة',
   dar_record_payment: 'تسجيل دفعة مالية',
   dar_review_request: 'مراجعة طلب معلمة',
+  dar_onboard_group: 'تسجيل مجموعة طلاب وحلقة كاملة',
 }
 
 export default function AssistantApprovalsPanel({ enabled }: { enabled: boolean }) {
