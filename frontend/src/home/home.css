@@ -101,5 +101,5 @@ html:has(.home-page) { scroll-behavior: smooth; }
 .home-faq details[open] summary svg { transform: rotate(180deg); }
 .home-faq summary svg { transition: transform .18s ease; flex: none; color: var(--muted); }
 .home-faq details p { margin: 0; padding: 0 18px 16px; color: var(--muted); font-size: 14px; line-height: 1.9; }
-@media (max-width: 560px) { .home-nav nav { flex-wrap: nowrap; } .home-steps-cta { width: 100%; } }
+@media (max-width: 560px) { .home-nav nav { flex-wrap: nowrap; } .home-nav nav a.home-login-link { order: -1; } .home-steps-cta { width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .home-portal-card, .home-faq summary svg { transition: none; } }

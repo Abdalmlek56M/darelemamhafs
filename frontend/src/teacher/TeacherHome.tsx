@@ -4,6 +4,7 @@ import TourLauncher from '../tour/TourLauncher'
 import { teacherTour } from '../tour/data/teacher'
 import { formatTime12 } from '../lib/dates'
 import { localDate, money, timeRange } from './teacherFormat'
+import { dayProgress } from './dayProgress'
 
 type Props = {
   today: TodayResponse | null
@@ -68,6 +69,7 @@ export default function TeacherHome({
   const restTitle = current?.isCurrent || current?.isNext ? 'باقي اليوم' : 'حلقات أخرى اليوم'
   const sessionsLabel = (count: number) => count === 1 ? 'حلقة واحدة' : `${count} حلقات`
   const name = today?.teacher.name ?? ''
+  const progress = dayProgress(slots)
 
   return (
     <div className="t-page">
@@ -85,6 +87,17 @@ export default function TeacherHome({
       </header>
 
       <div className="t-home-grid">
+      {progress.total > 0 && (
+        <section className="t-progress" aria-label="تقدم اليوم" data-tour="teacher.home.progress">
+          <div className="t-progress-head"><strong>تقدّم اليوم</strong><span>{progress.done} من {progress.total} مكتملة</span></div>
+          <div className="t-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label="نسبة الحلقات المكتملة"><i style={{ width: progress.percent + '%' }} /></div>
+          <div className="t-chip-row">
+            {progress.running > 0 && <span className="t-chip">{progress.running} جارية</span>}
+            {progress.awaiting > 0 && <span className="t-chip t-chip-warn">{progress.awaiting} بانتظار الحضور</span>}
+            {progress.remaining > 0 && <span className="t-chip">{progress.remaining} لسه</span>}
+          </div>
+        </section>
+      )}
       {slots.length === 0 && <div className="t-empty">لا توجد حلقات مجدولة اليوم.</div>}
       {slots.length > 0 && !current && <div className="t-empty">انتهت حلقات اليوم.</div>}
 
