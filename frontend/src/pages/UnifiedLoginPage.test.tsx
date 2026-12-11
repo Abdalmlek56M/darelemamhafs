@@ -60,3 +60,12 @@ describe('UnifiedLoginPage F1 session compatibility', () => {
     expect(requestMock).not.toHaveBeenCalledWith('/api/auth/login', expect.anything())
   })
 })
+
+import { loginEyebrow } from './UnifiedLoginPage'
+describe('loginEyebrow', () => {
+  it('labels the portal the visitor chose on the home page', () => {
+    expect(loginEyebrow('?portal=guardian')).toBe('دخول بوابة ولي الأمر')
+    expect(loginEyebrow('?portal=hacker')).toBe('تسجيل الدخول')
+    expect(loginEyebrow('')).toBe('تسجيل الدخول')
+  })
+})

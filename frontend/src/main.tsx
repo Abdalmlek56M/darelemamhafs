@@ -38,9 +38,9 @@ if (isHome) {
 } else if (isPortal) {
   document.title = 'بوابة الطالب وولي الأمر — دار الإمام حفص'
   createRoot(document.getElementById('root')!).render(
-    <React.StrictMode><RootErrorBoundary page="بوابتك قريبًا" homeHref="/portal">
+    <React.StrictMode><RootErrorBoundary page="بوابة الطالب وولي الأمر" homeHref="/portal">
       {ZZErrorBomb && <ZZErrorBomb scope="app" />}
-      <LazyBoundary page="بوابتك قريبًا" label="جارٍ تحميل البوابة…"><MemberPortalComingSoonPage /></LazyBoundary>
+      <LazyBoundary page="بوابة الطالب وولي الأمر" label="جارٍ تحميل البوابة…"><MemberPortalComingSoonPage /></LazyBoundary>
     </RootErrorBoundary></React.StrictMode>,
   )
 } else if (isRoom) {
@@ -76,7 +76,7 @@ if (isHome) {
 function currentPageName() {
   if (isHome) return 'الرئيسية'
   if (isLogin) return 'تسجيل الدخول'
-  if (isPortal) return 'بوابتك قريبًا'
+  if (isPortal) return 'بوابة الطالب وولي الأمر'
   if (isRoom) return 'غرفة الحلقة'
   if (isSupervisor) return 'بوابة المشرفة'
   if (isTeacher) return 'بوابة المعلمة'

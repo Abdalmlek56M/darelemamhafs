@@ -75,3 +75,31 @@ html:has(.home-page) { scroll-behavior: smooth; }
   .home-live-badge span { animation: none; }
   .home-primary, .home-secondary { transition: none; }
 }
+
+/* Full site sections */
+.home-nav nav { overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+.home-nav nav::-webkit-scrollbar { display: none; }
+.home-nav nav a { white-space: nowrap; }
+.home-portal-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 230px), 1fr)); }
+.home-portal-card { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: 22px 20px; border-radius: 22px; border: 1px solid var(--line); background: var(--surface); color: var(--text); text-decoration: none; transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.home-portal-card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: var(--shadow); }
+.home-portal-card:focus-visible, .home-nav nav a:focus-visible, .home-primary:focus-visible, .home-secondary:focus-visible, .home-faq summary:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.home-portal-card > span { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: #06201c; background: linear-gradient(140deg, var(--accent), var(--accent-2)); margin-bottom: 6px; }
+.home-portal-card strong { font-size: 17px; }
+.home-portal-card p { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.9; flex: 1; }
+.home-portal-card em { font-style: normal; color: var(--accent); font-weight: 800; font-size: 14px; margin-top: 8px; }
+.home-steps ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); counter-reset: none; }
+.home-steps li { display: flex; gap: 14px; align-items: flex-start; padding: 18px; border-radius: 18px; border: 1px solid var(--line); background: var(--surface); }
+.home-steps li b { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-size: 16px; }
+.home-steps strong { display: block; font-size: 15px; }
+.home-steps p { margin: 2px 0 0; color: var(--muted); font-size: 13px; line-height: 1.8; }
+.home-steps-cta { margin-top: 18px; display: inline-flex; }
+.home-faq > div { display: grid; gap: 10px; max-width: 760px; }
+.home-faq details { border: 1px solid var(--line); border-radius: 16px; background: var(--surface); }
+.home-faq summary { list-style: none; display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 12px 18px; font-weight: 800; font-size: 15px; cursor: pointer; border-radius: 16px; }
+.home-faq summary::-webkit-details-marker { display: none; }
+.home-faq details[open] summary svg { transform: rotate(180deg); }
+.home-faq summary svg { transition: transform .18s ease; flex: none; color: var(--muted); }
+.home-faq details p { margin: 0; padding: 0 18px 16px; color: var(--muted); font-size: 14px; line-height: 1.9; }
+@media (max-width: 560px) { .home-nav nav { flex-wrap: nowrap; } .home-steps-cta { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .home-portal-card, .home-faq summary svg { transition: none; } }

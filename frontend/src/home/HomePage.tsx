@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, CalendarCheck, GraduationCap, LogIn, Users } from 'lucide-react'
+import { BookOpen, LogIn } from 'lucide-react'
 import SocialLinks from '../components/common/SocialLinks'
 import HomeLiveNow from './HomeLiveNow'
+import { FaqSection, PortalsSection, ProgramsSection, StepsSection } from './HomeSections'
 import './home.css'
 
 type Branding = {
@@ -13,12 +14,6 @@ type Branding = {
 }
 
 const fallback: Branding = { brandName: 'دار الإمام حفص للقرآن والتجويد', logoDataUrl: null, facebookUrl: null, tiktokUrl: null, whatsappUrl: null }
-
-const FEATURES = [
-  { Icon: Users, title: 'حلقات فردية وجماعية', text: 'برامج للأطفال والكبار وفق جدول أسبوعي واضح.' },
-  { Icon: CalendarCheck, title: 'متابعة يومية', text: 'تسجيل حضور الحلقات وتوثيق التقدم باستمرار.' },
-  { Icon: GraduationCap, title: 'دخول موحد', text: 'صفحة دخول واحدة توجّه كل مستخدم إلى بوابته.' },
-]
 
 export default function HomePage() {
   const [branding, setBranding] = useState<Branding>(fallback)
@@ -38,8 +33,11 @@ export default function HomePage() {
           <span><strong>{branding.brandName}</strong><small>دار تحفيظ القرآن الكريم</small></span>
         </a>
         <nav aria-label="التنقل الرئيسي">
+          <a href="#portals">البوابات</a>
+          <a href="#about">البرامج</a>
+          <a href="#start">كيف تبدأ</a>
           <a href="#live">مباشر الآن</a>
-          <a href="#about">عن الدار</a>
+          <a href="#faq">أسئلة</a>
           <a className="home-login-link" href="/login"><LogIn size={15} aria-hidden="true" /> تسجيل الدخول</a>
         </nav>
       </header>
@@ -51,24 +49,15 @@ export default function HomePage() {
           <p>بيئة تعليمية منظمة تجمع حلقات التحفيظ الفردية والجماعية، ومتابعة الحضور والالتزام اليومي للطلاب والمعلمات والمشرفات.</p>
           <div className="home-actions">
             <a className="home-primary" href="/login"><LogIn size={18} aria-hidden="true" /> تسجيل الدخول</a>
-            <a className="home-secondary" href="#live">الحلقات المباشرة</a>
+            <a className="home-secondary" href="#portals">اختر بوابتك</a>
           </div>
         </section>
 
+        <PortalsSection />
+        <ProgramsSection />
+        <StepsSection contactUrl={branding.whatsappUrl} />
         <HomeLiveNow />
-
-        <section className="home-about" id="about" aria-labelledby="home-about-title">
-          <div className="home-section-head"><h2 id="home-about-title">عن الدار</h2></div>
-          <ul className="home-features">
-            {FEATURES.map(({ Icon, title, text }) => (
-              <li key={title}>
-                <span aria-hidden="true"><Icon size={20} /></span>
-                <strong>{title}</strong>
-                <p>{text}</p>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <FaqSection />
       </main>
 
       <footer className="home-footer">

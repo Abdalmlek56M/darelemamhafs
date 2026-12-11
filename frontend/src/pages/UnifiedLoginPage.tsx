@@ -22,6 +22,12 @@ function readPermissions(session: V1Session): string[] {
   return session.permissions ?? session.permissionCodes ?? []
 }
 
+const PORTAL_LABEL: Record<string, string> = { student: 'دخول بوابة الطالب', guardian: 'دخول بوابة ولي الأمر', teacher: 'دخول بوابة المعلمة', supervisor: 'دخول بوابة المشرفة' }
+/** The home page links here with ?portal=…: only a label, the server still decides where each account lands. */
+export function loginEyebrow(search: string): string {
+  return PORTAL_LABEL[new URLSearchParams(search).get('portal') ?? ''] ?? 'تسجيل الدخول'
+}
+
 export default function UnifiedLoginPage() {
   const [gate, setGate] = useState<'checking' | 'setup' | 'login'>('checking')
   const [branding, setBranding] = useState<Branding>(defaultBranding)
@@ -123,7 +129,7 @@ export default function UnifiedLoginPage() {
   return (
     <MotionRoot>
       <AuthPage
-        eyebrow="تسجيل الدخول"
+        eyebrow={loginEyebrow(typeof window === 'undefined' ? '' : window.location.search)}
         mode={gate}
         branding={branding}
         setup={setup}

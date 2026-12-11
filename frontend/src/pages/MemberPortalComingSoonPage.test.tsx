@@ -1,47 +1,75 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MemberPortalComingSoonPage from './MemberPortalComingSoonPage'
 
 const requestMock = vi.fn()
+vi.mock('../services/apiClient', () => ({ request: (...args: unknown[]) => requestMock(...args) }))
 
-vi.mock('../services/apiClient', () => ({
-  request: (...args: unknown[]) => requestMock(...args),
-}))
-
-describe('MemberPortalComingSoonPage (F5)', () => {
+describe('Member portal (student / guardian)', () => {
   const replaceMock = vi.fn()
-
   beforeEach(() => {
-    requestMock.mockReset()
-    replaceMock.mockReset()
-    Object.defineProperty(window, 'location', {
-      value: { replace: replaceMock, pathname: '/portal' },
-      writable: true,
-    })
-  })
-
-  it('renders coming soon message and logs out to /login for guardian/student accounts', async () => {
+    requestMock.mockReset(); replaceMock.mockReset()
+    Object.defineProperty(window, 'location', { value: { replace: replaceMock, pathname: '/portal' }, writable: true })
     requestMock.mockImplementation(async (url: string) => {
-      if (url === '/api/v1/auth/me') {
-        return { displayName: 'ولي الأمر أحمد', permissionCodes: ['account.password.self'] }
-      }
+      if (url === '/api/v1/auth/me') return { displayName: 'أحمد', permissionCodes: ['account.password.self'] }
+      if (url === '/api/v1/rooms/home') return { rooms: [{ title: 'حلقة الفجر', circleName: 'حلقة ١', participants: 3, canEnter: true, joinPath: '/room/abc' }, { title: 'حلقة مغلقة', circleName: 'حلقة ٢', participants: 1, canEnter: false, joinPath: null }] }
       return { success: true }
     })
+  })
+  afterEach(cleanup)
 
+  it('greets by name, shows live rooms with an enter button only where allowed', async () => {
     render(<MemberPortalComingSoonPage />)
-
-    await waitFor(() => {
-      expect(screen.getByText('بوابتك قريبًا')).toBeTruthy()
-    })
+    await waitFor(() => expect(screen.getByText('أهلًا أحمد')).toBeTruthy())
     expect(document.title).toContain('بوابة الطالب وولي الأمر')
+    await waitFor(() => expect(screen.getByText('حلقة الفجر')).toBeTruthy())
+    const enter = screen.getByRole('link', { name: /ادخل الحلقة/ })
+    expect(enter.getAttribute('href')).toBe('/room/abc')
+    expect(screen.getAllByRole('link', { name: /ادخل الحلقة/ })).toHaveLength(1)
+    expect(screen.getByText(/للمسجّلين في الحلقة/)).toBeTruthy()
+  })
 
-    fireEvent.click(screen.getByRole('button', { name: /تسجيل الخروج/ }))
+  it('does not fake data: schedule, attendance and payments say they are being prepared', async () => {
+    render(<MemberPortalComingSoonPage />)
+    await waitFor(() => expect(screen.getByText('مواعيدي')).toBeTruthy())
+    expect(screen.getAllByText('قيد التجهيز')).toHaveLength(3)
+  })
 
-    await waitFor(() => {
-      expect(replaceMock).toHaveBeenCalledWith('/login')
-    })
+  it('redirects staff accounts to their own portal and anonymous visitors to /login', async () => {
+    requestMock.mockImplementationOnce(async () => ({ displayName: 'م', permissionCodes: ['teacher.portal'] }))
+    render(<MemberPortalComingSoonPage />)
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/teacher'))
+  })
+
+  it('opens the assistant from the help card', async () => {
+    const opened = vi.fn(); window.addEventListener('dar:assistant-open', opened)
+    render(<MemberPortalComingSoonPage />)
+    await waitFor(() => screen.getByRole('button', { name: 'اسأل المساعد' }))
+    fireEvent.click(screen.getByRole('button', { name: 'اسأل المساعد' }))
+    expect(opened).toHaveBeenCalled()
+  })
+
+  it('validates the new password before calling the server, then changes it', async () => {
+    render(<MemberPortalComingSoonPage />)
+    await waitFor(() => screen.getByRole('button', { name: 'تغيير كلمة المرور' }))
+    fireEvent.click(screen.getByRole('button', { name: 'تغيير كلمة المرور' }))
+    fireEvent.change(screen.getByLabelText('كلمة المرور الحالية'), { target: { value: 'oldpass1' } })
+    fireEvent.change(screen.getByLabelText(/^كلمة المرور الجديدة/), { target: { value: 'newpass12' } })
+    fireEvent.change(screen.getByLabelText('تأكيد كلمة المرور الجديدة'), { target: { value: 'different' } })
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }))
+    expect(screen.getByRole('alert').textContent).toContain('مش مطابق')
+    expect(requestMock.mock.calls.some((c) => c[0] === '/api/auth/change-password')).toBe(false)
+    fireEvent.change(screen.getByLabelText('تأكيد كلمة المرور الجديدة'), { target: { value: 'newpass12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'حفظ' }))
+    await waitFor(() => expect(screen.getByRole('status').textContent).toContain('اتغيّرت'))
+  })
+
+  it('logs out to /login', async () => {
+    render(<MemberPortalComingSoonPage />)
+    await waitFor(() => screen.getByRole('button', { name: 'تسجيل الخروج' }))
+    fireEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/login'))
     expect(requestMock).toHaveBeenCalledWith('/api/v1/auth/logout', { method: 'POST' })
-    expect(requestMock).toHaveBeenCalledWith('/api/auth/logout', { method: 'POST' })
   })
 })

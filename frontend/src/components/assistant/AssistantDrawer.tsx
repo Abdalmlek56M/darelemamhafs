@@ -43,6 +43,7 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
   useEffect(() => { saveTurns(storage, turns) }, [turns])
   useEffect(() => { saveDraft(storage, text) }, [text])
   useEffect(() => { endRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' }) }, [turns, busy, open, expanded])
+  useEffect(() => { const openIt = () => setOpen(true); window.addEventListener('dar:assistant-open', openIt); return () => window.removeEventListener('dar:assistant-open', openIt) }, [])
   const wasOpen = useRef(false)
   useEffect(() => { if (open) boxRef.current?.focus(); else if (wasOpen.current) fabRef.current?.focus(); wasOpen.current = open }, [open])
   useEffect(() => {

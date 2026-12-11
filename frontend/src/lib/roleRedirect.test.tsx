@@ -34,10 +34,18 @@ describe('HomePage', () => {
   it('renders about section and unified login button without Google sign-in', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))
     render(<HomePage />)
-    expect(screen.getByRole('heading', { name: 'عن الدار' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'عن الدار وبرامجها' })).toBeTruthy()
     const loginLinks = screen.getAllByRole('link', { name: /تسجيل الدخول/ })
     expect(loginLinks.length).toBeGreaterThan(0)
     expect(loginLinks[0].getAttribute('href')).toBe('/login')
     expect(screen.queryByText(/Google/i)).toBeNull()
+  })
+
+  it('offers a door for every kind of member, including adult students', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))
+    const { container } = render(<HomePage />)
+    const doors = Array.from(container.querySelectorAll('a[data-portal]')).map((a) => [a.getAttribute('data-portal'), a.getAttribute('href')])
+    expect(doors).toEqual([['student', '/login?portal=student'], ['guardian', '/login?portal=guardian'], ['teacher', '/login?portal=teacher'], ['supervisor', '/login?portal=supervisor']])
+    expect(screen.getAllByText(/لكل المشتركين من أي عمر/).length).toBeGreaterThan(0)
   })
 })
