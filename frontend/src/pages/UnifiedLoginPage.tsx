@@ -78,7 +78,7 @@ export default function UnifiedLoginPage() {
         }
         try {
           const me = await request<V1Session>('/api/v1/auth/me')
-          if (mounted) window.location.replace(resolvePostLoginPath(readPermissions(me), nextTarget))
+          if (mounted) window.location.replace(resolvePostLoginPath(readPermissions(me), nextTarget, readRole(window.location.search)))
         } catch {
           if (mounted) setGate('login')
         }
@@ -105,7 +105,7 @@ export default function UnifiedLoginPage() {
           body: JSON.stringify({ username: credentials.username, password: credentials.password, rememberMe: credentials.rememberMe }),
         })
       }
-      window.location.replace(resolvePostLoginPath(perms, nextTarget))
+      window.location.replace(resolvePostLoginPath(perms, nextTarget, readRole(search)))
       return true
     } catch (error) {
       setErrorHelp(loginErrorHelp(error))

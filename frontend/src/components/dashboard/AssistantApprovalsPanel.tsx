@@ -21,6 +21,7 @@ type HistoryEvent = { at: string; event: string; actor: string }
 
 const KIND_LABEL: Record<string, string> = {
   guardian_followup: 'رسالة متابعة واتساب',
+  teacher_followup: 'تذكير معلمة بتسجيل الحضور',
   dar_enroll: 'تسجيل في حلقة',
 }
 
@@ -133,7 +134,7 @@ export default function AssistantApprovalsPanel({ enabled }: { enabled: boolean 
             <button type="button" className="primary-button" disabled={busy} onClick={() => void confirm(item.id)}>
               <Check size={15} /> موافقة وتنفيذ
             </button>
-            {item.kind === 'guardian_followup' && !isEditing && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setEditingId(item.id); setDraftText(item.text ?? '') }}>
+            {(item.kind === 'guardian_followup' || item.kind === 'teacher_followup') && !isEditing && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setEditingId(item.id); setDraftText(item.text ?? '') }}>
               <Edit3 size={15} /> تعديل النص
             </button>}
             <button type="button" className="secondary-button danger-outline" disabled={busy} onClick={() => void cancel(item.id)}>

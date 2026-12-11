@@ -1,8 +1,8 @@
 :root { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; color-scheme: dark; --bg:#080e19; --surface:rgba(17,27,44,.68); --surface-strong:#111b2c; --text:#eef3fc; --muted:#95a4ba; --line:rgba(177,198,230,.13); --accent:#71d5c0; --accent-2:#8c9dff; --on-accent:#06201c; --shadow:0 24px 70px rgba(0,0,0,.2); }
 :root[data-theme="light"] { color-scheme:light; --bg:#ffffff; --surface:rgba(255,255,255,.72); --surface-strong:#fff; --text:#182437; --muted:#556478; --line:rgba(50,70,100,.13); --accent:#0f766e; --accent-2:#4f5bd5; --on-accent:#ffffff; --shadow:0 24px 70px rgba(30,48,80,.09); }
 * { box-sizing:border-box; }
-html,body,#root{height:100%;min-height:100%;}
-body{overflow:hidden;}
+html,body,#root{min-height:100%;}
+body{overflow-y:auto;}
 html,body,#root { width:100%; max-width:100%; }
 html,body { overflow-x:hidden; }
 /* clip, not hidden: hidden turns #root into a scroll container and breaks position:sticky bars (UI-18). */

@@ -29,11 +29,29 @@ export function resolvePortalPath(permissionCodes: readonly string[]): PortalPat
   return '/portal'
 }
 
-/** Validates an optional ?next= redirect path so open redirects are never allowed. */
-export function resolvePostLoginPath(permissionCodes: readonly string[], nextParam?: string | null): string {
+export function canAccessPortal(permissionCodes: readonly string[], portal: string | null | undefined): PortalPath | null {
+  if (!portal) return null
+  const isAdmin = ADMIN_PERMISSIONS.some((code) => permissionCodes.includes(code))
+  if (portal === 'admin' || portal === 'management') return isAdmin ? '/management' : null
+  if (portal === 'supervisor') {
+    return (isAdmin || permissionCodes.some((code) => code === 'supervisor.portal' || code.startsWith('supervisor.'))) ? '/supervisor' : null
+  }
+  if (portal === 'teacher') {
+    return (isAdmin || permissionCodes.some((code) => code === 'teacher.portal' || code.startsWith('teacher.'))) ? '/teacher' : null
+  }
+  if (portal === 'student' || portal === 'guardian' || portal === 'portal') {
+    return !isAdmin && !permissionCodes.some((c) => c === 'teacher.portal' || c === 'supervisor.portal') ? '/portal' : null
+  }
+  return null
+}
+
+/** Validates an optional ?next= redirect path and honors an explicit ?portal= choice when the user has access to it. */
+export function resolvePostLoginPath(permissionCodes: readonly string[], nextParam?: string | null, requestedPortal?: string | null): string {
   const candidate = nextParam?.trim() ?? ''
   if (candidate.startsWith('/room/') && !candidate.startsWith('//') && !candidate.includes('\\')) {
     return candidate
   }
+  const chosen = canAccessPortal(permissionCodes, requestedPortal)
+  if (chosen) return chosen
   return resolvePortalPath(permissionCodes)
 }

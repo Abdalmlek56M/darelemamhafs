@@ -28,6 +28,13 @@ describe('resolvePortalPath', () => {
     expect(resolvePostLoginPath(['account.password.self'], '//evil.com/room/1')).toBe('/portal')
     expect(resolvePostLoginPath(['teacher.portal'], 'https://evil.com')).toBe('/teacher')
   })
+
+  it('honors requested portal when an admin or multi-role user selects supervisor or teacher from outside', () => {
+    expect(resolvePostLoginPath(['dashboard.read', 'users.manage'], null, 'supervisor')).toBe('/supervisor')
+    expect(resolvePostLoginPath(['dashboard.read', 'users.manage'], null, 'teacher')).toBe('/teacher')
+    expect(resolvePostLoginPath(['dashboard.read', 'supervisor.portal'], null, 'supervisor')).toBe('/supervisor')
+    expect(resolvePostLoginPath(['teacher.portal'], null, 'admin')).toBe('/teacher')
+  })
 })
 
 describe('HomePage', () => {

@@ -28,6 +28,7 @@ public static class AssistantEndpoints
         app.MapPost("/api/v1/assistant/transcribe", TranscribeAsync).AllowAnonymous().RequireRateLimiting("assistant").WithTags("assistant");
         app.MapGet("/api/v1/assistant/starters", StartersAsync).AllowAnonymous().RequireRateLimiting("assistant").WithTags("assistant");
         app.MapAssistantActionEndpoints();
+        app.MapAssistantServiceEndpoints();
         return app;
     }
 

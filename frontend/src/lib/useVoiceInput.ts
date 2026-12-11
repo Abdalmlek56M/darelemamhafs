@@ -92,10 +92,24 @@ export function useVoiceInput(getText: () => string, setText: (value: string) =>
     }
     source.connect(node); node.connect(mute); mute.connect(ctx.destination)
     const timer = window.setTimeout(() => stop(), MAX_RECORD_MS)
+    // Stream live interim previews every 2.2s while speaking so words appear in real time even in recording fallback mode.
+    let previewBusy = false, lastPreviewChunks = 0
+    const previewTimer = window.setInterval(() => {
+      if (finished || !heardSpeech || previewBusy || chunks.length === lastPreviewChunks) return
+      const snap = mergeChunks(chunks)
+      if (snap.length < ctx.sampleRate * MIN_SPEECH_S) return
+      previewBusy = true; lastPreviewChunks = chunks.length
+      void request<{ text?: string }>('/api/v1/assistant/transcribe', {
+        method: 'POST',
+        body: JSON.stringify({ audio: wavBase64(snap, ctx.sampleRate), interim: true }),
+      }).then((res) => {
+        if (!finished && run.current === ticket && res?.text?.trim()) setText(joinSpeech(base, res.text))
+      }).catch(() => { /* ignore transient preview failure */ }).finally(() => { previewBusy = false })
+    }, 2200)
     recorder.current = {
       finish: async (send) => {
         if (finished) return
-        finished = true; window.clearTimeout(timer); recorder.current = null
+        finished = true; window.clearTimeout(timer); window.clearInterval(previewTimer); recorder.current = null
         try { node.disconnect(); source.disconnect() } catch { /* gone */ }
         stream.getTracks().forEach((t) => t.stop())
         const rate = ctx.sampleRate

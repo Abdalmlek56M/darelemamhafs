@@ -79,22 +79,26 @@ const AssistantComposer = forwardRef<HTMLTextAreaElement, Props>(function Assist
         {onRemoveAttachment && <button type="button" aria-label={`حذف ${item.name}`} onClick={() => onRemoveAttachment(idx)}><X size={13} /></button>}
       </span>)}
     </div>}
-    <form onSubmit={submit}>
+    <form onSubmit={submit} className="assistant-form-card">
       <label className="sr-only" htmlFor="assistant-box">سؤالك للمساعد</label>
-      <textarea id="assistant-box" ref={boxRef} value={text} maxLength={2000} rows={1} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-        enterKeyHint="send" autoComplete="off" placeholder={voice.listening ? 'اتكلم…' : 'اكتب سؤالك أو اضغط المايك…'} />
-      {canAttach && <>
-        <input ref={fileRef} type="file" hidden multiple accept={allowFiles ? 'image/*,.pdf,.doc,.docx,.txt' : 'image/*'} onChange={(e) => void onPick(e)} />
-        <button type="button" className="assistant-attach-btn" aria-label="إرفاق صورة أو ملف" title="إرفاق صورة أو ملف"
-          disabled={busy || attachments.length >= maxFiles} onClick={() => fileRef.current?.click()}>
-          <Paperclip size={18} />
-        </button>
-      </>}
-      {voice.supported && <button ref={micRef} type="button" className={'assistant-mic' + (voice.listening ? ' on' : '')} aria-pressed={voice.listening}
-        aria-label={voice.listening ? 'إيقاف المايك' : 'اتكلم'} title={(voice.listening ? 'إيقاف المايك' : 'اتكلم بالمايك') + ' (Alt+M)'} onClick={voice.toggle} disabled={voice.transcribing}>
-        {voice.transcribing ? <Loader2 size={20} className="assistant-spin" /> : voice.listening ? <Square size={18} /> : <Mic size={20} />}
-      </button>}
-      <button type="submit" className="assistant-send" disabled={busy || (!text.trim() && attachments.length === 0)} aria-label="إرسال" title="إرسال (Enter)"><Send size={18} /></button>
+      <textarea id="assistant-box" ref={boxRef} value={text} maxLength={2000} rows={2} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
+        enterKeyHint="send" autoComplete="off" placeholder={voice.listening ? 'بسمعك… اتكلم دلوقتي' : 'اكتب سؤالك هنا أو اضغط المايك…'} />
+      <div className="assistant-form-bar">
+        <div className="assistant-form-tools">
+          {canAttach && <>
+            <input ref={fileRef} type="file" hidden multiple accept={allowFiles ? 'image/*,.pdf,.doc,.docx,.txt' : 'image/*'} onChange={(e) => void onPick(e)} />
+            <button type="button" className="assistant-attach-btn" aria-label="إرفاق صورة أو ملف" title="إرفاق صورة أو ملف"
+              disabled={busy || attachments.length >= maxFiles} onClick={() => fileRef.current?.click()}>
+              <Paperclip size={18} />
+            </button>
+          </>}
+          {voice.supported && <button ref={micRef} type="button" className={'assistant-mic' + (voice.listening ? ' on' : '')} aria-pressed={voice.listening}
+            aria-label={voice.listening ? 'إيقاف المايك' : 'اتكلم'} title={(voice.listening ? 'إيقاف المايك' : 'اتكلم بالمايك') + ' (Alt+M)'} onClick={voice.toggle} disabled={voice.transcribing}>
+            {voice.transcribing ? <Loader2 size={18} className="assistant-spin" /> : voice.listening ? <Square size={16} /> : <Mic size={18} />}
+          </button>}
+        </div>
+        <button type="submit" className="assistant-send" disabled={busy || (!text.trim() && attachments.length === 0)} aria-label="إرسال" title="إرسال (Enter)"><Send size={17} /></button>
+      </div>
     </form>
   </div>
 })
