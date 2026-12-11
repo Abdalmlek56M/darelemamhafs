@@ -1,6 +1,6 @@
 import TourLauncher from './tour/TourLauncher'
 import { adminTour } from './tour/data/admin'
-import { lazy, useEffect, useState, type FormEvent } from 'react'
+import { lazy, useEffect, useMemo, useState, type FormEvent } from 'react'
 import { AnimatePresence, m as motion } from 'framer-motion'
 import { BookOpen, KeyRound, LockKeyhole, LogOut, Moon, RefreshCw, Sun } from 'lucide-react'
 import SocialLinks from './components/common/SocialLinks'
@@ -12,6 +12,7 @@ import Modal from './components/common/Modal'
 import Field from './components/common/Field'
 import ModalActions from './components/common/ModalActions'
 import PersonalReminderCenter from './components/common/PersonalReminderCenter'
+import QuickSearch, { type QuickSearchItem } from './components/common/QuickSearch'
 import LazyBoundary from './components/common/LazyBoundary'
 import DialogErrorBoundary from './components/common/DialogErrorBoundary'
 import AdminMobileNav from './components/layout/AdminMobileNav'
@@ -66,6 +67,17 @@ function AdminShell() {
   const navigate = (next: Parameters<typeof changePage>[0]) => changePage(next)
   const waiting = useAdminBadge(has, gate === 'ready' && Boolean(session), page)
 
+  const searchItems = useMemo<QuickSearchItem[]>(() => {
+    const list: QuickSearchItem[] = [
+      ...visiblePages.map((item) => ({ id: `page-${item.id}`, label: item.label, group: 'صفحات' as const, onSelect: () => navigate(item.id) })),
+      { id: 'act-assistant', label: 'فتح المساعد الذكي', hint: 'اسأل بالكتابة أو بالصوت', group: 'إجراءات', onSelect: () => window.dispatchEvent(new Event('dar:assistant-open')) },
+      ...ctx.students.slice(0, 60).map((s) => ({ id: `st-${s.id}`, label: s.fullName, hint: s.phone ?? undefined, group: 'طلاب' as const, onSelect: () => navigate('students') })),
+      ...ctx.circles.slice(0, 40).map((c) => ({ id: `ci-${c.id}`, label: c.name, group: 'حلقات' as const, onSelect: () => navigate('circles') })),
+      ...ctx.teachers.slice(0, 40).map((t) => ({ id: `te-${t.id}`, label: t.fullName, group: 'معلمات' as const, onSelect: () => navigate('teachers') })),
+    ]
+    return list
+  }, [visiblePages, ctx.students, ctx.circles, ctx.teachers])
+
   // The open page lives in the address (?page=...): refresh keeps the place and Back goes to the previous page.
   useUrlTabSync({ key: 'page', value: page, restorable: visiblePages.map((item) => item.id), fallback: visiblePages[0]?.id ?? 'dashboard', onChange: changePage, enabled: gate === 'ready' && Boolean(session) })
 
@@ -91,6 +103,7 @@ function AdminShell() {
       <header className="topbar">
         <div className="welcome"><span className="eyebrow">مساحة إدارية خاصة</span><h1>{currentTitle}</h1><p>{branding.brandName}</p></div>
         <div className="top-actions">
+          <QuickSearch items={searchItems} />
           <button className="icon-button refresh-button" data-tour="admin.topbar.refresh" title={busy ? 'جارٍ تحديث القوائم' : 'تحديث كل القوائم'} aria-label="تحديث كل القوائم" aria-busy={busy} disabled={busy} onClick={() => { void refreshAll(); window.dispatchEvent(new Event('dar:refresh-system')) }}><RefreshCw size={17} /></button>
           <TourLauncher tour={adminTour} userId={session.id} auto />
           <PersonalReminderCenter permission={ctx.notificationPermission} onEnableNotifications={ctx.enableNotifications} notify={ctx.notifySystem} />
