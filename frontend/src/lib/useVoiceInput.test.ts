@@ -151,6 +151,53 @@ describe('recording fallback (Firefox / iOS)', () => {
     expect(h.result.current.live).toBe(false)
   })
 
+  it.each(['network', 'service-not-allowed', 'language-not-supported', 'audio-capture', 'not-allowed', 'bad-grammar', 'something-new'])(
+    'live error "%s" falls back to recording instead of a dead end, and logs the code', async (code) => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+      ;(window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRecognition
+      installAudio(async () => ({ getTracks: () => [{ stop() {} }] }))
+      const h = mount()
+      act(() => h.result.current.toggle())
+      await act(async () => { last().onerror?.({ error: code }) })
+      expect(h.result.current.status).toBe('listening')
+      expect(h.result.current.live).toBe(false)
+      expect(h.result.current.problem).toBe('')
+      expect(warn).toHaveBeenCalledWith('[voice] SpeechRecognition error:', code)
+    })
+
+  it('shows a clear message only when live recognition AND recording both fail', async () => {
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    ;(window as unknown as Record<string, unknown>).webkitSpeechRecognition = FakeRecognition
+    installAudio(async () => { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }) })
+    const h = mount()
+    act(() => h.result.current.toggle())
+    await act(async () => { last().onerror?.({ error: 'network' }) })
+    expect(h.result.current.status).toBe('error')
+    expect(h.result.current.problem).toBe(VOICE_MESSAGES.denied)
+  })
+
+  it('a failed transcription request ends in the unavailable message (not stuck)', async () => {
+    requestMock.mockRejectedValue(new Error('500'))
+    const spec = { rate: 16000 }
+    let proc: ((e: unknown) => void) | null = null
+    Object.defineProperty(navigator, 'mediaDevices', { value: { getUserMedia: async () => ({ getTracks: () => [{ stop() {} }] }) }, configurable: true })
+    ;(window as unknown as Record<string, unknown>).AudioContext = class {
+      sampleRate = spec.rate; destination = {}; resume = async () => {}; close = async () => {}
+      createMediaStreamSource() { return { connect() {}, disconnect() {} } }
+      createScriptProcessor() { const n = { connect() {}, disconnect() {}, set onaudioprocess(f: (e: unknown) => void) { proc = f } }; return n }
+      createGain() { return { gain: { value: 1 }, connect() {} } }
+    }
+    const h = mount()
+    await act(async () => h.result.current.toggle())
+    const loud = new Float32Array(16000).fill(0.3)
+    act(() => { proc!({ inputBuffer: { getChannelData: () => loud } }) })
+    await act(async () => h.result.current.toggle())
+    expect(requestMock).toHaveBeenCalledTimes(1)
+    expect(requestMock.mock.calls[0][0]).toBe('/api/v1/assistant/transcribe')
+    expect(h.result.current.status).toBe('error')
+    expect(h.result.current.problem).toBe(VOICE_MESSAGES.unavailable)
+  })
+
   it('stopping a recording with no speech returns to idle without calling the server', async () => {
     installAudio(async () => ({ getTracks: () => [{ stop() {} }] }))
     const h = mount()

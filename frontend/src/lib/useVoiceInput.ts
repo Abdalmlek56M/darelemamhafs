@@ -133,6 +133,7 @@ export function useVoiceInput(getText: () => string, setText: (value: string) =>
       }
       r.onerror = (event) => {
         if (run.current !== ticket) return
+        console.warn('[voice] SpeechRecognition error:', event.error) // exact code, for diagnosing a device
         // Silence and aborts are normal: the recognizer ends and onend reopens it.
         if (event.error === 'no-speech' || event.error === 'aborted') return
         rec.current = null
