@@ -81,7 +81,7 @@ const AssistantComposer = forwardRef<HTMLTextAreaElement, Props>(function Assist
     </div>}
     <form onSubmit={submit} className="assistant-form-card">
       <label className="sr-only" htmlFor="assistant-box">سؤالك للمساعد</label>
-      <textarea id="assistant-box" ref={boxRef} value={text} maxLength={2000} rows={2} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
+      <textarea id="assistant-box" ref={boxRef} value={text} maxLength={2000} rows={1} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
         enterKeyHint="send" autoComplete="off" placeholder={voice.listening ? 'بسمعك… اتكلم دلوقتي' : 'اكتب سؤالك هنا أو اضغط المايك…'} />
       <div className="assistant-form-bar">
         <div className="assistant-form-tools">

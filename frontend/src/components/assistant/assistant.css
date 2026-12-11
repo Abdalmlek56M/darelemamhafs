@@ -4,7 +4,7 @@
 .assistant-fab { position: fixed; inset-inline-start: 20px; bottom: calc(20px + var(--safe-bottom, 0px)); z-index: 40; height: 54px; padding: 0 20px 0 18px; border-radius: 27px; border: 0; background: linear-gradient(135deg, var(--a-brand), var(--a-brand-2)); color: #fff; display: flex; align-items: center; gap: 8px; font: 700 14px var(--font-ui, inherit); cursor: pointer; box-shadow: 0 8px 24px rgba(15,118,110,.38); transition: transform .15s ease, box-shadow .15s ease; }
 .assistant-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(15,118,110,.45); }
 .assistant-fab:active { transform: scale(.97); }
-.assistant-fab:focus-visible, .assistant-window button:focus-visible, .assistant-window textarea:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.assistant-fab:focus-visible, .assistant-window button:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
 
 /* Scrim: only on phones and in the expanded view. On desktop the window floats and the page behind stays live. */
 .assistant-scrim { display: none; }
@@ -31,11 +31,12 @@
 .assistant-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0; font-size: 12px; }
 .assistant-where b { font-weight: 600; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.2); }
 
-.assistant-log { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: rgba(15,118,110,.28) transparent; }
-.assistant-log::-webkit-scrollbar { width: 6px; }
+.assistant-log { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: rgba(15,118,110,.25) transparent; }
+.assistant-log::-webkit-scrollbar { width: 5px; }
+.assistant-log::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .assistant-log::-webkit-scrollbar-track { background: transparent; }
-.assistant-log::-webkit-scrollbar-thumb { background: rgba(15,118,110,.26); border-radius: 999px; }
-.assistant-log::-webkit-scrollbar-thumb:hover { background: rgba(15,118,110,.45); }
+.assistant-log::-webkit-scrollbar-thumb { background: rgba(15,118,110,.22); border-radius: 999px; }
+.assistant-log::-webkit-scrollbar-thumb:hover { background: rgba(15,118,110,.42); }
 .assistant-welcome { margin: auto 0; text-align: center; }
 .assistant-welcome h2 { margin: 0 0 6px; font-size: 20px; }
 .assistant-welcome p { margin: 0 0 16px; opacity: .78; line-height: 1.8; font-size: 14px; }
@@ -69,10 +70,11 @@
 .assistant-voice-line.on { color: #b91c1c; background: rgba(220,38,38,.08); }
 .assistant-voice-line.wait { background: rgba(15,118,110,.08); }
 .assistant-voice-line.err { color: #92400e; background: rgba(245,158,11,.14); }
-.assistant-form-card { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px 6px; border-radius: 18px; border: 1.5px solid var(--a-line); background: color-mix(in srgb, var(--bg, #f8fafc) 50%, var(--a-card)); transition: border-color .15s ease, box-shadow .15s ease; }
+.assistant-form-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 8px; border-radius: 18px; border: 1px solid var(--a-line); background: var(--a-card); box-shadow: 0 2px 10px rgba(15,23,42,.04); transition: border-color .15s ease, box-shadow .15s ease; }
 .assistant-form-card:focus-within { border-color: var(--a-brand); box-shadow: 0 0 0 3px rgba(15,118,110,.14); }
-.assistant-window textarea { width: 100%; min-width: 0; resize: none; font: inherit; font-size: 15px; line-height: 1.65; padding: 4px 6px; border: 0; background: transparent; color: inherit; max-height: 132px; min-height: 44px; overflow-y: hidden; outline: none; }
-.assistant-form-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px solid color-mix(in srgb, var(--a-line) 55%, transparent); }
+.assistant-window textarea { width: 100%; min-width: 0; resize: none; font: inherit; font-size: 15px; line-height: 1.6; padding: 2px 4px 6px; border: 0; background: transparent; color: inherit; max-height: 128px; min-height: 36px; overflow-y: hidden; outline: none; box-shadow: none; }
+.assistant-window textarea:focus, .assistant-window textarea:focus-visible { outline: none !important; box-shadow: none !important; }
+.assistant-form-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--a-line) 45%, transparent); }
 .assistant-form-tools { display: flex; align-items: center; gap: 6px; }
 .assistant-mic, .assistant-send, .assistant-attach-btn { flex: none; width: var(--touch, 44px); height: var(--touch, 44px); border-radius: 12px; border: 0; display: grid; place-items: center; cursor: pointer; transition: background .15s ease, transform .12s ease; }
 .assistant-send { background: var(--a-brand); color: #fff; border-radius: 12px; width: 46px; height: var(--touch, 44px); } .assistant-send:hover:not(:disabled) { background: var(--a-brand-2); } .assistant-send:disabled { opacity: .4; cursor: default; }
