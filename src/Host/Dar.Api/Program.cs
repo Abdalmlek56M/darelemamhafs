@@ -69,6 +69,13 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+    // The school assistant is open to visitors: a stricter allowance per IP when not signed in, a looser one per account when signed in.
+    options.AddPolicy("assistant", context =>
+    {
+        var signedIn = context.User.Identity?.IsAuthenticated == true;
+        var key = signedIn ? "u:" + (context.User.Identity?.Name ?? "?") : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
+        return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions { PermitLimit = signedIn ? 30 : 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
+    });
     options.OnRejected = async (context, token) =>
     {
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))

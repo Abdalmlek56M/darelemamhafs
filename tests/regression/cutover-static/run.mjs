@@ -46,6 +46,8 @@ try {
   if (run.status !== 0) fail(`render failed: ${run.stderr.trim()}`);
   for (const file of readdirSync(out)) if (/__[A-Z_]+__/.test(readFileSync(join(out, file), 'utf8'))) fail(`${file} has an unfilled placeholder`);
   if (!/microphone=\(self\)/.test(readFileSync(join(out, 'dar-spa-headers-room.conf'), 'utf8'))) fail('the room page must allow the microphone');
+  if (!/microphone=\(self\)/.test(readFileSync(join(out, 'dar-spa-headers.conf'), 'utf8'))) fail('pages with the school assistant need the microphone for voice typing');
+  if (/camera=\(self\)/.test(readFileSync(join(out, 'dar-spa-headers.conf'), 'utf8'))) fail('only the room may use the camera');
 } finally { rmSync(out, { recursive: true, force: true }); }
 
 if (failures.length) { for (const f of failures) console.error(`FAIL ${f}`); process.exit(1); }

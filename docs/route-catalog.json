@@ -6504,11 +6504,10 @@
    "path": "/api/v1/assistant/ask",
    "file": "src/Host/Dar.Api/Features/Assistant/AssistantEndpoints.cs",
    "auth": {
-    "mode": "permissions",
-    "permissions": [
-     "settings.manage"
-    ],
-    "filters": []
+    "mode": "anonymous",
+    "permissions": [],
+    "filters": [],
+    "rateLimit": "\"assistant\""
    },
    "tablesRead": [
     "app_users",
@@ -6535,11 +6534,10 @@
    "path": "/api/v1/assistant/transcribe",
    "file": "src/Host/Dar.Api/Features/Assistant/AssistantEndpoints.cs",
    "auth": {
-    "mode": "permissions",
-    "permissions": [
-     "settings.manage"
-    ],
-    "filters": []
+    "mode": "anonymous",
+    "permissions": [],
+    "filters": [],
+    "rateLimit": "\"assistant\""
    },
    "tablesRead": [],
    "tablesWritten": [],

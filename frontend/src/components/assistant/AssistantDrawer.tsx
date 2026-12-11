@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Bot, Check, Copy, Mic, RotateCcw, Send, Sparkles, Square, Trash2, X } from 'lucide-react'
 import { request } from '../../services/apiClient'
-import { cleanQuestion, loadTurns, recentTurns, replyBlocks, saveTurns, SUGGESTIONS, type AssistantTurn } from '../../lib/assistantChat'
+import { cleanQuestion, loadTurns, recentTurns, replyBlocks, saveTurns, suggestionsFor, SURFACE_LABEL, tagline, TIER_LABEL, type AssistantTurn, type Surface, type Tier } from '../../lib/assistantChat'
 import { useVoiceInput } from '../../lib/useVoiceInput'
 import './assistant.css'
 
@@ -16,7 +16,7 @@ function Reply({ text }: { text: string }) {
 }
 
 /** ADR-0011: asks Dar.Api, which signs and forwards to the school assistant. Answers and drafts only; it never changes data. */
-export default function AssistantDrawer() {
+export default function AssistantDrawer({ surface }: { surface: Surface }) {
   const [open, setOpen] = useState(false)
   const [turns, setTurns] = useState<AssistantTurn[]>(() => loadTurns(storage))
   const [text, setText] = useState('')
@@ -24,6 +24,7 @@ export default function AssistantDrawer() {
   const [error, setError] = useState('')
   const [lastQuestion, setLastQuestion] = useState('')
   const [copied, setCopied] = useState<number | null>(null)
+  const [tier, setTier] = useState<Tier | null>(null) // who the server says is asking (it decides from the real session)
   const endRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLTextAreaElement>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
@@ -50,8 +51,9 @@ export default function AssistantDrawer() {
     setTurns((all) => [...all, { from: 'user', text: question }])
     setText(''); setError(''); setBusy(true); setLastQuestion(question)
     try {
-      const answer = await request<{ reply: string }>('/api/v1/assistant/ask', { method: 'POST', body: JSON.stringify({ question, history }) })
+      const answer = await request<{ reply: string; tier?: Tier }>('/api/v1/assistant/ask', { method: 'POST', body: JSON.stringify({ question, history, surface }) })
       setTurns((all) => [...all, { from: 'assistant', text: answer.reply }])
+      if (answer.tier) setTier(answer.tier)
       setLastQuestion('')
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : 'المساعد مش متاح دلوقتي، جرّب تاني بعد شوية.')
@@ -82,15 +84,15 @@ export default function AssistantDrawer() {
       <aside className="assistant-drawer" role="dialog" aria-modal="true" aria-label="مساعد الدار" onKeyDown={(e) => { if (e.key === 'Escape') close() }}>
         <header>
           <span className="assistant-avatar" aria-hidden="true"><Sparkles size={20} /></span>
-          <div><strong>مساعد الدار</strong><small>بيجاوب ويلخّص ويكتب مسودات. ما بيغيّرش أي بيانات.</small></div>
+          <div><strong>مساعد الدار</strong><span className="assistant-where" title="البوابة اللي إنت فيها">{SURFACE_LABEL[surface]}{tier && <b>{TIER_LABEL[tier]}</b>}</span><small>{tagline(tier, surface)}</small></div>
           {turns.length > 0 && <button type="button" className="assistant-icon" aria-label="محادثة جديدة" title="محادثة جديدة" onClick={reset}><Trash2 size={18} /></button>}
           <button type="button" className="assistant-icon" aria-label="إغلاق" title="إغلاق" onClick={close}><X size={20} /></button>
         </header>
         <div className="assistant-log" aria-live="polite">
           {turns.length === 0 && <div className="assistant-welcome">
-            <h2>أهلًا بيك 👋</h2>
-            <p>اسألني عن الغياب والمتأخرات والحلقات، أو خليني أجهّز لك رسالة لولي أمر. تقدر تكتب أو تتكلم بالمايك.</p>
-            <div className="assistant-chips">{SUGGESTIONS.map((q) => <button key={q} type="button" onClick={() => void ask(q)}>{q}</button>)}</div>
+            <h2>{tier === 'public' || (!tier && (surface === 'home' || surface === 'login')) ? 'أهلًا بيك في دار الإمام حفص 👋' : 'أهلًا بيك 👋'}</h2>
+            <p>{tier === 'public' || (!tier && (surface === 'home' || surface === 'login')) ? 'اسألني عن برامج الدار والتسجيل والتواصل. تقدر تكتب أو تتكلم بالمايك.' : 'اسألني عن الغياب والمتأخرات والحلقات، أو خليني أجهّز لك رسالة. تقدر تكتب أو تتكلم بالمايك.'}</p>
+            <div className="assistant-chips">{suggestionsFor(surface, tier).map((q) => <button key={q} type="button" onClick={() => void ask(q)}>{q}</button>)}</div>
           </div>}
           {turns.map((turn, i) => <div key={i} className={'assistant-turn ' + turn.from}>
             {turn.from === 'assistant' ? <Reply text={turn.text} /> : <p>{turn.text}</p>}

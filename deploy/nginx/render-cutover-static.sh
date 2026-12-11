@@ -6,6 +6,6 @@ set -euo pipefail
 OUT="${1:?out dir}"; WEB="${2:?web root}"; SNIP="${3:-$OUT}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 sed -e "s#__WEB_ROOT__#$WEB#g" -e "s#__SNIPPET_DIR__#$SNIP#g" "$HERE/cutover-static.tpl.conf" >"$OUT/dar-spa-routes.conf"
-sed -e 's#__PERMISSIONS_POLICY__#camera=(), microphone=(), geolocation=(), payment=(), usb=()#' "$HERE/cutover-spa-headers.tpl.conf" >"$OUT/dar-spa-headers.conf"
+sed -e 's#__PERMISSIONS_POLICY__#camera=(), microphone=(self), geolocation=(), payment=(), usb=()#' "$HERE/cutover-spa-headers.tpl.conf" >"$OUT/dar-spa-headers.conf"
 sed -e 's#__PERMISSIONS_POLICY__#camera=(self), microphone=(self), display-capture=(self), geolocation=(), payment=(), usb=()#' "$HERE/cutover-spa-headers.tpl.conf" >"$OUT/dar-spa-headers-room.conf"
 echo "rendered 3 files into $OUT"

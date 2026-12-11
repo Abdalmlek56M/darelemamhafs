@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canUseAssistant, cleanQuestion, MAX_QUESTION, recentTurns } from './assistantChat'
+import { cleanQuestion, MAX_QUESTION, recentTurns } from './assistantChat'
 
 describe('assistant chat helpers', () => {
   it('trims and caps the question', () => {
@@ -10,13 +10,9 @@ describe('assistant chat helpers', () => {
     const turns = Array.from({ length: 9 }, (_, i) => ({ from: 'user' as const, text: 't' + i }))
     expect(recentTurns([...turns, { from: 'assistant', text: '  ' }]).map((t) => t.text)).toEqual(['t3', 't4', 't5', 't6', 't7', 't8'])
   })
-  it('is available only with the settings permission', () => {
-    expect(canUseAssistant((code) => code === 'settings.manage')).toBe(true)
-    expect(canUseAssistant(() => false)).toBe(false)
-  })
 })
 
-import { joinSpeech, loadTurns, replyBlocks, saveTurns } from './assistantChat'
+import { joinSpeech, loadTurns, replyBlocks, saveTurns, suggestionsFor, surfaceFromPath, tagline } from './assistantChat'
 
 describe('assistant drawer helpers', () => {
   it('turns a reply into paragraphs and lists without any HTML', () => {
@@ -41,5 +37,23 @@ describe('assistant drawer helpers', () => {
     expect(loadTurns(store)).toEqual([])
     data.set('dar.assistant.turns', JSON.stringify([{ from: 'x', text: 1 }, { from: 'user', text: 'تمام' }]))
     expect(loadTurns(store)).toEqual([{ from: 'user', text: 'تمام' }])
+  })
+})
+
+describe('assistant portals', () => {
+  it('maps the page address to its portal, and never mounts in the meeting room', () => {
+    expect(['/', '/home', '/login', '/login/', '/portal/x', '/teacher', '/supervisor/live', '/dashboard', '/room/abc'].map(surfaceFromPath))
+      .toEqual(['home', 'home', 'login', 'login', 'portal', 'teacher', 'supervisor', 'admin', null])
+  })
+  it('offers visitor questions on public pages, staff questions to staff, and login help on the login page', () => {
+    expect(suggestionsFor('home', null)[0]).toContain('برامج الدار')
+    expect(suggestionsFor('login', 'public')[0]).toContain('كلمة المرور')
+    expect(suggestionsFor('admin', null)[0]).toContain('غاب')
+    expect(suggestionsFor('admin', 'public')[0]).toContain('برامج الدار') // the server says this person is not signed in
+    expect(suggestionsFor('supervisor', 'supervisor')[0]).toContain('نطاقي')
+  })
+  it('tells visitors the assistant never asks for passwords', () => {
+    expect(tagline('public', 'home')).toContain('كلمة مرور')
+    expect(tagline('admin', 'admin')).toContain('ما بيغيّرش')
   })
 })
