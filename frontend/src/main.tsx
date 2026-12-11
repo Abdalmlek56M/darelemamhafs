@@ -87,8 +87,10 @@ window.addEventListener('unhandledrejection', () => reportUiError({ scope: 'glob
 
 // The school assistant: on every portal except the meeting room, loaded after the page is ready so it never slows the first paint.
 const startAssistant = () => void import('./components/assistant/mountAssistant').then((m) => m.mountAssistant()).catch(() => { /* the page works without it */ })
-if (document.readyState === 'complete') setTimeout(startAssistant, 300)
-else window.addEventListener('load', () => setTimeout(startAssistant, 300), { once: true })
+const startPwa = () => void import('./pwa/mountPwa').then((m) => m.mountPwa()).catch(() => { /* optional */ })
+const startExtras = () => { startAssistant(); startPwa() }
+if (document.readyState === 'complete') setTimeout(startExtras, 300)
+else window.addEventListener('load', () => setTimeout(startExtras, 300), { once: true })
 
 // PWA baseline: cache only the shell, never API responses or sensitive administrative data.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

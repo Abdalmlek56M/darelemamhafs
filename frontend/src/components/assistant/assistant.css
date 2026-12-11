@@ -59,7 +59,7 @@
 .assistant-voice-line.wait { background: rgba(15,118,110,.08); }
 .assistant-voice-line.err { color: #92400e; background: rgba(245,158,11,.14); }
 .assistant-window form { display: flex; align-items: flex-end; gap: 8px; padding: 10px 14px 4px; }
-.assistant-window textarea { flex: 1; min-width: 0; resize: none; font: inherit; font-size: 16px; line-height: 1.7; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; max-height: 140px; min-height: var(--touch, 44px); }
+.assistant-window textarea { flex: 1; min-width: 0; resize: none; font: inherit; font-size: 16px; line-height: 1.7; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(128,128,128,.4); background: transparent; color: inherit; max-height: 140px; min-height: 48px; overflow-y: hidden; }
 .assistant-mic, .assistant-send { flex: none; width: var(--touch-primary, 48px); height: var(--touch-primary, 48px); border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: #fff; }
 .assistant-send { background: var(--a-brand); } .assistant-send:disabled { opacity: .4; cursor: default; }
 .assistant-mic { background: rgba(15,118,110,.14); color: var(--a-brand); }

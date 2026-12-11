@@ -47,7 +47,7 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
   useEffect(() => { if (open) boxRef.current?.focus(); else if (wasOpen.current) fabRef.current?.focus(); wasOpen.current = open }, [open])
   useEffect(() => {
     const box = boxRef.current
-    if (box) { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 140) + 'px' }
+    if (box) { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 140) + 'px'; box.style.overflowY = box.scrollHeight > 140 ? 'auto' : 'hidden' }
   }, [text, open])
 
   const close = useCallback(() => { stopVoice(); setOpen(false); setExpanded(false) }, [stopVoice])
