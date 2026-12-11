@@ -1,0 +1,42 @@
+/* Shared Dar components (design system, docs/ui-ux-master-plan.md). Loaded on every route. */
+
+/* Fields: a visible label above the box, a 44px box, a hint below. Sign-in and portals use these. */
+.form-field > label { color: var(--text); font-size: var(--fs-sm); font-weight: 700; }
+.field-hint { color: var(--muted); font-size: var(--fs-xs); line-height: 1.7; }
+.password-field-box { position: relative; display: flex; align-items: center; }
+.password-field-box input { padding-inline-end: 52px; min-height: var(--touch); }
+.password-field-toggle { position: absolute; inset-inline-end: 4px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--muted); }
+.password-field-toggle:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.password-field-toggle:focus-visible { outline: var(--focus-ring); outline-offset: 0; }
+.auth-form .form-field input { min-height: var(--touch); font-size: 16px; }
+
+/* "Needs you now" list + quick actions (admin dashboard, reused by the portals). */
+.dar-today { display: grid; gap: 14px; margin-bottom: 22px; padding: 20px; border-radius: var(--radius-card); border: 1px solid var(--line); background: var(--surface); box-shadow: var(--shadow); }
+.dar-today-head h2 { margin: 2px 0 4px; font-size: 22px; }
+.dar-today-head p { margin: 0; color: var(--muted); font-size: 14px; }
+.dar-attention { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.dar-attention-item { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface-strong) 70%, transparent); }
+.dar-attention-item strong { flex: 1 1 180px; min-width: 0; font-size: 15px; overflow-wrap: anywhere; }
+.dar-attention-icon { width: 36px; height: 36px; flex: none; display: grid; place-items: center; border-radius: 11px; }
+.dar-attention-item.is-warn { border-color: color-mix(in srgb, var(--warn) 45%, var(--line)); }
+.dar-attention-item.is-warn .dar-attention-icon { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+.dar-attention-item.is-ok .dar-attention-icon { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
+.dar-attention-item.is-info .dar-attention-icon { background: color-mix(in srgb, var(--info) 16%, transparent); color: var(--info); }
+.dar-attention-go { display: inline-flex; align-items: center; gap: 6px; min-height: var(--touch); padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: transparent; color: var(--text); font-weight: 700; font-size: 14px; }
+.dar-attention-go:hover { border-color: var(--accent); color: var(--accent); }
+.dar-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.dar-quick-btn { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--touch-primary); padding: 0 14px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); background: color-mix(in srgb, var(--accent) 10%, transparent); color: var(--text); font-weight: 700; font-size: 14px; }
+.dar-quick-btn:hover { background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.dar-quick-btn:focus-visible, .dar-attention-go:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+@media (max-width: 760px) {
+  .dar-today { padding: 16px; }
+  .dar-attention-go { width: 100%; justify-content: center; }
+  .dar-quick { grid-template-columns: 1fr 1fr; }
+}
+
+/* Sign-in: every field label looks the same (the plain ones used to be small and grey, the password one bold). */
+.auth-form .form-field > span, .auth-form .form-field > label { color: var(--text); font-size: var(--fs-sm); font-weight: 700; }
+.auth-form .form-field > span { display: block; }
+/* Was in the admin-only sheet, so the sign-in page (which does not load it) showed this line in plain white. */
+.copyright-line { text-align: center; color: var(--muted); font-size: var(--fs-xs); line-height: 1.8; margin-top: 9px; }
+.auth-screen { align-content: center; gap: 4px; }

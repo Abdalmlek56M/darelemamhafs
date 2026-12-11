@@ -1,0 +1,45 @@
+import { AlertTriangle, ArrowLeft, BookOpen, CalendarClock, CheckCircle2, Radio, UserPlus, Wallet } from 'lucide-react'
+import { dashboardToday, todaySummary, type TodayInput, type TodayItem } from '../../domain/dashboardToday'
+import type { Page } from '../../domain/types'
+
+type Props = TodayInput & {
+  name: string
+  onOpen: (page: Page) => void
+  onAddStudent?: () => void
+}
+
+const ICON: Record<TodayItem['id'], typeof Wallet> = { requests: AlertTriangle, notifications: AlertTriangle, live: Radio, balance: Wallet }
+
+/** Top of the admin dashboard: who is greeted, what needs a decision now, and the four jobs done most often. */
+export default function TodayPanel({ name, onOpen, onAddStudent, ...input }: Props) {
+  const items = dashboardToday(input)
+  const { has } = input
+  const quick: { key: string; label: string; icon: typeof Wallet; run: () => void }[] = [
+    ...(onAddStudent && has('students.create') ? [{ key: 'student', label: 'إضافة طالب', icon: UserPlus, run: onAddStudent }] : []),
+    ...(has('schedule.read') ? [{ key: 'schedule', label: 'المواعيد والحضور', icon: CalendarClock, run: () => onOpen('schedule') }] : []),
+    ...(has('finance.read') ? [{ key: 'payments', label: 'التحصيل', icon: Wallet, run: () => onOpen('payments') }] : []),
+    ...(has('circles.read') ? [{ key: 'circles', label: 'الحلقات', icon: BookOpen, run: () => onOpen('circles') }] : []),
+  ]
+  return <section className="dar-today" aria-labelledby="dar-today-title" data-testid="dashboard-today">
+    <div className="dar-today-head">
+      <div>
+        <span className="eyebrow">لوحة التحكم</span>
+        <h2 id="dar-today-title">السلام عليكم{name ? `، ${name}` : ''}</h2>
+        <p>{todaySummary(items)}</p>
+      </div>
+    </div>
+    {items.length > 0 && <ul className="dar-attention" aria-label="ما يحتاج انتباهك">
+      {items.map((item) => {
+        const Icon = item.tone === 'ok' ? CheckCircle2 : ICON[item.id]
+        return <li key={item.id} className={`dar-attention-item is-${item.tone}`}>
+          <span className="dar-attention-icon" aria-hidden="true"><Icon size={18} /></span>
+          <strong>{item.title}</strong>
+          <button type="button" className="dar-attention-go" onClick={() => onOpen(item.page)}>{item.action}<ArrowLeft size={15} aria-hidden="true" /></button>
+        </li>
+      })}
+    </ul>}
+    {quick.length > 0 && <div className="dar-quick" role="group" aria-label="إجراءات سريعة">
+      {quick.map(({ key, label, icon: Icon, run }) => <button key={key} type="button" className="dar-quick-btn" onClick={run}><Icon size={18} aria-hidden="true" />{label}</button>)}
+    </div>}
+  </section>
+}

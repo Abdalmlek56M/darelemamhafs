@@ -301,3 +301,9 @@
 @media (max-width: 600px) {
   .sup-top-title h1 { font-size: 16px; line-height: 1.7; overflow: visible; }
 }
+
+/* "Start here" list and the calm line shown when nothing waits (overview). */
+.sup-next { border-color: color-mix(in srgb, var(--warn) 40%, var(--line)); margin-bottom: 14px; }
+.sup-next ul { list-style: none; margin: 0; padding: 0; }
+.sup-kpi-icon.is-bad { color: #fecaca; background: rgba(239, 68, 68, .16); }
+.sup-all-clear { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ok) 10%, transparent); color: var(--text); font-size: 14px; }

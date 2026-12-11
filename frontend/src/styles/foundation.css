@@ -1,5 +1,5 @@
 :root { font-family: var(--font-ui); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; color-scheme: dark; --bg:#080e19; --surface:rgba(17,27,44,.68); --surface-strong:#111b2c; --text:#eef3fc; --muted:#95a4ba; --line:rgba(177,198,230,.13); --accent:#71d5c0; --accent-2:#8c9dff; --shadow:0 24px 70px rgba(0,0,0,.2); }
-:root[data-theme="light"] { color-scheme:light; --bg:#f2f5f9; --surface:rgba(255,255,255,.72); --surface-strong:#fff; --text:#182437; --muted:#6e7d91; --line:rgba(50,70,100,.13); --accent:#168f7b; --accent-2:#5b68d9; --shadow:0 24px 70px rgba(30,48,80,.09); }
+:root[data-theme="light"] { color-scheme:light; --bg:#f2f5f9; --surface:rgba(255,255,255,.72); --surface-strong:#fff; --text:#182437; --muted:#556478; --line:rgba(50,70,100,.13); --accent:#168f7b; --accent-2:#5b68d9; --shadow:0 24px 70px rgba(30,48,80,.09); }
 * { box-sizing:border-box; }
 html,body,#root{height:100%;min-height:100%;}
 body{overflow:hidden;}

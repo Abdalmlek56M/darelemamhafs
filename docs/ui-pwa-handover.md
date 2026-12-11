@@ -10,7 +10,18 @@ Local commits only: nothing pushed, nothing deployed. Frontend work is in `front
 5. **Teacher home**: "تقدّم اليوم" progress (`teacher/dayProgress.ts`). The supervisor overview already had real KPI tiles and panels and was left as is.
 6. **PWA**: manifest with separate `maskable` icons (generated from the existing icon) + 4 shortcuts + `display_override`; teacher manifest likewise; `offline.html`; service worker: assets cache-first, navigations network-first → cached shell → offline page, navigation preload, **new versions wait for an "update now" button** (no longer `skipWaiting` on install); `PwaBanner` (install prompt on Chrome/Edge/Android, "Add to Home Screen" steps on iOS Safari, 14-day snooze, hidden when installed/in the room). `interactive-widget=resizes-content` so the keyboard does not hide the assistant box. Android decision: `docs/adr/0012-android-pwa-first-twa-later.md`.
 
-## Results (real runs, local)
+## Session 2: UI/UX master plan + implementation (same branch)
+Plan and screen inventory: `docs/ui-ux-master-plan.md` (design system, principles, prioritized roadmap).
+- **Login**: wording per door (`loginDescription`; no more "private admin panel" for students/guardians), `PasswordField` (show/hide, visible label), same label style on all fields, `.copyright-line` moved to the base sheet (it only existed in the admin sheet), light-theme `--muted` darker.
+- **Admin dashboard**: marketing hero and "data keeping" block replaced by `components/dashboard/TodayPanel` ("needs your attention" from `domain/dashboardToday.ts` + quick actions by permission).
+- **Supervisor overview**: "ابدئي من هنا" (`teacher/supervisorNextSteps.ts`) + pending-requests count; fixed the nav `useMemo` deps (requests tab could be missing).
+- **Teacher home**: "طلباتي" shortcut, flexible shortcut grid.
+- **Student/guardian portal**: "ورد اليوم" (`portal/personalGoals.ts`, `PortalGoals.tsx`, device-only localStorage, streak) for students; header says student or guardian by `guardian.portal`.
+- Tokens: `--ok/--warn/--bad/--info`, `--fs-sm`, `--radius-card`, `--focus-ring`, etc. in `tokens.css`; shared components in `styles/dar-ui.css`.
+- Results: `npx tsc -b` clean; `npx vitest run` 128 files / 534 tests passed (+27 new); `npm run build` OK.
+- Not done / next: see "قادم بالترتيب" in the master plan (portal data host, server-side dashboard aggregates, full visual pass on admin pages, Lighthouse/axe CI).
+
+## Results (real runs, local) — session 1
 - `npx tsc -b`: clean.
 - `npx vitest run`: **121 files, 498 tests passed**. New: `useVoiceInput.test.ts` (14), `AssistantDrawer.test.tsx` (6), `assistantChat.test.ts` (+2), `installLogic.test.ts` (6), `MemberPortalComingSoonPage.test.tsx` (6, rewritten), `dayProgress.test.ts` (2), home door test, login eyebrow test.
 - `npm run build` (schema check + tsc + vite build + SW stamp): OK.
@@ -22,7 +33,6 @@ Local commits only: nothing pushed, nothing deployed. Frontend work is in `front
 - No real mic test with speech (no audio device); covered by simulated SpeechRecognition only. Firefox/iOS fallback path is covered by simulated getUserMedia, not on real devices.
 - Student/guardian **data** screens (schedule, attendance, payments, children switcher) need the `/api/v1/portal/*` host from `docs/design/student-guardian-accounts.md`: not built (needs a disposable PostgreSQL to verify).
 - Supervisor/teacher dashboards: only the teacher progress strip added; deeper dashboards (charts, trends) need new API data.
-- Login page text still says "this is a private admin panel, not the public site": wrong for students/guardians; should be reworded (touches `AuthPage`).
 - `docs/route-catalog.json` lists files; new files (`src/portal/*`, `src/pwa/*`, `src/home/Home*.ts*`) are not in it. Regenerate with `tests/parity` tooling if CI checks drift.
 - Visual QA was only in the dark theme and two widths (800 and 375).
 

@@ -18,7 +18,7 @@
 .social-links a:hover{transform:translateY(-2px);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 42%,var(--line));background:color-mix(in srgb,var(--accent) 7%,var(--surface))}
 .app-footer{display:flex;align-items:center;justify-content:space-between;gap:13px;flex-wrap:wrap;margin:28px 0 10px;color:var(--muted);font-size:12px;line-height:1.8}
 .app-footer>div{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.copyright-line{text-align:center;color:var(--muted);font-size:12px;line-height:1.8;margin-top:9px}
+
 .system-admin-view{display:flex;flex-direction:column;gap:16px}
 .system-tabs{display:flex;gap:7px;overflow:auto;padding:5px 2px;scrollbar-width:thin}
 .system-tab{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:10px 13px;color:var(--muted);font:inherit;font-size:12px;cursor:pointer;transition:all .2s ease}

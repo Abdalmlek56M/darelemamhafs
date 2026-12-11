@@ -101,7 +101,7 @@ export default function SupervisorWorkspace(props: Props) {
     { id: 'attendance' as Section, label: 'الحضور', icon: CalendarDays, show: canAbsences },
     { id: 'absences' as Section, label: 'الغياب', icon: AlertTriangle, show: canAbsences },
     { id: 'unpaid' as Section, label: 'المتأخرات', icon: Wallet, show: canUnpaid },
-  ].filter((item) => item.show), [canStudents, canCircles, canTeachers, canAbsences, canUnpaid])
+  ].filter((item) => item.show), [canStudents, canCircles, canTeachers, canRequests, canAbsences, canUnpaid])
 
   // Short names for the bar: the long ones ("طلبات المعلمات") stay in the side menu and page titles.
   const mobileItems = navItems.map((item) => ({ ...item, label: item.id === 'overview' ? 'الرئيسية' : item.id === 'requests' ? 'الطلبات' : item.label }))
@@ -141,7 +141,7 @@ export default function SupervisorWorkspace(props: Props) {
 
   const renderSection = () => {
     if (section === 'overview') {
-      return <SupervisorOverview demo={demo} canStudents={canStudents} canCircles={canCircles} canTeachers={canTeachers} canAbsences={canAbsences} canUnpaid={canUnpaid} canFinance={canFinance} canCorrect={canCorrect} onNavigate={go} onDemo={demoAvailable ? toggleDemo : undefined} />
+      return <SupervisorOverview demo={demo} canStudents={canStudents} canCircles={canCircles} canTeachers={canTeachers} canAbsences={canAbsences} canUnpaid={canUnpaid} canRequests={canRequests} canFinance={canFinance} canCorrect={canCorrect} onNavigate={go} onDemo={demoAvailable ? toggleDemo : undefined} />
     }
     if (section === 'students') return <SupervisorStudents demo={demo} canNote={canStudentsNotes} onOpenCircle={openCircle} canCommunicate={canCommunicate} />
     if (section === 'circles') return <SupervisorCircles demo={demo} onOpenTeacher={openTeacher} focusId={focus?.section === 'circles' ? focus.id : undefined} onFocusConsumed={() => setFocus(null)} canAddStudents={canAddStudents} />

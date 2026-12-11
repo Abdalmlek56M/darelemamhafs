@@ -7,9 +7,10 @@ import { teacherApi, TeacherApiError } from './teacherApi'
 import type { SupervisorAbsencesResponse, SupervisorLiveResponse, SupervisorSession, SupervisorUnpaidResponse } from './teacherTypes'
 import { money } from './teacherFormat'
 import { statusLabel, statusTone, todayCairo, formatTime12 } from './supervisorFormat'
+import { supervisorNextSteps } from './supervisorNextSteps'
 import { demoAbsences, demoCircles, demoLive, demoStudents, demoTeachers, demoUnpaid } from './supervisorDemo'
 
-type Section = 'students' | 'circles' | 'teachers' | 'attendance' | 'absences' | 'unpaid'
+type Section = 'students' | 'circles' | 'teachers' | 'attendance' | 'absences' | 'unpaid' | 'requests'
 
 type Props = {
   demo: boolean
@@ -18,6 +19,7 @@ type Props = {
   canTeachers: boolean
   canAbsences: boolean
   canUnpaid: boolean
+  canRequests?: boolean
   canFinance: boolean
   canCorrect: boolean
   onNavigate: (section: Section) => void
@@ -25,12 +27,13 @@ type Props = {
 }
 
 export default function SupervisorOverview({
-  demo, canStudents, canCircles, canTeachers, canAbsences, canUnpaid, canFinance, canCorrect, onNavigate, onDemo,
+  demo, canStudents, canCircles, canTeachers, canAbsences, canUnpaid, canRequests = false, canFinance, canCorrect, onNavigate, onDemo,
 }: Props) {
   const [live, setLive] = useState<SupervisorLiveResponse | null>(null)
   const [absences, setAbsences] = useState<SupervisorAbsencesResponse | null>(null)
   const [unpaid, setUnpaid] = useState<SupervisorUnpaidResponse | null>(null)
   const [adjusting, setAdjusting] = useState<SupervisorSession | null>(null)
+  const [pendingRequests, setPendingRequests] = useState(0)
   const [students, setStudents] = useState(0)
   const [circles, setCircles] = useState(0)
   const [teachers, setTeachers] = useState(0)
@@ -43,6 +46,7 @@ export default function SupervisorOverview({
       setLive(demoLive)
       setAbsences(demoAbsences)
       setUnpaid(canUnpaid ? demoUnpaid : null)
+      setPendingRequests(0)
       setStudents(demoStudents.length)
       setCircles(demoCircles.length)
       setTeachers(demoTeachers.length)
@@ -56,18 +60,21 @@ export default function SupervisorOverview({
       setLoading(true)
       setError(null)
       try {
-        const [liveData, absenceData, studentData, circleData, teacherData, unpaidData] = await Promise.all([
+        const [liveData, absenceData, studentData, circleData, teacherData, unpaidData, requestData] = await Promise.all([
           canAbsences ? teacherApi.supervisorLive() : Promise.resolve(null),
           canAbsences ? teacherApi.supervisorAbsences() : Promise.resolve(null),
           canStudents ? teacherApi.supervisorStudents() : Promise.resolve(null),
           canCircles ? teacherApi.supervisorCircles() : Promise.resolve(null),
           canTeachers ? teacherApi.supervisorTeachers() : Promise.resolve(null),
           canUnpaid ? teacherApi.supervisorUnpaid() : Promise.resolve(null),
+          // A failed count must not hide the rest of the overview: the Requests page itself shows real errors.
+          canRequests ? teacherApi.supervisorRequests('pending').catch(() => null) : Promise.resolve(null),
         ])
         if (cancelled) return
         setLive(liveData)
         setAbsences(absenceData)
         setUnpaid(unpaidData)
+        setPendingRequests(requestData?.count ?? 0)
         setStudents(studentData?.count ?? 0)
         setCircles(circleData?.count ?? 0)
         setTeachers(teacherData?.count ?? 0)
@@ -79,12 +86,13 @@ export default function SupervisorOverview({
     }
     void load()
     return () => { cancelled = true }
-  }, [demo, canAbsences, canStudents, canCircles, canTeachers, canUnpaid, refreshKey])
+  }, [demo, canAbsences, canStudents, canCircles, canTeachers, canUnpaid, canRequests, refreshKey])
 
   const liveSessions = live?.sessions ?? []
   const missingTeachers = absences?.teachers ?? []
   const absentStudents = absences?.students ?? []
   const attention = missingTeachers.length + absentStudents.length
+  const nextSteps = loading ? [] : supervisorNextSteps({ missingTeachers: missingTeachers.length, absentStudents: absentStudents.length, pendingRequests, unpaid: unpaid?.count ?? 0, canAbsences, canRequests, canUnpaid })
 
   return (
     <div className="sup-page">
@@ -100,6 +108,19 @@ export default function SupervisorOverview({
       </div>
 
       {error && <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={() => setRefreshKey((value) => value + 1)}>إعادة المحاولة</button></div>}
+
+      {!loading && !error && (nextSteps.length > 0
+        ? <section className="sup-panel sup-next" aria-labelledby="sup-next-title">
+          <div className="sup-panel-head"><div><h2 id="sup-next-title">ابدئي من هنا</h2><span>{nextSteps.length === 1 ? 'شيء واحد ينتظرك' : `${nextSteps.length} أشياء تنتظرك`}</span></div></div>
+          <ul className="sup-list">
+            {nextSteps.map((step) => <li className="sup-row" key={step.id}>
+              <span className={`sup-kpi-icon ${step.tone === 'bad' ? 'is-bad' : 'is-warn'}`}><AlertTriangle size={15} /></span>
+              <div className="sup-row-copy"><strong>{step.text}</strong></div>
+              <button type="button" className="sup-text-button" onClick={() => onNavigate(step.section)}>{step.action}</button>
+            </li>)}
+          </ul>
+        </section>
+        : (canAbsences || canRequests) && <p className="sup-all-clear" role="status">كل شيء مضبوط الآن. لا يوجد شيء ينتظر قرارك.</p>)}
 
       <div className="sup-kpi-grid">
         <button className="sup-kpi" onClick={() => canStudents && onNavigate('students')} disabled={!canStudents}>

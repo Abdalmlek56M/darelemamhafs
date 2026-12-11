@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import UnifiedLoginPage from './UnifiedLoginPage'
+import UnifiedLoginPage, { loginDescription } from './UnifiedLoginPage'
 
 const requestMock = vi.fn()
 
@@ -67,5 +67,17 @@ describe('loginEyebrow', () => {
     expect(loginEyebrow('?portal=guardian')).toBe('دخول بوابة ولي الأمر')
     expect(loginEyebrow('?portal=hacker')).toBe('تسجيل الدخول')
     expect(loginEyebrow('')).toBe('تسجيل الدخول')
+  })
+})
+
+describe('loginDescription', () => {
+  it('never calls the shared sign-in an admin-only panel', () => {
+    for (const search of ['', '?portal=student', '?portal=guardian', '?portal=teacher', '?portal=supervisor', '?portal=zzz']) {
+      expect(loginDescription(search)).not.toMatch(/لوحة إدارة خاصة|وليست الموقع العام/)
+    }
+  })
+  it('speaks to the door the person came through', () => {
+    expect(loginDescription('?portal=student')).toContain('الطالب')
+    expect(loginDescription('?portal=guardian')).toContain('ولي الأمر')
   })
 })

@@ -72,4 +72,19 @@ describe('Member portal (student / guardian)', () => {
     await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/login'))
     expect(requestMock).toHaveBeenCalledWith('/api/v1/auth/logout', { method: 'POST' })
   })
+
+  it('a student gets the daily checklist; a guardian gets the guardian wording and no checklist', async () => {
+    render(<MemberPortalComingSoonPage />)
+    await waitFor(() => expect(screen.getByRole('heading', { name: /ورد اليوم/ })).toBeTruthy())
+    expect(screen.getByText('بوابة الطالب')).toBeTruthy()
+    cleanup()
+    requestMock.mockImplementation(async (url: string) => {
+      if (url === '/api/v1/auth/me') return { displayName: 'والد', permissionCodes: ['guardian.portal'] }
+      if (url === '/api/v1/rooms/home') return { rooms: [] }
+      return {}
+    })
+    render(<MemberPortalComingSoonPage />)
+    await waitFor(() => expect(screen.getByText('بوابة ولي الأمر')).toBeTruthy())
+    expect(screen.queryByRole('heading', { name: /ورد اليوم/ })).toBeNull()
+  })
 })

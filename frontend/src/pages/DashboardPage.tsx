@@ -1,5 +1,5 @@
 import { m as motion } from 'framer-motion'
-import { AlertCircle, ArrowLeft, ArrowUpRight, BookOpen, CalendarDays, Database, Download, GraduationCap, ShieldCheck, Users, Wallet, CircleDollarSign, CalendarClock, BellRing } from 'lucide-react'
+import { AlertCircle, ArrowLeft, BookOpen, CalendarDays, Download, GraduationCap, ShieldCheck, Users, Wallet, CircleDollarSign, CalendarClock, BellRing } from 'lucide-react'
 import Stat from '../components/common/Stat'
 import { money } from '../lib/formatters'
 import Empty from '../components/common/EmptyState'
@@ -11,12 +11,15 @@ import { weekDays } from '../domain/defaults'
 import { formatTime12, remainingLabel } from '../lib/dates'
 import type { DarApplicationContext } from '../application/useDarApplication'
 import { findTeacherCircleByName } from '../application/selectors'
+import TodayPanel from '../components/dashboard/TodayPanel'
+import { useAdminBadge } from '../hooks/useAdminBadge'
 
 
 type Props = { ctx: DarApplicationContext }
 
 export default function DashboardPage({ ctx }: Props) {
   const counts = useDashboardCounts(ctx.has('students.read'))
+  const badge = useAdminBadge(ctx.has, true, 'dashboard')
   const teachersLoaded = ctx.loadStatus.teachers.loadedOnce
   const circlesLoaded = ctx.loadStatus.circles.loadedOnce
   const dash = '—' // shown instead of a zero while a number is loading or failed
@@ -37,26 +40,7 @@ export default function DashboardPage({ ctx }: Props) {
     { key: 'payable', header: 'المستحق', render: (row) => <strong>{money(row.payable)}</strong> },
   ]
   return <motion.div key="dashboard" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}} transition={{duration:.2}}>
-          <section className="hero glass">
-<div className="hero-orb orb-one"/>
-<div className="hero-orb orb-two"/>
-<div className="hero-content">
-<span className="hero-kicker">
-<CalendarDays size={15}/> إدارة منظمة وواضحة</span>
-<h2>كل تفاصيل الدار،<br/>
-<em>في مكان واحد.</em>
-</h2>
-<p>لوحة داخلية للمدير والحسابات التي تمنحها صلاحيات. سجلات الطلاب والمعلمات والحلقات والتحصيلات محفوظة على الخادم المحلي.</p>{ctx.has('students.create')&&<button className="primary-button" onClick={ctx.openStudentCreate}>إضافة طالب <ArrowUpRight size={17}/>
-</button>}</div>
-<div className="hero-illustration" aria-hidden="true">
-<div className="book-ring ring-a"/>
-<div className="book-ring ring-b"/>
-<div className="book-tile">
-<BookOpen size={62}/>
-<span>اقرأ وارتقِ</span>
-</div>
-</div>
-</section>
+          <TodayPanel name={ctx.session?.displayName ?? ''} has={ctx.has} pendingRequests={badge.requests} unreadNotifications={badge.notifications} runningSessions={ctx.nextSessions.filter((slot) => slot.isRunning).length} balance={ctx.has('finance.read') ? ctx.currentMonthTotals.balance : null} onOpen={ctx.changePage} onAddStudent={ctx.openStudentCreate} />
           <section className="section-heading">
 <div>
 <span className="eyebrow">ملخص فعلي</span>
@@ -164,22 +148,7 @@ export default function DashboardPage({ ctx }: Props) {
 <ShieldCheck size={18}/> لا يمكن حساب صافي التشغيل الكامل لحسابك قبل منحه صلاحية قراءة حضور المعلمات وأجورهن.</div>}
           </section>}
           <section className="bottom-grid">
-<article className="panel glass">
-<div className="panel-heading">
-<div>
-<span className="eyebrow">حفظ البيانات</span>
-<h3>سجلات قابلة للمراجعة</h3>
-</div>
-<span className="step-number">
-<Database size={17}/>
-</span>
-</div>
-<ul className="principles">
-<li>لكل طالب ملف يجمع الحلقات القديمة والملاحظات والمدفوعات.</li>
-<li>التقارير المحفوظة هي لقطات ثابتة يمكن فتحها وتنزيلها لاحقًا.</li>
-<li>الحذف النهائي يحتاج تأكيدًا، والصلاحيات تُراجع في الخادم وليس في إخفاء الأزرار فقط.</li>
-</ul>
-</article>{ctx.has('finance.read')&&<article className="panel glass">
+{ctx.has('finance.read')&&<article className="panel glass">
 <div className="panel-heading">
 <div>
 <span className="eyebrow">تنبيه محاسبي</span>

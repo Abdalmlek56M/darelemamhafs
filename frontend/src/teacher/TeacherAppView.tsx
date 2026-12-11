@@ -148,6 +148,7 @@ export default function TeacherAppView(props: TeacherAppState) {
             onSubscriptions={() => setPage('subscriptions')}
             onCalendar={() => setPage('calendar')}
             onHistory={() => setPage('history')}
+            onRequests={canTeacherRequests ? () => setPage('requests') : undefined}
             onLogout={() => void logout()}
             canSubscriptions={canSubscriptions}
             canEarnings={canEarnings}

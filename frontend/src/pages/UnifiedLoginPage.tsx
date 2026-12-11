@@ -28,6 +28,15 @@ export function loginEyebrow(search: string): string {
   return PORTAL_LABEL[new URLSearchParams(search).get('portal') ?? ''] ?? 'تسجيل الدخول'
 }
 
+/** What the person is told under the school name: matches the door they came through, never "admin only". */
+export function loginDescription(search: string): string {
+  const portal = new URLSearchParams(search).get('portal') ?? ''
+  if (portal === 'student') return 'ادخل بحساب الطالب الذي أعطتك إياه الإدارة لتتابع حلقاتك وتدخل الحلقة المباشرة.'
+  if (portal === 'guardian') return 'ادخل بحساب ولي الأمر الذي أعطتك إياه الإدارة لتتابع أبناءك.'
+  if (portal === 'teacher' || portal === 'supervisor') return 'ادخلي بحساب الدار لتصلي إلى حلقاتك ومهامك اليومية.'
+  return 'سجّل دخولك بحسابك في الدار، وهتفتح لك بوابتك تلقائيًا: طالب، ولي أمر، معلمة، مشرفة أو إدارة.'
+}
+
 export default function UnifiedLoginPage() {
   const [gate, setGate] = useState<'checking' | 'setup' | 'login'>('checking')
   const [branding, setBranding] = useState<Branding>(defaultBranding)
@@ -129,6 +138,7 @@ export default function UnifiedLoginPage() {
   return (
     <MotionRoot>
       <AuthPage
+        description={loginDescription(typeof window === 'undefined' ? '' : window.location.search)}
         eyebrow={loginEyebrow(typeof window === 'undefined' ? '' : window.location.search)}
         mode={gate}
         branding={branding}

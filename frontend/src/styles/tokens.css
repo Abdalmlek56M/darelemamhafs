@@ -34,3 +34,20 @@ body { overflow-wrap: anywhere; }
 @media (max-width: 760px), (pointer: coarse) {
   input:not([type='checkbox']):not([type='radio']), select, textarea { font-size: max(16px, 1em); }
 }
+
+/* Dar design system (docs/ui-ux-master-plan.md §3): meaning colors, radii, shadows and the two extra type steps.
+   Colors say a state only together with words or an icon; never alone. */
+:root {
+  --ok: #22c55e;
+  --warn: #f59e0b;
+  --bad: #ef4444;
+  --info: #60a5fa;
+  --fs-sm: 13px;
+  --fs-display: 28px;
+  --radius-card: 16px;
+  --radius-sheet: 22px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --focus-ring: 3px solid #f59e0b;
+  --bottom-nav-h: 64px;
+}

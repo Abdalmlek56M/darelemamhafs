@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, History, LogOut, Play, Users, Wallet } from 'lucide-react'
+import { Bell, CalendarDays, ClipboardList, History, LogOut, Play, Users, Wallet } from 'lucide-react'
 import type { EarningsResponse, Slot, TodayResponse } from './teacherTypes'
 import TourLauncher from '../tour/TourLauncher'
 import { teacherTour } from '../tour/data/teacher'
@@ -19,6 +19,8 @@ type Props = {
   onSubscriptions: () => void
   onCalendar: () => void
   onHistory: () => void
+  /** Leave and time-correction requests; shown only when the account may send them. */
+  onRequests?: () => void
   onLogout: () => void
   canSubscriptions: boolean
   canEarnings: boolean
@@ -55,7 +57,7 @@ function SlotAction({ slot, onStart, onOpenLive, onOpenRoster }: Pick<Props, 'on
 
 export default function TeacherHome({
   today, earnings, loading, error, onRefresh, onStart, onOpenLive, onOpenRoster,
-  onNotifications, onSubscriptions, onCalendar, onHistory, onLogout, canSubscriptions, canEarnings, unread, tourUserId,
+  onNotifications, onSubscriptions, onCalendar, onHistory, onRequests, onLogout, canSubscriptions, canEarnings, unread, tourUserId,
 }: Props) {
   if (loading && !today) return <div className="t-empty">جارٍ تحميل حلقاتك…</div>
   if (error) return <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={onRefresh}>إعادة المحاولة</button></div>
@@ -143,6 +145,7 @@ export default function TeacherHome({
       <div className="t-quick-grid">
         <button onClick={onCalendar}><CalendarDays size={17} /><strong>تقويم الأسبوع</strong><small>حلقات الأيام القادمة</small></button>
         <button onClick={onHistory}><History size={17} /><strong>سجلي</strong><small>الحصص والدخول السابق</small></button>
+        {onRequests && <button onClick={onRequests}><ClipboardList size={17} /><strong>طلباتي</strong><small>إجازة أو تعديل وقت</small></button>}
       </div>
 
       {rest.length > 0 && (
