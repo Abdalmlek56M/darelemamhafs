@@ -45,3 +45,4 @@
 .assistant-hint{margin:0;padding:2px 16px calc(10px + var(--safe-bottom,0px));font-size:12px;opacity:.55}
 @media (max-width:760px){.assistant-drawer{width:100vw}.assistant-fab span{display:none}.assistant-fab{width:56px;height:56px;padding:0;justify-content:center;border-radius:50%}.assistant-hint{display:none}}
 @media (prefers-reduced-motion:reduce){.assistant-drawer,.assistant-fab,.assistant-typing i,.assistant-mic.on{animation:none;transition:none}}
+.assistant-mic:disabled{opacity:.5;cursor:progress}

@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { joinSpeech } from './assistantChat'
+import { request } from '../services/apiClient'
+import { mergeChunks, wavBase64 } from './wavEncode'
 
 type Recognition = {
   lang: string; continuous: boolean; interimResults: boolean
@@ -17,19 +19,74 @@ function recognitionCtor(): Ctor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
 
-/** Live voice typing in Egyptian Arabic: the words appear in the box while the person speaks (browser speech recognition). */
+const MAX_RECORD_MS = 60_000
+
+function canRecordAudio(): boolean {
+  if (typeof window === 'undefined') return false
+  const w = window as unknown as { AudioContext?: unknown; webkitAudioContext?: unknown }
+  return typeof navigator.mediaDevices?.getUserMedia === 'function' && Boolean(w.AudioContext ?? w.webkitAudioContext)
+}
+
+/** Voice typing in Egyptian Arabic. Chrome/Edge/Safari: live words while speaking. Elsewhere: record, then the assistant transcribes the phrase. */
 export function useVoiceInput(getText: () => string, setText: (value: string) => void) {
   const Ctor = recognitionCtor()
-  const supported = Ctor !== null
+  const recordable = canRecordAudio()
+  const supported = Ctor !== null || recordable
   const [listening, setListening] = useState(false)
+  const [transcribing, setTranscribing] = useState(false)
+  const recorder = useRef<{ stop: () => Promise<void> } | null>(null)
   const [problem, setProblem] = useState('')
   const rec = useRef<Recognition | null>(null)
   const want = useRef(false)
 
-  const stop = useCallback(() => { want.current = false; setListening(false); try { rec.current?.stop() } catch { /* already stopped */ } }, [])
+  const stop = useCallback(() => {
+    want.current = false; setListening(false)
+    try { rec.current?.stop() } catch { /* already stopped */ }
+    void recorder.current?.stop()
+  }, [])
+
+  // Fallback engine: capture the phrase, then send it once to the assistant (through Dar.Api) for transcription.
+  const startRecording = useCallback(async () => {
+    setProblem('')
+    let stream: MediaStream
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } }) }
+    catch { setProblem('اسمح للمتصفح باستخدام الميكروفون من أيقونة القفل جنب العنوان.'); want.current = false; setListening(false); return }
+    const Audio = (window as unknown as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext })
+    const ctx = new (Audio.AudioContext ?? Audio.webkitAudioContext!)()
+    await ctx.resume?.()
+    const source = ctx.createMediaStreamSource(stream)
+    const node = ctx.createScriptProcessor(4096, 1, 1)
+    const mute = ctx.createGain(); mute.gain.value = 0
+    const chunks: Float32Array[] = []
+    node.onaudioprocess = (event) => { chunks.push(new Float32Array(event.inputBuffer.getChannelData(0))) }
+    source.connect(node); node.connect(mute); mute.connect(ctx.destination)
+    const base = getText()
+    let finished = false
+    const timer = window.setTimeout(() => stop(), MAX_RECORD_MS)
+    recorder.current = {
+      stop: async () => {
+        if (finished) return
+        finished = true; window.clearTimeout(timer); recorder.current = null
+        try { node.disconnect(); source.disconnect() } catch { /* gone */ }
+        stream.getTracks().forEach((track) => track.stop())
+        const rate = ctx.sampleRate
+        void ctx.close?.()
+        const samples = mergeChunks(chunks)
+        if (samples.length < rate * 0.4) return // too short to be speech
+        setTranscribing(true)
+        try {
+          const { text } = await request<{ text: string }>('/api/v1/assistant/transcribe', { method: 'POST', body: JSON.stringify({ audio: wavBase64(samples, rate), interim: false }) })
+          if (text) setText(joinSpeech(base, text))
+          else setProblem('ما سمعتش كلام واضح، جرّب تاني.')
+        } catch (error) { setProblem(error instanceof Error && error.message ? error.message : 'الكتابة بالصوت مش متاحة دلوقتي، اكتب سؤالك.') }
+        finally { setTranscribing(false) }
+      }
+    }
+  }, [getText, setText, stop])
 
   const start = useCallback(() => {
-    if (!Ctor || want.current) return
+    if (want.current || transcribing) return
+    if (!Ctor) { if (recordable) { want.current = true; setListening(true); void startRecording() } return }
     setProblem(''); want.current = true; setListening(true)
     let base = getText(), committed = ''
     const open = () => {
@@ -52,8 +109,8 @@ export function useVoiceInput(getText: () => string, setText: (value: string) =>
     }
     open()
     try { rec.current?.start() } catch { stop() }
-  }, [Ctor, getText, setText, stop])
+  }, [Ctor, recordable, transcribing, startRecording, getText, setText, stop])
 
   useEffect(() => stop, [stop])
-  return { supported, listening, problem, toggle: () => (want.current ? stop() : start()), stop }
+  return { supported, listening, transcribing, live: Ctor !== null, problem, toggle: () => (want.current ? stop() : start()), stop }
 }

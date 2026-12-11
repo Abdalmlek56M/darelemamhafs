@@ -103,8 +103,8 @@ export default function AssistantDrawer() {
         {voice.problem && <p className="assistant-voice-note" role="alert">{voice.problem}</p>}
         <form onSubmit={submit}>
           <textarea ref={boxRef} value={text} maxLength={2000} rows={1} aria-label="سؤالك للمساعد" onChange={(e) => setText(e.target.value)} onKeyDown={keys}
-            placeholder={voice.listening ? 'بسمعك… اتكلم وهتشوف الكلام بيتكتب' : 'اكتب سؤالك أو اضغط المايك…'} />
-          {voice.supported && <button type="button" className={'assistant-mic' + (voice.listening ? ' on' : '')} aria-pressed={voice.listening} aria-label={voice.listening ? 'إيقاف الاستماع' : 'اتكلم'} title={voice.listening ? 'اضغط عشان توقف' : 'اضغط واتكلم'} onClick={voice.toggle}>{voice.listening ? <Square size={18} /> : <Mic size={20} />}</button>}
+            placeholder={voice.transcribing ? 'بكتب كلامك…' : voice.listening ? (voice.live ? 'بسمعك… اتكلم وهتشوف الكلام بيتكتب' : 'بسجّل… اتكلم ثم اضغط إيقاف') : 'اكتب سؤالك أو اضغط المايك…'} />
+          {voice.supported && <button type="button" className={'assistant-mic' + (voice.listening ? ' on' : '')} aria-pressed={voice.listening} aria-label={voice.listening ? 'إيقاف الاستماع' : 'اتكلم'} title={voice.listening ? 'اضغط عشان توقف' : 'اضغط واتكلم'} onClick={voice.toggle} disabled={voice.transcribing}>{voice.listening ? <Square size={18} /> : <Mic size={20} />}</button>}
           <button type="submit" className="assistant-send" disabled={busy || !text.trim()} aria-label="إرسال"><Send size={18} /></button>
         </form>
         <p className="assistant-hint">Enter للإرسال، Shift+Enter لسطر جديد</p>
