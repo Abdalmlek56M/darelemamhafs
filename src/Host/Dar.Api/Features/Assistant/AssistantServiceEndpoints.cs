@@ -24,10 +24,11 @@ public static class AssistantServiceEndpoints
         app.MapPost("/api/v1/assistant/service/absences", AbsencesAsync).AllowAnonymous().WithTags("assistant-service");
         app.MapPost("/api/v1/assistant/service/arrears", ArrearsAsync).AllowAnonymous().WithTags("assistant-service");
         app.MapPost("/api/v1/assistant/service/teacher-unmarked", TeacherUnmarkedAsync).AllowAnonymous().WithTags("assistant-service");
+        app.MapAssistantServiceWriteEndpoints();
         return app;
     }
 
-    private static async Task<(bool Ok, JsonElement Body, IResult? Error)> VerifySignedAsync(HttpContext http, IConfiguration config, string path, CancellationToken ct)
+    internal static async Task<(bool Ok, JsonElement Body, IResult? Error)> VerifySignedAsync(HttpContext http, IConfiguration config, string path, CancellationToken ct)
     {
         var secret = config["Assistant:Secret"] ?? "";
         if (secret.Length < AssistantSigner.MinSecretLength)
@@ -72,10 +73,10 @@ public static class AssistantServiceEndpoints
         }
     }
 
-    private static string? Str(JsonElement el, string prop) =>
+    internal static string? Str(JsonElement el, string prop) =>
         el.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()?.Trim() : null;
 
-    private static DateOnly ParseMonth(string? raw)
+    internal static DateOnly ParseMonth(string? raw)
     {
         if (!string.IsNullOrWhiteSpace(raw) && raw.Length >= 7
             && int.TryParse(raw[..4], out var y) && int.TryParse(raw[5..7], out var m) && m is >= 1 and <= 12)

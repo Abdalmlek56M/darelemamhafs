@@ -23,6 +23,10 @@ const KIND_LABEL: Record<string, string> = {
   guardian_followup: 'رسالة متابعة واتساب',
   teacher_followup: 'تذكير معلمة بتسجيل الحضور',
   dar_enroll: 'تسجيل في حلقة',
+  dar_create_student: 'إضافة طالب جديد',
+  dar_create_circle: 'إنشاء حلقة جديدة',
+  dar_record_payment: 'تسجيل دفعة مالية',
+  dar_review_request: 'مراجعة طلب معلمة',
 }
 
 export default function AssistantApprovalsPanel({ enabled }: { enabled: boolean }) {
