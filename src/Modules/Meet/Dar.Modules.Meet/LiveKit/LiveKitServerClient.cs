@@ -46,6 +46,10 @@ public sealed class LiveKitServerClient(
         return reply is null ? [] : LiveParticipantInfo.ParseList(reply);
     }
 
+    /// <summary>The raw ListParticipants reply (it carries each participant's tracks); null when LiveKit cannot be reached.</summary>
+    public Task<string?> ListParticipantsJsonAsync(string roomName, CancellationToken ct) =>
+        PostTwirpAsync("ListParticipants", roomName, new { room = roomName }, ct);
+
     public Task DeleteRoomAsync(string roomName, CancellationToken ct) =>
         PostTwirpAsync("DeleteRoom", roomName, new
         {

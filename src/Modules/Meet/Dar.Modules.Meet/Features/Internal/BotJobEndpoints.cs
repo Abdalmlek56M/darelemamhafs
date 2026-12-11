@@ -180,7 +180,7 @@ public static class BotJobEndpoints
         return Results.NoContent();
     }
 
-    private static IResult? Deny(HttpContext context, IOptions<MeetOptions> options)
+    internal static IResult? Deny(HttpContext context, IOptions<MeetOptions> options)
     {
         var expected = options.Value.InternalToken;
         if (string.IsNullOrWhiteSpace(expected))

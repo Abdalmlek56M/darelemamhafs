@@ -38,6 +38,8 @@ public sealed record RoomState
     public BoardSettings Board { get; init; } = new();
     public string AnnotateMode { get; init; } = DrawModes.Host;
     public ChatState Chat { get; init; } = new();
+    /// <summary>What this meeting records (none, voice, voice_screen); everyone sees it as the recording indicator.</summary>
+    public string Recording { get; init; } = "none";
     public Dictionary<string, SeatGrant> Grants { get; init; } = new(StringComparer.Ordinal);
 
     public SeatGrant GrantFor(string identity) => Grants.GetValueOrDefault(identity) ?? new SeatGrant();

@@ -1,0 +1,56 @@
+# Dar LiveKit media stack: LiveKit server + Egress (track recording) + Redis (+ TURN built into the server).
+# Config files are rendered by render-config.sh into ${DAR_LK_CONF_DIR} (never committed: they hold keys).
+# Host networking is required: WebRTC needs the real UDP/TCP ports and Egress reaches the server on loopback.
+# The same file runs on the current host (4 vCPU / 7 GB, one class at a time) and on a separate media host.
+name: dar-livekit
+
+services:
+  redis:
+    image: redis:${REDIS_VERSION:-7.4-alpine}
+    network_mode: host
+    restart: unless-stopped
+    # Loopback only; Egress and the server share it. No persistence needed: state is per live meeting.
+    command: ["redis-server", "--bind", "127.0.0.1", "--port", "6379", "--save", "", "--appendonly", "no", "--maxmemory", "128mb", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "-h", "127.0.0.1", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 192m
+
+  livekit:
+    image: livekit/livekit-server:${LIVEKIT_VERSION:-v1.13.11}
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      redis: { condition: service_healthy }
+    command: ["--config", "/etc/livekit/livekit.yaml"]
+    volumes:
+      - ${DAR_LK_CONF_DIR:-/etc/dar/livekit}/livekit.yaml:/etc/livekit/livekit.yaml:ro
+      # TURN/TLS certificate (only read when TURN_ENABLED=1)
+      - ${TURN_CERT_DIR:-/etc/dar/livekit/certs}:/etc/livekit/certs:ro
+    ulimits:
+      nofile: { soft: 1048576, hard: 1048576 }
+    # The SFU is the one thing that must never starve during a class: it gets the largest share.
+    cpu_shares: 2048
+    mem_limit: ${LIVEKIT_MEM_LIMIT:-1500m}
+
+  egress:
+    image: livekit/egress:${EGRESS_VERSION:-v1.15.0}
+    network_mode: host
+    restart: unless-stopped
+    depends_on:
+      redis: { condition: service_healthy }
+      livekit: { condition: service_started }
+    environment:
+      # Read by Egress as its whole configuration (the rendered YAML).
+      EGRESS_CONFIG_FILE: /etc/egress/egress.yaml
+    volumes:
+      - ${DAR_LK_CONF_DIR:-/etc/dar/livekit}/egress.yaml:/etc/egress/egress.yaml:ro
+      # Raw per-track files land here; the post-meeting worker merges them and moves them off this disk.
+      - ${RECORDINGS_RAW_DIR:-/var/lib/dar-recordings/raw}:/out
+    cap_add: [SYS_ADMIN]   # required by Egress (Chrome sandbox is not used: no composite recording here)
+    # Background work: recording must never take CPU from the live class or from the site.
+    cpu_shares: 256
+    cpus: ${EGRESS_CPUS:-1.0}
+    mem_limit: ${EGRESS_MEM_LIMIT:-1200m}

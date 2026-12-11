@@ -1,0 +1,23 @@
+[Unit]
+Description=Dar recording worker (ffmpeg merge, offload, purge) - one pass
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=dar-rec
+Group=dar-rec
+EnvironmentFile=/etc/dar/recording-worker.env
+ExecStart=/usr/bin/python3 /opt/dar-recording-worker/dar-recording-worker.py
+# Never compete with a live class or the site: lowest weight, a hard ceiling, and a memory cap.
+Nice=19
+IOSchedulingClass=idle
+CPUWeight=5
+CPUQuota=150%
+MemoryMax=1500M
+TimeoutStartSec=4h
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/dar-recordings

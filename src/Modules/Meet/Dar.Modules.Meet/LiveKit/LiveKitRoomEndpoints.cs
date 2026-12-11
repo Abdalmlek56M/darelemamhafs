@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using Dar.Modules.Meet.LiveKit.Recording;
 
 namespace Dar.Modules.Meet.LiveKit;
 
@@ -8,7 +9,8 @@ public sealed record OpenRoomRequest(
     string? Title = null,
     string? AccessMode = null,
     bool WaitingRoomEnabled = false,
-    bool AllowStudentScreenshare = false);
+    bool AllowStudentScreenshare = false,
+    string? RecordingMode = null);
 
 public static class LiveKitRoomEndpoints
 {
@@ -27,10 +29,21 @@ public static class LiveKitRoomEndpoints
             LiveKitRoomRepository repo,
             CircleRoomRepository circles,
             RoomHostAuthority hosts,
+            RecordingModeService recording,
             CancellationToken ct) =>
         {
             if (!options.IsConfigured)
                 return MeetingsDisabled();
+            // Only the administration and supervisors choose a mode; for anyone else the circle's default applies.
+            string? requestedRecording = null;
+            if (request.RecordingMode is not null && RecordingPlanner.MayConfigure(principal))
+            {
+                requestedRecording = RecordingModes.Normalize(request.RecordingMode);
+                if (requestedRecording is null)
+                    return Results.BadRequest(new { message = "وضع التسجيل غير صحيح." });
+                if (!recording.Enabled && requestedRecording != RecordingModes.None)
+                    return Results.Json(new { message = "التسجيل غير مفعّل على الخادم." }, statusCode: StatusCodes.Status409Conflict);
+            }
 
             var circle = await repo.GetCircleAsync(request.CircleId, ct);
             if (circle is null)
@@ -60,6 +73,9 @@ public static class LiveKitRoomEndpoints
                 request.AllowStudentScreenshare);
 
             var created = await repo.CreateRoomAsync(circle, sessionId, settings, userId, request.Title, ct);
+            var recordingMode = await recording.InitialModeAsync(circle.Id, requestedRecording, ct);
+            await recording.ApplyToNewRoomAsync(created, recordingMode, ct);
+            created = created with { RecordingMode = recordingMode };
             return Results.Created($"/api/v1/rooms/{created.InviteCode}", ToRoomDto(created));
         }).RequireAuthorization();
 
@@ -214,6 +230,7 @@ public static class LiveKitRoomEndpoints
         allowStudentScreenshare = r.AllowStudentScreenshare,
         onlyHostCanUnmute = r.IsChildren,
         status = r.Status,
+        recordingMode = r.RecordingMode,
         createdAt = r.CreatedAt,
     };
 }

@@ -39,6 +39,14 @@ internal sealed class LiveKitRoomSeed
         Participants = new LiveKitParticipantRepository(Db);
     }
 
+    /// <summary>Marks the room ended, as the host's "end for everyone" does.</summary>
+    public async Task EndAsync()
+    {
+        await using var cmd = Db!.CreateCommand("UPDATE livekit_rooms SET status = 'ended', ended_at = now() WHERE id = @id;");
+        cmd.Parameters.AddWithValue("id", RoomId);
+        await cmd.ExecuteNonQueryAsync();
+    }
+
     public async Task DisposeAsync()
     {
         if (Db is not null) await Db.DisposeAsync();
