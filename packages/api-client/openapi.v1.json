@@ -5060,6 +5060,50 @@
         }
       }
     },
+    "/api/v1/assistant/ask": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantAskRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/transcribe": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantTranscribeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/ping": {
       "get": {
         "tags": [
@@ -9951,6 +9995,79 @@
         "properties": {
           "message": {
             "type": "string"
+          }
+        }
+      },
+      "AssistantAskRequest": {
+        "required": [
+          "question",
+          "history",
+          "surface"
+        ],
+        "type": "object",
+        "properties": {
+          "question": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "history": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AssistantTurn"
+            }
+          },
+          "surface": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AssistantTranscribeRequest": {
+        "required": [
+          "audio",
+          "interim"
+        ],
+        "type": "object",
+        "properties": {
+          "audio": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "interim": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          }
+        }
+      },
+      "AssistantTurn": {
+        "required": [
+          "from",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16309,6 +16426,9 @@
     },
     {
       "name": "attendance"
+    },
+    {
+      "name": "assistant"
     },
     {
       "name": "system"
