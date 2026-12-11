@@ -69,6 +69,21 @@ public sealed class LiveKitTokenService(LiveKitOptions options)
         return SignJwt(payload);
     }
 
+    /// <summary>A short-lived token that may start and stop recordings (the Egress API needs roomRecord).</summary>
+    public string MintRecordingToken(string roomName, DateTimeOffset? now = null)
+    {
+        EnsureConfigured();
+        var issuedAt = (now ?? DateTimeOffset.UtcNow).ToUnixTimeSeconds();
+        return SignJwt(new
+        {
+            iss = options.ApiKey,
+            sub = "dar-server",
+            nbf = issuedAt - 10,
+            exp = issuedAt + DefaultServerTtlSeconds,
+            video = new { roomRecord = true, room = roomName },
+        });
+    }
+
     private void EnsureConfigured()
     {
         if (!options.IsConfigured)

@@ -7,6 +7,7 @@ using Dar.Modules.Meet.Features.Internal;
 using Dar.Modules.Meet.Features.Media;
 using Dar.Modules.Meet.Infrastructure;
 using Dar.Modules.Meet.LiveKit;
+using Dar.Modules.Meet.LiveKit.Recording;
 using Dar.Modules.Meet.Persistence;
 
 namespace Dar.Modules.Meet;
@@ -55,6 +56,14 @@ public static class MeetModule
         services.AddScoped<BoardRepository>();
         services.AddScoped<BoardAssetRepository>();
         services.AddScoped<CircleRoomRepository>();
+        services.Configure<RecordingOptions>(configuration.GetSection(RecordingOptions.SectionName));
+        services.AddSingleton<LiveKitEgressClient>();
+        services.AddScoped<RecordingRepository>();
+        services.AddScoped<RecordingFilesRepository>();
+        services.AddScoped<RecordingWorkerRepository>();
+        services.AddScoped<RecordingCoordinator>();
+        services.AddScoped<RecordingModeService>();
+        services.AddHostedService<RecordingSweepService>();
 
 
         return services;
@@ -68,11 +77,13 @@ public static class MeetModule
         group.MapMeetCircles();
         group.MapMeetMedia();
         group.MapMeetControl();
+        group.MapMeetRecordings();
 
         // Loopback-only control plane for the recorder. Nginx never proxies this prefix and
         // every call needs the service token (Meet__InternalToken).
         var internalGroup = app.MapGroup("/internal/meet").WithTags("meet-internal");
         internalGroup.MapMeetBotJobs();
+        internalGroup.MapRecordingWorker();
         app.MapLiveKitRoomEndpoints();
         app.MapLiveKitAccessEndpoints();
         app.MapLiveKitHostControlEndpoints();
@@ -82,6 +93,8 @@ public static class MeetModule
         app.MapBoardEndpoints();
         app.MapBoardAssetEndpoints();
         app.MapCircleRoomEndpoints();
+        app.MapRecordingLiveEndpoints();
+        app.MapRecordingWebhook();
 
         return app;
     }

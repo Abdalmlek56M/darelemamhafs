@@ -1,8 +1,9 @@
 using System.Security.Claims;
+using Dar.Modules.Meet.LiveKit.Recording;
 
 namespace Dar.Modules.Meet.LiveKit;
 
-public sealed record CircleRoomSettingsRequest(string? RoomMode, bool? ListedOnHome);
+public sealed record CircleRoomSettingsRequest(string? RoomMode, bool? ListedOnHome, string? RecordingMode = null);
 
 /// <summary>
 /// The circle's room rules (host), the staff list of live rooms, and the public home page list.
@@ -15,17 +16,33 @@ public static class CircleRoomEndpoints
 
         group.MapGet("/circle/{circleId:guid}/settings", async Task<IResult> (
             Guid circleId, ClaimsPrincipal principal, LiveKitRoomRepository rooms,
-            CircleRoomRepository circles, RoomHostAuthority hosts, CancellationToken ct) =>
+            CircleRoomRepository circles, RoomHostAuthority hosts, RecordingRepository recordings,
+            RecordingModeService recordingModes, CancellationToken ct) =>
         {
             if (await HostedCircleAsync(circleId, principal, rooms, hosts, ct) is not { } circle) return Refused();
-            return Results.Ok(ToDto(await circles.GetSettingsAsync(circle.Id, ct), principal, circle));
+            var recordingMode = RecordingModes.Normalize(await recordings.GetCircleModeAsync(circle.Id, ct)) ?? RecordingModes.None;
+            return Results.Ok(ToDto(await circles.GetSettingsAsync(circle.Id, ct), principal, circle, recordingMode, recordingModes.Enabled));
         }).RequireAuthorization();
 
         group.MapPut("/circle/{circleId:guid}/settings", async Task<IResult> (
             Guid circleId, CircleRoomSettingsRequest request, ClaimsPrincipal principal,
-            LiveKitRoomRepository rooms, CircleRoomRepository circles, RoomHostAuthority hosts, CancellationToken ct) =>
+            LiveKitRoomRepository rooms, CircleRoomRepository circles, RoomHostAuthority hosts,
+            RecordingRepository recordings, RecordingModeService recordingModes, CancellationToken ct) =>
         {
             if (await HostedCircleAsync(circleId, principal, rooms, hosts, ct) is not { } circle) return Refused();
+            var recordingMode = RecordingModes.Normalize(await recordings.GetCircleModeAsync(circle.Id, ct)) ?? RecordingModes.None;
+            if (request.RecordingMode is not null)
+            {
+                if (!RecordingPlanner.MayConfigure(principal))
+                    return Results.Json(new { message = "تحديد وضع التسجيل متاح للإدارة والمشرفين فقط." }, statusCode: StatusCodes.Status403Forbidden);
+                if (RecordingModes.Normalize(request.RecordingMode) is not { } wantedRecording)
+                    return Results.BadRequest(new { message = "وضع التسجيل غير صحيح." });
+                if (!recordingModes.Enabled && wantedRecording != RecordingModes.None)
+                    return Results.Json(new { message = "التسجيل غير مفعّل على الخادم." }, statusCode: StatusCodes.Status409Conflict);
+                if (wantedRecording != recordingMode)
+                    await recordings.SetCircleModeAsync(circle.Id, wantedRecording, LiveKitRoomEndpoints.ReadCaller(principal).UserId, ct);
+                recordingMode = wantedRecording;
+            }
             var current = await circles.GetSettingsAsync(circle.Id, ct);
             var mode = request.RoomMode ?? current.RoomMode;
             if (mode is not (CircleRoomSettings.Open or CircleRoomSettings.Scheduled))
@@ -38,7 +55,7 @@ public static class CircleRoomEndpoints
             var listed = !circle.IsChildren && (request.ListedOnHome ?? current.ListedOnHome);
             var next = new CircleRoomSettings(mode, listed);
             await circles.SaveSettingsAsync(circle.Id, next, LiveKitRoomEndpoints.ReadCaller(principal).UserId, ct);
-            return Results.Ok(ToDto(next, principal, circle));
+            return Results.Ok(ToDto(next, principal, circle, recordingMode, recordingModes.Enabled));
         }).RequireAuthorization();
 
         group.MapGet("/live", async Task<IResult> (
@@ -94,8 +111,12 @@ public static class CircleRoomEndpoints
 
     private static bool MayList(ClaimsPrincipal principal) => LiveKitRoomPolicy.IsAdminHost(principal);
 
-    private static object ToDto(CircleRoomSettings settings, ClaimsPrincipal principal, CircleMeta circle) => new
+    private static object ToDto(
+        CircleRoomSettings settings, ClaimsPrincipal principal, CircleMeta circle, string recordingMode, bool recordingEnabled) => new
     {
+        recordingMode,
+        recordingEnabled,
+        canConfigureRecording = recordingEnabled && RecordingPlanner.MayConfigure(principal),
         roomMode = settings.RoomMode,
         listedOnHome = !circle.IsChildren && settings.ListedOnHome,
         canChangeListing = !circle.IsChildren && MayList(principal),
