@@ -35,8 +35,10 @@ public static class AssistantEndpoints
 
         var name = http.User.FindFirst("display_name")?.Value ?? http.User.Identity?.Name ?? "";
         var history = (request.History ?? []).TakeLast(6).Select(t => new { from = t.From == "assistant" ? "assistant" : "user", text = (t.Text ?? "")[..Math.Min((t.Text ?? "").Length, 1500)] });
+        // Signed with the rest of the body: only "admin" lets the assistant read school-wide data with its service account.
+        var tier = http.User.HasClaim("permission", "settings.manage") ? "admin" : "member";
         var context = await AssistantContext.BuildAsync(http.User, attendance, collections, ct);
-        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name }, question, history, context });
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name, tier }, question, history, context });
 
         const string path = "/embed/ask";
         var ts = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(global::System.Globalization.CultureInfo.InvariantCulture);
