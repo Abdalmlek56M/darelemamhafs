@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
-import { Bot, Check, Copy, Mic, RotateCcw, Send, Sparkles, Square, Trash2, X } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { Bot, Check, Copy, Maximize2, Minimize2, Minus, RotateCcw, Sparkles, Trash2 } from 'lucide-react'
 import { request } from '../../services/apiClient'
-import { cleanQuestion, loadTurns, recentTurns, replyBlocks, saveTurns, suggestionsFor, SURFACE_LABEL, tagline, TIER_LABEL, type AssistantTurn, type Surface, type Tier } from '../../lib/assistantChat'
+import { cleanQuestion, loadDraft, loadTurns, recentTurns, replyBlocks, saveDraft, saveTurns, shortcutFor, suggestionsFor, SURFACE_LABEL, tagline, TIER_LABEL, type AssistantTurn, type Surface, type Tier } from '../../lib/assistantChat'
 import { useVoiceInput } from '../../lib/useVoiceInput'
+import AssistantComposer from './AssistantComposer'
 import './assistant.css'
 
 const storage = typeof window === 'undefined' ? undefined : window.sessionStorage
+const FOCUSABLE = 'button:not([disabled]),textarea,[href],input,[tabindex]:not([tabindex="-1"])'
 
 function Reply({ text }: { text: string }) {
   return <>{replyBlocks(text).map((block, i) => block.kind === 'p'
@@ -15,11 +17,13 @@ function Reply({ text }: { text: string }) {
       : <ol key={i}>{block.items.map((item, j) => <li key={j}>{item}</li>)}</ol>)}</>
 }
 
-/** ADR-0011: asks Dar.Api, which signs and forwards to the school assistant. Answers and drafts only; it never changes data. */
+/** ADR-0011: asks Dar.Api, which signs and forwards to the school assistant. Answers and drafts only; it never changes data.
+ *  Desktop: a small floating chat window (no backdrop, the page stays usable). Phone: a bottom sheet. "Expand" = full page. */
 export default function AssistantDrawer({ surface }: { surface: Surface }) {
   const [open, setOpen] = useState(false)
+  const [expanded, setExpanded] = useState(false)
   const [turns, setTurns] = useState<AssistantTurn[]>(() => loadTurns(storage))
-  const [text, setText] = useState('')
+  const [text, setText] = useState(() => loadDraft(storage))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [lastQuestion, setLastQuestion] = useState('')
@@ -27,26 +31,31 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
   const [tier, setTier] = useState<Tier | null>(null) // who the server says is asking (it decides from the real session)
   const endRef = useRef<HTMLDivElement>(null)
   const boxRef = useRef<HTMLTextAreaElement>(null)
+  const micRef = useRef<HTMLButtonElement>(null)
   const fabRef = useRef<HTMLButtonElement>(null)
+  const winRef = useRef<HTMLElement>(null)
   const textRef = useRef(text)
   textRef.current = text
   const getText = useCallback(() => textRef.current, [])
   const voice = useVoiceInput(getText, setText)
+  const stopVoice = voice.stop
 
   useEffect(() => { saveTurns(storage, turns) }, [turns])
-  useEffect(() => { endRef.current?.scrollIntoView({ block: 'end', behavior: 'smooth' }) }, [turns, busy, open])
-  useEffect(() => { if (open) boxRef.current?.focus() }, [open])
+  useEffect(() => { saveDraft(storage, text) }, [text])
+  useEffect(() => { endRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' }) }, [turns, busy, open, expanded])
+  const wasOpen = useRef(false)
+  useEffect(() => { if (open) boxRef.current?.focus(); else if (wasOpen.current) fabRef.current?.focus(); wasOpen.current = open }, [open])
   useEffect(() => {
     const box = boxRef.current
     if (box) { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 140) + 'px' }
   }, [text, open])
 
-  const close = useCallback(() => { voice.stop(); setOpen(false); fabRef.current?.focus() }, [voice])
+  const close = useCallback(() => { stopVoice(); setOpen(false); setExpanded(false) }, [stopVoice])
 
   async function ask(raw: string) {
     const question = cleanQuestion(raw)
     if (!question || busy) return
-    voice.stop()
+    stopVoice()
     const history = recentTurns(turns)
     setTurns((all) => [...all, { from: 'user', text: question }])
     setText(''); setError(''); setBusy(true); setLastQuestion(question)
@@ -56,15 +65,46 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
       if (answer.tier) setTier(answer.tier)
       setLastQuestion('')
     } catch (e) {
+      setText((current) => current || question) // the question comes back to the box so nothing typed is lost
       setError(e instanceof Error && e.message ? e.message : 'المساعد مش متاح دلوقتي، جرّب تاني بعد شوية.')
     } finally { setBusy(false) }
   }
 
-  function submit(event: FormEvent) { event.preventDefault(); void ask(text) }
-  function keys(event: KeyboardEvent) {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); void ask(text) }
-    if (event.key === 'Escape') close()
+  function act(kind: ReturnType<typeof shortcutFor>, event: { preventDefault(): void }) {
+    if (!kind) return false
+    event.preventDefault()
+    if (kind === 'toggle') { if (open) close(); else setOpen(true) }
+    else if (kind === 'close') { if (expanded) setExpanded(false); else close() }
+    else if (kind === 'expand') setExpanded((v) => !v)
+    else if (kind === 'mic') voice.toggle()
+    else if (kind === 'send') void ask(text)
+    return true
   }
+  // Global keys work anywhere on the page (Alt+A to open); the rest only when the window is open.
+  useEffect(() => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      const kind = shortcutFor(event, open, false)
+      if (kind === 'send') return
+      act(kind, event)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  })
+  function boxKey(event: KeyboardEvent) { // only Enter is handled here: every other shortcut bubbles to the window listener
+    if (shortcutFor({ key: event.key, shiftKey: event.shiftKey, altKey: event.altKey, ctrlKey: event.ctrlKey, metaKey: event.metaKey, isComposing: event.nativeEvent.isComposing }, true, true) === 'send') { event.preventDefault(); void ask(text) }
+  }
+  // Small screens and the expanded view are modal: keep Tab inside the window.
+  function trapTab(event: KeyboardEvent) {
+    if (event.key !== 'Tab' || !winRef.current) return
+    const phone = typeof window.matchMedia === 'function' && window.matchMedia('(max-width:760px)').matches
+    if (!expanded && !phone) return // the small desktop window is not modal: Tab may leave it
+    const items = Array.from(winRef.current.querySelectorAll<HTMLElement>(FOCUSABLE))
+    if (items.length === 0) return
+    const [first, last] = [items[0], items[items.length - 1]]
+    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus() }
+    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus() }
+  }
+
   function retry() {
     // The failed question is already in the log: drop it and send it again.
     setTurns((all) => (all[all.length - 1]?.from === 'user' ? all.slice(0, -1) : all))
@@ -73,25 +113,28 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
   async function copy(index: number, value: string) {
     try { await navigator.clipboard.writeText(value); setCopied(index); setTimeout(() => setCopied(null), 1500) } catch { /* clipboard blocked */ }
   }
-  function reset() { voice.stop(); setTurns([]); setError(''); setLastQuestion(''); boxRef.current?.focus() }
+  function reset() { stopVoice(); setTurns([]); setError(''); setLastQuestion(''); boxRef.current?.focus() }
+  const visitor = tier === 'public' || (!tier && (surface === 'home' || surface === 'login'))
 
   return <>
-    <button ref={fabRef} type="button" className="assistant-fab" aria-label="اسأل مساعد الدار" title="اسأل مساعد الدار" onClick={() => setOpen(true)}>
+    {!open && <button ref={fabRef} type="button" className="assistant-fab" data-nav={surface === 'teacher' || surface === 'supervisor' || surface === 'admin' ? '' : undefined} aria-label="اسأل مساعد الدار" title="اسأل مساعد الدار (Alt+A)" onClick={() => setOpen(true)}>
       <Bot size={24} /><span>اسأل المساعد</span>
-    </button>
+    </button>}
     {open && <>
-      <div className="assistant-scrim" onClick={close} aria-hidden="true" />
-      <aside className="assistant-drawer" role="dialog" aria-modal="true" aria-label="مساعد الدار" onKeyDown={(e) => { if (e.key === 'Escape') close() }}>
+      <div className="assistant-scrim" onClick={close} aria-hidden="true" data-expanded={expanded || undefined} />
+      <section ref={winRef} className={'assistant-window' + (expanded ? ' expanded' : '')} role="dialog" aria-modal="false" aria-label="مساعد الدار" onKeyDown={trapTab}>
+        <div className="assistant-grip" aria-hidden="true" />
         <header>
           <span className="assistant-avatar" aria-hidden="true"><Sparkles size={20} /></span>
           <div><strong>مساعد الدار</strong><span className="assistant-where" title="البوابة اللي إنت فيها">{SURFACE_LABEL[surface]}{tier && <b>{TIER_LABEL[tier]}</b>}</span><small>{tagline(tier, surface)}</small></div>
           {turns.length > 0 && <button type="button" className="assistant-icon" aria-label="محادثة جديدة" title="محادثة جديدة" onClick={reset}><Trash2 size={18} /></button>}
-          <button type="button" className="assistant-icon" aria-label="إغلاق" title="إغلاق" onClick={close}><X size={20} /></button>
+          <button type="button" className="assistant-icon assistant-expand" aria-label={expanded ? 'تصغير' : 'تكبير لصفحة كاملة'} title={(expanded ? 'تصغير' : 'تكبير') + ' (Alt+E)'} aria-pressed={expanded} onClick={() => setExpanded((v) => !v)}>{expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
+          <button type="button" className="assistant-icon" aria-label="إغلاق" title="إغلاق (Esc)" onClick={close}><Minus size={20} /></button>
         </header>
-        <div className="assistant-log" aria-live="polite">
+        <div className="assistant-log" role="log" aria-live="polite" aria-busy={busy}>
           {turns.length === 0 && <div className="assistant-welcome">
-            <h2>{tier === 'public' || (!tier && (surface === 'home' || surface === 'login')) ? 'أهلًا بيك في دار الإمام حفص 👋' : 'أهلًا بيك 👋'}</h2>
-            <p>{tier === 'public' || (!tier && (surface === 'home' || surface === 'login')) ? 'اسألني عن برامج الدار والتسجيل والتواصل. تقدر تكتب أو تتكلم بالمايك.' : 'اسألني عن الغياب والمتأخرات والحلقات، أو خليني أجهّز لك رسالة. تقدر تكتب أو تتكلم بالمايك.'}</p>
+            <h2>{visitor ? 'أهلًا بيك في دار الإمام حفص 👋' : 'أهلًا بيك 👋'}</h2>
+            <p>{visitor ? 'اسألني عن برامج الدار والتسجيل والتواصل. تقدر تكتب أو تتكلم بالمايك.' : 'اسألني عن الغياب والمتأخرات والحلقات، أو خليني أجهّز لك رسالة. تقدر تكتب أو تتكلم بالمايك.'}</p>
             <div className="assistant-chips">{suggestionsFor(surface, tier).map((q) => <button key={q} type="button" onClick={() => void ask(q)}>{q}</button>)}</div>
           </div>}
           {turns.map((turn, i) => <div key={i} className={'assistant-turn ' + turn.from}>
@@ -102,15 +145,9 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
           {error && <div className="assistant-error" role="alert"><span>{error}</span>{lastQuestion && <button type="button" onClick={retry}><RotateCcw size={14} /> حاول تاني</button>}</div>}
           <div ref={endRef} />
         </div>
-        {voice.problem && <p className="assistant-voice-note" role="alert">{voice.problem}</p>}
-        <form onSubmit={submit}>
-          <textarea ref={boxRef} value={text} maxLength={2000} rows={1} aria-label="سؤالك للمساعد" onChange={(e) => setText(e.target.value)} onKeyDown={keys}
-            placeholder={voice.transcribing ? 'بكتب كلامك…' : voice.listening ? (voice.live ? 'بسمعك… اتكلم وهتشوف الكلام بيتكتب' : 'بسجّل… اتكلم ثم اضغط إيقاف') : 'اكتب سؤالك أو اضغط المايك…'} />
-          {voice.supported && <button type="button" className={'assistant-mic' + (voice.listening ? ' on' : '')} aria-pressed={voice.listening} aria-label={voice.listening ? 'إيقاف الاستماع' : 'اتكلم'} title={voice.listening ? 'اضغط عشان توقف' : 'اضغط واتكلم'} onClick={voice.toggle} disabled={voice.transcribing}>{voice.listening ? <Square size={18} /> : <Mic size={20} />}</button>}
-          <button type="submit" className="assistant-send" disabled={busy || !text.trim()} aria-label="إرسال"><Send size={18} /></button>
-        </form>
-        <p className="assistant-hint">Enter للإرسال، Shift+Enter لسطر جديد</p>
-      </aside>
+        <AssistantComposer ref={boxRef} micRef={micRef} text={text} setText={setText} busy={busy} voice={voice} onSend={() => void ask(text)} onKey={boxKey} />
+        <p className="assistant-hint">Enter للإرسال · Shift+Enter سطر جديد · Alt+E تكبير · Esc إغلاق</p>
+      </section>
     </>}
   </>
 }

@@ -98,3 +98,30 @@ export function saveTurns(store: Pick<Storage, 'setItem' | 'removeItem'> | undef
     else store?.setItem(STORE_KEY, JSON.stringify(turns.slice(-STORE_MAX)))
   } catch { /* private mode or full: the chat simply is not remembered */ }
 }
+
+const DRAFT_KEY = 'dar-assistant-draft'
+/** The half-written question survives closing the window, a reload and a failed send. */
+export function loadDraft(store: Pick<Storage, 'getItem'> | undefined): string {
+  try { return (store?.getItem(DRAFT_KEY) ?? '').slice(0, MAX_QUESTION) } catch { return '' }
+}
+export function saveDraft(store: Pick<Storage, 'setItem' | 'removeItem'> | undefined, text: string): void {
+  try { if (text.trim()) store?.setItem(DRAFT_KEY, text.slice(0, MAX_QUESTION)); else store?.removeItem(DRAFT_KEY) } catch { /* storage full or blocked */ }
+}
+
+export type AssistantShortcut = 'toggle' | 'close' | 'expand' | 'mic' | 'send' | null
+type KeyLike = { key: string; altKey?: boolean; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean; isComposing?: boolean }
+
+/** Keyboard map: Alt+A open/close, Alt+E expand, Alt+M microphone, Esc close, Enter send (Shift+Enter = new line). Never while an IME is composing. */
+export function shortcutFor(event: KeyLike, open: boolean, inBox: boolean): AssistantShortcut {
+  if (event.isComposing) return null
+  const key = event.key.toLowerCase()
+  if (event.altKey && !event.ctrlKey && !event.metaKey) {
+    if (key === 'a' || key === 'ش') return 'toggle'
+    if (open && (key === 'e' || key === 'ث')) return 'expand'
+    if (open && (key === 'm' || key === 'ة')) return 'mic'
+  }
+  if (!open) return null
+  if (event.key === 'Escape') return 'close'
+  if (inBox && event.key === 'Enter' && !event.shiftKey) return 'send'
+  return null
+}

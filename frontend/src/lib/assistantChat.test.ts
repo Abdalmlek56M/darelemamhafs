@@ -57,3 +57,28 @@ describe('assistant portals', () => {
     expect(tagline('admin', 'admin')).toContain('ما بيغيّرش')
   })
 })
+
+import { loadDraft, saveDraft, shortcutFor } from './assistantChat'
+describe('draft and shortcuts', () => {
+  it('saves, loads and clears the draft', () => {
+    const data = new Map<string, string>()
+    const store = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) }
+    saveDraft(store, 'مواعيد الحلقات')
+    expect(loadDraft(store)).toBe('مواعيد الحلقات')
+    saveDraft(store, '   ')
+    expect(loadDraft(store)).toBe('')
+    expect(loadDraft(undefined)).toBe('')
+  })
+  it('maps keys to actions', () => {
+    expect(shortcutFor({ key: 'a', altKey: true }, false, false)).toBe('toggle')
+    expect(shortcutFor({ key: 'e', altKey: true }, false, false)).toBeNull()
+    expect(shortcutFor({ key: 'e', altKey: true }, true, false)).toBe('expand')
+    expect(shortcutFor({ key: 'm', altKey: true }, true, true)).toBe('mic')
+    expect(shortcutFor({ key: 'Escape' }, true, false)).toBe('close')
+    expect(shortcutFor({ key: 'Escape' }, false, false)).toBeNull()
+    expect(shortcutFor({ key: 'Enter' }, true, true)).toBe('send')
+    expect(shortcutFor({ key: 'Enter', shiftKey: true }, true, true)).toBeNull()
+    expect(shortcutFor({ key: 'Enter', isComposing: true }, true, true)).toBeNull()
+    expect(shortcutFor({ key: 'Enter' }, true, false)).toBeNull()
+  })
+})
