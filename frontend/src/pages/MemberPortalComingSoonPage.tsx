@@ -7,6 +7,7 @@ import PortalLive from '../portal/PortalLive'
 import PortalOverview from '../portal/PortalOverview'
 import PortalPassword from '../portal/PortalPassword'
 import PortalGoals from '../portal/PortalGoals'
+import ThemeToggle from '../components/common/ThemeToggle'
 import '../portal/portal.css'
 
 /** Student and guardian portal (route /portal). The filename is kept so route-catalog and parity tooling still match.
@@ -48,6 +49,7 @@ export default function MemberPortalComingSoonPage() {
     <header className="portal-top">
       <span className="portal-mark" aria-hidden="true"><BookOpen size={22} /></span>
       <div><small>{isGuardian ? 'بوابة ولي الأمر' : 'بوابة الطالب'}</small><h1>أهلًا {displayName || 'بيك'}</h1></div>
+      <ThemeToggle className="portal-icon" />
       <button type="button" className="portal-icon" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={() => void logout()}><LogOut size={20} /></button>
     </header>
     <main className="portal-main">

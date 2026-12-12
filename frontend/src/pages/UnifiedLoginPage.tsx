@@ -10,6 +10,7 @@ import { resolvePortalPath, resolvePostLoginPath } from '../lib/roleRedirect'
 import { t, type MessageKey } from '../i18n'
 import RoleSwitch, { readRole, type LoginRole } from '../login/RoleSwitch'
 import BrandPanel from '../login/BrandPanel'
+import ThemeToggle from '../components/common/ThemeToggle'
 import '../login/login.css'
 import { MIN_SETUP_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
 
@@ -165,6 +166,7 @@ export default function UnifiedLoginPage() {
   return (
     <MotionRoot>
       <div className="login-split">
+        <div className="login-theme-slot"><ThemeToggle /></div>
         <BrandPanel brandName={branding.brandName} logoDataUrl={branding.logoDataUrl} />
         <div className="login-main">
           <AuthPage

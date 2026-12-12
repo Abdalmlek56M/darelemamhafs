@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { BookOpen, LogIn, MessageCircle } from 'lucide-react'
 import SocialLinks from '../components/common/SocialLinks'
+import ThemeToggle from '../components/common/ThemeToggle'
 import { t } from '../i18n'
 import HomeLiveNow from './HomeLiveNow'
 import { AboutSection, EnrolBand, FaqSection, LevelsSection, PortalsSection, ProgramsSection, SoonSection, StatsSection, StepsSection, TrustStrip } from './HomeSections'
@@ -44,6 +45,7 @@ export default function HomePage() {
           <a href="#start">{t('home.nav.start')}</a>
           <a href="#contact">{t('home.nav.contact')}</a>
           <a className="home-login-link" href="/login"><LogIn size={15} aria-hidden="true" /> {t('home.nav.login')}</a>
+          <ThemeToggle />
         </nav>
       </header>
 
