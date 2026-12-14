@@ -2,8 +2,10 @@ using Microsoft.AspNetCore.Mvc;
 using System.Text;
 using System.Text.Json;
 using Dar.Common.Assistant;
+using Dar.Common.Permissions;
 using Dar.Modules.Attendance.Persistence;
 using Dar.Modules.Finance.Persistence;
+using Npgsql;
 
 namespace Dar.Api.Features.Assistant;
 
@@ -57,21 +59,30 @@ public static class AssistantEndpoints
     internal static IResult NotConfigured() =>
         Results.Json(new { message = "المساعد غير مفعّل على هذا الخادم." }, statusCode: StatusCodes.Status503ServiceUnavailable);
 
-    private static async Task<IResult> StartersAsync(HttpContext http, IConfiguration config, IHttpClientFactory clients, CancellationToken ct)
+    private static async Task<string> ResolveTierAsync(HttpContext http, NpgsqlDataSource db, CancellationToken ct)
+    {
+        var tier = AssistantTier.Of(http.User);
+        if (tier != "admin") return tier;
+        await using var conn = await db.OpenConnectionAsync(ct);
+        var scope = await ScopeLoader.LoadAsync(conn, http.User, ct);
+        return scope.All ? "admin" : "supervisor";
+    }
+
+    private static async Task<IResult> StartersAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, IHttpClientFactory clients, CancellationToken ct)
     {
         if (!TryResolveConfig(config, out var root, out var secret)) return NotConfigured();
-        var tier = AssistantTier.Of(http.User);
+        var tier = await ResolveTierAsync(http, db, ct);
         var name = tier == "public" ? "" : http.User.FindFirst("display_name")?.Value ?? http.User.Identity?.Name ?? "";
         var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name, tier } });
         return await ForwardAsync(root, secret, "/embed/starters", body, TimeSpan.FromSeconds(15), clients, ct);
     }
 
-    private static async Task<IResult> AskAsync(AssistantAskRequest request, HttpContext http, IConfiguration config,
+    private static async Task<IResult> AskAsync(AssistantAskRequest request, HttpContext http, IConfiguration config, NpgsqlDataSource db,
         IHttpClientFactory clients, StudentAttendanceReadRepository attendance, CollectionsRepository collections, CancellationToken ct)
     {
         if (!TryResolveConfig(config, out var root, out var secret)) return NotConfigured();
 
-        var tier = AssistantTier.Of(http.User);
+        var tier = await ResolveTierAsync(http, db, ct);
         var maxQuestion = tier == "public" ? 600 : 2000;
         var question = request.Question?.Trim() ?? "";
         var starter = string.IsNullOrWhiteSpace(request.Starter) ? null : request.Starter.Trim();

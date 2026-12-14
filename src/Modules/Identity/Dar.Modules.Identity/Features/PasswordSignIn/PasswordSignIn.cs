@@ -28,6 +28,12 @@ public sealed class PasswordSignInHandler(IIdentityRepository repository, Turnst
 
         var normalizedUsername = request.Username.Trim().ToLowerInvariant();
         var user = await repository.FindByUsernameForLoginAsync(request.Username.Trim(), cancellationToken);
+        if (user is null && normalizedUsername.Contains('@'))
+        {
+            var byEmail = await repository.FindByEmailAsync(normalizedUsername, cancellationToken);
+            if (byEmail is not null)
+                user = await repository.FindByUsernameForLoginAsync(byEmail.Username, cancellationToken);
+        }
         var now = DateTimeOffset.UtcNow;
 
         // P1-1: the same lock table is consulted for every submitted username before any

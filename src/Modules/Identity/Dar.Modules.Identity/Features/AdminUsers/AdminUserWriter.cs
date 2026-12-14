@@ -12,11 +12,11 @@ public static class AdminUserWriter
 {
     private static object Db(object? value) => value ?? DBNull.Value;
 
-    public static async Task InsertAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, AdminUserWriteRequest request, string? gender, CancellationToken ct)
+    public static async Task InsertAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, AdminUserWriteRequest request, string? gender, string roleCode, string? email, CancellationToken ct)
     {
         await using var insert = new NpgsqlCommand("""
-            INSERT INTO app_users(id, username, display_name, password_hash, is_active, is_locked, teacher_id, locked_at, lock_reason, gender)
-            VALUES (@id, @username, @display, @hash, TRUE, @locked, @teacher,
+            INSERT INTO app_users(id, username, display_name, email, password_hash, is_active, is_locked, teacher_id, student_id, role_code, registration_source, locked_at, lock_reason, gender)
+            VALUES (@id, @username, @display, @email, @hash, TRUE, @locked, @teacher, @student, @role, 'admin',
                     CASE WHEN @locked THEN now() ELSE NULL END,
                     CASE WHEN @locked THEN @lockReason ELSE NULL END,
                     @gender);
@@ -24,30 +24,64 @@ public static class AdminUserWriter
         insert.Parameters.AddWithValue("id", id);
         insert.Parameters.AddWithValue("username", request.Username.Trim().ToLowerInvariant());
         insert.Parameters.AddWithValue("display", request.DisplayName.Trim());
+        insert.Parameters.AddWithValue("email", Db(email));
         insert.Parameters.AddWithValue("hash", PasswordHash.Hash(request.Password!));
         insert.Parameters.AddWithValue("locked", request.IsLocked);
         insert.Parameters.AddWithValue("teacher", Db(request.TeacherId));
+        insert.Parameters.AddWithValue("student", Db(request.StudentId));
+        insert.Parameters.AddWithValue("role", roleCode);
         insert.Parameters.AddWithValue("lockReason", Db(request.IsLocked ? request.LockReason?.Trim() : null));
         insert.Parameters.AddWithValue("gender", Db(gender));
         await insert.ExecuteNonQueryAsync(ct);
     }
 
-    /// <summary>Updates name, state, gender and (when given) the password; the session version moves when the account is disabled or the password changes.</summary>
-    public static async Task<bool> UpdateAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, AdminUserWriteRequest request, string? gender, CancellationToken ct)
+    /// <summary>Updates name, role, email, student link, state, gender and (when given) the password; clears google_subject if email changed.</summary>
+    public static async Task<bool> UpdateAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, AdminUserWriteRequest request, string? gender, string roleCode, string? email, CancellationToken ct)
     {
         var withPassword = !string.IsNullOrEmpty(request.Password);
-        var sql = "UPDATE app_users SET username=@username, display_name=@display, is_active=@active, gender=@gender, "
-            + (withPassword ? "password_hash=@hash, " : "")
-            + "session_version=session_version+CASE WHEN @bump THEN 1 ELSE 0 END, updated_at=now() WHERE id=@id;";
+        var sql = """
+            UPDATE app_users
+            SET username=@username,
+                display_name=@display,
+                email=@email,
+                google_subject=CASE WHEN COALESCE(lower(email), '') <> COALESCE(@email, '') THEN NULL ELSE google_subject END,
+                student_id=@student,
+                role_code=@role,
+                is_active=@active,
+                gender=@gender,
+            """ + (withPassword ? " password_hash=@hash, " : "")
+            + " session_version=session_version+CASE WHEN @bump THEN 1 ELSE 0 END, updated_at=now() WHERE id=@id;";
         await using var update = new NpgsqlCommand(sql, connection, tx);
         update.Parameters.AddWithValue("id", id);
         update.Parameters.AddWithValue("username", request.Username.Trim().ToLowerInvariant());
         update.Parameters.AddWithValue("display", request.DisplayName.Trim());
+        update.Parameters.AddWithValue("email", Db(email));
+        update.Parameters.AddWithValue("student", Db(request.StudentId));
+        update.Parameters.AddWithValue("role", roleCode);
         update.Parameters.AddWithValue("active", request.IsActive);
         update.Parameters.AddWithValue("gender", Db(gender));
         update.Parameters.AddWithValue("bump", !request.IsActive || withPassword);
         if (withPassword) update.Parameters.AddWithValue("hash", PasswordHash.Hash(request.Password!));
         return await update.ExecuteNonQueryAsync(ct) > 0;
+    }
+
+    public static async Task ReplaceGuardianStudentsAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid userId, Guid[]? studentIds, CancellationToken ct)
+    {
+        if (studentIds is null) return;
+        await using (var clear = new NpgsqlCommand("DELETE FROM guardian_students WHERE user_id=@uid;", connection, tx))
+        {
+            clear.Parameters.AddWithValue("uid", userId);
+            await clear.ExecuteNonQueryAsync(ct);
+        }
+        foreach (var sid in studentIds.Distinct())
+        {
+            await using var ins = new NpgsqlCommand(
+                "INSERT INTO guardian_students (user_id, student_id) VALUES (@uid, @sid) ON CONFLICT DO NOTHING;",
+                connection, tx);
+            ins.Parameters.AddWithValue("uid", userId);
+            ins.Parameters.AddWithValue("sid", sid);
+            await ins.ExecuteNonQueryAsync(ct);
+        }
     }
 
     public static Task ReplacePermissionsAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid id, string[] codes, CancellationToken ct) =>

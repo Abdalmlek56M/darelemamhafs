@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Dar.Common.Domain;
+using Dar.Common.Permissions;
 using Dar.Modules.Secretariat.Abstractions;
 using Dar.Modules.Secretariat.Domain;
 
@@ -114,6 +115,7 @@ public static class CreateStudentEndpoint
                 return Results.Created($"/api/v1/students/{created.Id}", created);
             })
             .RequireAuthorization("students.create")
+            .AddEndpointFilter<UnscopedOnlyEndpointFilter>()
             .Produces<StudentResponse>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status422UnprocessableEntity)

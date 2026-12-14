@@ -253,17 +253,20 @@ public sealed class IdentityRepository(NpgsqlDataSource dataSource) : IIdentityR
         await using var connection = await dataSource.OpenConnectionAsync(ct);
         await using var transaction = await connection.BeginTransactionAsync(ct);
 
-        await connection.ExecuteAsync("""
+        var updated = await connection.ExecuteAsync("""
             UPDATE app_users
             SET google_subject=@subject, updated_at=now()
             WHERE id=@userId AND is_active=TRUE AND google_subject IS NULL;
             """, new { userId, subject }, transaction);
 
-        await connection.ExecuteAsync("""
-            INSERT INTO audit_log(actor_user_id,action_code,entity_type,entity_id,details,request_path,http_method,can_restore)
-            VALUES(@actorId,'user.google.link','app_user',@userId,
-                   jsonb_build_object('linked',TRUE),'/api/v1/auth/google','POST',FALSE);
-            """, new { actorId, userId }, transaction);
+        if (updated > 0)
+        {
+            await connection.ExecuteAsync("""
+                INSERT INTO audit_log(actor_user_id,action_code,entity_type,entity_id,details,request_path,http_method,can_restore)
+                VALUES(@actorId,'user.google.link','app_user',@userId,
+                       jsonb_build_object('linked',TRUE),'/api/v1/auth/google','POST',FALSE);
+                """, new { actorId, userId }, transaction);
+        }
 
         await transaction.CommitAsync(ct);
     }

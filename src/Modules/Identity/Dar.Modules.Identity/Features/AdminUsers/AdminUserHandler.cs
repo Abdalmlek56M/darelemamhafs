@@ -13,18 +13,37 @@ public sealed class AdminUserHandler(NpgsqlDataSource db, AdminUserGuards guards
 {
     private const string TeacherTaken = "هذه المعلمة مرتبطة بحساب آخر.";
     private const string UsernameTaken = "اسم المستخدم مستخدم بالفعل.";
+    private const string EmailTaken = "البريد الإلكتروني مستخدم بالفعل لحساب آخر.";
 
     private static IResult UniqueConflict(PostgresException ex) =>
-        AdminUserGuards.Conflict(ex.ConstraintName == "ux_app_users_teacher_id" ? TeacherTaken : UsernameTaken);
+        AdminUserGuards.Conflict(
+            ex.ConstraintName == "ux_app_users_teacher_id" ? TeacherTaken
+            : ex.ConstraintName is not null && ex.ConstraintName.Contains("email", StringComparison.OrdinalIgnoreCase) ? EmailTaken
+            : UsernameTaken);
+
+    private static (string RoleCode, string[] Permissions) ResolveRoleAndPermissions(AdminUserWriteRequest request)
+    {
+        var roleDef = SystemRoles.Find(request.RoleCode);
+        var perms = request.PermissionCodes is { Length: > 0 }
+            ? request.PermissionCodes.Distinct(StringComparer.Ordinal).ToArray()
+            : roleDef?.DefaultPermissions ?? request.PermissionCodes ?? [];
+        var roleCode = roleDef?.Code ?? SystemRoles.InferFromPermissions(perms);
+        return (roleCode, perms);
+    }
+
+    private static string? NormalizeEmail(string? raw) =>
+        string.IsNullOrWhiteSpace(raw) ? null : raw.Trim().ToLowerInvariant();
 
     public async Task<IResult> CreateAsync(AdminUserWriteRequest request, ClaimsPrincipal principal, CancellationToken ct)
     {
         if (AdminUserRules.CreateErrors(request) is { } credentials) return Results.ValidationProblem(credentials);
-        if (AdminUserRules.PermissionListErrors(request.PermissionCodes) is { } listErrors) return Results.ValidationProblem(listErrors);
-        if (await guards.GrantableAsync(principal, null, request.PermissionCodes, ct) is { } grant) return grant;
+        var (roleCode, perms) = ResolveRoleAndPermissions(request);
+        if (AdminUserRules.PermissionListErrors(perms) is { } listErrors) return Results.ValidationProblem(listErrors);
+        if (await guards.GrantableAsync(principal, null, perms, ct) is { } grant) return grant;
         if (await guards.TeacherLinkAsync(null, request.TeacherId, ct) is { } link) return link;
         if (AdminUserRules.LockReasonErrors(request.IsLocked, request.LockReason) is { } reason) return Results.ValidationProblem(reason);
         if (AdminUserRules.GenderErrors(request.Gender, out var gender) is { } genderErrors) return Results.ValidationProblem(genderErrors);
+        var email = NormalizeEmail(request.Email);
         var id = Guid.NewGuid();
         var (scopeError, scope) = await guards.ResolveScopeAsync(request.ScopeCircleIds, request.ScopeTeacherIds, ct);
         if (scopeError is not null) return scopeError;
@@ -32,13 +51,14 @@ public sealed class AdminUserHandler(NpgsqlDataSource db, AdminUserGuards guards
         await using var tx = await connection.BeginTransactionAsync(ct);
         try
         {
-            await AdminUserWriter.InsertAsync(connection, tx, id, request, gender, ct);
-            await AdminUserWriter.ReplacePermissionsAsync(connection, tx, id, request.PermissionCodes, ct);
+            await AdminUserWriter.InsertAsync(connection, tx, id, request, gender, roleCode, email, ct);
+            await AdminUserWriter.ReplacePermissionsAsync(connection, tx, id, perms, ct);
             await AdminUserWriter.ReplaceScopesAsync(connection, tx, id, AuditActor.IdOrEmpty(principal), scope, ct);
+            await AdminUserWriter.ReplaceGuardianStudentsAsync(connection, tx, id, request.GuardianStudentIds, ct);
             await tx.CommitAsync(ct);
             var username = request.Username.Trim().ToLowerInvariant();
             return Results.Created($"/api/admin/users/{id}", new CreatedAdminUser(
-                id, username, request.DisplayName.Trim(), true, request.IsLocked, request.TeacherId, gender, request.PermissionCodes));
+                id, username, request.DisplayName.Trim(), true, request.IsLocked, request.TeacherId, gender, perms, roleCode, email));
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")
         {
@@ -50,31 +70,30 @@ public sealed class AdminUserHandler(NpgsqlDataSource db, AdminUserGuards guards
     public async Task<IResult> UpdateAsync(Guid id, AdminUserWriteRequest request, ClaimsPrincipal principal, CancellationToken ct)
     {
         if (AdminUserRules.NameErrors(request) is { } names) return Results.ValidationProblem(names);
-        if (AdminUserRules.PermissionListErrors(request.PermissionCodes) is { } listErrors) return Results.ValidationProblem(listErrors);
-        if (await guards.GrantableAsync(principal, id, request.PermissionCodes, ct) is { } grant) return grant;
+        var (roleCode, perms) = ResolveRoleAndPermissions(request);
+        if (AdminUserRules.PermissionListErrors(perms) is { } listErrors) return Results.ValidationProblem(listErrors);
+        if (await guards.GrantableAsync(principal, id, perms, ct) is { } grant) return grant;
         if (await guards.AuthorityOverAsync(principal, id, ct) is { } authority) return authority;
-        if (await SelfOrLastManagerRefusalAsync(principal, id, request, ct) is { } refusal) return refusal;
+        if (await SelfOrLastManagerRefusalAsync(principal, id, request, perms, ct) is { } refusal) return refusal;
         if (AdminUserRules.NewPasswordErrors(request.Password) is { } password) return Results.ValidationProblem(password);
         if (AdminUserRules.GenderErrors(request.Gender, out var gender) is { } genderErrors) return Results.ValidationProblem(genderErrors);
 
-        var withAccess = request.ScopeCircleIds is not null || request.ScopeTeacherIds is not null;
-        var scope = ScopeSelection.None;
-        if (withAccess)
-        {
-            var (accessError, resolved) = await guards.AccessAsync(principal, id, request.IsLocked, request.LockReason, request.TeacherId, request.ScopeCircleIds, request.ScopeTeacherIds, ct);
-            if (accessError is not null) return accessError;
-            scope = resolved;
-        }
+        var email = NormalizeEmail(request.Email);
+        var replaceScopes = request.ScopeCircleIds is not null || request.ScopeTeacherIds is not null;
+        var (accessError, scope) = await guards.AccessAsync(principal, id, request.IsLocked, request.LockReason, request.TeacherId, request.ScopeCircleIds, request.ScopeTeacherIds, ct);
+        if (accessError is not null) return accessError;
+
         await using var connection = await db.OpenConnectionAsync(ct);
         await using var tx = await connection.BeginTransactionAsync(ct);
         try
         {
-            if (!await AdminUserWriter.UpdateAsync(connection, tx, id, request, gender, ct)) return Results.NotFound();
-            await AdminUserWriter.ReplacePermissionsAsync(connection, tx, id, request.PermissionCodes, ct);
+            if (!await AdminUserWriter.UpdateAsync(connection, tx, id, request, gender, roleCode, email, ct)) return Results.NotFound();
+            await AdminUserWriter.ReplacePermissionsAsync(connection, tx, id, perms, ct);
+            await AdminUserWriter.ReplaceGuardianStudentsAsync(connection, tx, id, request.GuardianStudentIds, ct);
             var access = new AdminUserAccessRequest(request.TeacherId, request.IsLocked, request.LockReason);
-            if (withAccess && !await AdminUserWriter.ApplyAccessAsync(connection, tx, principal, id, access, scope, true, ct)) return Results.NotFound();
+            if (!await AdminUserWriter.ApplyAccessAsync(connection, tx, principal, id, access, scope, replaceScopes, ct)) return Results.NotFound();
             await tx.CommitAsync(ct);
-            return Results.Ok(new UpdatedAdminUser(id, request.Username.Trim().ToLowerInvariant(), request.DisplayName.Trim(), request.IsActive, gender, request.PermissionCodes));
+            return Results.Ok(new UpdatedAdminUser(id, request.Username.Trim().ToLowerInvariant(), request.DisplayName.Trim(), request.IsActive, gender, perms, roleCode, email));
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")
         {
@@ -84,10 +103,10 @@ public sealed class AdminUserHandler(NpgsqlDataSource db, AdminUserGuards guards
     }
 
     /// <summary>Your own account may not be disabled or lose users.manage, and the last manager account is kept.</summary>
-    private async Task<IResult?> SelfOrLastManagerRefusalAsync(ClaimsPrincipal principal, Guid id, AdminUserWriteRequest request, CancellationToken ct)
+    private async Task<IResult?> SelfOrLastManagerRefusalAsync(ClaimsPrincipal principal, Guid id, AdminUserWriteRequest request, string[] perms, CancellationToken ct)
     {
         var own = AuditActor.IdOrEmpty(principal) == id;
-        var keeps = AdminUserRules.KeepsUserManager(request.PermissionCodes);
+        var keeps = AdminUserRules.KeepsUserManager(perms);
         if (own && !request.IsActive) return AdminUserGuards.Conflict("لا يمكنك تعطيل حسابك الحالي. استخدم حساب مدير آخر.");
         if (own && !keeps) return AdminUserGuards.Conflict("لا يمكنك إزالة صلاحية إدارة الحسابات من حسابك الحالي. استخدم حساب مدير آخر.");
         if ((!request.IsActive || !keeps) && await guards.IsLastManagerAsync(id, ct))

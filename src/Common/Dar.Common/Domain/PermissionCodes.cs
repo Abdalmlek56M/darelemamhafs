@@ -72,7 +72,9 @@ public static class PermissionCodes
         ("meet.calendar.manage", "ربط ومزامنة تقويم Google"),
         ("meet.media.view", "مشاهدة تسجيلات الحلقات"),
         ("meet.media.delete", "حذف ملفات التسجيل يدويًا"),
-        ("meet.bot.control", "التحكم في بوت التسجيل")
+        ("meet.bot.control", "التحكم في بوت التسجيل"),
+        ("student.portal", "الدخول إلى بوابة الطالب"),
+        ("guardian.portal", "الدخول إلى بوابة ولي الأمر")
     ];
 
     public static bool IsKnown(string? code) =>

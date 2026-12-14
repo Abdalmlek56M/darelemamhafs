@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Dar.Common.Domain;
 using Dar.Common.Pagination;
+using Dar.Common.Permissions;
 using Dar.Modules.Auditing.Features.AuditActions;
 using Dar.Modules.Auditing.Features.Trash;
 
@@ -36,6 +37,7 @@ public static class AuditTrashEndpoints
                 return Results.Ok(new PurgeExpiredResult(true));
             })
             .RequireAuthorization("trash.manage")
+            .AddEndpointFilter<UnscopedOnlyEndpointFilter>()
             .Produces<PurgeExpiredResult>(StatusCodes.Status200OK).WithName("PurgeExpiredTrash").WithTags("auditing");
 
         app.MapPost("/api/admin/audit-log/{id:long}/restore-before", (long id, ClaimsPrincipal principal, AuditRestoreHandler handler, CancellationToken ct) => handler.RestoreBeforeAsync(id, principal, ct))

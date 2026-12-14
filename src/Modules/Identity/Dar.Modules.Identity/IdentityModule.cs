@@ -11,6 +11,7 @@ using Dar.Modules.Identity.Features.LegacyAuth;
 using Dar.Modules.Identity.Features.ListPermissions;
 using Dar.Modules.Identity.Features.Logout;
 using Dar.Modules.Identity.Features.PasswordSignIn;
+using Dar.Modules.Identity.Features.Register;
 using Dar.Modules.Identity.Features.RequestEmailOtp;
 using Dar.Modules.Identity.Features.SetUserEmail;
 using Dar.Modules.Identity.Features.VerifyEmailOtp;
@@ -64,6 +65,7 @@ public static class IdentityModule
         services.AddScoped<RequestEmailOtpHandler>();
         services.AddScoped<VerifyEmailOtpHandler>();
         services.AddScoped<PasswordSignInHandler>();
+        services.AddScoped<RegisterHandler>();
         services.AddScoped<ChangePasswordHandler>();
         services.AddScoped<GoogleSignInHandler>();
         services.AddScoped<SetUserEmailHandler>();
@@ -215,6 +217,7 @@ public static class IdentityModule
         group.MapRequestEmailOtp();
         group.MapVerifyEmailOtp();
         group.MapPasswordSignIn();
+        group.MapRegister();
         group.MapChangePassword();
         group.MapGoogleSignIn();
         group.MapGetCurrentUser();

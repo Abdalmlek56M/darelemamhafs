@@ -1,23 +1,49 @@
 import { useState, type FormEvent } from 'react'
+import { GraduationCap, ShieldCheck, UserCheck, Users, BookOpen, ChevronDown } from 'lucide-react'
 import Modal from '../common/Modal'
 import SupervisorScopePicker from './SupervisorScopePicker'
 import { scopeError, scopeMode, type ScopeMode } from '../../domain/supervisorScope'
 import Field from '../common/Field'
-import { permissionGroups, knownPermissionNames } from '../../domain/permissions'
+import { permissionGroups, knownPermissionNames, SYSTEM_ROLES, inferRoleCode } from '../../domain/permissions'
 import ModalActions from '../common/ModalActions'
-import type { Gender } from '../../domain/types'
+import type { Gender, RoleCode } from '../../domain/types'
 import { genderLabels } from '../../domain/labels'
 import type { DarApplicationContext } from '../../application/useDarApplication'
 import { MIN_PASSWORD_LENGTH, passwordHint } from '../../lib/passwordRules'
 
 type Props = { ctx: DarApplicationContext }
 
+const ROLE_ICONS: Record<RoleCode, typeof ShieldCheck> = {
+  admin: ShieldCheck,
+  supervisor: UserCheck,
+  teacher: BookOpen,
+  student: GraduationCap,
+  guardian: Users,
+}
+
 export default function UserDialog({ ctx }: Props) {
   const editing = ctx.editingUser
   const form = ctx.userForm
   const update = (patch: Partial<typeof form>) => ctx.setUserForm((current) => ({ ...current, ...patch }))
   const activeTeachers = ctx.teachers.filter((teacher) => teacher.status === 'active' || teacher.id === form.teacherId)
-  const showScope = form.permissionCodes.some((code) => code.startsWith('supervisor.'))
+  const activeStudents = ctx.students.filter((student) => student.status !== 'archived' || student.id === form.studentId || (form.guardianStudentIds ?? []).includes(student.id))
+  const currentRole: RoleCode = form.roleCode ?? inferRoleCode(form.permissionCodes)
+
+  const selectRole = (code: RoleCode) => {
+    const def = SYSTEM_ROLES.find((r) => r.code === code)
+    if (!def) return
+    update({
+      roleCode: code,
+      permissionCodes: [...def.defaultPermissions],
+      ...(code !== 'teacher' ? { teacherId: null } : {}),
+      ...(code !== 'student' ? { studentId: null } : {}),
+      ...(code !== 'guardian' ? { guardianStudentIds: [] } : {}),
+      ...(code !== 'supervisor' ? { scopeCircleIds: [], scopeTeacherIds: [] } : {}),
+    })
+  }
+
+  const showScope = currentRole === 'supervisor'
+    || form.permissionCodes.some((code) => code.startsWith('supervisor.'))
     || form.scopeCircleIds.length > 0 || form.scopeTeacherIds.length > 0
   const [mode, setMode] = useState<ScopeMode>(() => scopeMode(form.scopeCircleIds, form.scopeTeacherIds))
   const [submitted, setSubmitted] = useState(false)
@@ -27,14 +53,47 @@ export default function UserDialog({ ctx }: Props) {
     return ctx.saveUser(event)
   }
 
+  const toggleGuardianStudent = (studentId: string) => {
+    const cur = form.guardianStudentIds ?? []
+    update({
+      guardianStudentIds: cur.includes(studentId)
+        ? cur.filter((id) => id !== studentId)
+        : [...cur, studentId],
+    })
+  }
+
   return (
     <Modal
-      title={editing ? 'تعديل الحساب والصلاحيات' : 'إنشاء حساب جديد'}
-      subtitle="كل حساب يأخذ الصلاحيات التي تحددها فقط. يمكن ربط حساب المعلمة بسجل معلمة واحد."
+      title={editing ? 'تعديل الحساب والدور' : 'إنشاء حساب جديد'}
+      subtitle="اختر الدور الثابت للحساب ليحصل على صلاحياته تلقائيًا، ويمكن تخصيص الصلاحيات المتقدمة عند الحاجة."
       wide
       close={() => !ctx.saving && ctx.setUserModal(false)}
     >
       <form onSubmit={submit}>
+        <div className="role-picker-section">
+          <strong className="role-picker-title">1. اختر دور الحساب</strong>
+          <div className="role-picker-grid" role="radiogroup" aria-label="دور الحساب">
+            {SYSTEM_ROLES.map((role) => {
+              const Icon = ROLE_ICONS[role.code]
+              const active = currentRole === role.code
+              return (
+                <button
+                  key={role.code}
+                  type="button"
+                  role="radio"
+                  aria-checked={active}
+                  className={`role-card ${active ? 'is-selected' : ''}`}
+                  onClick={() => selectRole(role.code)}
+                >
+                  <span className="role-card-icon"><Icon size={18} /></span>
+                  <strong>{role.nameAr}</strong>
+                  <small>{role.descriptionAr}</small>
+                </button>
+              )
+            })}
+          </div>
+        </div>
+
         <div className="form-grid">
           <Field label="اسم المستخدم *">
             <input required minLength={3} maxLength={100} autoComplete="off" value={form.username} onChange={(event) => update({ username: event.target.value })} />
@@ -42,13 +101,16 @@ export default function UserDialog({ ctx }: Props) {
           <Field label="اسم العرض *">
             <input required maxLength={160} value={form.displayName} onChange={(event) => update({ displayName: event.target.value })} />
           </Field>
+          <Field label="البريد الإلكتروني (لتسجيل الدخول بـ Google)">
+            <input type="email" dir="ltr" maxLength={200} placeholder="name@example.com" value={form.email ?? ''} onChange={(event) => update({ email: event.target.value })} />
+          </Field>
           <Field label="الجنس">
             <select value={form.gender ?? ''} onChange={(event) => update({ gender: event.target.value as '' | Gender })}>
               <option value="">غير محدد</option>
               {Object.entries(genderLabels).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
             </select>
           </Field>
-          <Field label={`كلمة المرور ${editing ? '(اتركها فارغة دون تغيير)' : `(${passwordHint()})`} *`} wide={!editing}>
+          <Field label={`كلمة المرور ${editing ? '(اتركها فارغة دون تغيير)' : `(${passwordHint()})`} ${editing ? '' : '*'}`} wide={!editing}>
             <input
               type="password"
               autoComplete="new-password"
@@ -61,15 +123,49 @@ export default function UserDialog({ ctx }: Props) {
             {editing && <small className="sub-cell password-reset-hint">اترك الحقل فارغًا دون تغيير. لو نسيت المعلمة كلمة المرور، اكتب كلمة مرور جديدة من 6 أحرف على الأقل.</small>}
           </Field>
 
-          <Field label="ربط بمعلمة" wide>
-            <select value={form.teacherId ?? ''} onChange={(event) => update({ teacherId: event.target.value || null })}>
-              <option value="">بدون ربط</option>
-              {activeTeachers.map((teacher) => (
-                <option key={teacher.id} value={teacher.id}>{teacher.fullName} — {teacher.teacherCode}</option>
-              ))}
-            </select>
-            <small className="sub-cell">الربط يسمح لحساب المعلمة بالدخول إلى بوابة المعلمة ورؤية حلقاتها فقط. المعلمة لا تربط نفسها؛ المدير فقط.</small>
-          </Field>
+          {(currentRole === 'teacher' || form.teacherId) && (
+            <Field label="ربط بسجل المعلمة" wide>
+              <select value={form.teacherId ?? ''} onChange={(event) => update({ teacherId: event.target.value || null })}>
+                <option value="">بدون ربط</option>
+                {activeTeachers.map((teacher) => (
+                  <option key={teacher.id} value={teacher.id}>{teacher.fullName} — {teacher.teacherCode}</option>
+                ))}
+              </select>
+              <small className="sub-cell">الربط يسمح لحساب المعلمة بالدخول إلى بوابة المعلمة ورؤية حلقاتها فقط.</small>
+            </Field>
+          )}
+
+          {(currentRole === 'student' || form.studentId) && (
+            <Field label="ربط بسجل الطالب/ة" wide>
+              <select value={form.studentId ?? ''} onChange={(event) => update({ studentId: event.target.value || null })}>
+                <option value="">بانتظار الربط لاحقًا</option>
+                {activeStudents.map((student) => (
+                  <option key={student.id} value={student.id}>{student.fullName} — {student.studentCode}</option>
+                ))}
+              </select>
+              <small className="sub-cell">يرى الطالب حلقاته وحضوره واشتراكاته فقط بعد ربطه بسجله.</small>
+            </Field>
+          )}
+
+          {currentRole === 'guardian' && (
+            <Field label={`ربط الأبناء (الطلاب) — المختار: ${(form.guardianStudentIds ?? []).length}`} wide>
+              <div className="guardian-students-list">
+                {activeStudents.length === 0 ? (
+                  <small className="sub-cell">لا يوجد طلاب نشطون بعد.</small>
+                ) : activeStudents.slice(0, 120).map((student) => (
+                  <label key={student.id} className="permission-option">
+                    <input
+                      type="checkbox"
+                      checked={(form.guardianStudentIds ?? []).includes(student.id)}
+                      onChange={() => toggleGuardianStudent(student.id)}
+                    />
+                    <span>{student.fullName} <small>({student.studentCode})</small></span>
+                  </label>
+                ))}
+              </div>
+              <small className="sub-cell">يرى ولي الأمر بيانات الأبناء المحددين هنا فقط ولا يمكنه رؤية أي طالب آخر.</small>
+            </Field>
+          )}
 
           {editing && (
             <Field label="حالة الحساب">
@@ -115,9 +211,14 @@ export default function UserDialog({ ctx }: Props) {
           )}
         </div>
 
-        <div className="permission-editor">
+        <details className="permission-editor advanced-permissions-box">
+          <summary className="permission-editor-summary">
+            <ChevronDown size={16} />
+            <strong>تخصيص الصلاحيات المتقدمة (اختياري)</strong>
+            <span className="permission-count">{form.permissionCodes.length} صلاحية محددة</span>
+          </summary>
           <div className="permission-editor-heading">
-            <strong>الصلاحيات</strong>
+            <small>تُعيَّن الصلاحيات تلقائيًا حسب الدور المختار أعلاه؛ افتح هذا القسم فقط لو احتجت تعديلًا خاصًا.</small>
             <div>
               <button type="button" className="text-link" onClick={() => update({ permissionCodes: ctx.permissions.map((permission) => permission.code) })}>تحديد الكل</button>
               <span>·</span>
@@ -145,7 +246,7 @@ export default function UserDialog({ ctx }: Props) {
               </fieldset>
             ))}
           </div>
-        </div>
+        </details>
 
         <ModalActions saving={ctx.saving} onCancel={() => ctx.setUserModal(false)} saveLabel={editing ? 'حفظ التعديلات' : 'إنشاء الحساب'} />
       </form>

@@ -1,3 +1,4 @@
+using Dar.Common.Domain;
 using Dar.Common.Pagination;
 using Npgsql;
 
@@ -14,9 +15,15 @@ public sealed class AdminUserReader(NpgsqlDataSource db)
                          WHERE s.user_id = app_users.id AND s.scope_type = 'teacher'), ARRAY[]::uuid[]) AS scope_teachers,
                gender,
                COUNT(*) OVER() AS total,
-               ARRAY(SELECT permission_code FROM user_permissions p WHERE p.user_id = app_users.id ORDER BY permission_code) AS permissions
+               ARRAY(SELECT permission_code FROM user_permissions p WHERE p.user_id = app_users.id ORDER BY permission_code) AS permissions,
+               role_code,
+               email,
+               (google_subject IS NOT NULL) AS google_linked,
+               student_id,
+               COALESCE((SELECT array_agg(student_id) FROM guardian_students gs WHERE gs.user_id = app_users.id), ARRAY[]::uuid[]) AS guardian_students,
+               COALESCE(registration_source, 'admin') AS registration_source
         FROM app_users
-        ORDER BY created_at, username, id
+        ORDER BY created_at DESC, username, id
         """;
 
     public async Task<(List<AdminUserResponse> Rows, long Total)> ListAsync(PageRequest paging, bool paged, CancellationToken ct)
@@ -40,10 +47,17 @@ public sealed class AdminUserReader(NpgsqlDataSource db)
         return (rows, await PaginationRules.EnsureTotalAsync(cmd, total, paged, ct));
     }
 
-    private static AdminUserResponse Map(NpgsqlDataReader r) => new(
-        r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), r.GetBoolean(4),
-        r.IsDBNull(5) ? null : r.GetGuid(5), r.IsDBNull(6) ? null : r.GetString(6), r.GetFieldValue<DateTimeOffset>(7),
-        r.GetFieldValue<string[]>(12), r.GetFieldValue<Guid[]>(8), r.GetFieldValue<Guid[]>(9), r.IsDBNull(10) ? null : r.GetString(10));
+    private static AdminUserResponse Map(NpgsqlDataReader r)
+    {
+        var perms = r.GetFieldValue<string[]>(12);
+        var roleCode = r.IsDBNull(13) ? SystemRoles.InferFromPermissions(perms) : r.GetString(13);
+        return new(
+            r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), r.GetBoolean(4),
+            r.IsDBNull(5) ? null : r.GetGuid(5), r.IsDBNull(6) ? null : r.GetString(6), r.GetFieldValue<DateTimeOffset>(7),
+            perms, r.GetFieldValue<Guid[]>(8), r.GetFieldValue<Guid[]>(9), r.IsDBNull(10) ? null : r.GetString(10),
+            roleCode, r.IsDBNull(14) ? null : r.GetString(14), r.GetBoolean(15),
+            r.IsDBNull(16) ? null : r.GetGuid(16), r.GetFieldValue<Guid[]>(17), r.GetString(18));
+    }
 
     public async Task<string[]> PermissionsOfAsync(Guid id, CancellationToken ct)
     {

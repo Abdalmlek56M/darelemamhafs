@@ -42,7 +42,7 @@ builder.Services.AddExceptionHandler<AppExceptionHandler>();
 builder.Services.AddExceptionHandler<UnexpectedExceptionHandler>();
 builder.Services.AddOpenApi("v1");
 
-// Caddy terminates TLS on the same host. Trust only loopback by default; Docker
+// Nginx terminates TLS on the same host. Trust only loopback by default; Docker
 // deployments can add their proxy IP(s) through ForwardedHeaders:KnownProxies.
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
 {
@@ -77,6 +77,10 @@ builder.Services.AddRateLimiter(options =>
         var key = signedIn ? "u:" + (context.User.Identity?.Name ?? "?") : "ip:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown");
         return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions { PermitLimit = signedIn ? 30 : 8, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 });
     });
+    options.AddPolicy("assistant-service", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: "svc:" + (context.Connection.RemoteIpAddress?.ToString() ?? "unknown"),
+            factory: _ => new FixedWindowRateLimiterOptions { PermitLimit = 120, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     options.OnRejected = async (context, token) =>
     {
         if (context.Lease.TryGetMetadata(MetadataName.RetryAfter, out var retryAfter))
@@ -118,13 +122,14 @@ app.UseStatusCodePages(LegacyContract.WriteStatusPageAsync);
 app.UseForwardedHeaders();
 app.UseMiddleware<SecurityHeadersMiddleware>();
 app.UseMiddleware<SameOriginGuardMiddleware>();
-app.UseRateLimiter();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 // Ported legacy-contract routes keep the legacy audit trail (rows, snapshots, direct-DELETE refusal); /api/v1 is not audited here.
 app.UseAuditTrail(new AuditScope(LegacyContract.AppliesTo));
 
-app.MapOpenApi("/api/openapi/{documentName}.json");
+if (app.Environment.IsDevelopment())
+    app.MapOpenApi("/api/openapi/{documentName}.json");
 app.MapHealthEndpoints();
 app.MapIdentityEndpoints();
 app.MapNotificationSyncEndpoints();

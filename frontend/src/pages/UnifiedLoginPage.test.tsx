@@ -45,10 +45,10 @@ describe('UnifiedLoginPage F1 session compatibility', () => {
     render(<UnifiedLoginPage />)
 
     await waitFor(() => {
-      expect(screen.getByLabelText('اسم المستخدم')).toBeTruthy()
+      expect(screen.getByLabelText(/اسم المستخدم/)).toBeTruthy()
     })
 
-    fireEvent.change(screen.getByLabelText('اسم المستخدم'), { target: { value: 't_fatima' } })
+    fireEvent.change(screen.getByLabelText(/اسم المستخدم/), { target: { value: 't_fatima' } })
     fireEvent.change(screen.getByLabelText('كلمة المرور'), { target: { value: 'Secret123!' } })
     fireEvent.click(screen.getByRole('button', { name: /تسجيل الدخول/ }))
 

@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 
 namespace Dar.Modules.Meet.LiveKit.Recording;
@@ -24,8 +25,13 @@ public static class RecordingWebhookEndpoint
             if (http.ContentLength is > MaxBodyBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
 
             using var buffer = new MemoryStream();
-            await http.Body.CopyToAsync(buffer, ct);
-            if (buffer.Length > MaxBodyBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            var chunk = new byte[8192];
+            int read;
+            while ((read = await http.Body.ReadAsync(chunk, ct)) > 0)
+            {
+                if (buffer.Length + read > MaxBodyBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+                buffer.Write(chunk, 0, read);
+            }
             var body = buffer.ToArray();
 
             if (!LiveKitWebhookVerifier.Verify(http.Headers.Authorization.ToString(), body, options.ApiKey, options.ApiSecret, DateTimeOffset.UtcNow))
@@ -44,7 +50,7 @@ public static class RecordingWebhookEndpoint
                 await coordinator.ReconcileByNameAsync(webhook.RoomName, ct);
             }
             return Results.Ok();
-        }).AllowAnonymous();
+        }).AllowAnonymous().WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes));
         return app;
     }
 }

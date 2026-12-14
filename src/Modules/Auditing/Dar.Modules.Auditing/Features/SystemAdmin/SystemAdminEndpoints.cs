@@ -16,12 +16,12 @@ public static class SystemAdminEndpoints
 {
     public static IEndpointRouteBuilder MapSystemAdmin(this IEndpointRouteBuilder app)
     {
-        app.MapGet("/api/admin/backups", ListBackupsAsync).RequireAuthorization("backup.manage")
+        app.MapGet("/api/admin/backups", ListBackupsAsync).RequireAuthorization("backup.manage").AddEndpointFilter<UnscopedOnlyEndpointFilter>()
             .Produces<List<BackupRow>>(StatusCodes.Status200OK).WithName("ListBackups").WithTags("auditing");
-        app.MapPost("/api/admin/backups", CreateBackupAsync).RequireAuthorization("backup.manage")
+        app.MapPost("/api/admin/backups", CreateBackupAsync).RequireAuthorization("backup.manage").AddEndpointFilter<UnscopedOnlyEndpointFilter>()
             .Produces<BackupCreatedResult>(StatusCodes.Status200OK).ProducesValidationProblem().ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithName("CreateBackup").WithTags("auditing");
-        app.MapGet("/api/admin/backups/{id:guid}/download", DownloadBackupAsync).RequireAuthorization("backup.manage")
+        app.MapGet("/api/admin/backups/{id:guid}/download", DownloadBackupAsync).RequireAuthorization("backup.manage").AddEndpointFilter<UnscopedOnlyEndpointFilter>()
             .Produces(StatusCodes.Status200OK, contentType: "application/octet-stream").Produces(StatusCodes.Status404NotFound)
             .Produces<ApiMessage>(StatusCodes.Status404NotFound).WithName("DownloadBackup").WithTags("auditing");
         app.MapGet("/api/admin/export", (string? scopes, string? entityType, Guid? entityId, ClaimsPrincipal principal, ExportHandler handler, CancellationToken ct) =>

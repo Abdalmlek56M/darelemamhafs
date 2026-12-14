@@ -1,9 +1,9 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { m as motion } from 'framer-motion'
 import { LockKeyhole, Pencil, Plus, ShieldCheck } from 'lucide-react'
-import { knownPermissionNames } from '../domain/permissions'
+import { inferRoleCode, roleNameAr } from '../domain/permissions'
 import { formatDate } from '../lib/formatters'
-import type { AdminUser } from '../domain/types'
+import type { AdminUser, RoleCode } from '../domain/types'
 import Empty from '../components/common/EmptyState'
 import Pager from '../components/common/Pager'
 import LoadState from '../components/common/LoadState'
@@ -16,10 +16,13 @@ import { buildListQuery } from '../lib/listQuery'
 import type { DarApplicationContext } from '../application/useDarApplication'
 
 type Props = { ctx: DarApplicationContext }
+type RoleFilter = 'all' | RoleCode | 'unlinked'
 
 export default function UsersPage({ ctx }: Props) {
   const session = ctx.session
   if (!session) return null
+
+  const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
 
   const fetchUsers = useCallback(async (page: number, pageSize: number) => {
     const response = await requestPage<AdminUser[]>(`/api/admin/users${buildListQuery({ page, pageSize })}`, undefined, ADMIN_PAGE_SIZE)
@@ -27,21 +30,49 @@ export default function UsersPage({ ctx }: Props) {
   }, [])
   const usersPage = usePagedResource<AdminUser>({ fetcher: fetchUsers, deps: [], pageSize: ADMIN_PAGE_SIZE })
   useReloadOnChange(ctx.listVersions.users, usersPage.reload)
-  const rows = usersPage.items
+
+  const rows = useMemo(() => {
+    return usersPage.items.filter((user) => {
+      const role = inferRoleCode(user.permissionCodes, user.roleCode)
+      if (roleFilter === 'all') return true
+      if (roleFilter === 'unlinked') {
+        const isMember = role === 'student' || role === 'guardian'
+        const hasLink = Boolean(user.studentId) || (user.guardianStudentIds?.length ?? 0) > 0
+        return isMember && !hasLink
+      }
+      return role === roleFilter
+    })
+  }, [usersPage.items, roleFilter])
 
   const columns: ResponsiveColumn<AdminUser>[] = [
     {
       key: 'account', header: 'الحساب', primary: true,
       render: (user) => <div className="student-name-cell">
-        <span className="student-avatar"><ShieldCheck size={16}/></span>
-        <span><strong>{user.displayName}</strong><small dir="ltr">@{user.username}</small></span>
+        <span className="student-avatar"><ShieldCheck size={16} /></span>
+        <span>
+          <strong>{user.displayName}</strong>
+          <small dir="ltr">@{user.username}{user.email ? ` · ${user.email}` : ''}</small>
+        </span>
       </div>,
     },
-    { key: 'status', header: 'الحالة', render: (user) => <span className={`status-pill ${user.isActive ? 'status-active' : 'status-archived'}`}>{user.isActive ? 'نشط' : 'معطّل'}</span> },
+    {
+      key: 'role', header: 'الدور',
+      render: (user) => {
+        const role = inferRoleCode(user.permissionCodes, user.roleCode)
+        const unlinked = (role === 'student' || role === 'guardian') && !user.studentId && !(user.guardianStudentIds?.length)
+        return (
+          <div className="role-cell">
+            <span className={`role-badge role-${role}`}>{roleNameAr(role)}</span>
+            {user.googleLinked && <span className="google-mini-badge" title="مربوط بحساب Google">Google</span>}
+            {unlinked && <small className="sub-cell warn-text">بانتظار الربط</small>}
+          </div>
+        )
+      },
+    },
+    { key: 'status', header: 'الحالة', render: (user) => <span className={`status-pill ${user.isActive && !user.isLocked ? 'status-active' : 'status-archived'}`}>{!user.isActive ? 'معطّل' : user.isLocked ? 'مقفول' : 'نشط'}</span> },
     {
       key: 'permissions', header: 'الصلاحيات',
-      render: (user) => <><span className="permission-count">{user.permissionCodes.length} صلاحية</span>
-        <small className="sub-cell">{user.permissionCodes.slice(0, 3).map((code) => knownPermissionNames[code] ?? 'صلاحية إضافية').join('، ')}{user.permissionCodes.length > 3 ? ' …' : ''}</small></>,
+      render: (user) => <span className="permission-count">{user.permissionCodes.length} صلاحية</span>,
     },
     { key: 'created', header: 'تاريخ الإنشاء', render: (user) => formatDate(user.createdAt) },
   ]
@@ -49,27 +80,45 @@ export default function UsersPage({ ctx }: Props) {
   return <motion.section key="users" className="students-page" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }}>
     <div className="page-toolbar">
       <div className="toolbar-copy">
-        <h2>الحسابات والصلاحيات</h2>
-        <p>أنشئ حسابًا لكل شخص وحدد صلاحيات القراءة والإضافة والتعديل والحذف بشكل مستقل.</p>
+        <h2>الحسابات والأدوار</h2>
+        <p>عيّن لكل شخص دوره الثابت بضغطة واحدة (مدير، مشرفة، معلمة، طالب، ولي أمر) واربط الحسابات الجديدة بالطلاب.</p>
       </div>
-      <div className="toolbar-actions"><button className="primary-button" onClick={ctx.openUserCreate}><Plus size={17}/> إنشاء حساب</button></div>
+      <div className="toolbar-actions"><button className="primary-button" onClick={ctx.openUserCreate}><Plus size={17} /> إنشاء حساب</button></div>
     </div>
-    <div className="permissions-note glass">
-      <ShieldCheck size={21}/>
-      <div><strong>الصلاحيات تُفرض على الخادم</strong><p>إخفاء القسم أو الزر في الواجهة ليس الحماية الوحيدة؛ كل عملية يتحقق منها الخادم من صلاحية الحساب الحالي. يمكن تحديد الصلاحيات لكل حساب منفردًا.</p></div>
+    <div className="role-filter-bar" role="tablist" aria-label="تصفية حسب الدور">
+      {([
+        ['all', 'الكل'],
+        ['admin', 'الإدارة'],
+        ['supervisor', 'المشرفات'],
+        ['teacher', 'المعلمات'],
+        ['student', 'الطلاب'],
+        ['guardian', 'أولياء الأمور'],
+        ['unlinked', 'بانتظار الربط'],
+      ] as [RoleFilter, string][]).map(([key, label]) => (
+        <button
+          key={key}
+          type="button"
+          role="tab"
+          aria-selected={roleFilter === key}
+          className={`role-filter-pill ${roleFilter === key ? 'is-on' : ''}`}
+          onClick={() => setRoleFilter(key)}
+        >
+          {label}
+        </button>
+      ))}
     </div>
     <div className="table-card glass">
-      <div className="table-heading"><div><h3>حسابات لوحة الإدارة</h3><span>{usersPage.error || (usersPage.loading && rows.length === 0) ? 'حسابات اللوحة' : usersPage.meta.total + ' حساب'}</span></div></div>
+      <div className="table-heading"><div><h3>حسابات الدار</h3><span>{usersPage.error || (usersPage.loading && rows.length === 0) ? 'الحسابات' : `${rows.length} من ${usersPage.meta.total} حساب`}</span></div></div>
       <LoadState what="الحسابات" loading={usersPage.loading} error={usersPage.error} hasData={rows.length > 0} onRetry={usersPage.reload}>
       <ResponsiveTable cardsBelow="laptop"
-        caption="قائمة حسابات لوحة الإدارة"
+        caption="قائمة حسابات الدار"
         rows={rows}
         columns={columns}
         rowKey={(user) => user.id}
-        empty={<Empty icon={<ShieldCheck size={25}/>} title="لا توجد حسابات" text="أنشئ حسابًا لكل شخص يعمل على اللوحة وحدد له صلاحياته." action={<button type="button" className="primary-button" onClick={ctx.openUserCreate}><Plus size={17}/> إنشاء حساب</button>}/>}
+        empty={<Empty icon={<ShieldCheck size={25} />} title="لا توجد حسابات مطابقة" text="أنشئ حسابًا جديدًا واختر دوره الثابت بسهولة." action={<button type="button" className="primary-button" onClick={ctx.openUserCreate}><Plus size={17} /> إنشاء حساب</button>} />}
         actions={(user) => <>
-          <button className="small-icon-button" title="تعديل الحساب والصلاحيات" onClick={() => ctx.openUserEdit(user)}><Pencil size={15}/></button>
-          {user.isActive && user.id !== session.id && <button className="small-icon-button danger-action" title="تعطيل الحساب" onClick={() => void ctx.deactivateUser(user)}><LockKeyhole size={15}/></button>}
+          <button className="small-icon-button" title="تعديل الدور والصلاحيات" onClick={() => ctx.openUserEdit(user)}><Pencil size={15} /></button>
+          {user.isActive && user.id !== session.id && <button className="small-icon-button danger-action" title="تعطيل الحساب" onClick={() => void ctx.deactivateUser(user)}><LockKeyhole size={15} /></button>}
         </>}
       />
       </LoadState>

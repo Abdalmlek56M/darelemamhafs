@@ -1,5 +1,7 @@
 using System.Security.Claims;
+using Dar.Common.Domain;
 using Dar.Modules.Identity.Domain;
+using Dar.Modules.Identity.Features.LegacyAuth;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
 
@@ -50,6 +52,11 @@ public static class AuthSession
             properties.ExpiresUtc = DateTimeOffset.UtcNow.AddDays(30);
 
         await httpContext.SignInAsync(Scheme, principal, properties);
+
+        // Issue the management cookie atomically for admin-capable accounts so one login (Password or Google)
+        // serves every portal without a second /api/auth/login round-trip or Turnstile double-burn.
+        if (SystemRoles.HasManagementAccess(user.Permissions))
+            await LegacySessionCookie.SignInAsync(httpContext, user.Id, user.Username, user.DisplayName, user.SessionVersion, persistent);
     }
 
     public static UserSessionResponse FromUser(AuthUser user) => new(

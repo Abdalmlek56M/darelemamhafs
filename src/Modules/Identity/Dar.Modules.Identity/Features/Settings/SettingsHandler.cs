@@ -25,6 +25,8 @@ public sealed class SettingsHandler(NpgsqlDataSource db, IMediaFileStore media, 
             catch (FormatException) { return Problem("logoDataUrl", "ملف الشعار غير صالح."); }
             if (bytes.Length > MediaOptions.DefaultMaxLogoBytes) return Problem("logoDataUrl", LogoTooBig);
             type = type.ToLowerInvariant();
+            if (!MediaContentTypes.MatchesDeclared(bytes, type))
+                return Problem("logoDataUrl", "محتوى الشعار لا يطابق نوع الصورة المعلن.");
         }
         MediaFileWriteResult? stored = null;
         if (bytes is not null && type is not null)

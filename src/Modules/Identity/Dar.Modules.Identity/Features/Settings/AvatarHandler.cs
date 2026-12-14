@@ -47,8 +47,11 @@ public sealed class AvatarHandler(NpgsqlDataSource db, IMediaFileStore media, Me
         try { bytes = Convert.FromBase64String(base64); }
         catch (FormatException) { return Results.BadRequest(new ApiMessage("الصورة غير صالحة.")); }
         if (bytes.Length > MediaOptions.DefaultMaxAvatarBytes) return Results.BadRequest(new ApiMessage(TooBig));
+        var normalizedType = type.ToLowerInvariant();
+        if (!MediaContentTypes.MatchesDeclared(bytes, normalizedType))
+            return Results.BadRequest(new ApiMessage("محتوى الصورة لا يطابق نوعها. اختر صورة PNG أو JPG أو WebP صالحة."));
         MediaFileWriteResult stored;
-        try { stored = await media.SaveAvatarAsync(bytes, type.ToLowerInvariant(), ct); }
+        try { stored = await media.SaveAvatarAsync(bytes, normalizedType, ct); }
         catch (MediaSizeLimitExceededException) { return Results.BadRequest(new ApiMessage(TooBig)); }
         await using var update = db.CreateCommand("UPDATE app_users SET avatar_file_path=@path,avatar_size_bytes=@size,avatar_content_type=@type,updated_at=now() WHERE id=@id AND is_active=TRUE;");
         update.Parameters.AddWithValue("path", stored.RelativePath);

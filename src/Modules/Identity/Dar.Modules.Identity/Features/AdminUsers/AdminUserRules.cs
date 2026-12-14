@@ -38,7 +38,9 @@ public static class AdminUserRules
     }
 
     public static Dictionary<string, string[]>? NewPasswordErrors(string? password) =>
-        !string.IsNullOrEmpty(password) && password.Length < 6 ? Problem("password", "كلمة المرور الجديدة يجب ألا تقل عن 6 أحرف.") : null;
+        !string.IsNullOrEmpty(password) && password.Length is < 6 or > 200
+            ? Problem("password", "كلمة المرور الجديدة يجب أن تكون بين 6 و200 حرف.")
+            : null;
 
     public static Dictionary<string, string[]>? LockReasonErrors(bool isLocked, string? reason) =>
         isLocked && string.IsNullOrWhiteSpace(reason) ? Problem("lockReason", "اكتب سبب قفل الحساب.") : null;

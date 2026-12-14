@@ -70,7 +70,7 @@ public static class LiveKitWebhookVerifier
             var root = claims.RootElement;
             if (LiveKitJson.Text(root, "iss", "iss") != apiKey) return false;
             var expires = LiveKitJson.Number(root, "exp", "exp");
-            if (expires > 0 && expires < now.ToUnixTimeSeconds()) return false;
+            if (expires <= 0 || expires < now.ToUnixTimeSeconds()) return false;
 
             var claimed = LiveKitJson.Text(root, "sha256", "sha256");
             return claimed.Length > 0 && HashMatches(claimed, SHA256.HashData(body));

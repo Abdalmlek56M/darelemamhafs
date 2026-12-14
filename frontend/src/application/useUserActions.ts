@@ -1,5 +1,6 @@
 import type { Dispatch, FormEvent, SetStateAction } from 'react'
 import type { AdminUser, Notice, UserForm } from '../domain/types'
+import { SYSTEM_ROLES, inferRoleCode } from '../domain/permissions'
 import { request } from '../services/apiClient'
 import { confirmAction } from '../components/common/confirmService'
 
@@ -22,7 +23,15 @@ export default function useUserActions({
   const openUserCreate = () => {
     closeDetailLayers()
     setEditingUser(null)
-    setUserForm({ username: '', displayName: '', password: '', isActive: true, permissionCodes: ['dashboard.read'], teacherId: null, isLocked: false, lockReason: '', scopeCircleIds: [], scopeTeacherIds: [], gender: '' })
+    const defaultRole = SYSTEM_ROLES.find(r => r.code === 'teacher')!
+    setUserForm({
+      username: '', displayName: '', password: '', isActive: true,
+      roleCode: defaultRole.code,
+      permissionCodes: [...defaultRole.defaultPermissions],
+      teacherId: null, isLocked: false, lockReason: '',
+      scopeCircleIds: [], scopeTeacherIds: [], gender: '',
+      email: '', studentId: null, guardianStudentIds: [],
+    })
     setUserModal(true)
   }
 
@@ -35,6 +44,7 @@ export default function useUserActions({
       displayName: user.displayName,
       password: '',
       isActive: user.isActive,
+      roleCode: inferRoleCode(user.permissionCodes, user.roleCode),
       permissionCodes: [...user.permissionCodes],
       teacherId: user.teacherId,
       isLocked: user.isLocked,
@@ -42,6 +52,9 @@ export default function useUserActions({
       scopeCircleIds: [...(user.scopeCircleIds ?? [])],
       scopeTeacherIds: [...(user.scopeTeacherIds ?? [])],
       gender: user.gender ?? '',
+      email: user.email ?? '',
+      studentId: user.studentId ?? null,
+      guardianStudentIds: [...(user.guardianStudentIds ?? [])],
     })
     setUserModal(true)
   }
@@ -54,6 +67,10 @@ export default function useUserActions({
         ...userForm,
         password: userForm.password || null,
         teacherId: userForm.teacherId || null,
+        studentId: userForm.studentId || null,
+        guardianStudentIds: userForm.roleCode === 'guardian' ? (userForm.guardianStudentIds ?? []) : [],
+        email: userForm.email?.trim() || null,
+        roleCode: userForm.roleCode ?? inferRoleCode(userForm.permissionCodes),
         gender: userForm.gender || null,
         isLocked: !!userForm.isLocked,
         lockReason: userForm.isLocked ? userForm.lockReason || null : null,

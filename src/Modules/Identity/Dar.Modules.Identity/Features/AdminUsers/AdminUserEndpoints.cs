@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Dar.Common.Domain;
 using Dar.Common.Pagination;
+using Dar.Common.Permissions;
 
 namespace Dar.Modules.Identity.Features.AdminUsers;
 
@@ -12,7 +13,14 @@ public static class AdminUserEndpoints
 {
     public static IEndpointRouteBuilder MapAdminUsers(this IEndpointRouteBuilder app)
     {
-        var users = app.MapGroup("/api/admin/users").RequireAuthorization("users.manage").WithTags("identity");
+        var users = app.MapGroup("/api/admin/users").RequireAuthorization("users.manage").AddEndpointFilter<UnscopedOnlyEndpointFilter>().WithTags("identity");
+
+        app.MapGet("/api/admin/roles", () => Results.Ok(SystemRoles.All))
+            .RequireAuthorization("users.manage")
+            .AddEndpointFilter<UnscopedOnlyEndpointFilter>()
+            .Produces<SystemRoleDefinition[]>(StatusCodes.Status200OK)
+            .WithName("ListSystemRoles")
+            .WithTags("identity");
 
         users.MapGet("", ListAsync)
             .Produces<AdminUserResponse[]>(StatusCodes.Status200OK).WithName("ListAdminUsers");

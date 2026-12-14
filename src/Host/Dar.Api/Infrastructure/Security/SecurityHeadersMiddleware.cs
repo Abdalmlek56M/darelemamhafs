@@ -14,8 +14,10 @@ public sealed class SecurityHeadersMiddleware(RequestDelegate next)
         headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
         headers["Content-Security-Policy"] = "frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 
-        // Ported legacy routes are never cached, like every legacy /api answer.
-        if (LegacyContract.AppliesTo(context.Request.Path)) LegacyContract.ApplyCacheHeaders(context.Response);
+        // Never cache authenticated API responses (both legacy and /api/v1/*).
+        if (context.Request.Path.StartsWithSegments("/api", StringComparison.OrdinalIgnoreCase)
+            && !context.Request.Path.StartsWithSegments("/api/media", StringComparison.OrdinalIgnoreCase))
+            LegacyContract.ApplyCacheHeaders(context.Response);
 
         if (context.Request.IsHttps)
             headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains";
