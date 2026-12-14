@@ -31,9 +31,7 @@ const files = {
   rolesSql: 'deploy/sql/db-roles.sql',
   rolesSetup: 'deploy/setup-host-db-roles.sh',
   tuning: 'deploy/postgresql/dar-postgresql-tuning.conf',
-  lkInstaller: 'deploy/livekit/install-livekit-test.sh',
   lkNginx: 'deploy/livekit/nginx-livekit-locations.conf',
-  lkPageDisabled: 'deploy/livekit/nginx-livekit-test-page.conf.disabled',
   lkReadme: 'deploy/livekit/README.md',
   lkRunbook: 'docs/runbooks/livekit-m0.md',
   rollbackRunbook: 'docs/runbooks/rollback-db.md',
@@ -241,34 +239,14 @@ check('postgres tuning fragment + separate migrator/app/read_only roles exist', 
 });
 
 // ---------------------------------------------------------------------------
-// 2.14 LiveKit M0 spike: feature flag, checksum, gated page, owner port action
+// 2.14 LiveKit production nginx location: public test page permanently removed
 // ---------------------------------------------------------------------------
-check('LiveKit installer is feature-flagged and checksum-verified', () => {
-  must(source.lkInstaller, /--enable-livekit-test/, 'installer has no explicit feature flag');
-  must(source.lkInstaller, /LIVEKIT_TEST_ENABLED/, 'installer does not honour LIVEKIT_TEST_ENABLED');
-  must(source.lkInstaller, /REFUSED/, 'installer does not refuse without the flag');
-  must(source.lkInstaller, /sha256sum -c/, 'installer does not verify the tarball checksum');
-  must(source.lkInstaller, /LIVEKIT_SHA256/, 'installer has no checksum override for other versions');
-  must(source.lkInstaller, /PINNED_SHA256/, 'installer has no pinned digest');
-  assert.equal(/LIVEKIT_ALLOW_UNVERIFIED/.test(source.lkInstaller), false, 'installer has an unverified-download escape hatch');
-  must(source.lkInstaller, /--with-test-page/, 'test page installation is not opt-in');
-  must(source.lkInstaller, /--open-media-ports/, 'media-port opening is not opt-in');
-  const guard = source.lkInstaller.indexOf('if [ "$OPEN_MEDIA_PORTS" -eq 1 ]');
-  assert.notEqual(guard, -1, 'installer has no OPEN_MEDIA_PORTS guard');
-  assert.ok(guard < source.lkInstaller.indexOf('ufw allow 7881'), 'ufw opens 7881 outside the explicit opt-in branch');
-});
-
-check('LiveKit public CDN test page is gated out of main', () => {
+check('LiveKit public CDN test page is permanently removed from main', () => {
   assert.equal(/location [^\n]*\/live-test\//.test(source.lkNginx), false, 'nginx-livekit-locations.conf still serves the public test page');
   assert.equal(source.lkNginx.includes('alias /var/www/live-test'), false, 'nginx-livekit-locations.conf still aliases the test page');
   must(source.lkNginx, /\/livekit\//, 'nginx-livekit-locations.conf lost the WSS signaling location');
-  must(source.lkPageDisabled, /\/live-test\//, 'gated test-page location is missing');
-  must(source.lkInstaller, /live-test-index\.html/, 'installer cannot install the gated test page');
-  must(source.lkReadme, /BLOCKED/, 'LiveKit README does not mark the live-host actions BLOCKED');
+  assert.equal(existsSync('deploy/livekit/live-test-index.html'), false, 'temporary live-test-index.html must not exist in main');
   must(source.lkReadme, /7881/, 'LiveKit README does not document media ports 7881/7882');
-  must(source.lkReadme, /ufw delete allow 7881/, 'LiveKit README does not document the owner port-closing action');
-  must(source.lkRunbook, /BLOCKED/, 'LiveKit runbook does not mark the live-host actions BLOCKED');
-  must(source.lkRunbook, /owner action/i, 'LiveKit runbook does not call the port cleanup an owner action');
 });
 
 // ---------------------------------------------------------------------------
