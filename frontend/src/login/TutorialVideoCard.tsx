@@ -99,6 +99,7 @@ export default function TutorialVideoCard({ variant }: Props) {
               <iframe
                 src={YOUTUBE_EMBED_URL}
                 title={title}
+                referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
