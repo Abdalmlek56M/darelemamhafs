@@ -482,7 +482,7 @@ public sealed class CircleInviteHandler(NpgsqlDataSource db, CircleAccessGuard g
         }
         else if (existingEnrollmentStatus == "paused")
         {
-            await using var actEnr = new NpgsqlCommand("UPDATE circle_enrollments SET status = 'active', updated_at = now() WHERE id = @id;", conn, tx);
+            await using var actEnr = new NpgsqlCommand("UPDATE circle_enrollments SET status = 'active' WHERE id = @id;", conn, tx);
             actEnr.Parameters.AddWithValue("id", existingEnrollmentId.Value);
             await actEnr.ExecuteNonQueryAsync(ct);
         }

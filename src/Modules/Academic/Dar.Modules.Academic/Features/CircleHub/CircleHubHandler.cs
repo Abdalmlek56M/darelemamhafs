@@ -30,7 +30,7 @@ public sealed class CircleHubHandler(NpgsqlDataSource db, CircleAccessGuard guar
                    COALESCE(c.chat_locked, FALSE), COALESCE(c.invite_enabled, TRUE), c.invite_code,
                    (SELECT COUNT(*)::int FROM circle_enrollments ce WHERE ce.circle_id = c.id AND ce.status = 'active' AND ce.is_trashed = FALSE),
                    (SELECT COUNT(*)::int FROM circle_join_requests jr WHERE jr.circle_id = c.id AND jr.status = 'pending'),
-                   (SELECT lr.invite_code FROM livekit_rooms lr WHERE lr.circle_id = c.id AND lr.status = 'open' ORDER BY lr.opened_at DESC LIMIT 1)
+                   (SELECT lr.invite_code FROM livekit_rooms lr WHERE lr.circle_id = c.id AND lr.status = 'open' ORDER BY lr.created_at DESC LIMIT 1)
             FROM circles c
             LEFT JOIN teachers t ON t.id = c.teacher_id
             WHERE c.id = @cid AND c.is_trashed = FALSE;
