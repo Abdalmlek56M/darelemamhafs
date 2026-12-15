@@ -10,6 +10,8 @@ import { defaultMeta } from '../lib/pagination'
 import { confirmAction } from '../components/common/confirmService'
 import LoadState from '../components/common/LoadState'
 import CircleJoinRequestsPanel from '../circleHub/CircleJoinRequestsPanel'
+import SubTabs from '../components/common/SubTabs'
+import { useLocale } from '../i18n'
 
 type Props = { demo: boolean; onReviewed?: () => void }
 type Status = 'pending' | 'approved' | 'rejected' | 'all'
@@ -32,6 +34,8 @@ function parseCorrectionPayload(payload: string | null): { durationMinutes?: num
 }
 
 export default function SupervisorRequests({ demo, onReviewed }: Props) {
+  const { tr } = useLocale()
+  const [reqTab, setReqTab] = useState<'teacher' | 'join'>('teacher')
   const [status, setStatus] = useState<Status>('pending')
   const [appliedStatus, setAppliedStatus] = useState<Status>('pending')
   const [busy, setBusy] = useState<string | null>(null)
@@ -84,22 +88,33 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
 
   return (
     <div className="sup-page">
-      {!demo && (
-        <div style={{ marginBottom: 18 }}>
-          <CircleJoinRequestsPanel onChanged={onReviewed} />
-        </div>
-      )}
       <div className="sup-page-head">
-        <div><span className="sup-eyebrow">متابعة الطلبات</span><h1>طلبات المعلمين والمعلمات</h1><p>طلبات الغياب والإلغاء وتصحيح الحضور، مع تفاصيل التعديل وخانة ملاحظة المراجعة.</p></div>
-        <button className="sup-icon-button" onClick={requestsPage.reload} disabled={requestsPage.loading} aria-label="تحديث"><RefreshCw size={18} /></button>
+        <div><span className="sup-eyebrow">{tr('متابعة الطلبات', 'Request Queue')}</span><h1>{tr('الطلبات والموافقات', 'Requests & Approvals')}</h1><p>{tr('طلبات المعلمين والمعلمات، وطلبات انضمام الطلاب الجدد للحلقات في مكان واحد.', 'Teacher attendance requests and new student circle join requests in one place.')}</p></div>
+        {reqTab === 'teacher' && <button className="sup-icon-button" onClick={requestsPage.reload} disabled={requestsPage.loading} aria-label={tr('تحديث', 'Refresh')}><RefreshCw size={18} /></button>}
       </div>
 
-      <div className="sup-segment">
-        <button className={status === 'pending' ? 'active' : ''} onClick={() => changeStatus('pending')}>قيد المراجعة{pendingTotal === null ? '' : ` (${pendingTotal})`}</button>
-        <button className={status === 'approved' ? 'active' : ''} onClick={() => changeStatus('approved')}>المعتمدة</button>
-        <button className={status === 'rejected' ? 'active' : ''} onClick={() => changeStatus('rejected')}>المرفوضة</button>
-        <button className={status === 'all' ? 'active' : ''} onClick={() => changeStatus('all')}>الكل</button>
-      </div>
+      {!demo && (
+        <SubTabs
+          label={tr('نوع الطلبات', 'Request category')}
+          value={reqTab}
+          onChange={setReqTab}
+          tabs={[
+            { id: 'teacher', label: tr(`طلبات المعلمين${pendingTotal === null ? '' : ` (${pendingTotal})`}`, `Teacher Requests${pendingTotal === null ? '' : ` (${pendingTotal})`}`) },
+            { id: 'join', label: tr('طلبات الانضمام للحلقات', 'Circle Join Requests') },
+          ]}
+        />
+      )}
+
+      {!demo && reqTab === 'join' ? (
+        <CircleJoinRequestsPanel onChanged={onReviewed} />
+      ) : (
+        <>
+          <div className="sup-segment">
+            <button className={status === 'pending' ? 'active' : ''} onClick={() => changeStatus('pending')}>{tr('قيد المراجعة', 'Pending')}{pendingTotal === null ? '' : ` (${pendingTotal})`}</button>
+            <button className={status === 'approved' ? 'active' : ''} onClick={() => changeStatus('approved')}>{tr('المعتمدة', 'Approved')}</button>
+            <button className={status === 'rejected' ? 'active' : ''} onClick={() => changeStatus('rejected')}>{tr('المرفوضة', 'Rejected')}</button>
+            <button className={status === 'all' ? 'active' : ''} onClick={() => changeStatus('all')}>{tr('الكل', 'All')}</button>
+          </div>
 
       {actionError && <div className="t-error-card"><p>{actionError}</p></div>}
       <LoadState what="الطلبات" loading={requestsPage.loading} error={requestsPage.error} hasData={requests.length > 0} onRetry={requestsPage.reload}>
@@ -156,6 +171,8 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
         buttonClassName="t-secondary"
         label="طلب"
       />
+        </>
+      )}
     </div>
   )
 }

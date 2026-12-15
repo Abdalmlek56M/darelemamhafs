@@ -90,7 +90,7 @@ export default function RoomTopBar({ room, recording, onLeave, onEndRoom }: Prop
       {confirmLeave && (
         <RoomConfirmDialog
           title={tr('مغادرة الغرفة؟', 'Leave the room?')}
-          message={tr('ستخرج من الغرفة وتقدر ترجع لها من نفس الرابط.', 'You will leave the room and can rejoin anytime from the same link.')}
+          message={tr('ستخرج من الغرفة ويمكنك العودة إليها من نفس الرابط.', 'You will leave the room and can rejoin anytime from the same link.')}
           confirmLabel={tr('مغادرة', 'Leave')}
           cancelLabel={tr('البقاء', 'Stay')}
           onCancel={() => setConfirmLeave(false)}

@@ -33,7 +33,7 @@ describe('Member portal (student / guardian)', () => {
   it('does not fake data: schedule, attendance and payments say they are being prepared', async () => {
     render(<MemberPortalComingSoonPage />)
     await waitFor(() => expect(screen.getByText('مواعيدي')).toBeTruthy())
-    expect(screen.getAllByText('قيد التجهيز')).toHaveLength(3)
+    expect(screen.getAllByText('يتفعّل بالانضمام')).toHaveLength(3)
   })
 
   it('redirects staff accounts to their own portal and anonymous visitors to /login', async () => {

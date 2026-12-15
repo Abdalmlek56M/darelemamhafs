@@ -210,15 +210,50 @@
 .portal-pending-box .portal-list { margin-top: 8px; }
 .portal-circles-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .portal-circle-card {
-  padding: 13px 15px; border-radius: 15px; border: 1px solid var(--line); background: var(--bg);
+  padding: 14px 16px; border-radius: 16px; border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--accent);
+  background: var(--bg);
   display: grid; gap: 10px;
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.portal-circle-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: 0 10px 24px -14px color-mix(in srgb, var(--accent) 30%, transparent);
 }
 .portal-circle-card strong { display: block; font-size: 15px; }
 .portal-circle-card a.portal-btn { justify-content: center; text-decoration: none; }
-.portal-invite-inline { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.portal-invite-inline { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
 .portal-invite-inline input {
-  flex: 1 1 180px; min-height: 46px; padding: 0 14px; border-radius: 12px;
+  flex: 1 1 200px; min-height: 48px; padding: 0 14px; border-radius: 12px;
   border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 15px var(--font-ui);
+}
+.portal-invite-inline input:focus-visible { outline: 3px solid var(--accent-2); outline-offset: 2px; }
+
+.portal-live-dot {
+  width: 10px; height: 10px; border-radius: 999px; flex: none;
+  background: #ef4444; box-shadow: 0 0 0 0 rgba(239, 68, 68, .55);
+  animation: portalLivePulse 1.8s ease-out infinite;
+}
+@keyframes portalLivePulse {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, .55); }
+  70% { box-shadow: 0 0 0 9px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+
+@media (max-width: 600px) {
+  .portal-card { padding: 16px; border-radius: 18px; }
+  .portal-tabs {
+    flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .portal-tabs::-webkit-scrollbar { display: none; }
+  .portal-tabs button { flex: none; white-space: nowrap; }
+}
+@media (max-width: 440px) {
+  .portal-kpis { gap: 8px; }
+  .portal-kpi { padding: 10px 6px; border-radius: 13px; }
+  .portal-kpi strong { font-size: 17px; }
 }
 .portal-modal-backdrop {
   position: fixed; inset: 0; z-index: 60; padding: 16px;

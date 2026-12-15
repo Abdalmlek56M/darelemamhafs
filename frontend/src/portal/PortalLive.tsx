@@ -7,11 +7,15 @@ import { useLocale } from '../i18n'
 export default function PortalLive() {
   const { tr } = useLocale()
   const { rooms, failed, retry } = useLiveList(liveRoomsApi.home)
-  return <section className="portal-card portal-live" aria-labelledby="portal-live-title" data-portal-section="live">
-    <h2 id="portal-live-title"><Radio size={20} aria-hidden="true" /> {tr('الحلقة دلوقتي', 'Live Circle Now')}</h2>
-    {rooms === null && !failed && <p className="portal-muted" role="status">{tr('بنتأكد من الحلقات المباشرة…', 'Checking live circles…')}</p>}
-    {failed && <div role="alert" className="portal-muted"><p>{tr('مقدرناش نحمّل الحلقات. اتأكد من النت.', 'Unable to load live circles. Please check your connection.')}</p><button type="button" className="portal-btn secondary" onClick={retry}>{tr('حاول تاني', 'Try again')}</button></div>}
-    {rooms?.length === 0 && <p className="portal-muted">{tr('مفيش حلقة مباشرة دلوقتي. هتظهر هنا أول ما تبدأ.', 'No live circle right now. It will appear here as soon as it starts.')}</p>}
+  const hasLive = Boolean(rooms && rooms.length > 0)
+  return <section className={`portal-card portal-live${hasLive ? ' has-live' : ''}`} aria-labelledby="portal-live-title" data-portal-section="live">
+    <h2 id="portal-live-title">
+      {hasLive && <span className="portal-live-dot" aria-hidden="true" />}
+      <Radio size={20} aria-hidden="true" /> {tr('الحلقات المباشرة الآن', 'Live Circles Now')}
+    </h2>
+    {rooms === null && !failed && <p className="portal-muted" role="status">{tr('جارٍ التحقق من الحلقات المباشرة…', 'Checking live circles…')}</p>}
+    {failed && <div role="alert" className="portal-muted"><p>{tr('تعذّر تحميل الحلقات المباشرة. يُرجى التحقق من الاتصال.', 'Unable to load live circles. Please check your connection.')}</p><button type="button" className="portal-btn secondary" onClick={retry}>{tr('إعادة المحاولة', 'Try again')}</button></div>}
+    {rooms?.length === 0 && <p className="portal-muted">{tr('لا توجد حلقة مباشرة الآن. ستظهر هنا فور بدئها.', 'No live circle right now. It will appear here as soon as it starts.')}</p>}
     {rooms && rooms.length > 0 && <ul className="portal-rooms">
       {rooms.map((room, i) => {
         const locked = !room.canEnter || !room.joinPath

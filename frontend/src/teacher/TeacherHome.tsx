@@ -96,7 +96,7 @@ export default function TeacherHome({
             <Bell size={19} />
             {unread > 0 && <em>{unread > 99 ? '99+' : unread}</em>}
           </button>
-          <button className="t-icon-button" aria-label="تسجيل الخروج" onClick={onLogout}><LogOut size={18} /></button>
+          <button className="t-icon-button" aria-label={tr('تسجيل الخروج', 'Sign Out')} onClick={onLogout}><LogOut size={18} /></button>
         </div>
       </header>
 
@@ -105,18 +105,18 @@ export default function TeacherHome({
       <div className="t-home-grid">
         <div className="t-home-primary">
           {progress.total > 0 && (
-            <section className="t-progress" aria-label="تقدم اليوم" data-tour="teacher.home.progress">
-              <div className="t-progress-head"><strong>تقدّم اليوم</strong><span>{progress.done} من {progress.total} مكتملة</span></div>
-              <div className="t-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label="نسبة الحلقات المكتملة"><i style={{ width: progress.percent + '%' }} /></div>
+            <section className="t-progress" aria-label={tr('تقدّم اليوم', 'Today progress')} data-tour="teacher.home.progress">
+              <div className="t-progress-head"><strong>{tr('تقدّم اليوم', "Today's Progress")}</strong><span>{tr(`${progress.done} من ${progress.total} مكتملة`, `${progress.done} of ${progress.total} completed`)}</span></div>
+              <div className="t-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label={tr('نسبة الحلقات المكتملة', 'Completed sessions percentage')}><i style={{ width: progress.percent + '%' }} /></div>
               <div className="t-chip-row">
-                {progress.running > 0 && <span className="t-chip t-chip-ok">{progress.running} جارية</span>}
-                {progress.awaiting > 0 && <span className="t-chip t-chip-warn">{progress.awaiting} بانتظار الحضور</span>}
-                {progress.remaining > 0 && <span className="t-chip">{progress.remaining} متبقية</span>}
+                {progress.running > 0 && <span className="t-chip t-chip-ok">{tr(`${progress.running} جارية`, `${progress.running} live`)}</span>}
+                {progress.awaiting > 0 && <span className="t-chip t-chip-warn">{tr(`${progress.awaiting} بانتظار الحضور`, `${progress.awaiting} awaiting attendance`)}</span>}
+                {progress.remaining > 0 && <span className="t-chip">{tr(`${progress.remaining} متبقية`, `${progress.remaining} remaining`)}</span>}
               </div>
             </section>
           )}
-          {slots.length === 0 && <div className="t-empty">لا توجد حلقات مجدولة اليوم.</div>}
-          {slots.length > 0 && !current && <div className="t-empty">انتهت حلقات اليوم بحمد الله.</div>}
+          {slots.length === 0 && <div className="t-empty">{tr('لا توجد حلقات مجدولة اليوم.', 'No sessions scheduled today.')}</div>}
+          {slots.length > 0 && !current && <div className="t-empty">{tr('انتهت حلقات اليوم بحمد الله.', "All today's sessions are complete.")}</div>}
 
           {current && (
             <article className="t-live-card" data-tour="teacher.home.current">
@@ -131,7 +131,7 @@ export default function TeacherHome({
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 <SlotAction slot={current} onStart={onStart} onOpenLive={onOpenLive} onOpenRoster={onOpenRoster} />
                 <a className="t-secondary" href={`/circle/${current.circleId}`} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                  <MessageSquare size={16} /> مساحة الحلقة
+                  <MessageSquare size={16} /> {tr('مساحة الحلقة', 'Circle Hub')}
                 </a>
               </div>
             </article>
@@ -170,35 +170,35 @@ export default function TeacherHome({
             {canEarnings && (
               <div className="t-stat">
                 <Wallet size={19} />
-                <span>مستحق الشهر</span>
+                <span>{tr('مستحق الشهر', 'Monthly Earnings')}</span>
                 <strong>{money(earnings?.totals.payable)}</strong>
-                <small>{earnings?.totals.sessions ?? 0} حلقة · {earnings?.totals.minutes ?? 0} دقيقة</small>
+                <small>{tr(`${earnings?.totals.sessions ?? 0} حلقة · ${earnings?.totals.minutes ?? 0} دقيقة`, `${earnings?.totals.sessions ?? 0} sessions · ${earnings?.totals.minutes ?? 0} min`)}</small>
               </div>
             )}
             <div className="t-stat">
               <CalendarDays size={19} />
-              <span>حلقات اليوم</span>
+              <span>{tr('حلقات اليوم', "Today's Sessions")}</span>
               <strong>{slots.length}</strong>
-              <small>{slots.filter((slot) => slot.sessionStatus === 'completed').length} مكتملة</small>
+              <small>{tr(`${slots.filter((slot) => slot.sessionStatus === 'completed').length} مكتملة`, `${slots.filter((slot) => slot.sessionStatus === 'completed').length} completed`)}</small>
             </div>
           </div>
 
           {canSubscriptions && (
             <button className="t-link-card" onClick={onSubscriptions}>
-              <span><Wallet size={18} /> اشتراكات طلابي</span>
-              <small>متابعة حالة اشتراكات طلابك</small>
+              <span><Wallet size={18} /> {tr('اشتراكات طلابي', 'My Students’ Subscriptions')}</span>
+              <small>{tr('متابعة حالة اشتراكات طلابك', 'Track your students’ subscription status')}</small>
             </button>
           )}
 
-          <div className="t-section-title t-home-quick-title"><strong>تقويمك وسجلك</strong></div>
+          <div className="t-section-title t-home-quick-title"><strong>{tr('تقويمك وسجلك', 'Calendar & History')}</strong></div>
           <div className="t-quick-grid">
-            <button onClick={onCalendar}><CalendarDays size={18} /><strong>تقويم الأسبوع</strong><small>حلقات الأيام القادمة</small></button>
-            <button onClick={onHistory}><History size={18} /><strong>سجلي</strong><small>الحصص والدخول السابق</small></button>
+            <button onClick={onCalendar}><CalendarDays size={18} /><strong>{tr('تقويم الأسبوع', 'Weekly Calendar')}</strong><small>{tr('حلقات الأيام القادمة', 'Upcoming sessions')}</small></button>
+            <button onClick={onHistory}><History size={18} /><strong>{tr('سجلي', 'My History')}</strong><small>{tr('الحصص والدخول السابق', 'Past sessions & logs')}</small></button>
           </div>
         </aside>
 
         <div className="t-home-foot">
-          <button className="t-secondary t-full" onClick={onRefresh} disabled={loading}>{loading ? 'جارٍ التحديث…' : 'تحديث'}</button>
+          <button className="t-secondary t-full" onClick={onRefresh} disabled={loading}>{loading ? tr('جارٍ التحديث…', 'Refreshing…') : tr('تحديث', 'Refresh')}</button>
         </div>
       </div>
     </div>

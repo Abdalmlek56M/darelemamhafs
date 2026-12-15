@@ -106,17 +106,40 @@ export default function SupervisorWorkspace(props: Props) {
     } catch { /* demo preference is optional */ }
   }, [demo, demoAvailable])
 
-  const navItems = useMemo(() => [
-    { id: 'overview' as Section, label: tr('نظرة عامة', 'Overview'), icon: LayoutDashboard, show: true },
-    { id: 'students' as Section, label: tr('الطلاب', 'Students'), icon: Users, show: canStudents },
-    { id: 'circles' as Section, label: tr('الحلقات', 'Circles'), icon: BookOpen, show: canCircles },
-    { id: 'teachers' as Section, label: tr('المعلمون', 'Teachers'), icon: GraduationCap, show: canTeachers },
-    { id: 'notes' as Section, label: tr('ملاحظات المعلمين', 'Teacher Notes'), icon: MessageSquareText, show: canTeachers },
-    { id: 'requests' as Section, label: tr('الطلبات', 'Requests'), icon: ClipboardCheck, show: canRequests },
-    { id: 'attendance' as Section, label: tr('الحضور', 'Attendance'), icon: CalendarDays, show: canAbsences },
-    { id: 'absences' as Section, label: tr('الغياب', 'Absences'), icon: AlertTriangle, show: canAbsences },
-    { id: 'unpaid' as Section, label: tr('المتأخرات', 'Overdue'), icon: Wallet, show: canUnpaid },
-  ].filter((item) => item.show), [canStudents, canCircles, canTeachers, canRequests, canAbsences, canUnpaid, tr])
+  const navGroups = useMemo(() => {
+    const groups = [
+      {
+        id: 'daily',
+        label: tr('المتابعة اليومية', 'Daily Operations'),
+        items: [
+          { id: 'overview' as Section, label: tr('نظرة عامة', 'Overview'), icon: LayoutDashboard, show: true },
+          { id: 'attendance' as Section, label: tr('الحضور', 'Attendance'), icon: CalendarDays, show: canAbsences },
+          { id: 'absences' as Section, label: tr('الغياب', 'Absences'), icon: AlertTriangle, show: canAbsences },
+          { id: 'requests' as Section, label: tr('الطلبات', 'Requests'), icon: ClipboardCheck, show: canRequests },
+        ].filter((item) => item.show),
+      },
+      {
+        id: 'academy',
+        label: tr('الأكاديمية', 'Academy'),
+        items: [
+          { id: 'circles' as Section, label: tr('الحلقات', 'Circles'), icon: BookOpen, show: canCircles },
+          { id: 'students' as Section, label: tr('الطلاب', 'Students'), icon: Users, show: canStudents },
+          { id: 'teachers' as Section, label: tr('المعلمون', 'Teachers'), icon: GraduationCap, show: canTeachers },
+          { id: 'notes' as Section, label: tr('ملاحظات المعلمين', 'Teacher Notes'), icon: MessageSquareText, show: canTeachers },
+        ].filter((item) => item.show),
+      },
+      {
+        id: 'finance',
+        label: tr('المالية', 'Finance'),
+        items: [
+          { id: 'unpaid' as Section, label: tr('المتأخرات', 'Overdue'), icon: Wallet, show: canUnpaid },
+        ].filter((item) => item.show),
+      },
+    ]
+    return groups.filter((g) => g.items.length > 0)
+  }, [canStudents, canCircles, canTeachers, canRequests, canAbsences, canUnpaid, tr])
+
+  const navItems = useMemo(() => navGroups.flatMap((g) => g.items), [navGroups])
 
   // Short names for the bar: the long ones stay in the side menu and page titles.
   const mobileItems = navItems.map((item) => ({ ...item, label: item.id === 'overview' ? tr('الرئيسية', 'Home') : item.id === 'requests' ? tr('الطلبات', 'Requests') : item.id === 'students' ? tr('الطلاب', 'Students') : item.id === 'teachers' ? tr('المعلمون', 'Teachers') : item.label }))
@@ -176,14 +199,19 @@ export default function SupervisorWorkspace(props: Props) {
           <div><strong>{tr('دار الإمام حفص', 'Dar Al-Imam Hafs')}</strong><small>{tr('مساحة الإشراف', 'Supervisor Workspace')}</small></div>
         </div>
         <nav className="sup-side-nav" aria-label={tr('أقسام الإشراف', 'Supervisor sections')}>
-          {navItems.map((item) => {
-            const Icon = item.icon
-            return (
-              <button key={item.id} data-tour={'supervisor.nav.' + item.id} className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
-                <Icon size={18} /><span>{item.label}</span>
-              </button>
-            )
-          })}
+          {navGroups.map((group) => (
+            <div className="sup-nav-group" key={group.id}>
+              <span className="sup-nav-group-label">{group.label}</span>
+              {group.items.map((item) => {
+                const Icon = item.icon
+                return (
+                  <button key={item.id} data-tour={'supervisor.nav.' + item.id} className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => go(item.id)}>
+                    <Icon size={18} /><span>{item.label}</span>
+                  </button>
+                )
+              })}
+            </div>
+          ))}
         </nav>
         {(demoAvailable || (canTeacherPortal && onBackToTeacher)) && (
           <div className="sup-side-extra">

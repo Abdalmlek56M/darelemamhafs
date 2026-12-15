@@ -4,7 +4,6 @@
   inset: 0;
   z-index: 1200;
   display: flex;
-  direction: rtl;
   overflow: hidden;
   color: var(--text);
   background:
@@ -21,7 +20,7 @@
   flex-direction: column;
   gap: 16px;
   padding: 20px 14px 16px;
-  border-left: 1px solid var(--line);
+  border-inline-end: 1px solid var(--line);
   background: color-mix(in srgb, var(--surface-strong) 94%, transparent);
   backdrop-filter: blur(22px);
   overflow-y: auto;
@@ -36,7 +35,15 @@
 .sup-brand strong { display: block; font-size: 15px; font-weight: 700; color: var(--text); }
 .sup-brand small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
 
-.sup-side-nav { display: flex; flex-direction: column; gap: 4px; }
+.sup-side-nav { display: flex; flex-direction: column; gap: 14px; }
+.sup-nav-group { display: flex; flex-direction: column; gap: 3px; }
+.sup-nav-group-label {
+  padding: 2px 12px 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  opacity: .78;
+}
 .sup-side-nav button,
 .sup-side-extra button {
   display: flex;
@@ -148,8 +155,8 @@
 .sup-muted { color: var(--muted); font-size: 13px; line-height: 1.85; margin: 4px 0; }
 .sup-footnote { color: var(--muted); font-size: 12px; text-align: center; margin: 4px 0 0; }
 
-/* Elevated Bento KPI Grid */
-.sup-kpi-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
+/* Elevated Bento KPI Grid (balanced 3x2 on desktop, 2x3 on tablet/mobile) */
+.sup-kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
 .sup-kpi-grid-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .sup-kpi {
   position: relative;

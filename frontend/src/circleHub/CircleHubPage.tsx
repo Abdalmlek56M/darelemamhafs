@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
   ArrowLeft, ArrowRight, BookOpen, Check, Copy, Download, ExternalLink, FileText,
-  Link2, Lock, MessageSquare, Paperclip, Pin, RefreshCw, Send, Share2, Trash2, Unlock,
-  UserCheck, Video,
+  Link2, Lock, MessageSquare, Paperclip, Pin, Plus, RefreshCw, Send, Share2, Trash2, Unlock,
+  UserCheck, Video, X,
 } from 'lucide-react'
 import ThemeToggle from '../components/common/ThemeToggle'
 import LanguageToggle from '../components/common/LanguageToggle'
@@ -43,6 +43,8 @@ export default function CircleHubPage({ circleId }: { circleId: string }) {
   const [openingLive, setOpeningLive] = useState(false)
 
   // Post composer state (staff/teacher only)
+  const [composerOpen, setComposerOpen] = useState(false)
+  const [postFilter, setPostFilter] = useState<'all' | CirclePostKind>('all')
   const [postKind, setPostKind] = useState<CirclePostKind>('lesson')
   const [postTitle, setPostTitle] = useState('')
   const [postBody, setPostBody] = useState('')
@@ -162,6 +164,7 @@ export default function CircleHubPage({ circleId }: { circleId: string }) {
       setPostLink('')
       setPostFile(null)
       setPostPinned(false)
+      setComposerOpen(false)
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : tr('تعذّر نشر المحتوى.', 'Could not publish content.'))
     } finally {
@@ -335,8 +338,18 @@ export default function CircleHubPage({ circleId }: { circleId: string }) {
         {tab === 'content' && (
           <div className="ch-posts-list">
             {hub.canModerate && (
-              <section className="ch-card">
-                <h2>{tr('نشر درس أو واجب أو ملف للحلقة', 'Publish a Lesson, Assignment, or File')}</h2>
+              <section className="ch-card ch-composer-card">
+                <div className="ch-post-head">
+                  <h2>{tr('نشر محتوى للحلقة', 'Publish to Circle')}</h2>
+                  <button
+                    type="button"
+                    className={`ch-btn ch-btn-sm ${composerOpen ? 'ch-btn-ghost' : 'ch-btn-primary'}`}
+                    onClick={() => setComposerOpen((v) => !v)}
+                  >
+                    {composerOpen ? <><X size={15} /> {tr('إغلاق', 'Close')}</> : <><Plus size={15} /> {tr('منشور جديد', 'New Post')}</>}
+                  </button>
+                </div>
+                {composerOpen && (
                 <form className="ch-post-form" onSubmit={(e) => void submitPost(e)}>
                   <div className="ch-post-grid">
                     <select className="ch-select" value={postKind} onChange={(e) => setPostKind(e.target.value as CirclePostKind)}>
@@ -392,15 +405,31 @@ export default function CircleHubPage({ circleId }: { circleId: string }) {
                     </button>
                   </div>
                 </form>
+                )}
               </section>
             )}
 
-            {hub.posts.length === 0 ? (
+            {hub.posts.length > 1 && (
+              <div className="ch-filter-chips" role="group" aria-label={tr('تصفية المحتوى', 'Filter content')}>
+                {(['all', 'lesson', 'assignment', 'announcement', 'resource'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    className={`ch-chip${postFilter === k ? ' is-active' : ''}`}
+                    onClick={() => setPostFilter(k)}
+                  >
+                    {k === 'all' ? tr(`الكل (${hub.posts.length})`, `All (${hub.posts.length})`) : postKindLabel(k)}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {hub.posts.filter((p) => postFilter === 'all' || p.kind === postFilter).length === 0 ? (
               <section className="ch-card" style={{ textAlign: 'center', color: 'var(--muted)' }}>
-                <p style={{ margin: 0 }}>{tr('لا يوجد محتوى منشور في هذه الحلقة بعد.', 'No content has been posted in this circle yet.')}</p>
+                <p style={{ margin: 0 }}>{tr('لا يوجد محتوى مطابق في هذه الحلقة بعد.', 'No matching content posted in this circle yet.')}</p>
               </section>
             ) : (
-              hub.posts.map((post) => {
+              hub.posts.filter((p) => postFilter === 'all' || p.kind === postFilter).map((post) => {
                 const isAudio = Boolean(post.attachmentMime?.startsWith('audio/'))
                 const isImage = Boolean(post.attachmentMime?.startsWith('image/'))
                 return (
@@ -485,19 +514,19 @@ export default function CircleHubPage({ circleId }: { circleId: string }) {
                       <div className="ch-msg-meta">
                         <span>
                           <strong>{msg.authorName}</strong>{' '}
-                          <span className="ch-pill" style={{ padding: '1px 7px', fontSize: 11 }}>{roleLabel(msg.authorRole)}</span>
+                          <span className="ch-pill" style={{ padding: '2px 8px', fontSize: 12 }}>{roleLabel(msg.authorRole)}</span>
                           {msg.isPinned && <span style={{ marginInlineStart: 6 }}>📌</span>}
                         </span>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                           <small>{formatWhen(msg.createdAt, isEn)}</small>
                           {hub.canModerate && (
-                            <button type="button" className="ch-btn ch-btn-sm ch-btn-ghost" style={{ minHeight: 26, padding: '2px 6px' }} onClick={() => void pinMessage(msg)} title={tr('تثبيت', 'Pin')}>
-                              <Pin size={12} />
+                            <button type="button" className="ch-btn ch-btn-sm ch-btn-ghost" style={{ minHeight: 32, padding: '4px 8px' }} onClick={() => void pinMessage(msg)} title={tr('تثبيت', 'Pin')}>
+                              <Pin size={13} />
                             </button>
                           )}
                           {hub.canModerate && (
-                            <button type="button" className="ch-btn ch-btn-sm ch-btn-danger" style={{ minHeight: 26, padding: '2px 6px' }} onClick={() => void deleteMessage(msg.id)} title={tr('حذف', 'Delete')}>
-                              <Trash2 size={12} />
+                            <button type="button" className="ch-btn ch-btn-sm ch-btn-danger" style={{ minHeight: 32, padding: '4px 8px' }} onClick={() => void deleteMessage(msg.id)} title={tr('حذف', 'Delete')}>
+                              <Trash2 size={13} />
                             </button>
                           )}
                         </span>

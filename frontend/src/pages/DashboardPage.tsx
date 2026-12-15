@@ -113,7 +113,11 @@ export default function DashboardPage({ ctx }: Props) {
               {(ctx.dashboardProfit.withoutChargeCount>0||ctx.dashboardProfit.unmarkedPastSessions>0)&&<div className="profit-data-warnings">{ctx.dashboardProfit.withoutChargeCount>0&&<p>
 <AlertCircle size={15}/> يوجد {ctx.dashboardProfit.withoutChargeCount} التحاق نشط لم يُسجّل له استحقاق في هذا الشهر؛ النتيجة لا تتضمن رسومه حتى تُسجّل.</p>}{ctx.dashboardProfit.unmarkedPastSessions>0&&<p>
 <AlertCircle size={15}/> توجد {ctx.dashboardProfit.unmarkedPastSessions} حصة مضى موعدها دون تسجيل الحضور؛ أجور المعلمين والنتيجة قد تكون أقل من الواقع.</p>}</div>}
-              <div className="profit-circle-breakdown">
+              <details className="dashboard-breakdown-details" style={{ marginTop: 12 }}>
+                <summary className="secondary-button" style={{ cursor: 'pointer', listStyle: 'none', display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                  <BookOpen size={15} /> عرض تفصيل مساهمة الحلقات وأجور المعلمين ({ctx.circleProfitSummary.length} حلقة · {ctx.teacherPaySummary.length} معلم/ة)
+                </summary>
+              <div className="profit-circle-breakdown" style={{ marginTop: 14 }}>
 <div className="profit-circle-heading">
 <div>
 <h3>مساهمة كل حلقة</h3>
@@ -145,6 +149,7 @@ export default function DashboardPage({ ctx }: Props) {
                   empty={<Empty icon={<GraduationCap size={19}/>} title="لا توجد حصص حضور مؤكدة" text="سجّل حضور المعلمين في جدول المواعيد ليظهر التفصيل هنا."/>}
                 />
 </div>
+              </details>
               <p className="profit-footnote">مبني على استحقاقات الشهر والحضور المؤكد والمصروفات المسجلة.</p>
             </>}</LoadState>:<div className="profit-permission-note">
 <ShieldCheck size={18}/> لا يمكن حساب صافي التشغيل الكامل لحسابك قبل منحه صلاحية قراءة حضور المعلمين وأجورهم.</div>}

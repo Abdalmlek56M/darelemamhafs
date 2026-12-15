@@ -504,3 +504,47 @@
   color: var(--text);
   overflow-wrap: anywhere;
 }
+
+.ch-btn:focus-visible, .ch-tab:focus-visible, .ch-input:focus-visible, .ch-select:focus-visible, .ch-textarea:focus-visible, .ch-chip:focus-visible {
+  outline: 3px solid var(--accent-2, #c9a64a);
+  outline-offset: 2px;
+}
+
+.ch-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+
+.ch-chip {
+  min-height: 36px;
+  padding: 5px 13px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface-strong, var(--surface, #fff));
+  color: var(--muted);
+  font: 700 13px var(--font-ui, inherit);
+  cursor: pointer;
+  transition: background .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.ch-chip:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent, #0f766e) 45%, var(--line)); }
+.ch-chip.is-active {
+  background: color-mix(in srgb, var(--accent, #0f766e) 14%, transparent);
+  border-color: var(--accent, #0f766e);
+  color: var(--accent, #0f766e);
+}
+
+@media (max-width: 640px) {
+  .ch-hub-top { position: static; }
+  .ch-hub-top-inner { padding: 12px 14px; }
+  .ch-hub-tools { width: 100%; justify-content: flex-start; }
+  .ch-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .ch-tabs::-webkit-scrollbar { display: none; }
+  .ch-tab { flex: none; white-space: nowrap; }
+}

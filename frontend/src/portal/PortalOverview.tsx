@@ -66,14 +66,35 @@ export default function PortalOverview() {
   }
 
   const soonTiles = [
-    { Icon: CalendarDays, title: tr('مواعيدي', 'My Schedule'), text: tr('جدول الحلقات الأسبوعي والحصص الجاية.', 'Weekly circle schedule and upcoming sessions.') },
-    { Icon: ClipboardCheck, title: tr('حضوري', 'My Attendance'), text: tr('حضور وغياب الشهر.', 'Monthly attendance and absence log.') },
-    { Icon: Wallet, title: tr('الاشتراك والمدفوعات', 'Subscriptions & Payments'), text: tr('المستحق والمدفوع (لولي الأمر).', 'Dues and payment history (for guardians).') },
+    { Icon: CalendarDays, title: tr('مواعيدي', 'My Schedule'), text: tr('جدول الحلقات الأسبوعي والحصص القادمة.', 'Weekly circle schedule and upcoming sessions.') },
+    { Icon: ClipboardCheck, title: tr('حضوري', 'My Attendance'), text: tr('سجل الحضور والغياب الشهري.', 'Monthly attendance and absence log.') },
+    { Icon: Wallet, title: tr('الاشتراك والمدفوعات', 'Subscriptions & Payments'), text: tr('المستحق والمدفوعات المسجّلة.', 'Dues and recorded payment history.') },
   ]
 
   if (!students || students.length === 0) {
-    return <section className="portal-card" aria-labelledby="portal-soon-title" data-portal-section="soon">
-      <h2 id="portal-soon-title">{tr('خدماتي', 'My Services')}</h2>
+    return <section className="portal-card portal-overview" aria-labelledby="portal-soon-title" data-portal-section="soon">
+      <h2 id="portal-soon-title">{tr('انضم إلى حلقتك', 'Join Your Circle')}</h2>
+      <p className="portal-muted">{tr('أدخل كود أو رابط الدعوة الذي أرسله لك المعلم أو الإشراف لتفعيل مواعيدك وسجل الحضور والحفظ فور القبول.', 'Paste the invite code or link from your teacher or supervisor to unlock your schedule, attendance, and memorization log upon approval.')}</p>
+      <form
+        className="portal-invite-inline"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const raw = inviteCode.trim()
+          if (!raw) return
+          const code = raw.includes('/join/') ? raw.split('/join/').pop()?.split(/[?#]/)[0] ?? raw : raw
+          window.location.assign(`/join/${encodeURIComponent(code)}`)
+        }}
+      >
+        <input
+          value={inviteCode}
+          onChange={(e) => setInviteCode(e.target.value)}
+          placeholder={tr('الصق كود أو رابط دعوة الحلقة هنا…', 'Paste circle invite code or link here…')}
+          aria-label={tr('كود أو رابط دعوة الحلقة', 'Circle invite code or link')}
+        />
+        <button type="submit" className="portal-btn" disabled={!inviteCode.trim()}>
+          {tr('انضمام للحلقة', 'Join Circle')}
+        </button>
+      </form>
       {pendingRequests.length > 0 && (
         <div className="portal-pending-box">
           <strong>{tr(`طلبات انضمام قيد المراجعة (${pendingRequests.length})`, `Pending Join Requests (${pendingRequests.length})`)}</strong>
@@ -88,29 +109,8 @@ export default function PortalOverview() {
         </div>
       )}
       <ul className="portal-tiles">
-        {soonTiles.map(({ Icon, title, text }) => <li key={title} aria-disabled="true"><span aria-hidden="true"><Icon size={22} /></span><div><strong>{title}</strong><small>{text}</small></div><em>{tr('قيد التجهيز', 'Pending')}</em></li>)}
+        {soonTiles.map(({ Icon, title, text }) => <li key={title} aria-disabled="true"><span aria-hidden="true"><Icon size={22} /></span><div><strong>{title}</strong><small>{text}</small></div><em>{tr('يتفعّل بالانضمام', 'Unlocks on join')}</em></li>)}
       </ul>
-      <p className="portal-muted">{tr('تتفعّل هذه الأقسام فور قبول انضمامك لحلقة عبر رابط أو كود الدعوة.', 'These sections activate once your circle join request is approved.')}</p>
-      <form
-        className="portal-invite-inline"
-        onSubmit={(e) => {
-          e.preventDefault()
-          const raw = inviteCode.trim()
-          if (!raw) return
-          const code = raw.includes('/join/') ? raw.split('/join/').pop()?.split(/[?#]/)[0] ?? raw : raw
-          window.location.assign(`/join/${encodeURIComponent(code)}`)
-        }}
-      >
-        <input
-          value={inviteCode}
-          onChange={(e) => setInviteCode(e.target.value)}
-          placeholder={tr('معك كود أو رابط دعوة لحلقة؟ الصقه هنا', 'Have a circle invite code or link? Paste it here')}
-          aria-label={tr('كود أو رابط دعوة الحلقة', 'Circle invite code or link')}
-        />
-        <button type="submit" className="portal-btn" disabled={!inviteCode.trim()}>
-          {tr('انضمام للحلقة', 'Join Circle')}
-        </button>
-      </form>
     </section>
   }
 

@@ -8,6 +8,7 @@ import RoomMoreSheet from './RoomMoreSheet'
 import type { HostSettings } from './RoomHostSettings'
 import RoomRecordingControl from './RoomRecordingControl'
 import type { RoomRecordingViewState } from './useRoomRecording'
+import { useLocale } from '../i18n'
 
 type Props = {
   room: LiveKitRoomInfo
@@ -54,14 +55,15 @@ export default function RoomControlsBar({
   onToggleWhiteboard, onTogglePanel, onToggleMore, onCloseMore,
   onSendReaction, onCopyInvite, onUpdateAccess, hostSettings, recording,
 }: Props) {
-  const waitingBadge = <RoomCountBadge count={waitingCount} label="في غرفة الانتظار" tone="waiting" />
-  const chatBadge = <RoomCountBadge count={unreadChat} label="رسائل جديدة" tone="chat" />
-  const handBadge = <RoomCountBadge count={handCount} label="أيدٍ مرفوعة" tone="hand" />
+  const { tr } = useLocale()
+  const waitingBadge = <RoomCountBadge count={waitingCount} label={tr('في غرفة الانتظار', 'In waiting room')} tone="waiting" />
+  const chatBadge = <RoomCountBadge count={unreadChat} label={tr('رسائل جديدة', 'New messages')} tone="chat" />
+  const handBadge = <RoomCountBadge count={handCount} label={tr('أيدٍ مرفوعة', 'Raised hands')} tone="hand" />
   const peopleBadges = <>{waitingBadge}{handBadge}</>
 
   return (
     <>
-      <footer className="room-controls" aria-label="أدوات التحكم">
+      <footer className="room-controls" aria-label={tr('أدوات التحكم', 'Meeting controls')}>
         <button
           type="button"
           className={`room-ctrl-btn ${micOn ? 'primary-button' : `secondary-button${hostMuted ? ' room-mic-muted-host' : ''}`}`}
@@ -69,11 +71,11 @@ export default function RoomControlsBar({
           aria-pressed={micOn}
           data-muted-by-host={hostMuted ? 'true' : 'false'}
           data-tour="room.mic"
-          title={hostMuted ? 'المضيف كتم صوتك' : !canUnmuteMic ? 'فقط المضيف يمكنه السماح بالصوت' : micOn ? 'كتم الميكروفون' : 'فتح الميكروفون'}
+          title={hostMuted ? tr('المضيف كتم صوتك', 'Muted by host') : !canUnmuteMic ? tr('فقط المضيف يمكنه السماح بالصوت', 'Only the host can enable audio') : micOn ? tr('كتم الميكروفون', 'Mute microphone') : tr('فتح الميكروفون', 'Unmute microphone')}
           onClick={onToggleMic}
         >
           {micOn ? <Mic size={18} /> : <MicOff size={18} />}
-          <span>{micOn ? 'كتم' : hostMuted ? 'الميكروفون (مكتوم)' : 'الميكروفون'}</span>
+          <span>{micOn ? tr('كتم', 'Mute') : hostMuted ? tr('الميكروفون (مكتوم)', 'Mic (Muted)') : tr('الميكروفون', 'Mic')}</span>
         </button>
 
         <button
@@ -85,7 +87,7 @@ export default function RoomControlsBar({
           onClick={onToggleCamera}
         >
           {cameraOn ? <Video size={18} /> : <VideoOff size={18} />}
-          <span>{cameraOn ? 'إيقاف الكاميرا' : 'الكاميرا'}</span>
+          <span>{cameraOn ? tr('إيقاف الكاميرا', 'Stop Video') : tr('الكاميرا', 'Camera')}</span>
         </button>
 
         {canShareScreen && (
@@ -96,7 +98,7 @@ export default function RoomControlsBar({
             onClick={onToggleScreenShare}
           >
             <MonitorUp size={18} />
-            <span>{screenOn ? 'إيقاف الشاشة' : 'مشاركة الشاشة'}</span>
+            <span>{screenOn ? tr('إيقاف الشاشة', 'Stop Share') : tr('مشاركة الشاشة', 'Share Screen')}</span>
           </button>
         )}
 
@@ -108,7 +110,7 @@ export default function RoomControlsBar({
           onClick={onToggleHand}
         >
           <Hand size={18} />
-          <span>{handRaised ? 'خفض اليد' : 'رفع اليد'}</span>
+          <span>{handRaised ? tr('خفض اليد', 'Lower Hand') : tr('رفع اليد', 'Raise Hand')}</span>
         </button>
 
         {onToggleWhiteboard && (
@@ -119,7 +121,7 @@ export default function RoomControlsBar({
             onClick={onToggleWhiteboard}
           >
             <PencilLine size={18} />
-            <span>السبورة</span>
+            <span>{tr('السبورة', 'Whiteboard')}</span>
           </button>
         )}
 
@@ -130,7 +132,7 @@ export default function RoomControlsBar({
           onClick={() => onTogglePanel('participants')}
         >
           <Users size={18} />
-          <span>المشاركون ({participantCount})</span>
+          <span>{tr(`المشاركون (${participantCount})`, `People (${participantCount})`)}</span>
           {peopleBadges}
         </button>
 
@@ -142,7 +144,7 @@ export default function RoomControlsBar({
           onClick={() => onTogglePanel('chat')}
         >
           <MessageSquare size={18} />
-          <span>المحادثة</span>
+          <span>{tr('المحادثة', 'Chat')}</span>
           {chatBadge}
         </button>
 
@@ -156,7 +158,7 @@ export default function RoomControlsBar({
           onClick={onToggleMore}
         >
           <MoreHorizontal size={18} />
-          <span>المزيد</span>
+          <span>{tr('المزيد', 'More')}</span>
           {whiteboardHostActive && !whiteboardOpen && <span className="room-dot-badge" aria-hidden="true" />}
           <span className="room-more-badges room-mobile-only">{peopleBadges}</span>
         </button>
