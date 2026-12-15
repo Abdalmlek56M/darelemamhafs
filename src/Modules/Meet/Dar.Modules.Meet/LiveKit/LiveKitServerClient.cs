@@ -79,7 +79,7 @@ public sealed class LiveKitServerClient(
             var client = httpClientFactory.CreateClient("livekit-server");
             using var request = new HttpRequestMessage(
                 HttpMethod.Post,
-                new Uri(baseUri, $"/twirp/livekit.RoomService/{method}"));
+                new Uri(baseUri, $"twirp/livekit.RoomService/{method}"));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.MintServerAdminToken(roomName));
             request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
             using var response = await client.SendAsync(request, ct);

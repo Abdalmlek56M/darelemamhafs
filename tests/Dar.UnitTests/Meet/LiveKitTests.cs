@@ -18,6 +18,18 @@ public sealed class LiveKitTests
     }
 
     [Fact]
+    public void LiveKitOptions_preserves_subpath_and_prefers_explicit_api_url()
+    {
+        var subpath = new LiveKitOptions("wss://dar.example.com/livekit", "k", "s");
+        Assert.Equal("https://dar.example.com/livekit/twirp/livekit.Egress/StartTrackEgress",
+            new Uri(subpath.ResolveHttpBaseUri()!, "twirp/livekit.Egress/StartTrackEgress").ToString());
+
+        var loopback = new LiveKitOptions("wss://dar.example.com/livekit", "k", "s", "http://127.0.0.1:7880");
+        Assert.Equal("http://127.0.0.1:7880/twirp/livekit.Egress/StartTrackEgress",
+            new Uri(loopback.ResolveHttpBaseUri()!, "twirp/livekit.Egress/StartTrackEgress").ToString());
+    }
+
+    [Fact]
     public void LiveKitRoomPolicy_enforces_children_circle_safe_defaults()
     {
         var settings = LiveKitRoomPolicy.ResolveSettings(

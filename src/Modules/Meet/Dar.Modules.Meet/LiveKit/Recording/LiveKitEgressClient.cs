@@ -97,7 +97,7 @@ public sealed class LiveKitEgressClient(
         try
         {
             var client = httpClientFactory.CreateClient("livekit-server");
-            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, $"/twirp/livekit.Egress/{method}"));
+            using var request = new HttpRequestMessage(HttpMethod.Post, new Uri(baseUri, $"twirp/livekit.Egress/{method}"));
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", tokens.MintRecordingToken(roomName));
             request.Content = new StringContent(JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
             using var response = await client.SendAsync(request, ct);

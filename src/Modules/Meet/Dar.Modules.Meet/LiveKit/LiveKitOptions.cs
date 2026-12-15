@@ -10,16 +10,19 @@ namespace Dar.Modules.Meet.LiveKit;
 public sealed class LiveKitOptions
 {
     public const string EnvUrl = "LIVEKIT_URL";
+    public const string EnvApiUrl = "LIVEKIT_API_URL";
     public const string EnvApiKey = "LIVEKIT_API_KEY";
     public const string EnvApiSecret = "LIVEKIT_API_SECRET";
 
     public string Url { get; }
+    public string ApiUrl { get; }
     public string ApiKey { get; }
     public string ApiSecret { get; }
 
-    public LiveKitOptions(string? url, string? apiKey, string? apiSecret)
+    public LiveKitOptions(string? url, string? apiKey, string? apiSecret, string? apiUrl = null)
     {
         Url = url?.Trim() ?? string.Empty;
+        ApiUrl = apiUrl?.Trim() ?? string.Empty;
         ApiKey = apiKey?.Trim() ?? string.Empty;
         ApiSecret = apiSecret?.Trim() ?? string.Empty;
     }
@@ -27,7 +30,8 @@ public sealed class LiveKitOptions
     public static LiveKitOptions FromConfiguration(IConfiguration configuration) => new(
         configuration[EnvUrl],
         configuration[EnvApiKey],
-        configuration[EnvApiSecret]);
+        configuration[EnvApiSecret],
+        configuration[EnvApiUrl]);
 
     public IReadOnlyList<string> MissingVariables()
     {
@@ -42,13 +46,15 @@ public sealed class LiveKitOptions
 
     public Uri? ResolveHttpBaseUri()
     {
-        if (!Uri.TryCreate(Url, UriKind.Absolute, out var parsed)) return null;
+        var raw = !string.IsNullOrWhiteSpace(ApiUrl) ? ApiUrl : Url;
+        if (!Uri.TryCreate(raw, UriKind.Absolute, out var parsed)) return null;
+        var path = parsed.AbsolutePath.TrimEnd('/');
         var builder = new UriBuilder(parsed)
         {
             Scheme = parsed.Scheme.Equals("wss", StringComparison.OrdinalIgnoreCase) ? "https"
                 : parsed.Scheme.Equals("ws", StringComparison.OrdinalIgnoreCase) ? "http"
                 : parsed.Scheme,
-            Path = string.Empty,
+            Path = string.IsNullOrEmpty(path) ? "/" : $"{path}/",
             Query = string.Empty,
         };
         return builder.Uri;
