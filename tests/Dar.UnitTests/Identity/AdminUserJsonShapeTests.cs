@@ -14,7 +14,7 @@ public sealed class AdminUserJsonShapeTests
     public void A_listed_account_keeps_the_legacy_property_order()
     {
         var user = new AdminUserResponse(A, "u", "n", true, false, null, null, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), ["a"], [B], [], null);
-        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","username":"u","displayName":"n","isActive":true,"isLocked":false,"teacherId":null,"lockReason":null,"createdAt":"2026-01-01T00:00:00+00:00","permissionCodes":["a"],"scopeCircleIds":["22222222-2222-4222-8222-222222222222"],"scopeTeacherIds":[],"gender":null,"roleCode":"student","email":null,"googleLinked":false,"studentId":null,"guardianStudentIds":null,"registrationSource":"admin"}""",
+        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","username":"u","displayName":"n","isActive":true,"isLocked":false,"teacherId":null,"lockReason":null,"createdAt":"2026-01-01T00:00:00+00:00","permissionCodes":["a"],"scopeCircleIds":["22222222-2222-4222-8222-222222222222"],"scopeTeacherIds":[],"gender":null,"roleCode":"student","email":null,"googleLinked":false,"studentId":null,"guardianStudentIds":null,"registrationSource":"admin","country":null,"nationality":null,"dateOfBirth":null,"phone":null,"isWhatsappConfirmed":false,"whatsappPhone":null,"telegramHandle":null,"nativeLanguage":null,"maritalStatus":null,"profileCompleted":true}""",
             JsonSerializer.Serialize(user, Web));
     }
 
