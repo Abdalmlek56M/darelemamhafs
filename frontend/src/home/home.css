@@ -16,7 +16,8 @@
 html:has(.home-page) { scroll-behavior: smooth; }
 
 .home-nav { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; padding: 10px clamp(14px, 4vw, 56px); border-bottom: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(16px); }
-.home-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 1; color: var(--text); text-decoration: none; }
+.home-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex-shrink: 1; color: var(--text); text-decoration: none; overflow: hidden; }
+.home-brand > span:last-child { min-width: 0; overflow: hidden; }
 .home-logo { flex-shrink: 0; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; overflow: hidden; color: var(--on-accent); background: linear-gradient(140deg, var(--accent), var(--accent-2)); }
 .home-logo img { width: 100%; height: 100%; object-fit: cover; }
 .home-brand strong { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -76,13 +77,15 @@ html:has(.home-page) { scroll-behavior: smooth; }
   .home-nav-links a { padding: 10px 12px; min-height: 44px; }
 }
 @media (max-width: 560px) {
-  .home-logo { width: 36px; height: 36px; border-radius: 10px; }
-  .home-brand { gap: 8px; flex: 1 1 0; min-width: 0; }
+  .home-logo { width: 34px; height: 34px; border-radius: 10px; }
+  .home-brand { gap: 7px; flex: 1 1 0; min-width: 0; overflow: hidden; }
   .home-brand small { display: none; }
   .home-brand strong { font-size: 13px; max-width: 100%; }
-  .home-nav-actions { gap: 4px; }
-  .home-nav-actions .theme-toggle, .home-nav-actions .lang-toggle { min-width: 36px; height: 36px; padding: 0 8px; font-size: 12px; }
-  .home-login-link { min-height: 36px; padding: 4px 9px; font-size: 12px; }
+  .home-nav-actions { gap: 4px; flex-shrink: 0; }
+  .home-nav-actions .theme-toggle, .home-nav-actions .lang-toggle { min-width: 34px; height: 36px; padding: 0 7px; font-size: 12px; }
+  .home-login-link { min-height: 36px; padding: 4px 8px; font-size: 12px; }
+  .home-main { gap: 28px; }
+  .home-feature-grid li, .home-portal-card, .home-steps li { padding: 15px; }
   .home-actions a { flex: 1 1 100%; }
 }
 @media (prefers-reduced-motion: reduce) {

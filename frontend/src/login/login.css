@@ -61,10 +61,12 @@
   .login-brand li { display: flex; align-items: center; gap: 10px; font-size: 14.5px; }
   .login-brand a { align-self: flex-start; display: inline-flex; align-items: center; min-height: 44px; margin-top: 16px; color: #f3dc9b; font-weight: 700; }
   .login-brand a:focus-visible { outline: 3px solid #f3dc9b; outline-offset: 2px; }
-  .login-main { padding: 14px 24px 24px; }
-  .login-main .auth-card { padding: 20px 26px !important; }
-  .login-main .auth-brand { display: none; }
+  .login-main { padding: 10px 24px 18px; gap: 6px; }
+  .login-main .auth-card { padding: 16px 24px !important; }
+  .login-main .auth-brand,
+  .login-main .auth-logo { display: none; }
   .login-main .auth-card .eyebrow { display: none; }
+  .login-main .auth-card h1 { display: none; }
 }
 @media (max-width: 560px) {
   .login-roles { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -72,9 +74,18 @@
 }
 
 /* Auth mode tabs (Sign In / Sign Up), crisp light/dark contrast & 2-Step Registration Wizard */
+.login-main .auth-card { padding: 18px 20px !important; gap: 10px; }
+.login-main .auth-card .eyebrow { display: none; }
+.login-main .auth-card .auth-head { margin-bottom: 4px; gap: 4px; }
+.login-main .auth-card h1 { font-size: 1.25rem; margin: 0; }
+.login-main .auth-card > p,
+.login-main .auth-card .auth-desc { margin: 0 0 4px; font-size: 13px; line-height: 1.6; }
 .login-main .auth-card h1,
 .login-main .auth-card h2 { color: var(--text); font-weight: 800; }
 .login-split.is-register .auth-card { width: min(560px, 100%); max-width: 560px; }
+.login-split.is-register .reg-wizard-head h2 { display: none; }
+.login-split.is-register .reg-wizard { gap: 10px; }
+.login-split.is-register .reg-step-body { gap: 9px; }
 
 .auth-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; margin-bottom: 14px; border-radius: 14px; background: color-mix(in srgb, var(--line) 55%, var(--bg)); border: 1px solid var(--line); }
 .auth-mode-tabs button { min-height: 42px; border: 1px solid transparent; border-radius: 10px; background: transparent; color: var(--muted); font-weight: 800; font-size: 14px; cursor: pointer; transition: background .15s, color .15s, border-color .15s, box-shadow .15s; }
