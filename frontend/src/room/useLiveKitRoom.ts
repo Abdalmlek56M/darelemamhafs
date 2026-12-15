@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ConnectionState, Room, Track } from 'livekit-client'
 import type { LiveParticipantTile, RoomDataPacket, RoomRole } from './roomTypes'
 import { roomApi } from './roomApi'
-import { buildTile } from './roomHelpers'
+import { buildTile, WHITEBOARD_CAPTURE_TRACK_NAME } from './roomHelpers'
 import { useRoomConnection } from './useRoomConnection'
 import type { AttendanceKind } from './roomGateway'
 import { useLocalMediaControls } from './useLocalMediaControls'
@@ -62,7 +62,8 @@ export function useLiveKitRoom(options: Options) {
     }
     setMicOn(published(Track.Source.Microphone))
     setCameraOn(published(Track.Source.Camera))
-    setScreenOn(published(Track.Source.ScreenShare))
+    const screenPub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare)
+    setScreenOn(Boolean(screenPub && !screenPub.isMuted && screenPub.trackName !== WHITEBOARD_CAPTURE_TRACK_NAME))
   }, [])
 
   const publishPacket = useCallback(async (packet: RoomDataPacket) => {
@@ -203,5 +204,6 @@ export function useLiveKitRoom(options: Options) {
     sendChat: messaging.sendChat, sendReaction: messaging.sendReaction,
     runCommand: messaging.runCommand, board, shared, permissions, problem, report, recording,
     toggleMic, toggleCamera, toggleScreenShare, notifyHostMute, leaveRoom,
+    room: connected ? roomRef.current : null,
   }
 }

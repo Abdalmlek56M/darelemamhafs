@@ -6,6 +6,7 @@ import {
   SCREEN_AUDIO_MISSING_NOTICE,
   HOST_MUTED_NOTICE,
   screenShareSupportNotice,
+  WHITEBOARD_CAPTURE_TRACK_NAME,
   type PublishKind,
 } from './roomHelpers'
 
@@ -82,8 +83,17 @@ export function useLocalMediaControls(p: Params) {
       async (next) => {
         const me = p.roomRef.current!.localParticipant
         if (!next) return me.setScreenShareEnabled(false)
-        // Asks for the tab's or system's sound with the picture; not every browser can give it.
-        await me.setScreenShareEnabled(true, { audio: true, systemAudio: 'include' })
+        // Stop any background whiteboard recording track before starting a manual screen share.
+        const wbPub = me.getTrackPublication(Track.Source.ScreenShare)
+        if (wbPub?.trackName === WHITEBOARD_CAPTURE_TRACK_NAME && wbPub.track) {
+          await me.unpublishTrack(wbPub.track, true)
+        }
+        // 720p @ 15fps keeps Quran text & PDFs razor-sharp while keeping recording files compact.
+        await me.setScreenShareEnabled(true, {
+          audio: true,
+          systemAudio: 'include',
+          resolution: { width: 1280, height: 720, frameRate: 15 },
+        })
         if (!me.getTrackPublication(Track.Source.ScreenShareAudio)) p.setMediaNotice(SCREEN_AUDIO_MISSING_NOTICE)
         return undefined
       },

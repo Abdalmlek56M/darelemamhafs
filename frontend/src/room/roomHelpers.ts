@@ -8,6 +8,8 @@ export type DisconnectOutcome =
   | { kind: 'duplicate' }
   | { kind: 'local' }
 
+export const WHITEBOARD_CAPTURE_TRACK_NAME = 'dar-whiteboard-capture'
+
 export type PublishKind = 'microphone' | 'camera' | 'screen'
 export type ScreenShareSupport = 'ok' | 'insecure' | 'unsupported'
 
@@ -25,7 +27,8 @@ const SCREEN_SHARE_FAILED_NOTICE = 'تعذرت مشاركة الشاشة. تأك
 export function buildTile(p: Participant, isLocal: boolean): LiveParticipantTile {
   const camPub = p.getTrackPublication(Track.Source.Camera)
   const micPub = p.getTrackPublication(Track.Source.Microphone)
-  const screenPub = p.getTrackPublication(Track.Source.ScreenShare)
+  const rawScreenPub = p.getTrackPublication(Track.Source.ScreenShare)
+  const screenPub = rawScreenPub?.trackName === WHITEBOARD_CAPTURE_TRACK_NAME ? undefined : rawScreenPub
   const screenAudio = p.getTrackPublication(Track.Source.ScreenShareAudio)
   return {
     identity: p.identity,

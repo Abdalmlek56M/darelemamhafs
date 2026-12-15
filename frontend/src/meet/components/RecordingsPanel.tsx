@@ -72,25 +72,39 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
   const [deleteReason, setDeleteReason] = useState('')
   const [deleting, setDeleting] = useState(false)
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError(null)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true)
+      setError(null)
+    }
     try {
       const [lk, legacy] = await Promise.allSettled([meetApi.recordings(50), meetApi.sessions()])
       if (lk.status === 'fulfilled') {
         setRecordings(lk.value.recordings)
-      } else {
+      } else if (!silent) {
         throw lk.reason
       }
       if (legacy.status === 'fulfilled') setLegacySessions(legacy.value.sessions)
     } catch (exception) {
-      setError(exception instanceof Error ? exception.message : 'تعذّر تحميل التسجيلات.')
+      if (!silent) setError(exception instanceof Error ? exception.message : 'تعذّر تحميل التسجيلات.')
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [])
 
   useEffect(() => { void load() }, [load])
+
+  const hasPendingRecordings = recordings.some(
+    (r) => r.status === 'recording' || r.status === 'stopped' || r.status === 'merging',
+  )
+
+  useEffect(() => {
+    if (!hasPendingRecordings) return
+    const id = window.setInterval(() => {
+      if (document.visibilityState === 'visible') void load(true)
+    }, 8000)
+    return () => window.clearInterval(id)
+  }, [hasPendingRecordings, load])
 
   const openRecording = async (item: LiveKitRecordingItem, autoDownload = false) => {
     setOpeningId(item.id)

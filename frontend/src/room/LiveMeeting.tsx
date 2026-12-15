@@ -109,6 +109,8 @@ export default function LiveMeeting({ inviteCode, access, room, ready, attempt, 
           isHost={isHost}
           canDraw={live.permissions.draw}
           canAddFiles={live.permissions.files && live.permissions.draw}
+          recordCanvas={isHost && sharedBoard.open && live.recording.status === 'recording' && live.recording.mode === 'voice_screen' && !live.screenOn}
+          room={live.room}
           onChange={(change) => void live.shared.change(change)}
           onNotice={live.report}
           onClose={sharedBoard.toggle}

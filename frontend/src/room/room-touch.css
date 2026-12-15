@@ -15,7 +15,7 @@
   .room-board-group button, .room-board-picker { width: var(--touch, 44px); height: var(--touch, 44px); }
   /* The colour dots keep their look; the finger area around them grows to 44px. */
   .room-board-group button.room-board-color, .room-wb-color { width: var(--touch, 44px); height: var(--touch, 44px); padding: 8px; border: 0; background-clip: content-box; box-shadow: none; }
-  .room-board-group button.room-board-color[aria-pressed='true'], .room-wb-color.active { outline: 2px solid #38bdf8; outline-offset: -8px; border-radius: 50%; }
+  .room-board-group button.room-board-color[aria-pressed='true'], .room-wb-color.active { outline: 2px solid #10b981; outline-offset: -8px; border-radius: 50%; }
 }
 
 /* Phones: microphone, camera, hand, chat, more. People, board and screen sharing live under "المزيد". */

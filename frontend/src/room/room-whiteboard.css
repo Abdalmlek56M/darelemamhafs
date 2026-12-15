@@ -5,7 +5,7 @@
   /* The board handles pinch and drag itself. */
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
-.room-board-canvas:focus-visible { outline: 2px solid #38bdf8; outline-offset: -2px; }
+.room-board-canvas:focus-visible { outline: 2px solid #10b981; outline-offset: -2px; }
 
 .room-board-toolbar { flex-shrink: 0; display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 6px; scrollbar-width: thin; }
 .room-board-group { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); flex-shrink: 0; align-items: center; }
@@ -13,10 +13,10 @@
   display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px;
   border: 0; border-radius: 9px; background: transparent; color: #e2e8f0; cursor: pointer; flex-shrink: 0;
 }
-.room-board-group button[aria-pressed='true'] { background: #38bdf8; color: #06131f; }
+.room-board-group button[aria-pressed='true'] { background: #10b981; color: #032219; }
 .room-board-group button:disabled { opacity: 0.35; }
 .room-board-group button.room-board-color { width: 28px; height: 28px; border-radius: 999px; border: 2px solid rgba(255, 255, 255, 0.35); margin: 0 2px; }
-.room-board-group button.room-board-color[aria-pressed='true'] { border-color: #38bdf8; box-shadow: 0 0 0 2px #38bdf8; }
+.room-board-group button.room-board-color[aria-pressed='true'] { border-color: #10b981; box-shadow: 0 0 0 2px #10b981; }
 .room-board-picker { width: 32px; height: 32px; padding: 0; border: 0; background: transparent; cursor: pointer; }
 .room-board-dot { display: inline-block; border-radius: 999px; background: currentColor; }
 

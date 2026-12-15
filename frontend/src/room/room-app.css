@@ -23,9 +23,9 @@
 .room-shell button { cursor: pointer; transition: transform 0.12s ease, background-color 0.18s ease, border-color 0.18s ease, opacity 0.18s ease; }
 .room-shell button:disabled { cursor: not-allowed; }
 .room-shell button:not(:disabled):active { transform: scale(0.95); }
-.room-shell button:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
-.room-side-tabs button, .room-view-switch button { border: 1px solid rgba(148, 163, 184, 0.35); }
-.room-view-switch button.active { border-color: #38bdf8; }
+.room-shell button:focus-visible { outline: 2px solid #10b981; outline-offset: 2px; }
+.room-side-tabs button, .room-view-switch button { border: 1px solid rgba(167, 243, 208, 0.22); }
+.room-view-switch button.active { border-color: #10b981; }
 
 @keyframes room-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
 @keyframes room-drop { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }

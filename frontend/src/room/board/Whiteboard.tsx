@@ -11,7 +11,9 @@ import type { Board } from './useBoard'
 import { useBoardFiles } from './useBoardFiles'
 import { useBoardViewport } from './useBoardViewport'
 import { zoomAt, ZOOM_STEP } from './view'
+import type { Room } from 'livekit-client'
 import { backgroundStyle } from './background'
+import { useWhiteboardRecording } from './useWhiteboardRecording'
 import '../room-whiteboard.css'
 
 type Props = {
@@ -20,13 +22,16 @@ type Props = {
   isHost: boolean
   canDraw: boolean
   canAddFiles: boolean
+  /** True when the host should automatically stream the whiteboard canvas for server recording. */
+  recordCanvas?: boolean
+  room?: Room | null
   onChange: (change: RoomStateChange) => void
   onNotice: (message: string) => void
   /** The host closes the board for everyone; anyone else only hides it. */
   onClose?: () => void
 }
 
-export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles, onChange, onNotice, onClose }: Props) {
+export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles, recordCanvas = false, room = null, onChange, onNotice, onClose }: Props) {
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const [tool, setTool] = useState<Tool>('pen')
   const [color, setColor] = useState<string | null>(null)
@@ -38,6 +43,13 @@ export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles,
   const files = useBoardFiles(board, viewport, onNotice)
   const dark = state.board.background !== 'white'
   const style = { color: color ?? (dark ? '#ffffff' : '#111827'), width }
+
+  useWhiteboardRecording({
+    active: Boolean(recordCanvas && isHost),
+    canvas,
+    background: state.board.background,
+    room,
+  })
 
   // The wheel zooms the board instead of scrolling the page.
   useEffect(() => {

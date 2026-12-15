@@ -1,10 +1,10 @@
 /* Pins, speaking, per-person permissions and drawing over a shared screen. */
 .room-shell { position: relative; }
 
-.room-tile.is-speaking { border-color: #22c55e; box-shadow: 0 0 0 3px #22c55e, 0 0 18px rgba(34, 197, 94, 0.55); }
-.room-tile-mic.is-speaking, .room-row-mic.is-speaking { color: #052e16; background: #22c55e; border-radius: 999px; padding: 2px 5px; }
+.room-tile.is-speaking { border-color: #10b981; box-shadow: 0 0 0 3px #10b981, 0 0 22px rgba(16, 185, 129, 0.55); }
+.room-tile-mic.is-speaking, .room-row-mic.is-speaking { color: #032219; background: #10b981; border-radius: 999px; padding: 2px 6px; }
 .room-row-mic { display: inline-flex; align-items: center; }
-.room-participant-row.is-speaking { box-shadow: inset 0 0 0 1px #22c55e; }
+.room-participant-row.is-speaking { box-shadow: inset 0 0 0 1px #10b981; }
 
 .room-tile-roompin {
   position: absolute; z-index: 3; inset-block-start: 6px; inset-inline-start: 6px; display: inline-flex; align-items: center; gap: 4px;
@@ -12,9 +12,9 @@
   background: rgba(8, 14, 25, 0.78); color: #f1f5f9; font: inherit; font-size: 0.72rem; font-weight: 700;
 }
 .room-tile-roompin span { display: none; }
-.room-tile-roompin[aria-pressed='true'] { background: #38bdf8; border-color: #38bdf8; color: #06131f; }
+.room-tile-roompin[aria-pressed='true'] { background: #10b981; border-color: #10b981; color: #032219; }
 .room-tile.is-large .room-tile-roompin span { display: inline; }
-.room-roompin-mark { position: absolute; z-index: 2; inset-block-start: 6px; inset-inline-start: 6px; padding: 3px 10px; border-radius: 999px; background: #38bdf8; color: #06131f; font-size: 0.72rem; font-weight: 700; pointer-events: none; }
+.room-roompin-mark { position: absolute; z-index: 2; inset-block-start: 6px; inset-inline-start: 6px; padding: 3px 10px; border-radius: 999px; background: #10b981; color: #032219; font-size: 0.72rem; font-weight: 700; pointer-events: none; }
 
 .room-permissions { flex-basis: 100%; width: 100%; margin: 4px 0 0; padding: 8px; border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px; display: grid; gap: 6px; }
 .room-participant-row { flex-wrap: wrap; }
@@ -23,7 +23,7 @@
 .room-spotlight-media > video { position: absolute; inset: 0; width: 100%; height: 100%; }
 .room-annotate { position: absolute; inset: 0; pointer-events: none; }
 .room-annotate-page { position: absolute; }
-.room-annotate-page.is-drawing { pointer-events: auto; outline: 2px dashed rgba(56, 189, 248, 0.7); }
+.room-annotate-page.is-drawing { pointer-events: auto; outline: 2px dashed rgba(16, 185, 129, 0.75); }
 .room-annotate-tools { position: absolute; inset-block-start: 6px; inset-inline: 6px; display: flex; gap: 6px; align-items: center; pointer-events: auto; padding: 0 6px; border-radius: 12px; background: rgba(8, 14, 25, 0.85); overflow: hidden; }
 .room-annotate-tools .room-board-toolbar { flex: 1 1 auto; min-width: 0; }
 .room-annotate-toggle { position: absolute; inset-block-end: 8px; inset-inline-start: 8px; pointer-events: auto; }
