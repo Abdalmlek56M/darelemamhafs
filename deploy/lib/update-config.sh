@@ -20,16 +20,9 @@ APP_ROOT="${DAR_APP_ROOT:-/opt/dar/app}"
 BACKUP_DB_DIR="${DAR_BACKUP_DB_DIR:-/var/lib/dar/backups/db}"
 LOG_DIR="${DAR_LOG_DIR:-/var/log/dar}"
 STATE_DIR="${DAR_STATE_DIR:-/var/lib/dar/deploy}"
-# Single-host mode (ADR-0010): once the legacy host is retired (unit disabled) Dar.Api alone serves /api and nginx serves the SPA
-# from $WEB_ROOT/current. DAR_SINGLE_HOST=0|1 overrides the detection.
+# Single-host mode (ADR-0010): legacy backend is permanently retired; Dar.Api alone serves /api and nginx serves the SPA from $WEB_ROOT/current.
 WEB_ROOT="${DAR_WEB_ROOT:-/var/lib/dar/web}"
-if [ -n "${DAR_SINGLE_HOST:-}" ]; then
-  SINGLE_HOST="$DAR_SINGLE_HOST"
-elif systemctl is-enabled --quiet dar-legacy.service 2>/dev/null; then
-  SINGLE_HOST=0
-else
-  SINGLE_HOST=1
-fi
+SINGLE_HOST="${DAR_SINGLE_HOST:-1}"
 if [ "$SINGLE_HOST" -eq 1 ]; then
   SERVICES="dar-api"
   SVC_UNITS="dar-api.service"

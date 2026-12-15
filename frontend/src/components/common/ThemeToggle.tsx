@@ -21,6 +21,12 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
   const next = theme === 'dark' ? 'light' : 'dark'
   const label = theme === 'dark' ? 'التحويل إلى الوضع العادي' : 'التحويل إلى الوضع الداكن'
 
+  const toggle = () => {
+    document.documentElement.dataset.theme = next
+    try { localStorage.setItem(KEY, next) } catch { /* private mode */ }
+    setTheme(next)
+  }
+
   return (
     <button
       type="button"
@@ -28,7 +34,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
       aria-label={label}
       title={label}
       aria-pressed={theme === 'dark'}
-      onClick={() => setTheme(next)}
+      onClick={toggle}
     >
       {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
     </button>
