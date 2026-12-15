@@ -1,7 +1,7 @@
 /* School assistant: a small floating chat window on desktop (no backdrop, the page stays usable), a bottom sheet on phones,
    and a full-page view on request. Logical properties only, so it mirrors by itself in RTL. */
 .assistant-fab, .assistant-window { --a-brand: #0f766e; --a-brand-2: #14958a; --a-ink: var(--text, #0f172a); --a-card: var(--surface-strong, var(--surface, #fff)); --a-line: var(--line, rgba(128,128,128,.28)); }
-.assistant-fab { position: fixed; inset-inline-start: 20px; bottom: calc(20px + var(--safe-bottom, 0px)); z-index: 40; height: 54px; padding: 0 20px 0 18px; border-radius: 27px; border: 0; background: linear-gradient(135deg, var(--a-brand), var(--a-brand-2)); color: #fff; display: flex; align-items: center; gap: 8px; font: 700 14px var(--font-ui, inherit); cursor: pointer; box-shadow: 0 8px 24px rgba(15,118,110,.38); transition: transform .15s ease, box-shadow .15s ease; }
+.assistant-fab { position: fixed; inset-inline-end: 20px; bottom: calc(20px + var(--safe-bottom, 0px)); z-index: 40; height: 52px; padding: 0 18px 0 16px; border-radius: 26px; border: 0; background: linear-gradient(135deg, var(--a-brand), var(--a-brand-2)); color: #fff; display: flex; align-items: center; gap: 8px; font: 700 14px var(--font-ui, inherit); cursor: pointer; box-shadow: 0 8px 24px rgba(15,118,110,.38); transition: transform .15s ease, box-shadow .15s ease; }
 .assistant-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(15,118,110,.45); }
 .assistant-fab:active { transform: scale(.97); }
 .assistant-fab:focus-visible, .assistant-window button:focus-visible { outline: 2px solid #f59e0b; outline-offset: 2px; }
@@ -9,7 +9,7 @@
 /* Scrim: only on phones and in the expanded view. On desktop the window floats and the page behind stays live. */
 .assistant-scrim { display: none; }
 
-.assistant-window { position: fixed; inset-inline-start: 20px; bottom: calc(20px + var(--safe-bottom, 0px)); z-index: 50; width: min(400px, calc(100vw - 40px)); height: min(640px, calc(100dvh - 40px - var(--safe-bottom, 0px) - var(--safe-top, 0px))); display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: var(--a-card); color: var(--a-ink); font-family: var(--font-ui, inherit); border: 1px solid var(--a-line); box-shadow: 0 18px 50px rgba(2,6,23,.28), 0 2px 8px rgba(2,6,23,.12); animation: assistant-pop .2s ease both; transform-origin: bottom center; overscroll-behavior: contain; }
+.assistant-window { position: fixed; inset-inline-end: 20px; bottom: calc(20px + var(--safe-bottom, 0px)); z-index: 50; width: min(400px, calc(100vw - 40px)); height: min(640px, calc(100dvh - 40px - var(--safe-bottom, 0px) - var(--safe-top, 0px))); display: flex; flex-direction: column; overflow: hidden; border-radius: 20px; background: var(--a-card); color: var(--a-ink); font-family: var(--font-ui, inherit); border: 1px solid var(--a-line); box-shadow: 0 18px 50px rgba(2,6,23,.28), 0 2px 8px rgba(2,6,23,.12); animation: assistant-pop .2s ease both; transform-origin: bottom center; overscroll-behavior: contain; }
 @keyframes assistant-pop { from { opacity: 0; transform: translateY(14px) scale(.97); } to { opacity: 1; transform: none; } }
 .assistant-grip { display: none; }
 

@@ -280,16 +280,26 @@ export default function UnifiedLoginPage() {
   return (
     <MotionRoot>
       <div className={`login-split${tab === 'register' ? ' is-register' : ''}`} dir={dir}>
-        <div className="login-theme-slot"><LanguageToggle /><ThemeToggle /></div>
         <BrandPanel brandName={branding.brandName} logoDataUrl={branding.logoDataUrl} />
         <div className="login-main">
+          <div className="login-topbar">
+            <a href="/" className="login-home-link">{tr('الرئيسية', 'Home')}</a>
+            <div className="login-topbar-actions">
+              <LanguageToggle compact />
+              <ThemeToggle />
+            </div>
+          </div>
           <AuthPage
             above={gate === 'login' ? <>{authModeTabs}{tab === 'login' && <RoleSwitch value={readRole(search)} onChange={pickRole} />}</> : undefined}
             forgot={forgot}
             afterLogin={googleBtn}
             customForm={registerForm}
             errorHelp={errorHelp}
-            description={tab === 'register' ? tr('أنشئ حسابك الجديد أو سجّل مباشرة بحساب Google للوصول السريع لبوابة الدار.', 'Create your new account or sign up directly with Google for quick academy portal access.') : loginDescription(search)}
+            description={tab === 'register'
+              ? (authConfig.googleClientId
+                ? tr('أنشئ حسابك الجديد أو سجّل مباشرة بحساب Google للوصول لبوابة الدار.', 'Create your account or sign up with Google to access the academy portal.')
+                : tr('أنشئ حسابك الجديد في خطوتين للانضمام لحلقات دار الإمام حفص.', 'Create your new account in 2 quick steps to join Dar Al-Imam Hafs.'))
+              : loginDescription(search)}
             eyebrow={tab === 'register' ? tr('انضم إلى دار الإمام حفص', 'Join Dar Al-Imam Hafs') : loginEyebrow(search)}
             mode={gate}
             branding={branding}

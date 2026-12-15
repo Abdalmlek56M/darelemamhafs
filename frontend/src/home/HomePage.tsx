@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, LogIn, MessageCircle } from 'lucide-react'
+import { BookOpen, LogIn, Menu, MessageCircle, X } from 'lucide-react'
 import SocialLinks from '../components/common/SocialLinks'
 import ThemeToggle from '../components/common/ThemeToggle'
 import LanguageToggle from '../components/common/LanguageToggle'
 import { useLocale } from '../i18n'
 import HomeLiveNow from './HomeLiveNow'
-import { AboutSection, EnrolBand, FaqSection, LevelsSection, PortalsSection, ProgramsSection, SoonSection, StatsSection, StepsSection, TrustStrip } from './HomeSections'
-import { portals } from './homeContent'
+import { AboutSection, EnrolBand, FaqSection, LevelsSection, PortalsSection, ProgramsSection, StatsSection, StepsSection, TrustStrip } from './HomeSections'
+import { APPROVED_STATS, portals } from './homeContent'
 import './home.css'
 import './home-academy.css'
 
@@ -23,6 +23,7 @@ const fallback: Branding = { brandName: 'دار الإمام حفص للقرآن
 export default function HomePage() {
   const { dir, t, tr } = useLocale()
   const [branding, setBranding] = useState<Branding>(fallback)
+  const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
     document.title = tr(`${branding.brandName} — الرئيسية`, 'Dar Al-Imam Hafs — Quran & Tajweed Academy')
@@ -38,22 +39,33 @@ export default function HomePage() {
   const enrol = branding.whatsappUrl
   return (
     <div className="home-page" dir={dir}>
-      <header className="home-nav">
+      <header className={`home-nav${menuOpen ? ' is-open' : ''}`}>
         <a className="home-brand" href="/">
-          <span className="home-logo">{branding.logoDataUrl ? <img src={branding.logoDataUrl} alt="" /> : <BookOpen size={24} />}</span>
+          <span className="home-logo">{branding.logoDataUrl ? <img src={branding.logoDataUrl} alt="" /> : <BookOpen size={22} />}</span>
           <span><strong>{branding.brandName}</strong><small>{t('login.brandTag')}</small></span>
         </a>
-        <nav aria-label={t('home.nav.about')}>
-          <a href="#about">{t('home.nav.about')}</a>
-          <a href="#programs">{t('home.nav.programs')}</a>
-          <a href="#levels">{t('home.nav.levels')}</a>
-          <a href="#portals">{t('home.nav.portals')}</a>
-          <a href="#start">{t('home.nav.start')}</a>
-          <a href="#contact">{t('home.nav.contact')}</a>
-          <a className="home-login-link" href="/login"><LogIn size={15} aria-hidden="true" /> {t('home.nav.login')}</a>
-          <LanguageToggle />
-          <ThemeToggle />
+        <nav className="home-nav-links" aria-label={t('home.nav.about')}>
+          <a href="#about" onClick={() => setMenuOpen(false)}>{t('home.nav.about')}</a>
+          <a href="#programs" onClick={() => setMenuOpen(false)}>{t('home.nav.programs')}</a>
+          <a href="#levels" onClick={() => setMenuOpen(false)}>{t('home.nav.levels')}</a>
+          <a href="#portals" onClick={() => setMenuOpen(false)}>{t('home.nav.portals')}</a>
+          <a href="#start" onClick={() => setMenuOpen(false)}>{t('home.nav.start')}</a>
+          <a href="#contact" onClick={() => setMenuOpen(false)}>{t('home.nav.contact')}</a>
         </nav>
+        <div className="home-nav-actions">
+          <a className="home-login-link" href="/login"><LogIn size={15} aria-hidden="true" /> <span>{t('home.nav.login')}</span></a>
+          <LanguageToggle compact />
+          <ThemeToggle />
+          <button
+            type="button"
+            className="home-menu-btn"
+            aria-label={menuOpen ? tr('إغلاق القائمة', 'Close menu') : tr('فتح القائمة', 'Open menu')}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((v) => !v)}
+          >
+            {menuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+        </div>
       </header>
 
       <main className="home-main">
@@ -73,15 +85,11 @@ export default function HomePage() {
         <AboutSection />
         <ProgramsSection />
         <LevelsSection />
-        <StatsSection />
+        {APPROVED_STATS.length > 0 && <StatsSection />}
         <PortalsSection />
         <StepsSection contactUrl={enrol} />
         <EnrolBand contactUrl={enrol} />
         <HomeLiveNow />
-        <section className="home-two-soon">
-          <SoonSection id="voices" title={t('home.voices.title')} text={t('home.voices.soon')} />
-          <SoonSection id="gallery" title={t('home.gallery.title')} text={t('home.gallery.soon')} />
-        </section>
         <FaqSection />
       </main>
 
@@ -90,7 +98,7 @@ export default function HomePage() {
           <div>
             <strong>{branding.brandName}</strong>
             <p>{t('home.contact.text')}</p>
-            {enrol ? <a className="home-primary" href={enrol} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> {t('home.contact.whatsapp')}</a> : <p className="home-placeholder">{t('home.contact.noChannel')}</p>}
+            {enrol && <a className="home-primary" href={enrol} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> {t('home.contact.whatsapp')}</a>}
             <SocialLinks branding={branding} />
           </div>
           <nav aria-label={t('home.footer.links')}>

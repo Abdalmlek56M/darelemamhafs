@@ -20,10 +20,11 @@
 .home-hero::before {
   content: "";
   position: absolute;
-  inset-inline: 0;
+  inset-inline: 12%;
   top: 0;
-  height: 4px;
-  background: linear-gradient(90deg, var(--accent), var(--accent-2), var(--accent));
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--accent-2), transparent);
+  opacity: 0.85;
 }
 .home-verse {
   display: inline-flex;
@@ -48,7 +49,10 @@
 .home-about > .home-section-head p { max-width: 760px; font-size: 15px; line-height: 2; color: var(--muted); }
 .home-cards.is-inner { margin-top: 18px; }
 .home-cards.is-inner .home-section-head h2 { font-size: 18px; }
-.home-feature-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); }
+.home-feature-grid { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+#method .home-feature-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+@media (max-width: 960px) { #method .home-feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { #method .home-feature-grid { grid-template-columns: 1fr; } }
 .home-feature-grid li { position: relative; padding: 22px; border-radius: 20px; border: 1px solid var(--line); background: var(--surface-strong); box-shadow: 0 4px 16px rgba(10, 42, 34, .05); transition: transform .18s ease, border-color .18s ease; }
 .home-feature-grid li:hover { transform: translateY(-2px); border-color: color-mix(in srgb, var(--accent-2) 42%, var(--line)); }
 .home-feature-grid li > span { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 12px; border-radius: 14px; color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
