@@ -95,7 +95,7 @@
 /* Phones: bottom sheet. The FAB is a round button above the app's bottom navigation when there is one. */
 @media (max-width: 760px) {
   .assistant-fab span { display: none; }
-  .assistant-fab { width: 56px; height: 56px; padding: 0; justify-content: center; border-radius: 50%; inset-inline-start: 16px; bottom: calc(16px + var(--safe-bottom, 0px)); }
+  .assistant-fab { width: 50px; height: 50px; padding: 0; justify-content: center; border-radius: 50%; inset-inline-start: auto; inset-inline-end: 14px; bottom: calc(14px + var(--safe-bottom, 0px)); }
   .assistant-fab[data-nav] { bottom: calc(76px + var(--safe-bottom, 0px)); }
   .assistant-scrim { display: block; position: fixed; inset: 0; z-index: 49; background: rgba(15,23,42,.42); animation: assistant-fade .2s ease both; }
   .assistant-window, .assistant-window.expanded { inset: auto 0 0 0; margin: 0; width: 100%; max-width: none; height: min(88dvh, 100dvh - 24px); max-height: none; border-radius: 22px 22px 0 0; border-width: 1px 0 0; transform-origin: bottom center; animation-name: assistant-sheet; padding-bottom: var(--safe-bottom, 0px); }

@@ -25,6 +25,7 @@ function LiveCard({ room }: { room: HomeLiveRoom }) {
 export default function HomeLiveNow() {
   const { t } = useLocale()
   const { rooms, failed, retry } = useLiveList(liveRoomsApi.home)
+  if (rooms?.length === 0 && !failed) return null
   return (
     <section className="home-live" id="live" aria-labelledby="home-live-title">
       <div className="home-section-head">
