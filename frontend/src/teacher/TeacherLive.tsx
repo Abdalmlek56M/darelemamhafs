@@ -121,7 +121,7 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
             </div>
             {canEarnings && <div className="t-pay-banner compact"><span>الأجر المحتسب</span><strong>{money(amount)}</strong></div>}
             <label className="t-label" htmlFor="finish-note">ملاحظة الإنهاء — وقت إضافي / انتهاء مبكر / تفصيل</label>
-            <textarea id="finish-note" className="t-textarea" rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="مثال: انتظرنا وصول الطالبات، أو استكملنا مراجعة الجزء." />
+            <textarea id="finish-note" className="t-textarea" rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="مثال: انتظرنا وصول الطلاب، أو استكملنا مراجعة الجزء." />
             <div className="t-sheet-actions">
               <button className="t-primary" onClick={() => void confirm()} disabled={busy}>{busy ? 'جارٍ الإنهاء…' : 'تأكيد الإنهاء وتسجيل الطلاب'}</button>
               <button className="t-secondary" onClick={() => setFinishOpen(false)} disabled={busy}>إلغاء</button>

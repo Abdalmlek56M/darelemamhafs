@@ -47,7 +47,7 @@ export default function SupervisorMobileNav<Id extends string>({ items, barOrder
         })}
         <button type="button" onClick={close(onNotifications)}><Bell size={19} /><span>التنبيهات</span>{badge && <em>{badge}</em>}</button>
         <button type="button" onClick={close(onAccount)}><UserRound size={19} /><span>حسابي</span></button>
-        {canTeacherPortal && onTeacher && <button type="button" onClick={close(onTeacher)}><GraduationCap size={19} /><span>بوابة المعلمة</span></button>}
+        {canTeacherPortal && onTeacher && <button type="button" onClick={close(onTeacher)}><GraduationCap size={19} /><span>بوابة المعلمين</span></button>}
         {demo.available && <button type="button" onClick={close(demo.toggle)}><Sparkles size={19} /><span>{demo.on ? 'إيقاف البيانات التجريبية' : 'عرض نموذج بالبيانات'}</span></button>}
       </div>
       <button type="button" className="sup-sheet-logout" onClick={close(onLogout)}><LogOut size={17} /> تسجيل الخروج</button>

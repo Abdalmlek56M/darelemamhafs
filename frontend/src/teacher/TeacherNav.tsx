@@ -28,7 +28,7 @@ export default function TeacherNav({ page, unread, canTeacher, canRequests, acti
     <nav className="teacher-nav">
       <div className="teacher-nav-brand">
         <span className="t-brand-mark"><BookOpen size={22} /></span>
-        <span><strong>بوابة المعلمة</strong><small>دار الإمام حفص</small></span>
+        <span><strong>بوابة المعلمين</strong><small>دار الإمام حفص</small></span>
       </div>
       <div className="teacher-nav-items" style={{ gridTemplateColumns: `repeat(${items.length}, 1fr)` }}>
       {items.map((item) => {

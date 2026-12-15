@@ -19,6 +19,7 @@ import SupervisorMobileNav from './SupervisorMobileNav'
 import SupervisorNotificationsDrawer from './SupervisorNotificationsDrawer'
 import type { TeacherSession } from './teacherTypes'
 import LazyBoundary from '../components/common/LazyBoundary'
+import ThemeToggle from '../components/common/ThemeToggle'
 import { clearDemoState, DEMO_STORAGE_KEY, demoModeAllowed, readDemoMode, storeDemoMode } from './demoMode'
 import './supervisor.css'
 
@@ -176,7 +177,7 @@ export default function SupervisorWorkspace(props: Props) {
           </button>}
           <button onClick={() => setNotificationsOpen(true)}><Bell size={18} /><span>التنبيهات</span>{localUnread > 0 && <em>{localUnread}</em>}</button>
           <button onClick={onAccount}><UserRound size={18} /><span>حسابي</span></button>
-          {canTeacherPortal && onBackToTeacher && <button onClick={onBackToTeacher}><GraduationCap size={18} /><span>بوابة المعلمة</span></button>}
+          {canTeacherPortal && onBackToTeacher && <button onClick={onBackToTeacher}><GraduationCap size={18} /><span>بوابة المعلمين</span></button>}
         </div>
         <div className="sup-side-foot">
           <div className="sup-user"><span>{session.displayName.slice(0, 1)}</span><div><strong>{session.displayName}</strong><small>@{session.username}</small></div></div>
@@ -191,6 +192,7 @@ export default function SupervisorWorkspace(props: Props) {
           <div className="sup-top-actions">
             {demo && <button className="sup-demo-chip" onClick={toggleDemo}><Sparkles size={13} /> بيانات تجريبية</button>}
             <TourLauncher tour={supervisorTour} userId={session.id} auto />
+            <ThemeToggle className="sup-icon-button" />
             <button className="sup-icon-button" data-tour="supervisor.topbar.notifications" onClick={() => setNotificationsOpen(true)} aria-label="التنبيهات"><Bell size={18} />{localUnread > 0 && <em>{localUnread}</em>}</button>
             <button className="sup-avatar" onClick={onAccount} aria-label="حسابي">{session.displayName.slice(0, 1)}</button>
           </div>

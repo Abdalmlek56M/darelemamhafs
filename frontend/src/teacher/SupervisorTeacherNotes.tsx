@@ -18,7 +18,7 @@ export default function SupervisorTeacherNotes({ demo }: Props) {
   const fetchNotes = useCallback(async (page: number, pageSize: number) => {
     if (demo) {
       const rows = filter === 'all' ? demoTeacherNotes : demoTeacherNotes.filter((item) => item.kind === filter)
-      setBanner('يُرجى كتابة ملاحظة واضحة لكل طالبة قبل إنهاء الحصة. هذه رسالة تجريبية يتحكم بها مدير الدار من الإعدادات.')
+      setBanner('يُرجى كتابة ملاحظة واضحة لكل طالب/ة قبل إنهاء الحصة. هذه رسالة تجريبية يتحكم بها مدير الدار من الإعدادات.')
       return { items: rows, meta: defaultMeta(rows.length, 1, pageSize) }
     }
     const response = await teacherApi.supervisorTeacherNotesPage({ kind: filter, page, pageSize })
@@ -31,7 +31,7 @@ export default function SupervisorTeacherNotes({ demo }: Props) {
   return (
     <div className="sup-page">
       <div className="sup-page-head">
-        <div><span className="sup-eyebrow">متابعة تعليمية</span><h1>ملاحظات المعلمات</h1><p>ملاحظات الحصص وملاحظات الطالبات التي كتبتها المعلمات أثناء الحضور.</p></div>
+        <div><span className="sup-eyebrow">متابعة تعليمية</span><h1>ملاحظات المعلمين</h1><p>ملاحظات الحصص وملاحظات الطلاب التي كتبها المعلمون أثناء الحضور.</p></div>
         <button className="sup-icon-button" onClick={notesPage.reload} disabled={notesPage.loading} aria-label="تحديث"><RefreshCw size={18} /></button>
       </div>
 
@@ -40,25 +40,25 @@ export default function SupervisorTeacherNotes({ demo }: Props) {
       <div className="sup-segment">
         {(['all', 'session', 'student'] as const).map((value) => (
           <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>
-            {value === 'all' ? 'الكل' : value === 'session' ? 'ملاحظات الحصص' : 'ملاحظات الطالبات'}
+            {value === 'all' ? 'الكل' : value === 'session' ? 'ملاحظات الحصص' : 'ملاحظات الطلاب'}
           </button>
         ))}
       </div>
 
       {notesPage.error && <div className="t-error-card"><p>{notesPage.error}</p><button className="t-secondary" onClick={notesPage.reload}>إعادة المحاولة</button></div>}
       {notesPage.loading && notes.length === 0 && <div className="t-empty">جارٍ تحميل الملاحظات…</div>}
-      {!notesPage.loading && notes.length === 0 && <div className="t-empty">لا توجد ملاحظات معلمات في هذا التصنيف.</div>}
+      {!notesPage.loading && notes.length === 0 && <div className="t-empty">لا توجد ملاحظات معلمين في هذا التصنيف.</div>}
 
       <div className="sup-table-wrap">
         <table className="sup-table">
-          <thead><tr><th>التاريخ</th><th>المعلمة</th><th>الحلقة</th><th>النوع</th><th>الطالبة</th><th>الملاحظة</th></tr></thead>
+          <thead><tr><th>التاريخ</th><th>المعلم/ة</th><th>الحلقة</th><th>النوع</th><th>الطالب/ة</th><th>الملاحظة</th></tr></thead>
           <tbody>
             {notes.map((item) => (
               <tr key={item.id}>
                 <td>{dateLabel(item.date)}</td>
                 <td>{item.teacherName}</td>
                 <td>{item.circleName}</td>
-                <td><span className="t-badge t-badge-muted"><MessageSquareText size={11} /> {item.kind === 'session' ? 'حصة' : 'طالبة'}</span></td>
+                <td><span className="t-badge t-badge-muted"><MessageSquareText size={11} /> {item.kind === 'session' ? 'حصة' : 'طالب/ة'}</span></td>
                 <td>{item.studentName ?? '—'}</td>
                 <td className="sup-note-cell">{item.note}</td>
               </tr>
@@ -73,7 +73,7 @@ export default function SupervisorTeacherNotes({ demo }: Props) {
             <span className="sup-kpi-icon"><MessageSquareText size={16} /></span>
             <div className="sup-row-copy">
               <strong>{item.teacherName} · {item.circleName}</strong>
-              <small>{dateLabel(item.date)} · {item.kind === 'session' ? 'ملاحظة حصة' : `ملاحظة الطالبة ${item.studentName ?? ''}`}</small>
+              <small>{dateLabel(item.date)} · {item.kind === 'session' ? 'ملاحظة حصة' : `ملاحظة ${item.studentName ?? ''}`}</small>
               <small>{item.note}</small>
             </div>
           </article>

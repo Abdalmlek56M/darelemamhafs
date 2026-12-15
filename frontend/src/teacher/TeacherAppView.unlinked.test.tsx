@@ -23,7 +23,7 @@ describe('TeacherAppView unlinked teacher guard (F2)', () => {
     } as unknown as ReturnType<typeof useTeacherAppState>
 
     render(<TeacherAppView {...props} />)
-    expect(screen.getByRole('alert').textContent).toContain('الحساب غير مرتبط بمعلمة')
+    expect(screen.getByRole('alert').textContent).toContain('الحساب غير مرتبط بملف معلم')
     expect(screen.queryByText('مستحق الشهر')).toBeNull()
     expect(screen.queryByText('حلقات اليوم')).toBeNull()
   })

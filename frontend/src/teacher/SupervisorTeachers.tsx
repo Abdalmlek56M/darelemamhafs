@@ -50,17 +50,17 @@ export default function SupervisorTeachers({ canNote, demo = false, onOpenCircle
     <div className="t-page t-page-embedded">
       <form className="t-search" onSubmit={submit} role="search">
         <Search size={16} />
-        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم المعلمة أو الهاتف" aria-label="بحث المعلمات" />
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم المعلم أو الهاتف" aria-label="بحث المعلمين" />
         <button className="t-text-button" type="submit">بحث</button>
       </form>
 
       {teachersPage.error && <div className="t-error-card"><p>{teachersPage.error}</p><button className="t-secondary" onClick={teachersPage.reload}>إعادة المحاولة</button></div>}
-      {teachersPage.loading && teachers.length === 0 && <div className="t-empty">جارٍ تحميل المعلمات…</div>}
-      {!teachersPage.loading && !teachersPage.error && teachers.length === 0 && <div className="t-empty">لا توجد معلمات في نطاقك.</div>}
+      {teachersPage.loading && teachers.length === 0 && <div className="t-empty">جارٍ تحميل المعلمين…</div>}
+      {!teachersPage.loading && !teachersPage.error && teachers.length === 0 && <div className="t-empty">لا يوجد معلمون في نطاقك.</div>}
 
       <div className="sup-table-wrap">
         <table className="sup-table">
-          <thead><tr><th>المعلمة</th><th>الهاتف</th><th>الحلقات</th><th>الطالبات</th><th>حضور الشهر</th><th>غياب الشهر</th><th>الحالة</th></tr></thead>
+          <thead><tr><th>المعلم/ة</th><th>الهاتف</th><th>الحلقات</th><th>الطلاب</th><th>حضور الشهر</th><th>غياب الشهر</th><th>الحالة</th></tr></thead>
           <tbody>
             {teachers.map((teacher) => (
               <tr key={teacher.id} onClick={() => setSelected(teacher)} tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && setSelected(teacher)}>
@@ -83,7 +83,7 @@ export default function SupervisorTeachers({ canNote, demo = false, onOpenCircle
             <span className="sup-person-avatar"><UserRound size={16} /></span>
             <div className="sup-row-copy">
               <strong>{teacher.fullName}</strong>
-              <small>{teacher.circleCount} حلقة · {teacher.studentCount} طالبة</small>
+              <small>{teacher.circleCount} حلقة · {teacher.studentCount} طالب/ة</small>
               <small className="sup-phone">{teacher.presentThisMonth} حضور هذا الشهر · {teacher.missedThisMonth} غياب</small>
             </div>
             <span className={statusTone(teacher.status)}>{statusLabel(teacher.status)}</span>
@@ -97,10 +97,10 @@ export default function SupervisorTeachers({ canNote, demo = false, onOpenCircle
         total={teachersPage.meta.total}
         onPageChange={teachersPage.setPage}
         buttonClassName="t-secondary"
-        label="معلمة"
+        label="معلم/ة"
       />
 
-      <p className="t-footnote">تظهر المعلمات المرتبطات بالحلقات المسندة إليك.</p>
+      <p className="t-footnote">يظهر المعلمون المرتبطون بالحلقات المسندة إليك.</p>
     </div>
   )
 }
@@ -120,7 +120,7 @@ function TeacherDetail({ teacher, canNote, demo, onOpenCircle, canCommunicate, o
     try {
       setDetail(await teacherApi.supervisorTeacher(teacher.id))
     } catch (err) {
-      setError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل ملف المعلمة.')
+      setError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل ملف المعلم.')
     } finally {
       setLoading(false)
     }
@@ -148,7 +148,7 @@ function TeacherDetail({ teacher, canNote, demo, onOpenCircle, canCommunicate, o
     <div className="t-page t-page-embedded">
       <header className="t-subheader">
         <button className="t-icon-button" aria-label="رجوع" onClick={onBack}><ArrowRight size={20} /></button>
-        <div><span className="t-eyebrow">ملف المعلمة</span><h1>{teacher.fullName}</h1></div>
+        <div><span className="t-eyebrow">ملف المعلم/ة</span><h1>{teacher.fullName}</h1></div>
       </header>
 
       {loading && !detail && <div className="t-empty">جارٍ تحميل الملف…</div>}
@@ -179,7 +179,7 @@ function TeacherDetail({ teacher, canNote, demo, onOpenCircle, canCommunicate, o
             {detail.circles.length === 0 && <div className="t-empty">لا توجد حلقات مسندة.</div>}
             {detail.circles.map((circle) => (
               <div className="t-row" key={circle.id}>
-                <div className="t-row-copy"><button className="sup-link" onClick={() => onOpenCircle?.(circle.id)}>{circle.name}</button><small>{circle.studentCount} طالبة</small></div>
+                <div className="t-row-copy"><button className="sup-link" onClick={() => onOpenCircle?.(circle.id)}>{circle.name}</button><small>{circle.studentCount} طالب/ة</small></div>
                 <span className={statusTone(circle.isActive ? 'active' : 'inactive')}>{circle.isActive ? 'نشطة' : 'غير نشطة'}</span>
               </div>
             ))}
@@ -218,7 +218,7 @@ function TeacherDetail({ teacher, canNote, demo, onOpenCircle, canCommunicate, o
           {canNote && !demo && (
             <form className="t-note-form" onSubmit={addNote}>
               <label className="t-label" htmlFor="teacher-note">إضافة ملاحظة</label>
-              <textarea id="teacher-note" className="t-textarea" rows={3} maxLength={4000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="ملاحظة متابعة للمعلمة…" />
+              <textarea id="teacher-note" className="t-textarea" rows={3} maxLength={4000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="ملاحظة متابعة للمعلم/ة…" />
               {noteError && <p className="t-error">{noteError}</p>}
               <button className="t-primary" type="submit" disabled={saving}><Plus size={16} /> {saving ? 'جارٍ الحفظ…' : 'حفظ الملاحظة'}</button>
             </form>

@@ -2,6 +2,7 @@ import { Bell, CalendarDays, ClipboardList, History, LogOut, Play, Users, Wallet
 import type { EarningsResponse, Slot, TodayResponse } from './teacherTypes'
 import TourLauncher from '../tour/TourLauncher'
 import { teacherTour } from '../tour/data/teacher'
+import ThemeToggle from '../components/common/ThemeToggle'
 import { formatTime12 } from '../lib/dates'
 import { localDate, money, timeRange } from './teacherFormat'
 import { dayProgress } from './dayProgress'
@@ -84,7 +85,11 @@ export default function TeacherHome({
         </div>
         <div className="t-header-actions">
           <TourLauncher tour={teacherTour} userId={tourUserId} auto />
-          <button className="t-icon-button" aria-label="التنبيهات" onClick={onNotifications}><Bell size={20} /></button>
+          <ThemeToggle className="t-icon-button" />
+          <button className="t-icon-button" aria-label="التنبيهات" onClick={onNotifications}>
+            <Bell size={19} />
+            {unread > 0 && <em>{unread > 99 ? '99+' : unread}</em>}
+          </button>
           <button className="t-icon-button" aria-label="تسجيل الخروج" onClick={onLogout}><LogOut size={18} /></button>
         </div>
       </header>
@@ -92,93 +97,99 @@ export default function TeacherHome({
       <LiveRoomsPanel />
 
       <div className="t-home-grid">
-      {progress.total > 0 && (
-        <section className="t-progress" aria-label="تقدم اليوم" data-tour="teacher.home.progress">
-          <div className="t-progress-head"><strong>تقدّم اليوم</strong><span>{progress.done} من {progress.total} مكتملة</span></div>
-          <div className="t-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label="نسبة الحلقات المكتملة"><i style={{ width: progress.percent + '%' }} /></div>
-          <div className="t-chip-row">
-            {progress.running > 0 && <span className="t-chip">{progress.running} جارية</span>}
-            {progress.awaiting > 0 && <span className="t-chip t-chip-warn">{progress.awaiting} بانتظار الحضور</span>}
-            {progress.remaining > 0 && <span className="t-chip">{progress.remaining} لسه</span>}
-          </div>
-        </section>
-      )}
-      {slots.length === 0 && <div className="t-empty">لا توجد حلقات مجدولة اليوم.</div>}
-      {slots.length > 0 && !current && <div className="t-empty">انتهت حلقات اليوم.</div>}
-
-      {current && (
-        <article className="t-live-card" data-tour="teacher.home.current">
-          <div className="t-live-head"><SlotStatus slot={current} /></div>
-          <h2>{current.circleName}</h2>
-          <p className="t-muted">{timeRange(current.startsAt, current.endsAt)} · {current.studentCount} طالب/ة</p>
-          <div className="t-chip-row">
-            {current.lateMinutes > 0 && <span className="t-chip t-chip-warn">بدأت متأخرة {current.lateMinutes} د</span>}
-            {current.overtimeMinutes > 0 && <span className="t-chip t-chip-warn">الوقت + {current.overtimeMinutes} د</span>}
-            {current.undertimeMinutes > 0 && <span className="t-chip">انتهت قبل الموعد {current.undertimeMinutes} د</span>}
-          </div>
-          <SlotAction slot={current} onStart={onStart} onOpenLive={onOpenLive} onOpenRoster={onOpenRoster} />
-        </article>
-      )}
-
-      <div className="t-stat-grid" style={{ gridTemplateColumns: canEarnings ? undefined : '1fr' }}>
-        {canEarnings && (
-          <div className="t-stat">
-            <Wallet size={18} />
-            <span>مستحق الشهر</span>
-            <strong>{money(earnings?.totals.payable)}</strong>
-            <small>{earnings?.totals.sessions ?? 0} حلقة · {earnings?.totals.minutes ?? 0} دقيقة</small>
-          </div>
-        )}
-        <div className="t-stat">
-          <CalendarDays size={18} />
-          <span>حلقات اليوم</span>
-          <strong>{slots.length}</strong>
-          <small>{slots.filter((slot) => slot.sessionStatus === 'completed').length} مكتملة</small>
-        </div>
-      </div>
-
-      {canSubscriptions && (
-        <button className="t-link-card" onClick={onSubscriptions}>
-          <span><Wallet size={18} /> اشتراكات طلابي</span>
-          <small>حالة السداد والمتبقي — بدون تفاصيل مالية إدارية.</small>
-        </button>
-      )}
-
-      <div className="t-section-title t-home-quick-title"><strong>تقويمك وسجلك</strong></div>
-      <div className="t-quick-grid">
-        <button onClick={onCalendar}><CalendarDays size={17} /><strong>تقويم الأسبوع</strong><small>حلقات الأيام القادمة</small></button>
-        <button onClick={onHistory}><History size={17} /><strong>سجلي</strong><small>الحصص والدخول السابق</small></button>
-        {onRequests && <button onClick={onRequests}><ClipboardList size={17} /><strong>طلباتي</strong><small>إجازة أو تعديل وقت</small></button>}
-      </div>
-
-      {rest.length > 0 && (
-        <>
-          <div className="t-section-title t-home-rest-title"><strong>{restTitle}</strong><span>{sessionsLabel(rest.length)}</span></div>
-          <div className="t-list t-home-rest-list">
-            {rest.map((slot) => (
-              <div className="t-row" key={slot.id}>
-                <span className={`t-dot ${slot.sessionStatus === 'in_progress' ? 'is-live' : ''}`} />
-                <div className="t-row-copy">
-                  <strong>{slot.circleName}</strong>
-                  <small>{timeRange(slot.startsAt, slot.endsAt)} · {slot.studentCount} طالب/ة</small>
-                </div>
-                {slot.sessionId && slot.sessionStatus === 'in_progress'
-                  ? <button className="t-text-button" onClick={() => onOpenLive(slot.sessionId!)}>فتح</button>
-                  : slot.sessionId && slot.sessionStatus === 'awaiting_attendance'
-                    ? <button className="t-text-button" onClick={() => onOpenRoster(slot.sessionId!)}>إكمال</button>
-                    : !slot.sessionId && slot.sessionStatus !== 'completed' && slot.canStart
-                      ? <button className="t-text-button" onClick={() => onStart(slot)}>بدء</button>
-                      : !slot.sessionId && slot.sessionStatus !== 'completed'
-                        ? <span className="t-badge t-badge-muted">تبدأ {formatTime12(slot.startsAt)}</span>
-                        : <SlotStatus slot={slot} />}
+        <div className="t-home-primary">
+          {progress.total > 0 && (
+            <section className="t-progress" aria-label="تقدم اليوم" data-tour="teacher.home.progress">
+              <div className="t-progress-head"><strong>تقدّم اليوم</strong><span>{progress.done} من {progress.total} مكتملة</span></div>
+              <div className="t-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progress.percent} aria-label="نسبة الحلقات المكتملة"><i style={{ width: progress.percent + '%' }} /></div>
+              <div className="t-chip-row">
+                {progress.running > 0 && <span className="t-chip t-chip-ok">{progress.running} جارية</span>}
+                {progress.awaiting > 0 && <span className="t-chip t-chip-warn">{progress.awaiting} بانتظار الحضور</span>}
+                {progress.remaining > 0 && <span className="t-chip">{progress.remaining} متبقية</span>}
               </div>
-            ))}
-          </div>
-        </>
-      )}
+            </section>
+          )}
+          {slots.length === 0 && <div className="t-empty">لا توجد حلقات مجدولة اليوم.</div>}
+          {slots.length > 0 && !current && <div className="t-empty">انتهت حلقات اليوم بحمد الله.</div>}
 
-      <p className="t-footnote">كل الأوقات بتوقيت القاهرة.</p>
-      <button className="t-secondary t-full" onClick={onRefresh} disabled={loading}>{loading ? 'جارٍ التحديث…' : 'تحديث'}</button>
+          {current && (
+            <article className="t-live-card" data-tour="teacher.home.current">
+              <div className="t-live-head"><SlotStatus slot={current} /></div>
+              <h2>{current.circleName}</h2>
+              <p className="t-muted">{timeRange(current.startsAt, current.endsAt)} · {current.studentCount} طالب/ة</p>
+              <div className="t-chip-row">
+                {current.lateMinutes > 0 && <span className="t-chip t-chip-warn">بدأت متأخرة {current.lateMinutes} د</span>}
+                {current.overtimeMinutes > 0 && <span className="t-chip t-chip-warn">الوقت + {current.overtimeMinutes} د</span>}
+                {current.undertimeMinutes > 0 && <span className="t-chip">انتهت قبل الموعد {current.undertimeMinutes} د</span>}
+              </div>
+              <SlotAction slot={current} onStart={onStart} onOpenLive={onOpenLive} onOpenRoster={onOpenRoster} />
+            </article>
+          )}
+
+          {rest.length > 0 && (
+            <>
+              <div className="t-section-title t-home-rest-title"><strong>{restTitle}</strong><span>{sessionsLabel(rest.length)}</span></div>
+              <div className="t-list t-home-rest-list">
+                {rest.map((slot) => (
+                  <div className="t-row" key={slot.id}>
+                    <span className={`t-dot ${slot.sessionStatus === 'in_progress' ? 'is-live' : ''}`} />
+                    <div className="t-row-copy">
+                      <strong>{slot.circleName}</strong>
+                      <small>{timeRange(slot.startsAt, slot.endsAt)} · {slot.studentCount} طالب/ة</small>
+                    </div>
+                    {slot.sessionId && slot.sessionStatus === 'in_progress'
+                      ? <button className="t-text-button" onClick={() => onOpenLive(slot.sessionId!)}>فتح</button>
+                      : slot.sessionId && slot.sessionStatus === 'awaiting_attendance'
+                        ? <button className="t-text-button" onClick={() => onOpenRoster(slot.sessionId!)}>إكمال</button>
+                        : !slot.sessionId && slot.sessionStatus !== 'completed' && slot.canStart
+                          ? <button className="t-text-button" onClick={() => onStart(slot)}>بدء</button>
+                          : !slot.sessionId && slot.sessionStatus !== 'completed'
+                            ? <span className="t-badge t-badge-muted">تبدأ {formatTime12(slot.startsAt)}</span>
+                            : <SlotStatus slot={slot} />}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        <aside className="t-home-rail">
+          <div className="t-stat-grid" style={{ gridTemplateColumns: canEarnings ? undefined : '1fr' }}>
+            {canEarnings && (
+              <div className="t-stat">
+                <Wallet size={19} />
+                <span>مستحق الشهر</span>
+                <strong>{money(earnings?.totals.payable)}</strong>
+                <small>{earnings?.totals.sessions ?? 0} حلقة · {earnings?.totals.minutes ?? 0} دقيقة</small>
+              </div>
+            )}
+            <div className="t-stat">
+              <CalendarDays size={19} />
+              <span>حلقات اليوم</span>
+              <strong>{slots.length}</strong>
+              <small>{slots.filter((slot) => slot.sessionStatus === 'completed').length} مكتملة</small>
+            </div>
+          </div>
+
+          {canSubscriptions && (
+            <button className="t-link-card" onClick={onSubscriptions}>
+              <span><Wallet size={18} /> اشتراكات طلابي</span>
+              <small>حالة السداد والمتبقي — بدون تفاصيل مالية إدارية.</small>
+            </button>
+          )}
+
+          <div className="t-section-title t-home-quick-title"><strong>تقويمك وسجلك</strong></div>
+          <div className="t-quick-grid">
+            <button onClick={onCalendar}><CalendarDays size={18} /><strong>تقويم الأسبوع</strong><small>حلقات الأيام القادمة</small></button>
+            <button onClick={onHistory}><History size={18} /><strong>سجلي</strong><small>الحصص والدخول السابق</small></button>
+            {onRequests && <button onClick={onRequests}><ClipboardList size={18} /><strong>طلباتي</strong><small>إجازة أو تعديل وقت</small></button>}
+          </div>
+        </aside>
+
+        <div className="t-home-foot">
+          <p className="t-footnote">كل الأوقات بتوقيت القاهرة.</p>
+          <button className="t-secondary t-full" onClick={onRefresh} disabled={loading}>{loading ? 'جارٍ التحديث…' : 'تحديث'}</button>
+        </div>
       </div>
     </div>
   )

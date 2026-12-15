@@ -125,7 +125,7 @@ function StudentDetail({ student, canNote, demo, onOpenCircle, canCommunicate, o
     try {
       setDetail(await teacherApi.supervisorStudent(student.id))
     } catch (err) {
-      setError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل ملف الطالبة.')
+      setError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل ملف الطالب.')
     } finally {
       setLoading(false)
     }

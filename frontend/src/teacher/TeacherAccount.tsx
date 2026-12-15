@@ -3,6 +3,7 @@ import { ArrowRight, KeyRound, LogOut, ShieldCheck, UserRound } from 'lucide-rea
 import { teacherApi, TeacherApiError } from './teacherApi'
 import type { TeacherSession } from './teacherTypes'
 import { MIN_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
+import ThemeToggle from '../components/common/ThemeToggle'
 
 type Props = {
   session: TeacherSession
@@ -46,10 +47,11 @@ export default function TeacherAccount({ session, canSelfPassword, onBack, onLog
         <span className="t-avatar"><UserRound size={20} /></span>
         <div><strong>{session.displayName}</strong><small>@{session.username}</small></div>
         <span className="t-badge t-badge-ok"><ShieldCheck size={12} /> {session.permissionCodes.length} صلاحية</span>
+        <ThemeToggle className="t-icon-button" />
       </div>
 
       {!canSelfPassword && !changed && (
-        <p className="t-hint">تغيير كلمة المرور متاح من الإدارة فقط. لو محتاجة تغييرها، اطلبي من المدير إعادة تعيينها أو فتح صلاحية تغيير كلمة المرور.</p>
+        <p className="t-hint">تغيير كلمة المرور متاح من الإدارة فقط. إذا احتجت لتغييرها، اطلب من المدير إعادة تعيينها أو تفعيل صلاحية تغيير كلمة المرور.</p>
       )}
 
       {canSelfPassword && !changed && (
@@ -69,7 +71,7 @@ export default function TeacherAccount({ session, canSelfPassword, onBack, onLog
       {changed && (
         <div className="t-account-card column">
           <strong>تم تغيير كلمة المرور</strong>
-          <p className="t-muted">لأمان الحساب تم إنهاء الجلسة الحالية. سجّلي الدخول بكلمة المرور الجديدة.</p>
+          <p className="t-muted">لأمان الحساب تم إنهاء الجلسة الحالية. سجّل الدخول بكلمة المرور الجديدة.</p>
           <button className="t-primary" onClick={onLogout}>العودة لتسجيل الدخول</button>
         </div>
       )}

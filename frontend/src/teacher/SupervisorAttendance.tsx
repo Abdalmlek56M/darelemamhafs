@@ -50,8 +50,8 @@ export default function SupervisorAttendance({ demo = false, onOpenTeacher, onOp
       <div className="sup-toolbar">
         <label className="sup-date"><CalendarDays size={16} /><input type="date" value={date} max={todayCairo()} onChange={(event) => setDate(event.target.value || todayCairo())} aria-label="تاريخ الحضور" /></label>
         <div className="sup-segment">
-          <button className={tab === 'teachers' ? 'active' : ''} onClick={() => setTab('teachers')}>المعلمات ({teachersPage.meta.total})</button>
-          <button className={tab === 'students' ? 'active' : ''} onClick={() => setTab('students')}>الطالبات ({studentsPage.meta.total})</button>
+          <button className={tab === 'teachers' ? 'active' : ''} onClick={() => setTab('teachers')}>المعلمون ({teachersPage.meta.total})</button>
+          <button className={tab === 'students' ? 'active' : ''} onClick={() => setTab('students')}>الطلاب ({studentsPage.meta.total})</button>
         </div>
       </div>
 
@@ -60,14 +60,14 @@ export default function SupervisorAttendance({ demo = false, onOpenTeacher, onOp
       {tab === 'teachers' && (
         <>
           <div className="sup-kpi-grid sup-kpi-grid-three">
-            <div className="sup-kpi"><span className="sup-kpi-icon"><Users size={18} /></span><span>حاضرات</span><strong>{teacherPresent}</strong><small>من {teachers.length} في الصفحة</small></div>
-            <div className="sup-kpi"><span className="sup-kpi-icon is-warn"><Users size={18} /></span><span>لم تسجل</span><strong>{teacherMissing}</strong><small>تحتاج متابعة</small></div>
+            <div className="sup-kpi"><span className="sup-kpi-icon"><Users size={18} /></span><span>حضور</span><strong>{teacherPresent}</strong><small>من {teachers.length} في الصفحة</small></div>
+            <div className="sup-kpi"><span className="sup-kpi-icon is-warn"><Users size={18} /></span><span>لم يُسجَّل</span><strong>{teacherMissing}</strong><small>تحتاج متابعة</small></div>
             <div className="sup-kpi"><span className="sup-kpi-icon"><CalendarDays size={18} /></span><span>إجمالي الحصص</span><strong>{teachersPage.meta.total}</strong><small>{dateLabel(date)}</small></div>
           </div>
-          {loading && teachers.length === 0 && <div className="t-empty">جارٍ تحميل حضور المعلمات…</div>}
+          {loading && teachers.length === 0 && <div className="t-empty">جارٍ تحميل حضور المعلمين…</div>}
           <div className="sup-table-wrap">
             <table className="sup-table">
-              <thead><tr><th>المعلمة</th><th>الحلقة</th><th>الوقت</th><th>المدة</th><th>الحالة</th><th>الملاحظة</th></tr></thead>
+              <thead><tr><th>المعلم/ة</th><th>الحلقة</th><th>الوقت</th><th>المدة</th><th>الحالة</th><th>الملاحظة</th></tr></thead>
               <tbody>
                 {teachers.map((row) => (
                   <tr key={row.scheduleSlotId}>
@@ -104,14 +104,14 @@ export default function SupervisorAttendance({ demo = false, onOpenTeacher, onOp
       {tab === 'students' && (
         <>
           <div className="sup-kpi-grid sup-kpi-grid-three">
-            <div className="sup-kpi"><span className="sup-kpi-icon"><Users size={18} /></span><span>حاضرات</span><strong>{studentPresent}</strong><small>من {students.length} في الصفحة</small></div>
-            <div className="sup-kpi"><span className="sup-kpi-icon is-warn"><Users size={18} /></span><span>غائبات</span><strong>{studentAbsent}</strong><small>بدون عذر</small></div>
+            <div className="sup-kpi"><span className="sup-kpi-icon"><Users size={18} /></span><span>حضور</span><strong>{studentPresent}</strong><small>من {students.length} في الصفحة</small></div>
+            <div className="sup-kpi"><span className="sup-kpi-icon is-warn"><Users size={18} /></span><span>غياب</span><strong>{studentAbsent}</strong><small>بدون عذر</small></div>
             <div className="sup-kpi"><span className="sup-kpi-icon"><CalendarDays size={18} /></span><span>بعذر</span><strong>{studentExcused}</strong><small>{dateLabel(date)}</small></div>
           </div>
-          {loading && students.length === 0 && <div className="t-empty">جارٍ تحميل حضور الطالبات…</div>}
+          {loading && students.length === 0 && <div className="t-empty">جارٍ تحميل حضور الطلاب…</div>}
           <div className="sup-table-wrap">
             <table className="sup-table">
-              <thead><tr><th>الطالبة</th><th>الكود</th><th>الحلقة</th><th>الوقت</th><th>الحالة</th><th>الملاحظة</th></tr></thead>
+              <thead><tr><th>الطالب/ة</th><th>الكود</th><th>الحلقة</th><th>الوقت</th><th>الحالة</th><th>الملاحظة</th></tr></thead>
               <tbody>
                 {students.map((row) => (
                   <tr key={row.attendanceId}>
@@ -140,7 +140,7 @@ export default function SupervisorAttendance({ demo = false, onOpenTeacher, onOp
             total={studentsPage.meta.total}
             onPageChange={studentsPage.setPage}
             buttonClassName="t-secondary"
-            label="طالبة"
+            label="طالب/ة"
           />
         </>
       )}

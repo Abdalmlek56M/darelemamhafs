@@ -49,7 +49,7 @@ export default function SupervisorCircles({ demo = false, onOpenTeacher, focusId
     <div className="t-page t-page-embedded">
       <form className="t-search" onSubmit={submit} role="search">
         <Search size={16} />
-        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم الحلقة أو المعلمة" aria-label="بحث الحلقات" />
+        <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="ابحث باسم الحلقة أو المعلم" aria-label="بحث الحلقات" />
         <button className="t-text-button" type="submit">بحث</button>
       </form>
 
@@ -59,7 +59,7 @@ export default function SupervisorCircles({ demo = false, onOpenTeacher, focusId
 
       <div className="sup-table-wrap">
         <table className="sup-table">
-          <thead><tr><th>الحلقة</th><th>المعلمة</th><th>الطالبات</th><th>المواعيد</th><th>البداية</th><th>الحالة</th></tr></thead>
+          <thead><tr><th>الحلقة</th><th>المعلم/ة</th><th>الطلاب</th><th>المواعيد</th><th>البداية</th><th>الحالة</th></tr></thead>
           <tbody>
             {circles.map((circle) => (
               <tr key={circle.id} onClick={() => setSelected(circle)} tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && setSelected(circle)}>
@@ -81,7 +81,7 @@ export default function SupervisorCircles({ demo = false, onOpenTeacher, focusId
             <span className="sup-person-avatar"><BookOpen size={16} /></span>
             <div className="sup-row-copy">
               <strong>{circle.name}</strong>
-              <small>{circle.teacherName ?? 'بدون معلمة'} · {circle.studentCount} طالبة</small>
+              <small>{circle.teacherName ?? 'بدون معلم'} · {circle.studentCount} طالب/ة</small>
               <small className="sup-phone">{circle.schedule.slice(0, 3).map((slot) => `${dayNames[slot.dayOfWeek]} ${formatTime12(slot.startsAt)}`).join(' · ') || 'بدون مواعيد'}</small>
             </div>
             <span className={statusTone(circle.isActive ? 'active' : 'inactive')}>{circle.isActive ? 'نشطة' : 'غير نشطة'}</span>
@@ -98,7 +98,7 @@ export default function SupervisorCircles({ demo = false, onOpenTeacher, focusId
         label="حلقة"
       />
 
-      <p className="t-footnote">تظهر الحلقات التي تشرفين عليها فقط. المبالغ تظهر بصلاحية المالية.</p>
+      <p className="t-footnote">تظهر الحلقات التي تشرف عليها فقط. المبالغ تظهر بصلاحية المالية.</p>
     </div>
   )
 }
@@ -144,12 +144,12 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
       const existing = new Set((detail?.roster ?? []).map((row) => row.id))
       setAvailable(data.students.filter((student) => !existing.has(student.id)))
     } catch (err) {
-      setAddError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل الطالبات المتاحات.')
+      setAddError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل الطلاب المتاحين.')
     }
   }
 
   const addStudents = async () => {
-    if (selectedIds.length === 0) { setAddError('اختر طالبة واحدة على الأقل.'); return }
+    if (selectedIds.length === 0) { setAddError('اختر طالبًا واحدًا على الأقل.'); return }
     if (demo) { setAddError('الإضافة غير متاحة في وضع الديمو.'); return }
     setAddBusy(true)
     setAddError(null)
@@ -158,7 +158,7 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
       setAddOpen(false)
       await load()
     } catch (err) {
-      setAddError(err instanceof TeacherApiError ? err.message : 'تعذر إضافة الطالبات.')
+      setAddError(err instanceof TeacherApiError ? err.message : 'تعذر إضافة الطلاب.')
     } finally {
       setAddBusy(false)
     }
@@ -184,12 +184,12 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
           <div className="t-supervisor-card">
             <div className="t-supervisor-total">
               <Users size={16} />
-              <span>الطالبات</span>
+              <span>الطلاب</span>
               <strong>{detail.studentCount}</strong>
               <span className={statusTone(detail.circle.isActive ? 'active' : 'inactive')}>{detail.circle.isActive ? 'نشطة' : 'غير نشطة'}</span>
             </div>
             <div className="t-mini-grid">
-              <div><span>المعلمة</span><strong>{detail.circle.teacherId && detail.circle.teacherName ? <button className="sup-link" onClick={() => onOpenTeacher?.(detail.circle.teacherId!)}>{detail.circle.teacherName}</button> : '—'}</strong></div>
+              <div><span>المعلم/ة</span><strong>{detail.circle.teacherId && detail.circle.teacherName ? <button className="sup-link" onClick={() => onOpenTeacher?.(detail.circle.teacherId!)}>{detail.circle.teacherName}</button> : '—'}</strong></div>
               <div><span>بداية الحلقة</span><strong>{dateLabel(detail.circle.startsOn)}</strong></div>
               <div><span>المواعيد</span><strong>{detail.schedule.length}</strong></div>
               <div><span>آخر حصة</span><strong>{detail.sessions[0] ? dateLabel(detail.sessions[0].date) : '—'}</strong></div>
@@ -204,9 +204,9 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
             ))}
           </div>
 
-          <div className="t-section-title"><strong>الطالبات</strong><span>{detail.roster.length}</span>{canAddStudents && <button type="button" className="t-secondary" onClick={() => void openAdd()}><Plus size={14} /> إضافة طالبات</button>}</div>
+          <div className="t-section-title"><strong>الطلاب</strong><span>{detail.roster.length}</span>{canAddStudents && <button type="button" className="t-secondary" onClick={() => void openAdd()}><Plus size={14} /> إضافة طلاب</button>}</div>
           <div className="t-list">
-            {detail.roster.length === 0 && <div className="t-empty">لا توجد طالبات مسجلات.</div>}
+            {detail.roster.length === 0 && <div className="t-empty">لا يوجد طلاب مسجلون.</div>}
             {detail.roster.map((student) => (
               <div className="t-row" key={student.id}>
                 <div className="t-row-copy">
@@ -230,7 +230,7 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
                   {session.note && <small>{session.note}</small>}
                   {session.studentAttendance.length > 0 && (
                     <details className="sup-attendance-details">
-                      <summary>تفصيل حضور الطالبات ({session.studentAttendance.length})</summary>
+                      <summary>تفصيل حضور الطلاب ({session.studentAttendance.length})</summary>
                       <div className="sup-attendance-list">
                         {session.studentAttendance.map((student) => (
                           <div className="sup-attendance-row" key={`${student.studentCode}-${student.studentName}`}>
@@ -250,12 +250,12 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
       )}
 
       {addOpen && (
-        <Modal title={`إضافة طالبات إلى ${circle.name}`} subtitle="اختر الطالبات من قائمة الطالبات المتاحة في نطاقك." close={() => !addBusy && setAddOpen(false)}>
+        <Modal title={`إضافة طلاب إلى ${circle.name}`} subtitle="اختر الطلاب من قائمة الطلاب المتاحين في نطاقك." close={() => !addBusy && setAddOpen(false)}>
           <div className="t-sheet-body">
             <div className="t-search"><Search size={16} /><input value={addSearch} onChange={(event) => setAddSearch(event.target.value)} placeholder="ابحث بالاسم أو الكود" /></div>
             {addError && <p className="t-error">{addError}</p>}
             <div className="sup-add-student-list">
-              {filteredAvailable.length === 0 && <div className="t-empty">لا توجد طالبات متاحات للإضافة.</div>}
+              {filteredAvailable.length === 0 && <div className="t-empty">لا يوجد طلاب متاحون للإضافة.</div>}
               {filteredAvailable.map((student) => (
                 <label className="sup-add-student" key={student.id}>
                   <input
