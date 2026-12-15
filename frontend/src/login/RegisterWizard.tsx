@@ -1,11 +1,13 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
 import { ArrowLeft, ArrowRight, Check, MessageCircle, RefreshCw, Send, ShieldCheck, UserPlus } from 'lucide-react'
 import PasswordField from '../components/common/PasswordField'
 import TurnstileWidget from '../security/TurnstileWidget'
 import { MIN_PASSWORD_LENGTH } from '../lib/passwordRules'
 import { useLocale } from '../i18n'
+import SearchableSelect, { type SelectOption } from './SearchableSelect'
+import DateOfBirthPicker from './DateOfBirthPicker'
 import {
-  countryOptions,
+  COUNTRY_LIST,
   MARITAL_STATUS_OPTIONS,
   nationalityOptions,
   nativeLanguageOptions,
@@ -47,6 +49,28 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
   const strength = passwordStrength(value.password, isEn)
   const NextIcon = isEn ? ArrowRight : ArrowLeft
   const BackIcon = isEn ? ArrowLeft : ArrowRight
+
+  const countryItems = useMemo<SelectOption[]>(
+    () => COUNTRY_LIST.map((c) => ({
+      value: isEn ? c.en : c.ar,
+      label: isEn ? c.en : c.ar,
+      badge: c.flag,
+      meta: c.dial,
+    })),
+    [isEn],
+  )
+  const nationalityItems = useMemo<SelectOption[]>(
+    () => nationalityOptions(locale).map((n, idx) => ({
+      value: n,
+      label: n,
+      badge: COUNTRY_LIST[idx]?.flag,
+    })),
+    [locale],
+  )
+  const languageItems = useMemo<SelectOption[]>(
+    () => nativeLanguageOptions(locale).map((l) => ({ value: l, label: l })),
+    [locale],
+  )
 
   const validateStep1 = (): boolean => {
     setErrorHelp(null)
@@ -231,48 +255,55 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
       ) : (
         <div className="reg-step-body">
           <div className="reg-grid-2">
-            <label className="form-field">
+            <div className="form-field">
               <span>{tr('بلد الإقامة *', 'Country of Residence *')}</span>
-              <input
+              <SearchableSelect
                 required
-                list="dar-countries-list"
-                maxLength={80}
+                options={countryItems}
                 placeholder={tr('اختر أو اكتب البلد', 'Select or type country')}
+                ariaLabel={tr('بلد الإقامة', 'Country of Residence')}
                 value={value.country}
-                onChange={(e) => onChange((s) => ({ ...s, country: e.target.value }))}
+                onChange={(next, opt) => onChange((s) => ({
+                  ...s,
+                  country: next,
+                  ...(opt?.meta && !s.phone.trim() ? { phone: opt.meta } : {}),
+                }))}
               />
-              <datalist id="dar-countries-list">
-                {countryOptions(locale).map((c) => <option key={c} value={c} />)}
-              </datalist>
-            </label>
-            <label className="form-field">
+            </div>
+            <div className="form-field">
               <span>{tr('الجنسية *', 'Nationality *')}</span>
-              <input
+              <SearchableSelect
                 required
-                list="dar-nationalities-list"
-                maxLength={80}
+                options={nationalityItems}
                 placeholder={tr('اختر أو اكتب الجنسية', 'Select or type nationality')}
+                ariaLabel={tr('الجنسية', 'Nationality')}
                 value={value.nationality}
-                onChange={(e) => onChange((s) => ({ ...s, nationality: e.target.value }))}
+                onChange={(next) => onChange((s) => ({ ...s, nationality: next }))}
               />
-              <datalist id="dar-nationalities-list">
-                {nationalityOptions(locale).map((n) => <option key={n} value={n} />)}
-              </datalist>
-            </label>
+            </div>
+          </div>
+
+          <div className="form-field">
+            <span>{tr('تاريخ الميلاد *', 'Date of Birth *')}</span>
+            <DateOfBirthPicker
+              value={value.dateOfBirth}
+              onChange={(next) => onChange((s) => ({ ...s, dateOfBirth: next }))}
+            />
           </div>
 
           <div className="reg-grid-2">
-            <label className="form-field">
-              <span>{tr('تاريخ الميلاد *', 'Date of Birth *')}</span>
-              <input
+            <div className="form-field">
+              <span>{tr('اللغة الأم *', 'Native Language *')}</span>
+              <SearchableSelect
                 required
-                type="date"
-                max={new Date(Date.now() - 4 * 365 * 86400_000).toISOString().slice(0, 10)}
-                min="1920-01-01"
-                value={value.dateOfBirth}
-                onChange={(e) => onChange((s) => ({ ...s, dateOfBirth: e.target.value }))}
+                maxLength={60}
+                options={languageItems}
+                placeholder={tr('مثال: العربية', 'e.g. English / Arabic')}
+                ariaLabel={tr('اللغة الأم', 'Native Language')}
+                value={value.nativeLanguage}
+                onChange={(next) => onChange((s) => ({ ...s, nativeLanguage: next }))}
               />
-            </label>
+            </div>
             <label className="form-field">
               <span>{tr('الحالة الاجتماعية *', 'Marital Status *')}</span>
               <select
@@ -286,21 +317,6 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
               </select>
             </label>
           </div>
-
-          <label className="form-field">
-            <span>{tr('اللغة الأم *', 'Native Language *')}</span>
-            <input
-              required
-              list="dar-languages-list"
-              maxLength={60}
-              placeholder={tr('مثال: العربية', 'e.g. English / Arabic')}
-              value={value.nativeLanguage}
-              onChange={(e) => onChange((s) => ({ ...s, nativeLanguage: e.target.value }))}
-            />
-            <datalist id="dar-languages-list">
-              {nativeLanguageOptions(locale).map((l) => <option key={l} value={l} />)}
-            </datalist>
-          </label>
 
           <label className="form-field">
             <span>{tr('رقم الموبايل (مع كود الدولة) *', 'Mobile Number (with country code) *')}</span>

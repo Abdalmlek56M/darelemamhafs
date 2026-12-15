@@ -48,8 +48,9 @@ describe('RegisterWizard (2-step registration + 6-char password)', () => {
     expect(screen.getByPlaceholderText('اختر أو اكتب البلد')).toBeTruthy()
     fireEvent.change(screen.getByPlaceholderText('اختر أو اكتب البلد'), { target: { value: 'مصر' } })
     fireEvent.change(screen.getByPlaceholderText('اختر أو اكتب الجنسية'), { target: { value: 'مصري / مصرية' } })
-    const dateInput = document.querySelector('input[type="date"]') as HTMLInputElement
-    fireEvent.change(dateInput, { target: { value: '2001-04-10' } })
+    fireEvent.change(screen.getByLabelText('السنة'), { target: { value: '2001' } })
+    fireEvent.change(screen.getByLabelText('الشهر'), { target: { value: '04' } })
+    fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: '10' } })
     fireEvent.change(screen.getByPlaceholderText('+201012345678'), { target: { value: '+201012345678' } })
 
     // Unchecking WhatsApp confirmation reveals alternate WhatsApp field

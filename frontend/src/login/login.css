@@ -49,10 +49,10 @@
 .login-noaccount a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); font-weight: 800; }
 @media (min-width: 960px) {
   .login-split { grid-template-columns: minmax(380px, 5fr) minmax(0, 6fr); }
-  .login-brand { display: flex; flex-direction: column; justify-content: center; gap: 10px; padding: 40px clamp(32px, 5vw, 64px); color: #f4f7f5; background: radial-gradient(ellipse 80% 50% at 20% 0%, rgba(200, 162, 74, 0.18), transparent 60%), linear-gradient(160deg, #0d4a3e, #08332b 58%, #041c17); border-inline-end: 1px solid rgba(200, 162, 74, 0.22); }
+  .login-brand { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding: 24px clamp(28px, 4.5vw, 56px); color: #f4f7f5; background: radial-gradient(ellipse 80% 50% at 20% 0%, rgba(200, 162, 74, 0.18), transparent 60%), linear-gradient(160deg, #0d4a3e, #08332b 58%, #041c17); border-inline-end: 1px solid rgba(200, 162, 74, 0.22); }
   .login-home-link { visibility: hidden; }
-  .login-brand h2 { margin: 0; font-size: 28px; line-height: 1.45; }
-  .login-brand h3 { margin: 18px 0 4px; font-size: 15px; color: #e6c97a; }
+  .login-brand h2 { margin: 0; font-size: 26px; line-height: 1.4; }
+  .login-brand h3 { margin: 10px 0 2px; font-size: 14.5px; color: #e6c97a; }
   .login-brand p { margin: 0; opacity: .92; line-height: 1.85; }
   .login-brand-mark { width: 60px; height: 60px; display: grid; place-items: center; border-radius: 18px; background: rgba(200, 162, 74, .18); border: 1px solid rgba(200, 162, 74, .35); overflow: hidden; }
   .login-brand-mark img { width: 100%; height: 100%; object-fit: cover; }
@@ -145,100 +145,247 @@
 .google-divider::before, .google-divider::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 .google-btn-slot { display: flex; justify-content: center; min-height: 44px; }
 
-/* Tutorial video facade card (desktop BrandPanel) + mobile pill + cinema lightbox */
+/* Tutorial video featured card (desktop BrandPanel) + mobile visual banner + cinema lightbox */
 .login-tutorial-card {
-  margin-top: 14px;
-  padding: 10px;
+  margin-top: 12px;
+  padding: 0;
   width: 100%;
   max-width: 390px;
   display: grid;
-  grid-template-columns: 124px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
+  grid-template-columns: 1fr;
   text-align: start;
-  border-radius: 16px;
-  border: 1px solid rgba(212, 175, 55, 0.34);
-  background: linear-gradient(145deg, rgba(16, 185, 129, 0.14), rgba(4, 28, 23, 0.65));
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1.5px solid rgba(243, 220, 155, 0.48);
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.2), rgba(4, 24, 19, 0.84));
   color: #f4f7f5;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.26);
   cursor: pointer;
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 .login-tutorial-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(243, 220, 155, 0.68);
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.28);
+  border-color: #f3dc9b;
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.36);
 }
 .login-tutorial-card:focus-visible { outline: 3px solid #f3dc9b; outline-offset: 2px; }
 .login-tutorial-thumb {
   position: relative;
   display: block;
+  width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 11px;
+  max-height: 186px;
   overflow: hidden;
   background: #062821;
-  border: 1px solid rgba(255, 255, 255, 0.14);
 }
-.login-tutorial-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .25s ease; }
-.login-tutorial-card:hover .login-tutorial-thumb img { transform: scale(1.06); }
+.login-tutorial-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .28s ease; }
+.login-tutorial-card:hover .login-tutorial-thumb img { transform: scale(1.05); }
 .login-tutorial-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(4, 28, 23, 0.15), rgba(4, 28, 23, 0.62));
+  background: linear-gradient(180deg, rgba(4, 24, 19, 0.12) 0%, rgba(4, 24, 19, 0.65) 100%);
 }
 .login-tutorial-play {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 38px;
-  height: 38px;
+  width: 54px;
+  height: 54px;
   border-radius: 999px;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #10b981, #059669);
   color: #fff;
-  box-shadow: 0 0 0 5px rgba(16, 185, 129, 0.28), 0 6px 14px rgba(0, 0, 0, 0.35);
-  transition: transform .18s ease;
+  box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.32), 0 10px 22px rgba(0, 0, 0, 0.42);
+  transition: transform .18s ease, box-shadow .18s ease;
 }
-.login-tutorial-card:hover .login-tutorial-play { transform: scale(1.1); }
+.login-tutorial-card:hover .login-tutorial-play {
+  transform: scale(1.09);
+  box-shadow: 0 0 0 11px rgba(243, 220, 155, 0.34), 0 12px 26px rgba(0, 0, 0, 0.48);
+}
 .login-tutorial-badge {
   position: absolute;
-  bottom: 5px;
-  inset-inline-end: 5px;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(4, 20, 16, 0.82);
+  top: 10px;
+  inset-inline-start: 10px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(4, 20, 16, 0.86);
+  border: 1px solid rgba(243, 220, 155, 0.42);
   color: #f3dc9b;
   font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
+  font-weight: 800;
+  line-height: 1.3;
 }
-.login-tutorial-copy { display: grid; gap: 3px; min-width: 0; }
-.login-tutorial-copy strong { font-size: 14px; font-weight: 800; color: #f8fafc; line-height: 1.4; }
-.login-tutorial-copy small { font-size: 12px; color: rgba(244, 247, 245, 0.78); line-height: 1.45; }
+.login-tutorial-copy { display: grid; gap: 3px; padding: 12px 14px; min-width: 0; }
+.login-tutorial-copy strong { font-size: 15px; font-weight: 800; color: #ffffff; line-height: 1.4; }
+.login-tutorial-copy small { font-size: 12.5px; color: rgba(244, 247, 245, 0.84); line-height: 1.45; }
 
 .login-tutorial-pill {
   width: min(560px, 100%);
-  display: inline-flex;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
   align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 40px;
-  padding: 6px 14px;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
-  background: color-mix(in srgb, var(--accent) 9%, var(--surface-strong, var(--surface)));
-  color: var(--accent);
-  font-size: 13px;
-  font-weight: 800;
+  gap: 12px;
+  padding: 8px 10px;
+  text-align: start;
+  border-radius: 15px;
+  border: 1.5px solid color-mix(in srgb, var(--accent) 42%, var(--line));
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface-strong, var(--surface))), var(--surface-strong, var(--surface)));
+  color: var(--text);
+  box-shadow: 0 4px 14px rgba(15, 76, 58, 0.08);
   cursor: pointer;
-  transition: background .15s ease, border-color .15s ease;
+  transition: border-color .15s ease, transform .15s ease;
 }
-.login-tutorial-pill:hover {
-  background: color-mix(in srgb, var(--accent) 16%, var(--surface-strong, var(--surface)));
-  border-color: var(--accent);
+.login-tutorial-pill:hover { border-color: var(--accent); transform: translateY(-1px); }
+.login-tutorial-pill-thumb {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  border-radius: 9px;
+  overflow: hidden;
+  background: #062821;
 }
+.login-tutorial-pill-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.login-tutorial-pill-play {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  background: #10b981;
+  color: #fff;
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.3);
+}
+.login-tutorial-pill-copy { display: grid; gap: 2px; min-width: 0; }
+.login-tutorial-pill-copy strong { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; font-weight: 800; color: var(--accent); line-height: 1.35; }
+.login-tutorial-pill-copy small { font-size: 12px; color: var(--muted); line-height: 1.4; }
 @media (min-width: 960px) {
   .login-tutorial-pill { display: none; }
+}
+
+/* Pro SearchableSelect (Country with flags, Nationality, Native Language) */
+.pro-select { position: relative; width: 100%; }
+.pro-select-control {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-strong, var(--surface, #fff));
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.pro-select.is-open .pro-select-control,
+.pro-select-control:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+.pro-select-flag { font-size: 17px; line-height: 1; padding-inline-start: 10px; flex: none; }
+.pro-select-control input {
+  width: 100%;
+  border: 0 !important;
+  outline: none !important;
+  box-shadow: none !important;
+  background: transparent !important;
+  padding: 10px 10px !important;
+  min-height: 42px;
+  font-size: 14px;
+  color: var(--text);
+}
+.pro-select-clear,
+.pro-select-toggle {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  flex: none;
+  border-radius: 8px;
+}
+.pro-select-clear:hover { color: var(--text); background: color-mix(in srgb, var(--line) 50%, transparent); }
+.pro-select.is-open .pro-select-toggle { transform: rotate(180deg); color: var(--accent); }
+.pro-select-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  inset-inline: 0;
+  z-index: 60;
+  max-height: 224px;
+  overflow-y: auto;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  border-radius: 14px;
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
+  background: var(--surface-strong, var(--surface, #fff));
+  box-shadow: 0 14px 32px rgba(6, 36, 28, 0.18);
+  display: grid;
+  gap: 2px;
+}
+:root[data-theme="dark"] .pro-select-menu {
+  background: #0d211d;
+  border-color: rgba(167, 243, 208, 0.22);
+  box-shadow: 0 18px 38px rgba(0, 0, 0, 0.52);
+}
+.pro-select-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 10px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+  transition: background .12s ease, color .12s ease;
+}
+.pro-select-item.is-active,
+.pro-select-item:hover {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+.pro-select-item.is-selected {
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  color: var(--accent);
+  font-weight: 800;
+}
+.pro-select-item-main { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.pro-select-item-main .pro-select-flag { padding: 0; }
+.pro-select-item-end { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); flex: none; }
+.pro-select-item-end small { font-size: 12px; font-weight: 600; }
+.pro-select-empty { padding: 10px 12px; font-size: 13px; color: var(--muted); text-align: center; }
+
+/* 3-part Date of Birth Picker (Day / Month / Year) */
+.dob-picker {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr 1.15fr;
+  gap: 8px;
+}
+.dob-picker select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-strong, var(--surface, #fff));
+  color: var(--text);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.dob-picker select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+:root[data-theme="dark"] .dob-picker select {
+  background: #0f2521;
+  border-color: rgba(167, 243, 208, 0.22);
 }
 
 .tutorial-lightbox-backdrop {

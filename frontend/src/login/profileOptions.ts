@@ -10,21 +10,48 @@ export const MARITAL_STATUS_OPTIONS: readonly { code: MaritalStatusCode; labelAr
   { code: 'prefer_not_to_say', labelAr: 'أفضّل عدم التحديد', labelEn: 'Prefer not to say' },
 ]
 
-export const COUNTRIES_AR: readonly string[] = [
-  'مصر', 'السعودية', 'الإمارات', 'الكويت', 'قطر', 'البحرين', 'عُمان', 'الأردن',
-  'فلسطين', 'لبنان', 'سوريا', 'العراق', 'اليمن', 'السودان', 'ليبيا', 'تونس',
-  'الجزائر', 'المغرب', 'موريتانيا', 'الصومال', 'جيبوتي', 'جزر القمر',
-  'تركيا', 'ماليزيا', 'إندونيسيا', 'باكستان', 'الهند', 'المملكة المتحدة',
-  'الولايات المتحدة', 'كندا', 'ألمانيا', 'فرنسا', 'هولندا', 'السويد', 'أستراليا',
+export type CountryMeta = { ar: string; en: string; flag: string; dial: string }
+
+export const COUNTRY_LIST: readonly CountryMeta[] = [
+  { ar: 'مصر', en: 'Egypt', flag: '🇪🇬', dial: '+20' },
+  { ar: 'السعودية', en: 'Saudi Arabia', flag: '🇸🇦', dial: '+966' },
+  { ar: 'الإمارات', en: 'United Arab Emirates', flag: '🇦🇪', dial: '+971' },
+  { ar: 'الكويت', en: 'Kuwait', flag: '🇰🇼', dial: '+965' },
+  { ar: 'قطر', en: 'Qatar', flag: '🇶🇦', dial: '+974' },
+  { ar: 'البحرين', en: 'Bahrain', flag: '🇧🇭', dial: '+973' },
+  { ar: 'عُمان', en: 'Oman', flag: '🇴🇲', dial: '+968' },
+  { ar: 'الأردن', en: 'Jordan', flag: '🇯🇴', dial: '+962' },
+  { ar: 'فلسطين', en: 'Palestine', flag: '🇵🇸', dial: '+970' },
+  { ar: 'لبنان', en: 'Lebanon', flag: '🇱🇧', dial: '+961' },
+  { ar: 'سوريا', en: 'Syria', flag: '🇸🇾', dial: '+963' },
+  { ar: 'العراق', en: 'Iraq', flag: '🇮🇶', dial: '+964' },
+  { ar: 'اليمن', en: 'Yemen', flag: '🇾🇪', dial: '+967' },
+  { ar: 'السودان', en: 'Sudan', flag: '🇸🇩', dial: '+249' },
+  { ar: 'ليبيا', en: 'Libya', flag: '🇱🇾', dial: '+218' },
+  { ar: 'تونس', en: 'Tunisia', flag: '🇹🇳', dial: '+216' },
+  { ar: 'الجزائر', en: 'Algeria', flag: '🇩🇿', dial: '+213' },
+  { ar: 'المغرب', en: 'Morocco', flag: '🇲🇦', dial: '+212' },
+  { ar: 'موريتانيا', en: 'Mauritania', flag: '🇲🇷', dial: '+222' },
+  { ar: 'الصومال', en: 'Somalia', flag: '🇸🇴', dial: '+252' },
+  { ar: 'جيبوتي', en: 'Djibouti', flag: '🇩🇯', dial: '+253' },
+  { ar: 'جزر القمر', en: 'Comoros', flag: '🇰🇲', dial: '+269' },
+  { ar: 'تركيا', en: 'Turkey', flag: '🇹🇷', dial: '+90' },
+  { ar: 'ماليزيا', en: 'Malaysia', flag: '🇲🇾', dial: '+60' },
+  { ar: 'إندونيسيا', en: 'Indonesia', flag: '🇮🇩', dial: '+62' },
+  { ar: 'باكستان', en: 'Pakistan', flag: '🇵🇰', dial: '+92' },
+  { ar: 'الهند', en: 'India', flag: '🇮🇳', dial: '+91' },
+  { ar: 'المملكة المتحدة', en: 'United Kingdom', flag: '🇬🇧', dial: '+44' },
+  { ar: 'الولايات المتحدة', en: 'United States', flag: '🇺🇸', dial: '+1' },
+  { ar: 'كندا', en: 'Canada', flag: '🇨🇦', dial: '+1' },
+  { ar: 'ألمانيا', en: 'Germany', flag: '🇩🇪', dial: '+49' },
+  { ar: 'فرنسا', en: 'France', flag: '🇫🇷', dial: '+33' },
+  { ar: 'هولندا', en: 'Netherlands', flag: '🇳🇱', dial: '+31' },
+  { ar: 'السويد', en: 'Sweden', flag: '🇸🇪', dial: '+46' },
+  { ar: 'أستراليا', en: 'Australia', flag: '🇦🇺', dial: '+61' },
 ]
 
-export const COUNTRIES_EN: readonly string[] = [
-  'Egypt', 'Saudi Arabia', 'United Arab Emirates', 'Kuwait', 'Qatar', 'Bahrain', 'Oman', 'Jordan',
-  'Palestine', 'Lebanon', 'Syria', 'Iraq', 'Yemen', 'Sudan', 'Libya', 'Tunisia',
-  'Algeria', 'Morocco', 'Mauritania', 'Somalia', 'Djibouti', 'Comoros',
-  'Turkey', 'Malaysia', 'Indonesia', 'Pakistan', 'India', 'United Kingdom',
-  'United States', 'Canada', 'Germany', 'France', 'Netherlands', 'Sweden', 'Australia',
-]
+export const COUNTRIES_AR: readonly string[] = COUNTRY_LIST.map((c) => c.ar)
+export const COUNTRIES_EN: readonly string[] = COUNTRY_LIST.map((c) => c.en)
 
 export const NATIONALITIES_AR: readonly string[] = [
   'مصري / مصرية', 'سعودي / سعودية', 'إماراتي / إماراتية', 'كويتي / كويتية',

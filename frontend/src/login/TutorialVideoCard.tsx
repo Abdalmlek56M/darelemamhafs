@@ -41,9 +41,9 @@ export default function TutorialVideoCard({ variant }: Props) {
             <img src={YOUTUBE_THUMB_URL} alt="" loading="lazy" />
             <span className="login-tutorial-scrim" aria-hidden="true" />
             <span className="login-tutorial-play" aria-hidden="true">
-              <Play size={20} fill="currentColor" />
+              <Play size={24} fill="currentColor" />
             </span>
-            <span className="login-tutorial-badge">{tr('فيديو · دقيقة', '1 min')}</span>
+            <span className="login-tutorial-badge">{tr('فيديو شرح · دقيقة واحدة', '1-min Video Guide')}</span>
           </span>
           <span className="login-tutorial-copy">
             <strong>{title}</strong>
@@ -55,9 +55,18 @@ export default function TutorialVideoCard({ variant }: Props) {
           type="button"
           className="login-tutorial-pill"
           onClick={() => setOpen(true)}
+          aria-label={title}
         >
-          <PlayCircle size={16} aria-hidden="true" />
-          <span>{tr('شاهد شرح إنشاء الحساب (دقيقة)', 'Watch 1-min sign-up guide')}</span>
+          <span className="login-tutorial-pill-thumb">
+            <img src={YOUTUBE_THUMB_URL} alt="" loading="lazy" />
+            <span className="login-tutorial-pill-play" aria-hidden="true">
+              <Play size={14} fill="currentColor" />
+            </span>
+          </span>
+          <span className="login-tutorial-pill-copy">
+            <strong><PlayCircle size={14} aria-hidden="true" /> {tr('شاهد شرح إنشاء الحساب في دقيقة', 'Watch 1-min Sign-Up Video')}</strong>
+            <small>{tr('اضغط هنا لمشاهدة خطوات التسجيل بالفيديو', 'Tap to watch the quick step-by-step video')}</small>
+          </span>
         </button>
       )}
 
