@@ -108,11 +108,11 @@ export default function SupervisorWorkspace(props: Props) {
 
   const navItems = useMemo(() => [
     { id: 'overview' as Section, label: tr('نظرة عامة', 'Overview'), icon: LayoutDashboard, show: true },
-    { id: 'students' as Section, label: tr('الطلاب والطالبات', 'Students'), icon: Users, show: canStudents },
+    { id: 'students' as Section, label: tr('الطلاب', 'Students'), icon: Users, show: canStudents },
     { id: 'circles' as Section, label: tr('الحلقات', 'Circles'), icon: BookOpen, show: canCircles },
-    { id: 'teachers' as Section, label: tr('المعلمون والمعلمات', 'Teachers'), icon: GraduationCap, show: canTeachers },
+    { id: 'teachers' as Section, label: tr('المعلمون', 'Teachers'), icon: GraduationCap, show: canTeachers },
     { id: 'notes' as Section, label: tr('ملاحظات المعلمين', 'Teacher Notes'), icon: MessageSquareText, show: canTeachers },
-    { id: 'requests' as Section, label: tr('طلبات المعلمين', 'Requests'), icon: ClipboardCheck, show: canRequests },
+    { id: 'requests' as Section, label: tr('الطلبات', 'Requests'), icon: ClipboardCheck, show: canRequests },
     { id: 'attendance' as Section, label: tr('الحضور', 'Attendance'), icon: CalendarDays, show: canAbsences },
     { id: 'absences' as Section, label: tr('الغياب', 'Absences'), icon: AlertTriangle, show: canAbsences },
     { id: 'unpaid' as Section, label: tr('المتأخرات', 'Overdue'), icon: Wallet, show: canUnpaid },
@@ -185,14 +185,14 @@ export default function SupervisorWorkspace(props: Props) {
             )
           })}
         </nav>
-        <div className="sup-side-extra">
-          {demoAvailable && <button className={section === 'overview' && demo ? 'active' : ''} onClick={toggleDemo}>
-            <Sparkles size={18} /><span>{demo ? tr('إيقاف البيانات التجريبية', 'Exit Demo Mode') : tr('عرض نموذج بالبيانات', 'Preview Demo Data')}</span>
-          </button>}
-          <button onClick={() => setNotificationsOpen(true)}><Bell size={18} /><span>{tr('التنبيهات', 'Notifications')}</span>{localUnread > 0 && <em>{localUnread}</em>}</button>
-          <button onClick={onAccount}><UserRound size={18} /><span>{tr('حسابي', 'My Account')}</span></button>
-          {canTeacherPortal && onBackToTeacher && <button onClick={onBackToTeacher}><GraduationCap size={18} /><span>{tr('بوابة المعلمين', 'Teacher Portal')}</span></button>}
-        </div>
+        {(demoAvailable || (canTeacherPortal && onBackToTeacher)) && (
+          <div className="sup-side-extra">
+            {demoAvailable && <button className={section === 'overview' && demo ? 'active' : ''} onClick={toggleDemo}>
+              <Sparkles size={18} /><span>{demo ? tr('إيقاف البيانات التجريبية', 'Exit Demo Mode') : tr('عرض نموذج بالبيانات', 'Preview Demo Data')}</span>
+            </button>}
+            {canTeacherPortal && onBackToTeacher && <button onClick={onBackToTeacher}><GraduationCap size={18} /><span>{tr('بوابة المعلمين', 'Teacher Portal')}</span></button>}
+          </div>
+        )}
         <div className="sup-side-foot">
           <div className="sup-user"><span>{session.displayName.slice(0, 1)}</span><div><strong>{session.displayName}</strong><small>@{session.username}</small></div></div>
           <button className="sup-logout" onClick={handleLogout} aria-label={t('common.logout')}><LogOut size={17} /></button>

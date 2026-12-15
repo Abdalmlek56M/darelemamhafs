@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { ArrowRight, KeyRound, LogOut, ShieldCheck, UserRound } from 'lucide-react'
+import { ArrowRight, KeyRound, LogOut, UserRound } from 'lucide-react'
 import { teacherApi, TeacherApiError } from './teacherApi'
 import type { TeacherSession } from './teacherTypes'
 import { MIN_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
@@ -46,7 +46,6 @@ export default function TeacherAccount({ session, canSelfPassword, onBack, onLog
       <div className="t-account-card">
         <span className="t-avatar"><UserRound size={20} /></span>
         <div><strong>{session.displayName}</strong><small>@{session.username}</small></div>
-        <span className="t-badge t-badge-ok"><ShieldCheck size={12} /> {session.permissionCodes.length} صلاحية</span>
         <ThemeToggle className="t-icon-button" />
       </div>
 
@@ -77,7 +76,6 @@ export default function TeacherAccount({ session, canSelfPassword, onBack, onLog
       )}
 
       <button className="t-secondary t-full" onClick={onLogout}><LogOut size={16} /> تسجيل الخروج</button>
-      <p className="t-footnote">لا تُحفظ كلمات المرور على هذا الجهاز. يمكن للإدارة قفل الحساب أو إعادة تعيين كلمة المرور.</p>
     </div>
   )
 }

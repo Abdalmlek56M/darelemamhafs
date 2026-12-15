@@ -98,9 +98,23 @@ function AdminShell() {
 
   return <div className={'app-shell ' + (busy ? 'is-refreshing-lists' : '')} dir={dir}>
     <aside className="sidebar glass">
-      <button className="brand-button" onClick={() => navigate('dashboard')} aria-label={tr('العودة إلى لوحة التحكم', 'Back to Dashboard')}><span className="brand-mark">{branding.logoDataUrl ? <img src={branding.logoDataUrl} alt={tr('شعار الدار', 'Academy logo')} /> : <BookOpen size={24} />}</span><span className="brand-copy"><strong>{branding.brandName}</strong><span>{tr('لوحة الإدارة الداخلية', 'Management Console')}</span></span></button>
-      <div className="side-section">{tr('لوحة الإدارة الداخلية', 'Management Console')}</div>
-      <nav className="nav-list" aria-label={tr('القائمة الرئيسية', 'Main Navigation')}>{localizedPages.map((item) => navButton(item, () => navigate(item.id)))}</nav>
+      <button className="brand-button" onClick={() => navigate('dashboard')} aria-label={tr('العودة إلى لوحة التحكم', 'Back to Dashboard')}><span className="brand-mark">{branding.logoDataUrl ? <img src={branding.logoDataUrl} alt={tr('شعار الدار', 'Academy logo')} /> : <BookOpen size={24} />}</span><span className="brand-copy"><strong>{branding.brandName}</strong><span>{tr('لوحة الإدارة', 'Admin Console')}</span></span></button>
+      <nav className="nav-list" aria-label={tr('القائمة الرئيسية', 'Main Navigation')}>
+        {([
+          ['daily', tr('العمليات اليومية', 'Daily')],
+          ['academic', tr('الأكاديمية', 'Academy')],
+          ['admin', tr('المالية والإدارة', 'Finance & Admin')],
+        ] as const).map(([groupKey, groupTitle]) => {
+          const items = localizedPages.filter((it) => it.group === groupKey)
+          if (items.length === 0) return null
+          return (
+            <div key={groupKey} className="nav-group">
+              <div className="side-section">{groupTitle}</div>
+              {items.map((item) => navButton(item, () => navigate(item.id)))}
+            </div>
+          )
+        })}
+      </nav>
       <div className="sidebar-account"><span className="avatar">{avatarAvailable && <img src={'/api/auth/profile/avatar?v=' + avatarVersion} alt="" onError={() => setAvatarAvailable(false)} onLoad={() => setAvatarAvailable(true)} />}{!avatarAvailable && session.displayName.slice(0, 1)}</span><div><strong>{session.displayName}</strong><small>@{session.username}</small></div><button className="small-icon-button" title={t('common.logout')} onClick={() => void logout()}><LogOut size={15} /></button></div>
     </aside>
 
@@ -115,7 +129,6 @@ function AdminShell() {
           <PersonalReminderCenter permission={ctx.notificationPermission} onEnableNotifications={ctx.enableNotifications} notify={ctx.notifySystem} />
           <button className="icon-button desktop-shell-action" aria-label={tr('تغيير كلمة المرور', 'Change Password')} title={tr('تغيير كلمة المرور', 'Change Password')} onClick={() => setPasswordDialogOpen(true)}><KeyRound size={17} /></button>
           <button className="icon-button theme-toggle desktop-shell-action" aria-label={tr('تغيير المظهر', 'Toggle Theme')} title={theme === 'dark' ? t('common.themeLight') : t('common.themeDark')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
-          <button className="icon-button desktop-shell-action" title={t('common.logout')} aria-label={t('common.logout')} onClick={() => void logout()}><LogOut size={18} /></button>
         </div>
       </header>
       <LazyBoundary key={page} label={t('common.loading')} page={localizedTitle || tr('لوحة الإدارة', 'Admin Console')} onHome={() => navigate('dashboard')}>

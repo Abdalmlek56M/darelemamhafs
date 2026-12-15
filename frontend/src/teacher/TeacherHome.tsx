@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ClipboardList, History, LogOut, MessageSquare, Play, Users, Wallet } from 'lucide-react'
+import { Bell, CalendarDays, History, LogOut, MessageSquare, Play, Users, Wallet } from 'lucide-react'
 import type { EarningsResponse, Slot, TodayResponse } from './teacherTypes'
 import TourLauncher from '../tour/TourLauncher'
 import { teacherTour } from '../tour/data/teacher'
@@ -186,7 +186,7 @@ export default function TeacherHome({
           {canSubscriptions && (
             <button className="t-link-card" onClick={onSubscriptions}>
               <span><Wallet size={18} /> اشتراكات طلابي</span>
-              <small>حالة السداد والمتبقي — بدون تفاصيل مالية إدارية.</small>
+              <small>متابعة حالة اشتراكات طلابك</small>
             </button>
           )}
 
@@ -194,12 +194,10 @@ export default function TeacherHome({
           <div className="t-quick-grid">
             <button onClick={onCalendar}><CalendarDays size={18} /><strong>تقويم الأسبوع</strong><small>حلقات الأيام القادمة</small></button>
             <button onClick={onHistory}><History size={18} /><strong>سجلي</strong><small>الحصص والدخول السابق</small></button>
-            {onRequests && <button onClick={onRequests}><ClipboardList size={18} /><strong>طلباتي</strong><small>إجازة أو تعديل وقت</small></button>}
           </div>
         </aside>
 
         <div className="t-home-foot">
-          <p className="t-footnote">كل الأوقات بتوقيت القاهرة.</p>
           <button className="t-secondary t-full" onClick={onRefresh} disabled={loading}>{loading ? 'جارٍ التحديث…' : 'تحديث'}</button>
         </div>
       </div>

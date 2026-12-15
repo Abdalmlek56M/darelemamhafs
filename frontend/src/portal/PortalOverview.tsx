@@ -33,6 +33,7 @@ export default function PortalOverview() {
   const [students, setStudents] = useState<PortalStudent[] | null>(null)
   const [myRequests, setMyRequests] = useState<MyJoinRequest[]>([])
   const [selectedId, setSelectedId] = useState<string>('')
+  const [inviteCode, setInviteCode] = useState('')
   const [tab, setTab] = useState<'schedule' | 'attendance' | 'hifz' | 'finance'>('schedule')
 
   useEffect(() => {
@@ -74,9 +75,9 @@ export default function PortalOverview() {
     return <section className="portal-card" aria-labelledby="portal-soon-title" data-portal-section="soon">
       <h2 id="portal-soon-title">{tr('خدماتي', 'My Services')}</h2>
       {pendingRequests.length > 0 && (
-        <div className="portal-pending-box" style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', background: 'color-mix(in srgb, #c9a64a 10%, transparent)' }}>
+        <div className="portal-pending-box">
           <strong>{tr(`طلبات انضمام قيد المراجعة (${pendingRequests.length})`, `Pending Join Requests (${pendingRequests.length})`)}</strong>
-          <ul className="portal-list" style={{ marginTop: 8 }}>
+          <ul className="portal-list">
             {pendingRequests.map((req) => (
               <li key={req.id}>
                 <strong>{req.circleName}</strong>
@@ -89,7 +90,27 @@ export default function PortalOverview() {
       <ul className="portal-tiles">
         {soonTiles.map(({ Icon, title, text }) => <li key={title} aria-disabled="true"><span aria-hidden="true"><Icon size={22} /></span><div><strong>{title}</strong><small>{text}</small></div><em>{tr('قيد التجهيز', 'Pending')}</em></li>)}
       </ul>
-      <p className="portal-muted">{tr('الأقسام دي بتتفعّل بمجرد قبول انضمامك لحلقة عبر رابط الدعوة أو ربط حسابك من الإدارة.', 'These sections activate as soon as your circle join request is approved or administration links your account.')}</p>
+      <p className="portal-muted">{tr('تتفعّل هذه الأقسام فور قبول انضمامك لحلقة عبر رابط أو كود الدعوة.', 'These sections activate once your circle join request is approved.')}</p>
+      <form
+        className="portal-invite-inline"
+        onSubmit={(e) => {
+          e.preventDefault()
+          const raw = inviteCode.trim()
+          if (!raw) return
+          const code = raw.includes('/join/') ? raw.split('/join/').pop()?.split(/[?#]/)[0] ?? raw : raw
+          window.location.assign(`/join/${encodeURIComponent(code)}`)
+        }}
+      >
+        <input
+          value={inviteCode}
+          onChange={(e) => setInviteCode(e.target.value)}
+          placeholder={tr('معك كود أو رابط دعوة لحلقة؟ الصقه هنا', 'Have a circle invite code or link? Paste it here')}
+          aria-label={tr('كود أو رابط دعوة الحلقة', 'Circle invite code or link')}
+        />
+        <button type="submit" className="portal-btn" disabled={!inviteCode.trim()}>
+          {tr('انضمام للحلقة', 'Join Circle')}
+        </button>
+      </form>
     </section>
   }
 
@@ -105,20 +126,18 @@ export default function PortalOverview() {
     </div>
 
     {current.circles.length > 0 && (
-      <div style={{ display: 'grid', gap: 10, marginBottom: 14 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 10 }}>
-          {current.circles.map((c) => (
-            <div key={c.circleId} style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid var(--line)', background: 'var(--bg)', display: 'grid', gap: 8 }}>
-              <div>
-                <strong style={{ display: 'block', fontSize: 15 }}>{c.circleName}</strong>
-                <small className="portal-muted">{c.teacherName ? `${tr('أ.', 'T.')} ${c.teacherName}` : ''}{c.scheduleText ? ` · ${c.scheduleText}` : ''}</small>
-              </div>
-              <a className="portal-btn" href={`/circle/${c.circleId}`} style={{ justifyContent: 'center', textDecoration: 'none' }}>
-                <MessageSquare size={15} aria-hidden="true" /> {tr('مساحة الحلقة (الشات والمحتوى)', 'Circle Hub (Chat & Content)')} <ArrowIcon size={14} />
-              </a>
+      <div className="portal-circles-grid">
+        {current.circles.map((c) => (
+          <div key={c.circleId} className="portal-circle-card">
+            <div>
+              <strong>{c.circleName}</strong>
+              <small className="portal-muted">{c.teacherName ? `${tr('أ.', 'T.')} ${c.teacherName}` : ''}{c.scheduleText ? ` · ${c.scheduleText}` : ''}</small>
             </div>
-          ))}
-        </div>
+            <a className="portal-btn" href={`/circle/${c.circleId}`}>
+              <MessageSquare size={15} aria-hidden="true" /> {tr('مساحة الحلقة', 'Circle Hub')} <ArrowIcon size={14} />
+            </a>
+          </div>
+        ))}
       </div>
     )}
 

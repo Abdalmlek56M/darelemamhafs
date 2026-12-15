@@ -59,21 +59,8 @@ export default function CirclesPage({ ctx }: Props) {
         {ctx.has('finance.read')&&<p className="circle-meta"><Wallet size={14}/>{money(circle.monthlyFee)} رسوم افتراضية شهريًا</p>}
         {circle.scheduleText&&<p className="circle-schedule">{circle.scheduleText}</p>}
         <div className="circle-card-actions">
-          <button className="secondary-button" onClick={()=>void ctx.openCircleDetails(circle)}><Eye size={15}/> تفاصيل الحلقة</button>
-          <a className="secondary-button" href={`/circle/${circle.id}`} style={{ textDecoration: 'none' }}><MessageSquare size={15}/> مساحة الحلقة</a>
           <button
-            className="secondary-button"
-            onClick={() => {
-              void circleHubApi.getInviteSettings(circle.id)
-                .then((inv) => navigator.clipboard.writeText(buildInviteUrl(inv.inviteCode)))
-                .then(() => ctx.notifySystem('success', `تم نسخ رابط الدعوة لحلقة "${circle.name}".`))
-                .catch((err) => ctx.notifySystem('error', err instanceof Error ? err.message : 'تعذر نسخ رابط الدعوة.'))
-            }}
-          >
-            <Link2 size={15}/> رابط الدعوة
-          </button>
-          <button
-            className="secondary-button"
+            className="primary-button"
             onClick={() => {
               void roomApi.openCircleRoom({ circleId: circle.id })
                 .then((room) => window.location.assign(`/room/${room.inviteCode}`))
@@ -82,9 +69,23 @@ export default function CirclesPage({ ctx }: Props) {
           >
             <Video size={15}/> غرفة الحلقة
           </button>
+          <a className="secondary-button" href={`/circle/${circle.id}`} style={{ textDecoration: 'none' }}><MessageSquare size={15}/> مساحة الحلقة</a>
+          <button
+            className="small-icon-button"
+            title="نسخ رابط الدعوة"
+            aria-label={`نسخ رابط الدعوة لحلقة ${circle.name}`}
+            onClick={() => {
+              void circleHubApi.getInviteSettings(circle.id)
+                .then((inv) => navigator.clipboard.writeText(buildInviteUrl(inv.inviteCode)))
+                .then(() => ctx.notifySystem('success', `تم نسخ رابط الدعوة لحلقة "${circle.name}".`))
+                .catch((err) => ctx.notifySystem('error', err instanceof Error ? err.message : 'تعذر نسخ رابط الدعوة.'))
+            }}
+          >
+            <Link2 size={15}/>
+          </button>
           {ctx.has('circles.edit')&&<button className="small-icon-button" onClick={()=>setRoomSettings(circle)} title="إعدادات الغرفة" aria-label={`إعدادات غرفة ${circle.name}`}><Settings2 size={15}/></button>}
-          {ctx.has('circles.edit')&&<button className="small-icon-button" onClick={()=>ctx.openCircleEdit(circle)} title="تعديل"><Pencil size={15}/></button>}
-          {ctx.has('circles.delete')&&<button className="small-icon-button danger-action" onClick={()=>void ctx.deleteCircle(circle)} title="حذف"><Trash2 size={15}/></button>}
+          {ctx.has('circles.edit')&&<button className="small-icon-button" onClick={()=>ctx.openCircleEdit(circle)} title="تعديل" aria-label={`تعديل ${circle.name}`}><Pencil size={15}/></button>}
+          {ctx.has('circles.delete')&&<button className="small-icon-button danger-action" onClick={()=>void ctx.deleteCircle(circle)} title="حذف" aria-label={`حذف ${circle.name}`}><Trash2 size={15}/></button>}
         </div>
       </article>)}
       {circlesPage.items.length===0&&!circlesPage.loading&&!circlesPage.error&&<div className="panel glass"><Empty icon={<BookOpen size={25}/>} title="لا توجد حلقات" text="أنشئ حلقة وحدد المعلم والرسوم والمواعيد، ثم ابدأ إلحاق الطلاب بها."/>{ctx.has('circles.create')&&<button className="primary-button" onClick={ctx.openCircleCreate}><Plus size={16}/> إنشاء أول حلقة</button>}</div>}

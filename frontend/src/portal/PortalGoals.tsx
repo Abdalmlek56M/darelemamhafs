@@ -30,7 +30,14 @@ export default function PortalGoals({ userKey }: { userKey: string }) {
     : goalsMessage(state, today)
 
   return <section className="portal-card portal-goals" aria-labelledby="portal-goals-title" data-portal-section="goals">
-    <h2 id="portal-goals-title"><Check size={20} aria-hidden="true" /> {tr('ورد اليوم', 'Daily Quran Goals')}</h2>
+    <div className="portal-overview-head">
+      <h2 id="portal-goals-title"><Check size={20} aria-hidden="true" /> {tr('ورد اليوم', 'Daily Quran Goals')}</h2>
+      {state.goals.length > 0 && (
+        <span className="portal-pill" aria-live="polite">
+          {completedCount}/{state.goals.length}
+        </span>
+      )}
+    </div>
     <p className="portal-muted" aria-live="polite">{summaryMsg}</p>
     {days > 0 && <p className="portal-streak"><Flame size={16} aria-hidden="true" /> {isEn ? (days === 1 ? '1 day streak' : `${days} day streak`) : (days === 1 ? 'يوم واحد متتالي' : `${days} أيام متتالية`)}</p>}
     {state.goals.length > 0 && <ul className="portal-goal-list" aria-label={tr('ورد اليوم', 'Daily Goals')}>
@@ -45,7 +52,6 @@ export default function PortalGoals({ userKey }: { userKey: string }) {
         </li>
       })}
     </ul>}
-    {state.goals.length > 0 && <p className="portal-muted" aria-live="polite">{isEn ? `${completedCount} of ${state.goals.length} today` : `${completedCount} من ${state.goals.length} اليوم`}</p>}
     <form className="portal-goal-add" onSubmit={submit}>
       <label htmlFor={inputId}>{tr('ورد جديد', 'New Goal')}</label>
       <div>
@@ -53,6 +59,6 @@ export default function PortalGoals({ userKey }: { userKey: string }) {
         <button type="submit" className="portal-btn" disabled={full || !text.trim()}><Plus size={18} aria-hidden="true" /> {tr('إضافة', 'Add')}</button>
       </div>
     </form>
-    <p className="portal-fine">{tr('محفوظ على جهازك فقط، ومش بيتبعت للدار.', 'Saved locally on this device only—never sent to the server.')}</p>
+    <p className="portal-fine">{tr('محفوظ على جهازك فقط.', 'Saved on this device only.')}</p>
   </section>
 }

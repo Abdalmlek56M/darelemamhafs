@@ -145,36 +145,12 @@ export default function DashboardPage({ ctx }: Props) {
                   empty={<Empty icon={<GraduationCap size={19}/>} title="لا توجد حصص حضور مؤكدة" text="سجّل حضور المعلمين في جدول المواعيد ليظهر التفصيل هنا."/>}
                 />
 </div>
-              <p className="profit-footnote">الحساب يعتمد على استحقاقات التحصيل التي سجلتها، والحضور المؤكد، والإعلانات والمصروفات المسجلة لهذا الشهر. المحصل الفعلي معروض منفصلًا؛ هذه ليست سيولة نقدية متاحة وليست حسابًا محاسبيًا نهائيًا.</p>
+              <p className="profit-footnote">مبني على استحقاقات الشهر والحضور المؤكد والمصروفات المسجلة.</p>
             </>}</LoadState>:<div className="profit-permission-note">
 <ShieldCheck size={18}/> لا يمكن حساب صافي التشغيل الكامل لحسابك قبل منحه صلاحية قراءة حضور المعلمين وأجورهم.</div>}
           </section>}
           <section className="bottom-grid">
-{ctx.has('finance.read')&&<article className="panel glass">
-<div className="panel-heading">
-<div>
-<span className="eyebrow">تنبيه محاسبي</span>
-<h3>تحصيل الشهر الحالي</h3>
-</div>
-<span className="step-number">
-<CircleDollarSign size={17}/>
-</span>
-</div>
-<div className="metric-line">
-<span>المستحق</span>
-<strong>{money(ctx.currentMonthTotals.due)}</strong>
-</div>
-<div className="metric-line">
-<span>المحصل</span>
-<strong className="good-text">{money(ctx.currentMonthTotals.paid)}</strong>
-</div>
-<div className="metric-line">
-<span>المتبقي</span>
-<strong className="warn-text">{money(ctx.currentMonthTotals.balance)}</strong>
-</div>
-<button className="secondary-button" onClick={()=>ctx.changePage('payments')}>فتح التحصيل <ArrowLeft size={16}/>
-</button>
-</article>}{ctx.has('teachers.read')&&<article className="panel glass assigned-circles-panel">
+{ctx.has('teachers.read')&&<article className="panel glass assigned-circles-panel">
 <div className="panel-heading">
 <div>
 <span className="eyebrow">توزيع الحلقات</span>

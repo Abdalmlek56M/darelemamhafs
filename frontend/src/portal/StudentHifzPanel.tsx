@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Award, BookMarked, Plus, Printer, Trash2, X } from 'lucide-react'
 import { request } from '../services/apiClient'
+import { useLocale } from '../i18n'
 import './hifz.css'
 
 export type HifzLogItem = {
@@ -34,7 +35,9 @@ type HifzResponse = {
 }
 
 const TYPE_AR: Record<string, string> = { hifz: 'حفظ جديد', murajaah: 'مراجعة', tilawah: 'تلاوة', tajweed: 'تجويد' }
+const TYPE_EN: Record<string, string> = { hifz: 'New Memorization', murajaah: 'Review', tilawah: 'Recitation', tajweed: 'Tajweed' }
 const GRADE_AR: Record<string, string> = { excellent: 'ممتاز', very_good: 'جيد جدًا', good: 'جيد', needs_review: 'يحتاج مراجعة' }
+const GRADE_EN: Record<string, string> = { excellent: 'Excellent', very_good: 'Very Good', good: 'Good', needs_review: 'Needs Review' }
 const COMMON_SURAHS = [
   'الفاتحة', 'البقرة', 'آل عمران', 'النساء', 'المائدة', 'الأنعام', 'الأعراف', 'يوسف', 'الكهف', 'مريم', 'طه', 'يس', 'الرحمن', 'الواقعة', 'الملك', 'النبأ', 'النازعات', 'عبس', 'الأعلى', 'الضحى', 'الإخلاص',
 ]
@@ -56,6 +59,9 @@ export default function StudentHifzPanel({
   canIssueCertificate = false,
   demo = false,
 }: Props) {
+  const { isEn, tr } = useLocale()
+  const typeLabel = (k: string) => (isEn ? TYPE_EN[k] : TYPE_AR[k]) ?? k
+  const gradeLabel = (k: string) => (isEn ? GRADE_EN[k] : GRADE_AR[k]) ?? k
   const [data, setData] = useState<HifzResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -185,17 +191,17 @@ export default function StudentHifzPanel({
   return (
     <div className="hifz-wrap">
       <div className="hifz-head">
-        <h3><BookMarked size={17} aria-hidden="true" /> سجل الحفظ والمراجعة والشهادات</h3>
+        <h3><BookMarked size={17} aria-hidden="true" /> {tr('سجل الحفظ والمراجعة والشهادات', 'Memorization Log & Certificates')}</h3>
         {!demo && (canWrite || canIssueCertificate) && (
           <div className="hifz-head-actions">
             {canWrite && (
               <button type="button" className="hifz-btn primary" onClick={() => { setShowLogForm((v) => !v); setShowCertForm(false) }}>
-                <Plus size={15} /> تسجيل تسميع
+                <Plus size={15} /> {tr('تسجيل تسميع', 'Log Recitation')}
               </button>
             )}
             {canIssueCertificate && (
               <button type="button" className="hifz-btn gold" onClick={() => { setShowCertForm((v) => !v); setShowLogForm(false) }}>
-                <Award size={15} /> إصدار شهادة معتمدة
+                <Award size={15} /> {tr('إصدار شهادة معتمدة', 'Issue Certificate')}
               </button>
             )}
           </div>
@@ -206,10 +212,10 @@ export default function StudentHifzPanel({
       {notice && <p className="hifz-ok" role="status">{notice}</p>}
 
       <div className="hifz-kpis">
-        <div className="hifz-kpi is-accent"><span>إجمالي التسميع</span><strong>{summary.totalLogs}</strong></div>
-        <div className="hifz-kpi"><span>تقدير ممتاز</span><strong>{summary.excellentCount}</strong></div>
-        <div className="hifz-kpi is-gold"><span>أجزاء مُنجزة</span><strong>{summary.distinctJuz} / 30</strong></div>
-        <div className="hifz-kpi is-gold"><span>الشهادات</span><strong>{summary.certificateCount}</strong></div>
+        <div className="hifz-kpi is-accent"><span>{tr('إجمالي التسميع', 'Total Logs')}</span><strong>{summary.totalLogs}</strong></div>
+        <div className="hifz-kpi"><span>{tr('تقدير ممتاز', 'Excellent')}</span><strong>{summary.excellentCount}</strong></div>
+        <div className="hifz-kpi is-gold"><span>{tr('أجزاء مُنجزة', 'Juz Completed')}</span><strong>{summary.distinctJuz} / 30</strong></div>
+        <div className="hifz-kpi is-gold"><span>{tr('الشهادات', 'Certificates')}</span><strong>{summary.certificateCount}</strong></div>
       </div>
 
       {showLogForm && canWrite && (
@@ -280,7 +286,7 @@ export default function StudentHifzPanel({
       )}
 
       {loading && !data ? (
-        <p className="portal-muted">جارٍ تحميل سجل الحفظ…</p>
+        <p className="portal-muted">{tr('جارٍ تحميل سجل الحفظ…', 'Loading memorization log…')}</p>
       ) : (
         <>
           {(data?.certificates?.length ?? 0) > 0 && (
@@ -293,7 +299,7 @@ export default function StudentHifzPanel({
                     <span className="hifz-cert-code" dir="ltr">{cert.verificationCode}</span>
                     <span>{cert.issuedOn}</span>
                     <button type="button" className="hifz-btn gold" onClick={() => setPreviewCert(cert)}>
-                      <Printer size={14} /> عرض وطباعة
+                      <Printer size={14} /> {tr('عرض وطباعة', 'View & Print')}
                     </button>
                   </div>
                 </article>
@@ -302,17 +308,17 @@ export default function StudentHifzPanel({
           )}
 
           {(data?.logs?.length ?? 0) === 0 ? (
-            <p className="portal-muted">لا توجد سجلات حفظ أو مراجعة مسجّلة حتى الآن.</p>
+            <p className="portal-muted">{tr('لا توجد سجلات حفظ أو مراجعة مسجّلة حتى الآن.', 'No memorization or review logs recorded yet.')}</p>
           ) : (
             <ul className="hifz-list">
               {data!.logs.map((row) => (
                 <li className="hifz-row" key={row.id}>
                   <div className="hifz-row-main">
                     <div className="hifz-row-title">
-                      <span className={`hifz-badge type-${row.entryType}`}>{TYPE_AR[row.entryType] ?? row.entryType}</span>
-                      <strong>سورة {row.surahName}</strong>
-                      {row.ayahFrom != null && <span>(الآيات {row.ayahFrom}{row.ayahTo ? ` – ${row.ayahTo}` : ''})</span>}
-                      {row.juzNumber != null && <span className="hifz-badge">الجزء {row.juzNumber}</span>}
+                      <span className={`hifz-badge type-${row.entryType}`}>{typeLabel(row.entryType)}</span>
+                      <strong>{tr('سورة', 'Surah')} {row.surahName}</strong>
+                      {row.ayahFrom != null && <span>({tr('الآيات', 'Ayahs')} {row.ayahFrom}{row.ayahTo ? ` – ${row.ayahTo}` : ''})</span>}
+                      {row.juzNumber != null && <span className="hifz-badge">{tr('الجزء', 'Juz')} {row.juzNumber}</span>}
                     </div>
                     <div className="hifz-row-meta">
                       {row.logDate}{row.circleName ? ` · ${row.circleName}` : ''}{row.recordedBy ? ` · ${row.recordedBy}` : ''}
@@ -320,7 +326,7 @@ export default function StudentHifzPanel({
                     {row.tajweedNotes && <p className="hifz-row-note">{row.tajweedNotes}</p>}
                   </div>
                   <div className="hifz-row-side">
-                    <span className={`hifz-badge grade-${row.grade}`}>{GRADE_AR[row.grade] ?? row.grade}</span>
+                    <span className={`hifz-badge grade-${row.grade}`}>{gradeLabel(row.grade)}</span>
                     {canWrite && !demo && (
                       <button type="button" className="hifz-btn danger" aria-label="حذف السجل" title="حذف السجل" disabled={saving} onClick={() => void removeLog(row.id)}>
                         <Trash2 size={14} />

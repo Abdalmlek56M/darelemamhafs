@@ -95,8 +95,6 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
         </div>
       )}
 
-      {canEarnings && <p className="t-hint">إذا تجاوزت المدة الأساسية يُحتسب الأجر على المدة الأساسية، والزيادة تُسجل للمراجعة. وإذا انتهت الحصة مبكرًا يُحتسب الوقت الفعلي.</p>}
-
       {slot && (
         <button type="button" className="t-secondary" onClick={() => void openCircleMeeting()}>
           <Video size={17} /> دخول غرفة الحلقة المباشرة

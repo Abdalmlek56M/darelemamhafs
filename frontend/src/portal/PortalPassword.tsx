@@ -4,10 +4,16 @@ import { request } from '../services/apiClient'
 import { MIN_PASSWORD_LENGTH, passwordHint, passwordTooShort } from '../lib/passwordRules'
 import { useLocale } from '../i18n'
 
+type Props = {
+  initialOpen?: boolean
+  embedded?: boolean
+  onClose?: () => void
+}
+
 /** Change own password. The three fields have visible labels; the result is said in words, not only color. */
-export default function PortalPassword() {
+export default function PortalPassword({ initialOpen = false, embedded = false, onClose }: Props) {
   const { tr } = useLocale()
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(initialOpen)
   const [form, setForm] = useState({ current: '', next: '', again: '' })
   const [state, setState] = useState<{ kind: 'idle' | 'saving' | 'ok' | 'error'; text: string }>({ kind: 'idle', text: '' })
   const set = (key: keyof typeof form) => (e: { target: { value: string } }) => setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -32,15 +38,27 @@ export default function PortalPassword() {
     }
   }
 
-  return <section className="portal-card" aria-labelledby="portal-pw-title" data-portal-section="password">
-    <h2 id="portal-pw-title"><KeyRound size={20} aria-hidden="true" /> {tr('حسابي', 'My Account')}</h2>
-    {!open && <button type="button" className="portal-btn secondary" onClick={() => setOpen(true)}>{tr('تغيير كلمة المرور', 'Change Password')}</button>}
-    {open && <form onSubmit={(e) => void submit(e)} className="portal-form">
+  const cancel = () => {
+    setState({ kind: 'idle', text: '' })
+    if (onClose) onClose()
+    else setOpen(false)
+  }
+
+  const formNode = (
+    <form onSubmit={(e) => void submit(e)} className="portal-form">
       <label>{tr('كلمة المرور الحالية', 'Current Password')}<input type="password" autoComplete="current-password" required value={form.current} onChange={set('current')} /></label>
       <label>{tr('كلمة المرور الجديدة', 'New Password')} <small>({tr(passwordHint(), `at least ${MIN_PASSWORD_LENGTH} characters`)})</small><input type="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} maxLength={200} value={form.next} onChange={set('next')} /></label>
       <label>{tr('تأكيد كلمة المرور الجديدة', 'Confirm New Password')}<input type="password" autoComplete="new-password" required value={form.again} onChange={set('again')} /></label>
       {state.kind !== 'idle' && state.kind !== 'saving' && <p role={state.kind === 'error' ? 'alert' : 'status'} className={'portal-note ' + state.kind}>{state.text}</p>}
-      <div className="portal-row"><button type="submit" className="portal-btn" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? tr('بنحفظ…', 'Saving…') : tr('حفظ', 'Save')}</button><button type="button" className="portal-btn secondary" onClick={() => { setOpen(false); setState({ kind: 'idle', text: '' }) }}>{tr('إلغاء', 'Cancel')}</button></div>
-    </form>}
+      <div className="portal-row"><button type="submit" className="portal-btn" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? tr('بنحفظ…', 'Saving…') : tr('حفظ', 'Save')}</button><button type="button" className="portal-btn secondary" onClick={cancel}>{tr('إلغاء', 'Cancel')}</button></div>
+    </form>
+  )
+
+  if (embedded) return formNode
+
+  return <section className="portal-card" aria-labelledby="portal-pw-title" data-portal-section="password">
+    <h2 id="portal-pw-title"><KeyRound size={20} aria-hidden="true" /> {tr('حسابي', 'My Account')}</h2>
+    {!open && <button type="button" className="portal-btn secondary" onClick={() => setOpen(true)}>{tr('تغيير كلمة المرور', 'Change Password')}</button>}
+    {open && formNode}
   </section>
 }

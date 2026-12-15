@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, Bot, LogOut } from 'lucide-react'
+import { BookOpen, Bot, KeyRound, LogOut, X } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { apiGet } from '../services/typedApi'
 import { resolvePortalPath } from '../lib/roleRedirect'
@@ -24,6 +24,7 @@ export default function MemberPortalComingSoonPage() {
   const [isGuardian, setIsGuardian] = useState(false)
   const [profileCompleted, setProfileCompleted] = useState(true)
   const [checking, setChecking] = useState(true)
+  const [pwOpen, setPwOpen] = useState(false)
 
   useEffect(() => {
     document.title = tr('بوابة الطالب وولي الأمر — دار الإمام حفص', 'Student & Guardian Portal — Dar Al-Imam Hafs')
@@ -68,6 +69,24 @@ export default function MemberPortalComingSoonPage() {
         <small>{isGuardian ? tr('بوابة ولي الأمر', 'Guardian Portal') : tr('بوابة الطالب', 'Student Portal')}</small>
         <h1>{tr(`أهلًا ${displayName || 'بيك'}`, `Welcome, ${displayName || 'there'}`)}</h1>
       </div>
+      <button
+        type="button"
+        className="portal-icon"
+        aria-label={tr('اسأل المساعد', 'Ask Assistant')}
+        title={tr('اسأل مساعد الدار', 'Ask Academy Assistant')}
+        onClick={() => window.dispatchEvent(new Event('dar:assistant-open'))}
+      >
+        <Bot size={20} />
+      </button>
+      <button
+        type="button"
+        className="portal-icon"
+        aria-label={tr('تغيير كلمة المرور', 'Change Password')}
+        title={tr('تغيير كلمة المرور', 'Change Password')}
+        onClick={() => setPwOpen(true)}
+      >
+        <KeyRound size={19} />
+      </button>
       <LanguageToggle />
       <ThemeToggle className="portal-icon" />
       <button type="button" className="portal-icon" aria-label={t('common.logout')} title={t('common.logout')} onClick={() => void logout()}><LogOut size={20} /></button>
@@ -76,12 +95,17 @@ export default function MemberPortalComingSoonPage() {
       <PortalLive />
       <PortalOverview />
       {!isGuardian && <PortalGoals userKey={userKey} />}
-      <section className="portal-card portal-help" data-portal-section="help">
-        <h2><Bot size={20} aria-hidden="true" /> {tr('محتاج مساعدة؟', 'Need help?')}</h2>
-        <p className="portal-muted">{tr('اسأل مساعد الدار عن المواعيد والتواصل، بالكتابة أو بالمايك.', 'Ask the Academy Assistant about schedules or contact details by text or voice.')}</p>
-        <button type="button" className="portal-btn" onClick={() => window.dispatchEvent(new Event('dar:assistant-open'))}>{tr('اسأل المساعد', 'Ask Assistant')}</button>
-      </section>
-      <PortalPassword />
     </main>
+    {pwOpen && (
+      <div className="portal-modal-backdrop" role="dialog" aria-modal="true" aria-label={tr('تغيير كلمة المرور', 'Change Password')} onClick={() => setPwOpen(false)}>
+        <div className="portal-modal-card" onClick={(e) => e.stopPropagation()}>
+          <div className="portal-modal-head">
+            <h2><KeyRound size={19} aria-hidden="true" /> {tr('تغيير كلمة المرور', 'Change Password')}</h2>
+            <button type="button" className="portal-icon-sm" aria-label={tr('إغلاق', 'Close')} onClick={() => setPwOpen(false)}><X size={18} /></button>
+          </div>
+          <PortalPassword initialOpen embedded onClose={() => setPwOpen(false)} />
+        </div>
+      </div>
+    )}
   </div>
 }

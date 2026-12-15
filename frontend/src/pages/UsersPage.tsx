@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { LockKeyhole, Pencil, Plus, ShieldCheck } from 'lucide-react'
+import { LockKeyhole, Pencil, Plus, Search, ShieldCheck } from 'lucide-react'
 import { inferRoleCode, roleNameAr } from '../domain/permissions'
 import { maritalStatusLabel } from '../login/profileOptions'
 import { formatDate } from '../lib/formatters'
@@ -24,6 +24,7 @@ export default function UsersPage({ ctx }: Props) {
   if (!session) return null
 
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
+  const [search, setSearch] = useState('')
 
   const fetchUsers = useCallback(async (page: number, pageSize: number) => {
     const response = await requestPage<AdminUser[]>(`/api/admin/users${buildListQuery({ page, pageSize })}`, undefined, ADMIN_PAGE_SIZE)
@@ -33,17 +34,22 @@ export default function UsersPage({ ctx }: Props) {
   useReloadOnChange(ctx.listVersions.users, usersPage.reload)
 
   const rows = useMemo(() => {
+    const q = search.trim().toLowerCase()
     return usersPage.items.filter((user) => {
       const role = inferRoleCode(user.permissionCodes, user.roleCode)
-      if (roleFilter === 'all') return true
       if (roleFilter === 'unlinked') {
         const isMember = role === 'student' || role === 'guardian'
         const hasLink = Boolean(user.studentId) || (user.guardianStudentIds?.length ?? 0) > 0
-        return isMember && !hasLink
+        if (!(isMember && !hasLink)) return false
+      } else if (roleFilter !== 'all' && role !== roleFilter) {
+        return false
       }
-      return role === roleFilter
+      if (!q) return true
+      return [user.displayName, user.username, user.email, user.phone, user.whatsappPhone, user.country]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q))
     })
-  }, [usersPage.items, roleFilter])
+  }, [usersPage.items, roleFilter, search])
 
   const columns: ResponsiveColumn<AdminUser>[] = [
     {
@@ -101,6 +107,12 @@ export default function UsersPage({ ctx }: Props) {
         <p>عيّن لكل شخص دوره الثابت بضغطة واحدة (مدير، مشرف، معلم، طالب، ولي أمر) واربط الحسابات الجديدة بالطلاب.</p>
       </div>
       <div className="toolbar-actions"><button className="primary-button" onClick={ctx.openUserCreate}><Plus size={17} /> إنشاء حساب</button></div>
+    </div>
+    <div className="filters-row glass">
+      <label className="search-field">
+        <Search size={17} />
+        <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="ابحث بالاسم أو اسم المستخدم أو البريد أو الرقم…" />
+      </label>
     </div>
     <div className="role-filter-bar" role="tablist" aria-label="تصفية حسب الدور">
       {([

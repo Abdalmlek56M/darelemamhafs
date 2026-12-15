@@ -230,15 +230,6 @@ export default function SupervisorOverview({
         </section>
       </div>
 
-      <div className="sup-quick-grid">
-        {canStudents && <button className="sup-quick" onClick={() => onNavigate('students')}><UserRound size={18} /><strong>الطلاب والطالبات</strong><small>ملفات، حضور، وملاحظات</small></button>}
-        {canCircles && <button className="sup-quick" onClick={() => onNavigate('circles')}><BookOpen size={18} /><strong>الحلقات</strong><small>كشوف ومواعيد وسجل حصص</small></button>}
-        {canTeachers && <button className="sup-quick" onClick={() => onNavigate('teachers')}><GraduationCap size={18} /><strong>المعلمون والمعلمات</strong><small>نسب الحضور والساعات</small></button>}
-        {canAbsences && <button className="sup-quick" onClick={() => onNavigate('absences')}><CalendarDays size={18} /><strong>الغياب</strong><small>المعلمون والطلاب اليوم</small></button>}
-      </div>
-
-      <p className="sup-footnote">كل الأوقات بتوقيت القاهرة. الأجور لا تظهر بدون صلاحية المالية.</p>
-
       {adjusting && (
         <AdjustSheet
           session={adjusting}
