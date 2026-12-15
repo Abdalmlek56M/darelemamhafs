@@ -1,14 +1,32 @@
 import { getLocale, type Locale } from '../i18n'
 
 export type MaritalStatusCode = 'single' | 'married' | 'divorced' | 'widowed' | 'prefer_not_to_say'
+export type ProfileGender = '' | 'male' | 'female'
 
-export const MARITAL_STATUS_OPTIONS: readonly { code: MaritalStatusCode; labelAr: string; labelEn: string }[] = [
-  { code: 'single', labelAr: 'أعزب / عزباء', labelEn: 'Single' },
-  { code: 'married', labelAr: 'متزوج / متزوجة', labelEn: 'Married' },
-  { code: 'divorced', labelAr: 'مطلق / مطلقة', labelEn: 'Divorced' },
-  { code: 'widowed', labelAr: 'أرمل / أرملة', labelEn: 'Widowed' },
-  { code: 'prefer_not_to_say', labelAr: 'أفضّل عدم التحديد', labelEn: 'Prefer not to say' },
+export const MARITAL_STATUS_OPTIONS: readonly {
+  code: MaritalStatusCode
+  labelAr: string
+  labelMaleAr: string
+  labelFemaleAr: string
+  labelEn: string
+}[] = [
+  { code: 'single', labelAr: 'أعزب / عزباء', labelMaleAr: 'أعزب', labelFemaleAr: 'عزباء', labelEn: 'Single' },
+  { code: 'married', labelAr: 'متزوج / متزوجة', labelMaleAr: 'متزوج', labelFemaleAr: 'متزوجة', labelEn: 'Married' },
+  { code: 'divorced', labelAr: 'مطلق / مطلقة', labelMaleAr: 'مطلق', labelFemaleAr: 'مطلقة', labelEn: 'Divorced' },
+  { code: 'widowed', labelAr: 'أرمل / أرملة', labelMaleAr: 'أرمل', labelFemaleAr: 'أرملة', labelEn: 'Widowed' },
+  { code: 'prefer_not_to_say', labelAr: 'أفضّل عدم التحديد', labelMaleAr: 'أفضّل عدم التحديد', labelFemaleAr: 'أفضّل عدم التحديد', labelEn: 'Prefer not to say' },
 ]
+
+export function maritalOptionLabel(
+  option: (typeof MARITAL_STATUS_OPTIONS)[number],
+  gender: ProfileGender,
+  locale: Locale = getLocale(),
+): string {
+  if (locale === 'en') return option.labelEn
+  if (gender === 'male') return option.labelMaleAr
+  if (gender === 'female') return option.labelFemaleAr
+  return option.labelAr
+}
 
 export type CountryMeta = { ar: string; en: string; flag: string; dial: string }
 
@@ -99,6 +117,7 @@ export type ProfileDraft = {
   firstName: string
   middleName: string
   lastName: string
+  gender?: ProfileGender
   country: string
   nationality: string
   dateOfBirth: string
@@ -114,6 +133,7 @@ export const emptyProfileDraft = (locale: Locale = getLocale()): ProfileDraft =>
   firstName: '',
   middleName: '',
   lastName: '',
+  gender: '',
   country: '',
   nationality: '',
   dateOfBirth: '',

@@ -67,7 +67,10 @@ export function EnrolBand({ contactUrl }: { contactUrl: string | null }) {
   const { t } = useLocale()
   return <section className="home-enrol" aria-labelledby="enrol-title">
     <div><h2 id="enrol-title">{t('home.enrol.title')}</h2><p>{t('home.enrol.text')}</p></div>
-    {contactUrl ? <a className="home-primary" href={contactUrl} target="_blank" rel="noopener noreferrer">{t('home.hero.cta')}</a> : <a className="home-primary" href="#start">{t('home.hero.cta')}</a>}
+    <div className="home-actions">
+      <a className="home-primary" href="/login?mode=register">{t('home.hero.cta')}</a>
+      {contactUrl && <a className="home-secondary" href={contactUrl} target="_blank" rel="noopener noreferrer">{t('home.contact.whatsapp')}</a>}
+    </div>
   </section>
 }
 

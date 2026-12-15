@@ -150,23 +150,23 @@
   margin-top: 12px;
   padding: 0;
   width: 100%;
-  max-width: 390px;
+  max-width: 440px;
   display: grid;
   grid-template-columns: 1fr;
   text-align: start;
   border-radius: 18px;
   overflow: hidden;
-  border: 1.5px solid rgba(243, 220, 155, 0.48);
-  background: linear-gradient(155deg, rgba(16, 185, 129, 0.2), rgba(4, 24, 19, 0.84));
+  border: 2px solid rgba(243, 220, 155, 0.72);
+  background: linear-gradient(155deg, rgba(16, 185, 129, 0.22), rgba(4, 24, 19, 0.88));
   color: #f4f7f5;
-  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.26);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.32);
   cursor: pointer;
   transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease;
 }
 .login-tutorial-card:hover {
   transform: translateY(-2px);
-  border-color: #f3dc9b;
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.36);
+  border-color: #fde68a;
+  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.42);
 }
 .login-tutorial-card:focus-visible { outline: 3px solid #f3dc9b; outline-offset: 2px; }
 .login-tutorial-thumb {
@@ -174,29 +174,29 @@
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  max-height: 186px;
+  max-height: 224px;
   overflow: hidden;
   background: #062821;
 }
 .login-tutorial-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .28s ease; }
-.login-tutorial-card:hover .login-tutorial-thumb img { transform: scale(1.05); }
+.login-tutorial-card:hover .login-tutorial-thumb img { transform: scale(1.04); }
 .login-tutorial-scrim {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(4, 24, 19, 0.12) 0%, rgba(4, 24, 19, 0.65) 100%);
+  background: linear-gradient(180deg, rgba(4, 24, 19, 0.04) 0%, rgba(4, 24, 19, 0.28) 100%);
 }
 .login-tutorial-play {
   position: absolute;
   inset: 0;
   margin: auto;
-  width: 54px;
-  height: 54px;
+  width: 60px;
+  height: 60px;
   border-radius: 999px;
   display: grid;
   place-items: center;
   background: linear-gradient(135deg, #10b981, #059669);
   color: #fff;
-  box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.32), 0 10px 22px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 0 0 9px rgba(16, 185, 129, 0.34), 0 10px 24px rgba(0, 0, 0, 0.45);
   transition: transform .18s ease, box-shadow .18s ease;
 }
 .login-tutorial-card:hover .login-tutorial-play {
@@ -387,6 +387,53 @@
   background: #0f2521;
   border-color: rgba(167, 243, 208, 0.22);
 }
+
+/* Gender & Marital Status Icon Selector Pills */
+.gender-icon-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.marital-icon-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+}
+.choice-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 12px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line);
+  background: var(--surface-strong, var(--surface, #fff));
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease, color .15s ease, box-shadow .15s ease;
+}
+.marital-icon-grid .choice-icon-btn { flex: 1 1 auto; }
+.choice-icon-btn:hover { color: var(--text); border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.choice-icon-btn.is-on {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 13%, var(--surface-strong, var(--surface, #fff)));
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--accent) 16%, transparent);
+}
+:root[data-theme="dark"] .choice-icon-btn {
+  background: #0f2521;
+  color: #b7d3cb;
+  border-color: rgba(167, 243, 208, 0.2);
+}
+:root[data-theme="dark"] .choice-icon-btn.is-on {
+  background: rgba(16, 185, 129, 0.22);
+  color: #6ee7b7;
+  border-color: #10b981;
+}
+.login-split.is-register .login-main { padding-bottom: 84px; }
 
 .tutorial-lightbox-backdrop {
   position: fixed;

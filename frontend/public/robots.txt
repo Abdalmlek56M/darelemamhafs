@@ -1,0 +1,12 @@
+User-agent: *
+Allow: /
+Allow: /login
+Disallow: /management
+Disallow: /teacher
+Disallow: /supervisor
+Disallow: /portal
+Disallow: /circle/
+Disallow: /room/
+Disallow: /api/
+
+Sitemap: https://dar-elemam-hafs.rigxhardware.com/sitemap.xml

@@ -180,6 +180,7 @@ export default function UnifiedLoginPage() {
           firstName: reg.firstName.trim(),
           middleName: reg.middleName.trim(),
           lastName: reg.lastName.trim(),
+          gender: reg.gender || null,
           country: reg.country.trim(),
           nationality: reg.nationality.trim(),
           dateOfBirth: reg.dateOfBirth,

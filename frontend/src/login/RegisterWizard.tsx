@@ -1,5 +1,5 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { ArrowLeft, ArrowRight, Check, MessageCircle, RefreshCw, Send, ShieldCheck, UserPlus } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Check, EyeOff, Heart, MessageCircle, RefreshCw, Send, Shield, ShieldCheck, User, UserMinus, UserPlus, UserRound } from 'lucide-react'
 import PasswordField from '../components/common/PasswordField'
 import TurnstileWidget from '../security/TurnstileWidget'
 import { MIN_PASSWORD_LENGTH } from '../lib/passwordRules'
@@ -9,12 +9,22 @@ import DateOfBirthPicker from './DateOfBirthPicker'
 import {
   COUNTRY_LIST,
   MARITAL_STATUS_OPTIONS,
+  maritalOptionLabel,
   nationalityOptions,
   nativeLanguageOptions,
   validateProfileStep,
   type MaritalStatusCode,
   type ProfileDraft,
+  type ProfileGender,
 } from './profileOptions'
+
+const MARITAL_ICONS: Record<MaritalStatusCode, typeof User> = {
+  single: User,
+  married: Heart,
+  divorced: UserMinus,
+  widowed: Shield,
+  prefer_not_to_say: EyeOff,
+}
 
 export type RegisterFormState = ProfileDraft & {
   email: string
@@ -291,31 +301,65 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
             />
           </div>
 
-          <div className="reg-grid-2">
-            <div className="form-field">
-              <span>{tr('اللغة الأم *', 'Native Language *')}</span>
-              <SearchableSelect
-                required
-                maxLength={60}
-                options={languageItems}
-                placeholder={tr('مثال: العربية', 'e.g. English / Arabic')}
-                ariaLabel={tr('اللغة الأم', 'Native Language')}
-                value={value.nativeLanguage}
-                onChange={(next) => onChange((s) => ({ ...s, nativeLanguage: next }))}
-              />
+          <div className="form-field">
+            <span>{tr('الجنس', 'Gender')}</span>
+            <div className="gender-icon-grid" role="radiogroup" aria-label={tr('الجنس', 'Gender')}>
+              {([
+                ['male', tr('ذكر', 'Male'), User],
+                ['female', tr('أنثى', 'Female'), UserRound],
+              ] as const).map(([code, label, Icon]) => {
+                const active = (value.gender ?? '') === code
+                return (
+                  <button
+                    key={code}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`choice-icon-btn${active ? ' is-on' : ''}`}
+                    onClick={() => onChange((s) => ({ ...s, gender: code as ProfileGender }))}
+                  >
+                    <Icon size={16} aria-hidden="true" />
+                    <span>{label}</span>
+                  </button>
+                )
+              })}
             </div>
-            <label className="form-field">
-              <span>{tr('الحالة الاجتماعية *', 'Marital Status *')}</span>
-              <select
-                required
-                value={value.maritalStatus}
-                onChange={(e) => onChange((s) => ({ ...s, maritalStatus: e.target.value as MaritalStatusCode }))}
-              >
-                {MARITAL_STATUS_OPTIONS.map((o) => (
-                  <option key={o.code} value={o.code}>{isEn ? o.labelEn : o.labelAr}</option>
-                ))}
-              </select>
-            </label>
+          </div>
+
+          <div className="form-field">
+            <span>{tr('الحالة الاجتماعية *', 'Marital Status *')}</span>
+            <div className="marital-icon-grid" role="radiogroup" aria-label={tr('الحالة الاجتماعية', 'Marital Status')}>
+              {MARITAL_STATUS_OPTIONS.map((o) => {
+                const Icon = MARITAL_ICONS[o.code]
+                const active = value.maritalStatus === o.code
+                return (
+                  <button
+                    key={o.code}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    className={`choice-icon-btn${active ? ' is-on' : ''}`}
+                    onClick={() => onChange((s) => ({ ...s, maritalStatus: o.code }))}
+                  >
+                    <Icon size={15} aria-hidden="true" />
+                    <span>{maritalOptionLabel(o, value.gender ?? '', locale)}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="form-field">
+            <span>{tr('اللغة الأم *', 'Native Language *')}</span>
+            <SearchableSelect
+              required
+              maxLength={60}
+              options={languageItems}
+              placeholder={tr('مثال: العربية', 'e.g. English / Arabic')}
+              ariaLabel={tr('اللغة الأم', 'Native Language')}
+              value={value.nativeLanguage}
+              onChange={(next) => onChange((s) => ({ ...s, nativeLanguage: next }))}
+            />
           </div>
 
           <label className="form-field">

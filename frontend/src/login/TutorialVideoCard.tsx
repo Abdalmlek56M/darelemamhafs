@@ -5,7 +5,8 @@ import { useLocale } from '../i18n'
 export const REGISTER_TUTORIAL_VIDEO_ID = 'C2unhif6bf0'
 const YOUTUBE_WATCH_URL = `https://youtu.be/${REGISTER_TUTORIAL_VIDEO_ID}`
 const YOUTUBE_EMBED_URL = `https://www.youtube-nocookie.com/embed/${REGISTER_TUTORIAL_VIDEO_ID}?rel=0&modestbranding=1&autoplay=1`
-const YOUTUBE_THUMB_URL = `https://i.ytimg.com/vi/${REGISTER_TUTORIAL_VIDEO_ID}/hqdefault.jpg`
+const YOUTUBE_THUMB_HD = `https://i.ytimg.com/vi/${REGISTER_TUTORIAL_VIDEO_ID}/maxresdefault.jpg`
+const YOUTUBE_THUMB_FALLBACK = `https://i.ytimg.com/vi/${REGISTER_TUTORIAL_VIDEO_ID}/hqdefault.jpg`
 
 type Props = {
   /** 'card' renders the rich glassmorphic preview inside desktop BrandPanel; 'pill' renders a compact mobile trigger. */
@@ -15,6 +16,7 @@ type Props = {
 export default function TutorialVideoCard({ variant }: Props) {
   const { tr } = useLocale()
   const [open, setOpen] = useState(false)
+  const [thumbSrc, setThumbSrc] = useState(YOUTUBE_THUMB_HD)
 
   useEffect(() => {
     if (!open) return
@@ -38,12 +40,12 @@ export default function TutorialVideoCard({ variant }: Props) {
           aria-label={title}
         >
           <span className="login-tutorial-thumb">
-            <img src={YOUTUBE_THUMB_URL} alt="" loading="lazy" />
+            <img src={thumbSrc} onError={() => setThumbSrc(YOUTUBE_THUMB_FALLBACK)} alt="" loading="eager" />
             <span className="login-tutorial-scrim" aria-hidden="true" />
             <span className="login-tutorial-play" aria-hidden="true">
-              <Play size={24} fill="currentColor" />
+              <Play size={26} fill="currentColor" />
             </span>
-            <span className="login-tutorial-badge">{tr('فيديو شرح · دقيقة واحدة', '1-min Video Guide')}</span>
+            <span className="login-tutorial-badge">{tr('▶ شاهد الشرح · دقيقة واحدة', '▶ 1-Min Video Guide')}</span>
           </span>
           <span className="login-tutorial-copy">
             <strong>{title}</strong>
@@ -58,7 +60,7 @@ export default function TutorialVideoCard({ variant }: Props) {
           aria-label={title}
         >
           <span className="login-tutorial-pill-thumb">
-            <img src={YOUTUBE_THUMB_URL} alt="" loading="lazy" />
+            <img src={thumbSrc} onError={() => setThumbSrc(YOUTUBE_THUMB_FALLBACK)} alt="" loading="eager" />
             <span className="login-tutorial-pill-play" aria-hidden="true">
               <Play size={14} fill="currentColor" />
             </span>

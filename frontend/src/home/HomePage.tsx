@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { BookOpen, LogIn, Menu, MessageCircle, X } from 'lucide-react'
+import { BookOpen, LogIn, Menu, MessageCircle, UserPlus, X } from 'lucide-react'
 import SocialLinks from '../components/common/SocialLinks'
 import ThemeToggle from '../components/common/ThemeToggle'
 import LanguageToggle from '../components/common/LanguageToggle'
@@ -74,9 +74,7 @@ export default function HomePage() {
           <h1>{branding.brandName}<em>{t('home.hero.subtitle')}</em></h1>
           <p>{t('home.hero.text')}</p>
           <div className="home-actions">
-            {enrol
-              ? <a className="home-primary" href={enrol} target="_blank" rel="noopener noreferrer"><MessageCircle size={18} aria-hidden="true" /> {t('home.hero.cta')}</a>
-              : <a className="home-primary" href="#start">{t('home.hero.cta')}</a>}
+            <a className="home-primary" href="/login?mode=register"><UserPlus size={18} aria-hidden="true" /> {t('home.hero.cta')}</a>
             <a className="home-secondary" href="/login"><LogIn size={18} aria-hidden="true" /> {t('home.hero.ctaLogin')}</a>
           </div>
         </section>
