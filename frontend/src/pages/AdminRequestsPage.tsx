@@ -92,7 +92,11 @@ export default function AdminRequestsPage({ ctx }: Props) {
     setEditing(item)
     setEditReason(item.reason)
     setEditDate(item.date ?? '')
-    const payload = item.payload ? (JSON.parse(item.payload) as { durationMinutes?: number; note?: string }) : {}
+    const payload = (() => {
+      if (!item.payload) return {}
+      try { return JSON.parse(item.payload) as { durationMinutes?: number; note?: string } }
+      catch { return {} }
+    })()
     setEditDuration(payload.durationMinutes ? String(payload.durationMinutes) : '')
     setEditNote(payload.note ?? '')
   }
@@ -160,7 +164,7 @@ export default function AdminRequestsPage({ ctx }: Props) {
       <div className="page-toolbar">
         <div className="toolbar-copy">
           <h2>طلبات المعلمين</h2>
-          <p>طلبات الغياب والإلغاء وتصحيح الحضور. اعتماد الطلب يطبّق أثره على حضور المعلم والأجر مع تسجيل العملية في سجل التدقيق.</p>
+          <p>مراجعة طلبات الغياب والإلغاء وتصحيح الحضور واعتمادها.</p>
         </div>
         <div className="toolbar-actions">
           <button className="secondary-button" onClick={() => void load(filter)} disabled={loading}><RefreshCw size={15} className={loading ? 'spin' : undefined} /> تحديث</button>
@@ -170,12 +174,12 @@ export default function AdminRequestsPage({ ctx }: Props) {
       <div className="admin-insight-toolbar">
         <div className="admin-insight-segment">
           {(['pending', 'approved', 'rejected', 'all'] as const).map((value) => (
-            <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>
+            <button key={value} className={filter === value ? 'active' : ''} onClick={() => { setFilter(value); setPage(1) }}>
               {value === 'pending' ? 'قيد المراجعة' : value === 'approved' ? 'المعتمدة' : value === 'rejected' ? 'المرفوضة' : 'الكل'}
             </button>
           ))}
         </div>
-        <span className="admin-insight-count">{requests.length} طلب</span>
+        <span className="admin-insight-count">{total} طلب</span>
       </div>
 
       {error && <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={() => void load(filter)}>إعادة المحاولة</button></div>}

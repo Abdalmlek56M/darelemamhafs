@@ -59,7 +59,7 @@ export default function CalendarEventsPanel(props: Props) {
         <input type="search" placeholder="ابحث في عنوان الحدث" value={search} onChange={(event) => onSearch(event.target.value)} />
       </label>
       <label className="meet-checkbox">
-        <input type="checkbox" checked={!showAll} onChange={(event) => onShowAll(!event.target.checked)} />
+        <input type="checkbox" checked={showAll} onChange={(event) => onShowAll(event.target.checked)} />
         إظهار الأحداث بلا رابط Meet
       </label>
     </div>
@@ -138,8 +138,8 @@ export default function CalendarEventsPanel(props: Props) {
           value={event.accessType ?? ''}
           onChange={(change) => onAccess(event, change.target.value === '' ? null : change.target.value as 'open' | 'trusted')}>
           <option value="">الوصول: افتراضي</option>
-          <option value="open">Open</option>
-          <option value="trusted">Trusted</option>
+          <option value="open">مفتوح بالرابط</option>
+          <option value="trusted">المدعوون فقط</option>
         </select>
         <button type="button" className="secondary-button" onClick={() => onLink(event)} disabled={busyId === event.id}>
           <Video size={15} /> {event.circleId ? 'تغيير الربط' : 'ربط بحلقة'}

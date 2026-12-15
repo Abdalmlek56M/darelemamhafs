@@ -20,7 +20,7 @@ html:has(.home-page) { scroll-behavior: smooth; }
 .home-logo { flex-shrink: 0; width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; overflow: hidden; color: var(--on-accent); background: linear-gradient(140deg, var(--accent), var(--accent-2)); }
 .home-logo img { width: 100%; height: 100%; object-fit: cover; }
 .home-brand strong { display: block; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.home-brand small { display: block; color: var(--muted); font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-brand small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .home-nav-links { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .home-nav-links a { display: inline-flex; align-items: center; gap: 5px; min-height: 40px; padding: 6px 10px; border-radius: 10px; color: var(--muted); text-decoration: none; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .home-nav-links a:hover { color: var(--text); background: color-mix(in srgb, var(--accent) 8%, transparent); }

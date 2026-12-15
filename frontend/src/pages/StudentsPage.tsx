@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { BookOpen, Copy, Database, LockKeyhole, Pencil, Plus, Search, Trash2, UserRound, Users } from 'lucide-react'
+import { BookOpen, Copy, LockKeyhole, Pencil, Plus, Search, Trash2, UserPlus, UserRound, Users } from 'lucide-react'
 import { formatDate, money } from '../lib/formatters'
 import { statusLabels } from '../domain/labels'
 import type { Student, StudentStatus } from '../domain/types'
@@ -76,7 +76,7 @@ export default function StudentsPage({ ctx }: Props) {
     <div className="page-toolbar">
       <div className="toolbar-copy">
         <h2>سجل الطلاب</h2>
-        <p>اضغط على اسم الطالب لعرض تاريخه الكامل، أو على اسم الحلقة لفتح سجلها.</p>
+        <p>اضغط على اسم الطالب لعرض ملفه الكامل وسجل الحفظ والحضور.</p>
       </div>
       <div className="toolbar-actions">{ctx.has('students.create') && <button className="primary-button" data-tour="admin.students.add" onClick={ctx.openStudentCreate}><Plus size={17}/> إضافة طالب</button>}</div>
     </div>
@@ -97,7 +97,6 @@ export default function StudentsPage({ ctx }: Props) {
           <h3>الطلاب المسجلون</h3>
           <span>{!canRead ? 'لا تملك صلاحية عرض قائمة الطلاب' : listFailedOrLoading ? 'حالة تحصيل الشهر الحالي' : studentsPage.meta.total + ' سجل · حالة تحصيل الشهر الحالي'}</span>
         </div>
-        <span className="table-heading-note"><Database size={14}/> تحميل بصفحات</span>
       </div>
       <LoadState what="الطلاب" loading={canRead && studentsPage.loading} error={canRead ? studentsPage.error : null} hasData={rows.length > 0} onRetry={studentsPage.reload}>
       <ResponsiveTable cardsBelow="laptop"
@@ -111,6 +110,7 @@ export default function StudentsPage({ ctx }: Props) {
         actions={(student) => <>
           {ctx.has('students.edit') && <button className="small-icon-button" title="تعديل" onClick={() => ctx.openStudentEdit(student)}><Pencil size={15}/></button>}
           {ctx.has('students.edit') && student.status === 'active' && <button className="small-icon-button" title="إلحاق بحلقة" onClick={() => ctx.openEnrollmentCreate(student.id, '', 0)}><BookOpen size={15}/></button>}
+          {ctx.has('users.manage') && <button className="small-icon-button" title="إنشاء أو ربط حساب بوابة" aria-label={`إنشاء حساب لـ ${student.fullName}`} onClick={() => ctx.openUserCreate({ roleCode: 'student', studentId: student.id, displayName: student.fullName, gender: student.gender ?? '' })}><UserPlus size={15}/></button>}
           {ctx.has('students.create') && <button className="small-icon-button" title="تكرار بيانات الطالب لإنشاء سجل مستقل" data-card-label="نسخ البيانات" aria-label={`نسخ بيانات ${student.fullName} لإنشاء سجل مستقل`} onClick={() => ctx.duplicateStudent(student)}><Copy size={15}/></button>}
           {ctx.has('students.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل إلى سلة المهملات" data-card-label="نقل للمهملات" onClick={() => void ctx.deleteStudent(student)}><Trash2 size={15}/></button>}
           <select className="inline-status-select" title="الانسحاب النهائي ينهي جميع التحاقات الطالب. الإيقاف الإداري لا يوقف التحاقات الحلقات." aria-label={`حالة ${student.fullName}`} value={student.status} disabled={!ctx.has('students.edit')} onChange={(event) => void ctx.changeStudentStatus(student, event.target.value as StudentStatus)}>
@@ -127,6 +127,5 @@ export default function StudentsPage({ ctx }: Props) {
         label="سجل"
       />
     </div>
-    <p className="page-footnote"><Database size={14}/> يتم تحميل صفحة واحدة من السيرفر؛ البحث والفلترة يطبقان قبل العدّ.</p>
   </motion.section>
 }

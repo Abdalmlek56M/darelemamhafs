@@ -58,8 +58,8 @@ export default function TeacherNotesPage() {
     <section className="admin-insights-page">
       <div className="page-toolbar">
         <div className="toolbar-copy">
-          <h2>ملاحظات المعلمات</h2>
-          <p>ملاحظات الحصص وملاحظات الطالبات التي كتبتها المعلمات أثناء الحضور، مع إمكانية التصفية حسب النوع أو المعلمة.</p>
+          <h2>ملاحظات المعلمين</h2>
+          <p>ملاحظات الحصص والطلاب المسجلة أثناء الحضور.</p>
         </div>
         <div className="toolbar-actions">
           <button className="secondary-button" onClick={() => void load(kind, teacherId)} disabled={loading}>
@@ -73,19 +73,19 @@ export default function TeacherNotesPage() {
       <div className="admin-insight-toolbar">
         <div className="admin-insight-segment">
           {(['all', 'session', 'student'] as const).map((value) => (
-            <button key={value} className={kind === value ? 'active' : ''} onClick={() => setKind(value)}>
-              {value === 'all' ? 'الكل' : value === 'session' ? 'ملاحظات الحصص' : 'ملاحظات الطالبات'}
+            <button key={value} className={kind === value ? 'active' : ''} onClick={() => { setKind(value); setPage(1) }}>
+              {value === 'all' ? 'الكل' : value === 'session' ? 'ملاحظات الحصص' : 'ملاحظات الطلاب'}
             </button>
           ))}
         </div>
         <label className="admin-notes-teacher-filter">
-          <span>المعلمة</span>
-          <select value={teacherId} onChange={(event) => setTeacherId(event.target.value)}>
-            <option value="">كل المعلمات</option>
+          <span>المعلم/ة</span>
+          <select value={teacherId} onChange={(event) => { setTeacherId(event.target.value); setPage(1) }}>
+            <option value="">كل المعلمين</option>
             {teacherOptions.map((teacher) => <option key={teacher.id} value={teacher.id}>{teacher.name}</option>)}
           </select>
         </label>
-        <span className="admin-insight-count">{notes.length} ملاحظة</span>
+        <span className="admin-insight-count">{total} ملاحظة</span>
       </div>
 
       <LoadState what="ملاحظات المعلمات" loading={loading} error={error} hasData={notes.length > 0} onRetry={() => void load(kind, teacherId)}>

@@ -106,7 +106,7 @@ export default function UsersPage({ ctx }: Props) {
         <h2>الحسابات والأدوار</h2>
         <p>عيّن لكل شخص دوره الثابت بضغطة واحدة (مدير، مشرف، معلم، طالب، ولي أمر) واربط الحسابات الجديدة بالطلاب.</p>
       </div>
-      <div className="toolbar-actions"><button className="primary-button" onClick={ctx.openUserCreate}><Plus size={17} /> إنشاء حساب</button></div>
+      <div className="toolbar-actions"><button className="primary-button" onClick={() => ctx.openUserCreate()}><Plus size={17} /> إنشاء حساب</button></div>
     </div>
     <div className="filters-row glass">
       <label className="search-field">
@@ -144,7 +144,7 @@ export default function UsersPage({ ctx }: Props) {
         rows={rows}
         columns={columns}
         rowKey={(user) => user.id}
-        empty={<Empty icon={<ShieldCheck size={25} />} title="لا توجد حسابات مطابقة" text="أنشئ حسابًا جديدًا واختر دوره الثابت بسهولة." action={<button type="button" className="primary-button" onClick={ctx.openUserCreate}><Plus size={17} /> إنشاء حساب</button>} />}
+        empty={<Empty icon={<ShieldCheck size={25} />} title="لا توجد حسابات مطابقة" text="أنشئ حسابًا جديدًا واختر دوره الثابت بسهولة." action={<button type="button" className="primary-button" onClick={() => ctx.openUserCreate()}><Plus size={17} /> إنشاء حساب</button>} />}
         actions={(user) => <>
           <button className="small-icon-button" title="تعديل الدور والصلاحيات" onClick={() => ctx.openUserEdit(user)}><Pencil size={15} /></button>
           {user.isActive && user.id !== session.id && <button className="small-icon-button danger-action" title="تعطيل الحساب" onClick={() => void ctx.deactivateUser(user)}><LockKeyhole size={15} /></button>}

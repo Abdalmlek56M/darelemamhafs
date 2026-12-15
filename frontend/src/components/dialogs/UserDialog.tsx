@@ -120,18 +120,17 @@ export default function UserDialog({ ctx }: Props) {
               value={form.password}
               onChange={(event) => update({ password: event.target.value })}
             />
-            {editing && <small className="sub-cell password-reset-hint">اترك الحقل فارغًا دون تغيير. لو نسيت المعلمة كلمة المرور، اكتب كلمة مرور جديدة من 6 أحرف على الأقل.</small>}
+            {editing && <small className="sub-cell password-reset-hint">اتركه فارغًا للإبقاء على الحالية (6 أحرف على الأقل للتغيير).</small>}
           </Field>
 
           {(currentRole === 'teacher' || form.teacherId) && (
-            <Field label="ربط بسجل المعلمة" wide>
+            <Field label="ربط بسجل المعلم/ة" wide>
               <select value={form.teacherId ?? ''} onChange={(event) => update({ teacherId: event.target.value || null })}>
                 <option value="">بدون ربط</option>
                 {activeTeachers.map((teacher) => (
                   <option key={teacher.id} value={teacher.id}>{teacher.fullName} — {teacher.teacherCode}</option>
                 ))}
               </select>
-              <small className="sub-cell">الربط يسمح لحساب المعلمة بالدخول إلى بوابة المعلمة ورؤية حلقاتها فقط.</small>
             </Field>
           )}
 
@@ -143,7 +142,6 @@ export default function UserDialog({ ctx }: Props) {
                   <option key={student.id} value={student.id}>{student.fullName} — {student.studentCode}</option>
                 ))}
               </select>
-              <small className="sub-cell">يرى الطالب حلقاته وحضوره واشتراكاته فقط بعد ربطه بسجله.</small>
             </Field>
           )}
 
@@ -152,7 +150,7 @@ export default function UserDialog({ ctx }: Props) {
               <div className="guardian-students-list">
                 {activeStudents.length === 0 ? (
                   <small className="sub-cell">لا يوجد طلاب نشطون بعد.</small>
-                ) : activeStudents.slice(0, 120).map((student) => (
+                ) : activeStudents.map((student) => (
                   <label key={student.id} className="permission-option">
                     <input
                       type="checkbox"
@@ -163,7 +161,6 @@ export default function UserDialog({ ctx }: Props) {
                   </label>
                 ))}
               </div>
-              <small className="sub-cell">يرى ولي الأمر بيانات الأبناء المحددين هنا فقط ولا يمكنه رؤية أي طالب آخر.</small>
             </Field>
           )}
 

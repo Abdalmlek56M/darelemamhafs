@@ -20,10 +20,11 @@ export default function useUserActions({
   userForm, editingUser, setEditingUser, setUserForm, setUserModal,
   setSaving, setToast, closeDetailLayers, loadUsers,
 }: Options) {
-  const openUserCreate = () => {
+  const openUserCreate = (prefill?: Partial<UserForm>) => {
     closeDetailLayers()
     setEditingUser(null)
-    const defaultRole = SYSTEM_ROLES.find(r => r.code === 'teacher')!
+    const targetRoleCode = prefill?.roleCode ?? 'teacher'
+    const defaultRole = SYSTEM_ROLES.find(r => r.code === targetRoleCode) ?? SYSTEM_ROLES.find(r => r.code === 'teacher')!
     setUserForm({
       username: '', displayName: '', password: '', isActive: true,
       roleCode: defaultRole.code,
@@ -31,6 +32,7 @@ export default function useUserActions({
       teacherId: null, isLocked: false, lockReason: '',
       scopeCircleIds: [], scopeTeacherIds: [], gender: '',
       email: '', studentId: null, guardianStudentIds: [],
+      ...prefill,
     })
     setUserModal(true)
   }

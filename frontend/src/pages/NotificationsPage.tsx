@@ -135,7 +135,7 @@ export default function NotificationsPage({ ctx }: Props) {
       <div className="page-toolbar">
         <div className="toolbar-copy">
           <h2>الإشعارات</h2>
-          <p>تنبيهات الحضور والاشتراكات والطلبات الواردة من مساحة الإشراف وبوابة المعلمين. الإغلاق متاح للمشرفين والإدارة.</p>
+          <p>تنبيهات الحضور والاشتراكات والطلبات الواردة من البوابات.</p>
         </div>
         <div className="toolbar-actions">
           <button className="secondary-button" onClick={() => void load(filter)} disabled={loading}>
@@ -156,12 +156,12 @@ export default function NotificationsPage({ ctx }: Props) {
       <div className="admin-insight-toolbar">
         <div className="admin-insight-segment">
           {(['open', 'resolved', 'all'] as const).map((value) => (
-            <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>
+            <button key={value} className={filter === value ? 'active' : ''} onClick={() => { setFilter(value); setPage(1) }}>
               {value === 'open' ? 'المفتوحة' : value === 'resolved' ? 'المغلقة' : 'الكل'}
             </button>
           ))}
         </div>
-        <span className="admin-insight-count">{notifications.length} إشعار</span>
+        <span className="admin-insight-count">{total} إشعار</span>
       </div>
 
       {error && <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={() => void load(filter)}>إعادة المحاولة</button></div>}

@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { Clock3, GraduationCap, LockKeyhole, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { GraduationCap, LockKeyhole, Pencil, Plus, Search, Trash2, UserPlus } from 'lucide-react'
 import { money } from '../lib/formatters'
 import { teacherStatusLabels } from '../domain/labels'
 import type { Teacher, TeacherStatus } from '../domain/types'
@@ -46,13 +46,13 @@ export default function TeachersPage({ ctx }: Props) {
       key: 'teacher', header: 'المعلمة', primary: true,
       render: (teacher) => <button type="button" className="text-link teacher-name-link" title="فتح ملف المعلمة وتفاصيلها" onClick={() => void ctx.openTeacherDetails(teacher)}>
         <span className="student-avatar"><GraduationCap size={17}/></span>
-        <span><strong>{teacher.fullName}</strong><small>{teacher.teacherCode} · فتح الملف</small></span>
+        <span><strong>{teacher.fullName}</strong><small>{teacher.teacherCode}</small></span>
       </button>,
     },
     { key: 'phone', header: 'الهاتف', ltr: true, className: 'cell-center', render: (teacher) => teacher.phone || '—' },
     ...(ctx.has('finance.read') ? [{
       key: 'rate', header: 'أجر الساعة',
-      render: (teacher: Teacher) => <><strong>{money(teacher.hourlyRate)}</strong><small className="sub-cell">لكل ساعة</small></>,
+      render: (teacher: Teacher) => <strong>{money(teacher.hourlyRate)}</strong>,
     }] : []),
     {
       key: 'circles', header: 'الحلقات المسندة',
@@ -67,10 +67,10 @@ export default function TeachersPage({ ctx }: Props) {
   return <motion.section key="teachers" className="students-page" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }}>
     <div className="page-toolbar">
       <div className="toolbar-copy">
-        <h2>المعلمات</h2>
-        <p>حدد أجر الساعة لكل معلمة، واربط بها أي عدد من الحلقات.</p>
+        <h2>المعلمون</h2>
+        <p>إدارة المعلمين وأجر الساعة وإسناد الحلقات.</p>
       </div>
-      <div className="toolbar-actions">{ctx.has('teachers.create') && <button className="primary-button" onClick={ctx.openTeacherCreate}><Plus size={17}/> إضافة معلمة</button>}</div>
+      <div className="toolbar-actions">{ctx.has('teachers.create') && <button className="primary-button" onClick={ctx.openTeacherCreate}><Plus size={17}/> إضافة معلم</button>}</div>
     </div>
     <div className="student-filters glass">
       <label className="search-field">
@@ -97,8 +97,9 @@ export default function TeachersPage({ ctx }: Props) {
           ? <Empty icon={<GraduationCap size={25}/>} title="لا توجد معلمات مسجلات" text={teachersPage.meta.total ? 'غيّر البحث أو فلتر الحالة.' : 'أضف أول معلمة، ثم اختَرها عند إنشاء الحلقة.'} action={!teachersPage.meta.total && ctx.has('teachers.create') ? <button type="button" className="primary-button" onClick={ctx.openTeacherCreate}><Plus size={17}/> إضافة معلمة</button> : undefined}/>
           : <Empty icon={<LockKeyhole size={22}/>} title="عرض السجلات غير مسموح" text="يمكنك تنفيذ العمليات التي منحك المدير صلاحيتها دون استعراض قائمة المعلمات."/>}
         actions={(teacher) => <>
-          {ctx.has('teachers.edit') && <button className="small-icon-button" title="تعديل بيانات المعلمة" onClick={() => ctx.openTeacherEdit(teacher)}><Pencil size={15}/></button>}
-          {ctx.has('teachers.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل المعلمة إلى سلة المهملات" onClick={() => void ctx.deleteTeacher(teacher)}><Trash2 size={15}/></button>}
+          {ctx.has('teachers.edit') && <button className="small-icon-button" title="تعديل البيانات" onClick={() => ctx.openTeacherEdit(teacher)}><Pencil size={15}/></button>}
+          {ctx.has('users.manage') && <button className="small-icon-button" title="إنشاء أو ربط حساب بوابة" aria-label={`إنشاء حساب لـ ${teacher.fullName}`} onClick={() => ctx.openUserCreate({ roleCode: 'teacher', teacherId: teacher.id, displayName: teacher.fullName, gender: teacher.gender ?? '' })}><UserPlus size={15}/></button>}
+          {ctx.has('teachers.delete') && ctx.has('trash.manage') && <button className="small-icon-button danger-action" title="نقل إلى سلة المهملات" onClick={() => void ctx.deleteTeacher(teacher)}><Trash2 size={15}/></button>}
         </>}
       />
       </LoadState>
@@ -107,9 +108,8 @@ export default function TeachersPage({ ctx }: Props) {
         pageSize={teachersPage.pageSize}
         total={teachersPage.meta.total}
         onPageChange={teachersPage.setPage}
-        label="معلمة"
+        label="معلم"
       />
     </div>
-    <p className="page-footnote"><Clock3 size={14}/> أجر الساعة مسجل لكل معلمة. البحث والفلترة يطبقان على السيرفر قبل العدّ.</p>
   </motion.section>
 }
