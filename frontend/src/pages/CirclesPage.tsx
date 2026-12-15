@@ -1,10 +1,11 @@
 import { useCallback, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { BookOpen, Eye, GraduationCap, Pencil, Plus, Search, Settings2, Trash2, Users, Video, Wallet } from 'lucide-react'
+import { BookOpen, Eye, GraduationCap, Link2, MessageSquare, Pencil, Plus, Search, Settings2, Trash2, Users, Video, Wallet } from 'lucide-react'
 import { money } from '../lib/formatters'
 import { circleTypeLabels } from '../domain/labels'
 import type { Circle } from '../domain/types'
 import { roomApi } from '../room/roomApi'
+import { buildInviteUrl, circleHubApi } from '../circleHub/circleHubApi'
 import LiveRoomsPanel from '../liveRooms/LiveRoomsPanel'
 import CircleRoomSettingsDialog from '../liveRooms/CircleRoomSettingsDialog'
 import Empty from '../components/common/EmptyState'
@@ -59,6 +60,18 @@ export default function CirclesPage({ ctx }: Props) {
         {circle.scheduleText&&<p className="circle-schedule">{circle.scheduleText}</p>}
         <div className="circle-card-actions">
           <button className="secondary-button" onClick={()=>void ctx.openCircleDetails(circle)}><Eye size={15}/> تفاصيل الحلقة</button>
+          <a className="secondary-button" href={`/circle/${circle.id}`} style={{ textDecoration: 'none' }}><MessageSquare size={15}/> مساحة الحلقة</a>
+          <button
+            className="secondary-button"
+            onClick={() => {
+              void circleHubApi.getInviteSettings(circle.id)
+                .then((inv) => navigator.clipboard.writeText(buildInviteUrl(inv.inviteCode)))
+                .then(() => ctx.notifySystem('success', `تم نسخ رابط الدعوة لحلقة "${circle.name}".`))
+                .catch((err) => ctx.notifySystem('error', err instanceof Error ? err.message : 'تعذر نسخ رابط الدعوة.'))
+            }}
+          >
+            <Link2 size={15}/> رابط الدعوة
+          </button>
           <button
             className="secondary-button"
             onClick={() => {

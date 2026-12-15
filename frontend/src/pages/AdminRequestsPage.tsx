@@ -8,6 +8,7 @@ import type { AdminAttendanceRequest, AdminRequestsResponse } from '../system/ty
 import type { DarApplicationContext } from '../application/useDarApplication'
 import { confirmAction } from '../components/common/confirmService'
 import { formatDate } from '../lib/formatters'
+import CircleJoinRequestsPanel from '../circleHub/CircleJoinRequestsPanel'
 
 type Props = { ctx: DarApplicationContext }
 type Filter = 'pending' | 'approved' | 'rejected' | 'all'
@@ -151,6 +152,11 @@ export default function AdminRequestsPage({ ctx }: Props) {
 
   return (
     <section className="admin-insights-page">
+      {(ctx.has('circles.requests.approve') || ctx.has('users.manage') || ctx.has('circles.edit')) && (
+        <div style={{ marginBottom: 18 }}>
+          <CircleJoinRequestsPanel />
+        </div>
+      )}
       <div className="page-toolbar">
         <div className="toolbar-copy">
           <h2>طلبات المعلمين</h2>

@@ -6386,6 +6386,721 @@
         }
       }
     },
+    "/api/v1/circles/invite/{code}": {
+      "get": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "GetPublicCircleInvite",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicCircleInviteResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/invite/{code}/request": {
+      "post": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "SubmitCircleJoinRequest",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitJoinRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyJoinRequestItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/my-requests": {
+      "get": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "ListMyCircleJoinRequests",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MyJoinRequestItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/join-requests": {
+      "get": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "ListCircleJoinRequests",
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "circleId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CircleJoinRequestItem"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/join-requests/{requestId}/approve": {
+      "post": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "ApproveCircleJoinRequest",
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewJoinRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleJoinRequestItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/join-requests/{requestId}/reject": {
+      "post": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "RejectCircleJoinRequest",
+        "parameters": [
+          {
+            "name": "requestId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewJoinRequestBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleJoinRequestItem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/invite": {
+      "get": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "GetCircleInviteSettings",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleInviteSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "UpdateCircleInviteSettings",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCircleInviteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleInviteSettingsResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/hub": {
+      "get": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "GetCircleHub",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleHubSummaryResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/messages": {
+      "get": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "ListCircleMessages",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CircleMessageItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "PostCircleMessage",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostMessageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CircleMessageItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/chat-lock": {
+      "put": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "SetCircleChatLock",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatLockBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/messages/{messageId}/pin": {
+      "post": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "TogglePinCircleMessage",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/messages/{messageId}": {
+      "delete": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "DeleteCircleMessage",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/posts": {
+      "get": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "ListCirclePosts",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CirclePostItem"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "CreateCirclePost",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CirclePostItem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/posts/{postId}": {
+      "delete": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "DeleteCirclePost",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/circles/{circleId}/posts/{postId}/file": {
+      "get": {
+        "tags": [
+          "circle-hub"
+        ],
+        "operationId": "GetCirclePostAttachment",
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "postId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/teacher/today": {
       "get": {
         "tags": [
@@ -12346,6 +13061,17 @@
           }
         }
       },
+      "ChatLockBody": {
+        "required": [
+          "locked"
+        ],
+        "type": "object",
+        "properties": {
+          "locked": {
+            "type": "boolean"
+          }
+        }
+      },
       "ChatMessageRequest": {
         "required": [
           "id",
@@ -12364,6 +13090,419 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "CircleHubSummaryResponse": {
+        "required": [
+          "circleId",
+          "circleName",
+          "circleCode",
+          "teacherName",
+          "scheduleText",
+          "description",
+          "circleType",
+          "isChildren",
+          "isActive",
+          "chatLocked",
+          "inviteEnabled",
+          "inviteCode",
+          "canModerate",
+          "canApproveRequests",
+          "canPostChat",
+          "activeStudentCount",
+          "pendingRequestCount",
+          "liveRoomCode",
+          "posts",
+          "messages"
+        ],
+        "type": "object",
+        "properties": {
+          "circleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleName": {
+            "type": "string"
+          },
+          "circleCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "teacherName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scheduleText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "circleType": {
+            "type": "string"
+          },
+          "isChildren": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "chatLocked": {
+            "type": "boolean"
+          },
+          "inviteEnabled": {
+            "type": "boolean"
+          },
+          "inviteCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "canModerate": {
+            "type": "boolean"
+          },
+          "canApproveRequests": {
+            "type": "boolean"
+          },
+          "canPostChat": {
+            "type": "boolean"
+          },
+          "activeStudentCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "pendingRequestCount": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "liveRoomCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CirclePostItem"
+            }
+          },
+          "messages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CircleMessageItem"
+            }
+          }
+        }
+      },
+      "CircleInviteSettingsResponse": {
+        "required": [
+          "circleId",
+          "circleName",
+          "inviteCode",
+          "inviteEnabled",
+          "chatLocked",
+          "description"
+        ],
+        "type": "object",
+        "properties": {
+          "circleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleName": {
+            "type": "string"
+          },
+          "inviteCode": {
+            "type": "string"
+          },
+          "inviteEnabled": {
+            "type": "boolean"
+          },
+          "chatLocked": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "CircleJoinRequestItem": {
+        "required": [
+          "id",
+          "circleId",
+          "circleName",
+          "userId",
+          "applicantName",
+          "applicantEmail",
+          "country",
+          "nationality",
+          "dateOfBirth",
+          "phone",
+          "whatsappPhone",
+          "telegramHandle",
+          "nativeLanguage",
+          "maritalStatus",
+          "note",
+          "status",
+          "reviewNote",
+          "createdAt",
+          "reviewedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleName": {
+            "type": "string"
+          },
+          "userId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "applicantName": {
+            "type": "string"
+          },
+          "applicantEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nationality": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "whatsappPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telegramHandle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nativeLanguage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maritalStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "reviewNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "CircleMessageItem": {
+        "required": [
+          "id",
+          "circleId",
+          "authorUserId",
+          "authorName",
+          "authorRole",
+          "body",
+          "isPinned",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "authorRole": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "isPinned": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "CirclePostItem": {
+        "required": [
+          "id",
+          "circleId",
+          "authorUserId",
+          "authorName",
+          "authorRole",
+          "kind",
+          "title",
+          "body",
+          "linkUrl",
+          "attachmentName",
+          "attachmentMime",
+          "attachmentSize",
+          "hasAttachment",
+          "isPinned",
+          "createdAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorUserId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "authorName": {
+            "type": "string"
+          },
+          "authorRole": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "linkUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attachmentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attachmentMime": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attachmentSize": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "hasAttachment": {
+            "type": "boolean"
+          },
+          "isPinned": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -14425,6 +15564,65 @@
           }
         }
       },
+      "MyJoinRequestItem": {
+        "required": [
+          "id",
+          "circleId",
+          "circleName",
+          "teacherName",
+          "status",
+          "note",
+          "reviewNote",
+          "createdAt",
+          "reviewedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleName": {
+            "type": "string"
+          },
+          "teacherName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "status": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reviewNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "reviewedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "NotificationCounts": {
         "required": [
           "open",
@@ -15160,6 +16358,17 @@
           }
         }
       },
+      "PostMessageBody": {
+        "required": [
+          "body"
+        ],
+        "type": "object",
+        "properties": {
+          "body": {
+            "type": "string"
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -15454,6 +16663,93 @@
               "string"
             ],
             "format": "double"
+          }
+        }
+      },
+      "PublicCircleInviteResponse": {
+        "required": [
+          "circleId",
+          "circleName",
+          "circleCode",
+          "teacherName",
+          "scheduleText",
+          "circleType",
+          "isChildren",
+          "description",
+          "inviteEnabled",
+          "isActive",
+          "authenticated",
+          "profileCompleted",
+          "membershipStatus",
+          "pendingRequestId",
+          "reviewNote"
+        ],
+        "type": "object",
+        "properties": {
+          "circleId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleName": {
+            "type": "string"
+          },
+          "circleCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "teacherName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "scheduleText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "circleType": {
+            "type": "string"
+          },
+          "isChildren": {
+            "type": "boolean"
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "inviteEnabled": {
+            "type": "boolean"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "authenticated": {
+            "type": "boolean"
+          },
+          "profileCompleted": {
+            "type": "boolean"
+          },
+          "membershipStatus": {
+            "type": "string"
+          },
+          "pendingRequestId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reviewNote": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -15826,6 +17122,17 @@
         "properties": {
           "note": {
             "type": "string"
+          }
+        }
+      },
+      "ReviewJoinRequestBody": {
+        "type": "object",
+        "properties": {
+          "reviewNote": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16892,6 +18199,17 @@
           }
         }
       },
+      "SubmitJoinRequestBody": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SystemRoleDefinition": {
         "required": [
           "code",
@@ -17719,6 +19037,27 @@
           }
         }
       },
+      "UpdateCircleInviteBody": {
+        "type": "object",
+        "properties": {
+          "inviteEnabled": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "regenerateCode": {
+            "type": "boolean",
+            "default": false
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "UpdatedAdminUser": {
         "required": [
           "id",
@@ -18392,6 +19731,9 @@
     },
     {
       "name": "system"
+    },
+    {
+      "name": "circle-hub"
     },
     {
       "name": "teacher"

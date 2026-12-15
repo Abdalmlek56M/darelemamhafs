@@ -12,6 +12,8 @@ const UnifiedLoginPage = lazy(() => import('./pages/UnifiedLoginPage'))
 const MemberPortalComingSoonPage = lazy(() => import('./pages/MemberPortalComingSoonPage'))
 const MeetingRoomPage = lazy(() => import('./room/MeetingRoomPage'))
 const TeacherApp = lazy(() => import('./teacher/TeacherApp'))
+const CircleJoinPage = lazy(() => import('./circleHub/CircleJoinPage'))
+const CircleHubPage = lazy(() => import('./circleHub/CircleHubPage'))
 const ZZErrorBomb = import.meta.env.VITE_ZZ_TEST_ERRORS === '1' ? lazy(() => import('./test/ErrorBomb')) : null
 initLocale() // Arabic (rtl) today; English is scaffolded only (src/i18n)
 const path = window.location.pathname
@@ -26,6 +28,8 @@ const isPortal = path === '/portal' || path.startsWith('/portal/')
 const isRoom = path === '/room' || path.startsWith('/room/')
 const isSupervisor = path === '/supervisor' || path.startsWith('/supervisor/')
 const isTeacher = path === '/teacher' || path.startsWith('/teacher/')
+const joinMatch = /^\/join\/([A-Za-z0-9_-]{4,32})\/?$/.exec(path)
+const circleHubMatch = /^\/circle\/([0-9a-fA-F-]{36})\/?$/.exec(path)
 
 if (isHome) {
   createRoot(document.getElementById('root')!).render(
@@ -48,6 +52,22 @@ if (isHome) {
     <React.StrictMode><RootErrorBoundary page="بوابة الطالب وولي الأمر" homeHref="/portal">
       {ZZErrorBomb && <ZZErrorBomb scope="app" />}
       <LazyBoundary page="بوابة الطالب وولي الأمر" label="جارٍ تحميل البوابة…"><MemberPortalComingSoonPage /></LazyBoundary>
+    </RootErrorBoundary></React.StrictMode>,
+  )
+} else if (joinMatch) {
+  document.title = 'دعوة للانضمام إلى حلقة — دار الإمام حفص'
+  createRoot(document.getElementById('root')!).render(
+    <React.StrictMode><RootErrorBoundary page="دعوة الحلقة" homeHref="/">
+      {ZZErrorBomb && <ZZErrorBomb scope="app" />}
+      <LazyBoundary page="دعوة الحلقة" label="جارٍ تحميل بيانات الحلقة…"><CircleJoinPage code={joinMatch[1]} /></LazyBoundary>
+    </RootErrorBoundary></React.StrictMode>,
+  )
+} else if (circleHubMatch) {
+  document.title = 'مساحة الحلقة — دار الإمام حفص'
+  createRoot(document.getElementById('root')!).render(
+    <React.StrictMode><RootErrorBoundary page="مساحة الحلقة" homeHref="/portal">
+      {ZZErrorBomb && <ZZErrorBomb scope="app" />}
+      <LazyBoundary page="مساحة الحلقة" label="جارٍ فتح مساحة الحلقة…"><CircleHubPage circleId={circleHubMatch[1]} /></LazyBoundary>
     </RootErrorBoundary></React.StrictMode>,
   )
 } else if (isRoom) {
@@ -84,6 +104,8 @@ function currentPageName() {
   if (isHome) return 'الرئيسية'
   if (isLogin) return 'تسجيل الدخول'
   if (isPortal) return 'بوابة الطالب وولي الأمر'
+  if (joinMatch) return 'دعوة الحلقة'
+  if (circleHubMatch) return 'مساحة الحلقة'
   if (isRoom) return 'غرفة الحلقة'
   if (isSupervisor) return 'بوابة المشرفة'
   if (isTeacher) return 'بوابة المعلمة'

@@ -9,6 +9,7 @@ import { usePagedResource } from '../hooks/usePagedResource'
 import { defaultMeta } from '../lib/pagination'
 import { confirmAction } from '../components/common/confirmService'
 import LoadState from '../components/common/LoadState'
+import CircleJoinRequestsPanel from '../circleHub/CircleJoinRequestsPanel'
 
 type Props = { demo: boolean; onReviewed?: () => void }
 type Status = 'pending' | 'approved' | 'rejected' | 'all'
@@ -83,6 +84,11 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
 
   return (
     <div className="sup-page">
+      {!demo && (
+        <div style={{ marginBottom: 18 }}>
+          <CircleJoinRequestsPanel onChanged={onReviewed} />
+        </div>
+      )}
       <div className="sup-page-head">
         <div><span className="sup-eyebrow">متابعة الطلبات</span><h1>طلبات المعلمين والمعلمات</h1><p>طلبات الغياب والإلغاء وتصحيح الحضور، مع تفاصيل التعديل وخانة ملاحظة المراجعة.</p></div>
         <button className="sup-icon-button" onClick={requestsPage.reload} disabled={requestsPage.loading} aria-label="تحديث"><RefreshCw size={18} /></button>

@@ -37,6 +37,8 @@ public static class SystemRoles
         "supervisor.students.notes",
         "supervisor.circles.read",
         "supervisor.circles.edit",
+        "circles.invites.manage",
+        "circles.requests.approve",
         "supervisor.teachers.notes",
         "supervisor.attendance.requests",
         "supervisor.communication",

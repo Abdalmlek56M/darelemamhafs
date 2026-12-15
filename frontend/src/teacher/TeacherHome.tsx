@@ -1,4 +1,4 @@
-import { Bell, CalendarDays, ClipboardList, History, LogOut, Play, Users, Wallet } from 'lucide-react'
+import { Bell, CalendarDays, ClipboardList, History, LogOut, MessageSquare, Play, Users, Wallet } from 'lucide-react'
 import type { EarningsResponse, Slot, TodayResponse } from './teacherTypes'
 import TourLauncher from '../tour/TourLauncher'
 import { teacherTour } from '../tour/data/teacher'
@@ -122,7 +122,12 @@ export default function TeacherHome({
                 {current.overtimeMinutes > 0 && <span className="t-chip t-chip-warn">الوقت + {current.overtimeMinutes} د</span>}
                 {current.undertimeMinutes > 0 && <span className="t-chip">انتهت قبل الموعد {current.undertimeMinutes} د</span>}
               </div>
-              <SlotAction slot={current} onStart={onStart} onOpenLive={onOpenLive} onOpenRoster={onOpenRoster} />
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <SlotAction slot={current} onStart={onStart} onOpenLive={onOpenLive} onOpenRoster={onOpenRoster} />
+                <a className="t-secondary" href={`/circle/${current.circleId}`} style={{ textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <MessageSquare size={16} /> مساحة الحلقة
+                </a>
+              </div>
             </article>
           )}
 
@@ -137,6 +142,7 @@ export default function TeacherHome({
                       <strong>{slot.circleName}</strong>
                       <small>{timeRange(slot.startsAt, slot.endsAt)} · {slot.studentCount} طالب/ة</small>
                     </div>
+                    <a className="t-text-button" href={`/circle/${slot.circleId}`} style={{ textDecoration: 'none' }}>مساحة الحلقة</a>
                     {slot.sessionId && slot.sessionStatus === 'in_progress'
                       ? <button className="t-text-button" onClick={() => onOpenLive(slot.sessionId!)}>فتح</button>
                       : slot.sessionId && slot.sessionStatus === 'awaiting_attendance'

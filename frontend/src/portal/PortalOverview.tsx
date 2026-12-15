@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { BookMarked, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Users, Wallet, XCircle } from 'lucide-react'
+import { ArrowLeft, BookMarked, CalendarDays, CheckCircle2, ClipboardCheck, Clock, MessageSquare, Users, Wallet, XCircle } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { weekDays } from '../domain/defaults'
 import { money } from '../lib/formatters'
+import { circleHubApi, type MyJoinRequest } from '../circleHub/circleHubApi'
 import StudentHifzPanel from './StudentHifzPanel'
 
 type PortalCircle = { circleId: string; circleName: string; teacherName: string | null; scheduleText: string | null }
@@ -34,6 +35,7 @@ const STATUS_AR: Record<string, string> = { present: 'حاضر', absent: 'غائ
 
 export default function PortalOverview() {
   const [students, setStudents] = useState<PortalStudent[] | null>(null)
+  const [myRequests, setMyRequests] = useState<MyJoinRequest[]>([])
   const [selectedId, setSelectedId] = useState<string>('')
   const [tab, setTab] = useState<'schedule' | 'attendance' | 'hifz' | 'finance'>('schedule')
 
@@ -50,16 +52,34 @@ export default function PortalOverview() {
         }
       })
       .catch(() => { if (active) setStudents([]) })
+    circleHubApi.listMyRequests()
+      .then((reqs) => { if (active && Array.isArray(reqs)) setMyRequests(reqs) })
+      .catch(() => { /* optional */ })
     return () => { active = false }
   }, [])
+
+  const pendingRequests = myRequests.filter((r) => r.status === 'pending')
 
   if (!students || students.length === 0) {
     return <section className="portal-card" aria-labelledby="portal-soon-title" data-portal-section="soon">
       <h2 id="portal-soon-title">خدماتي</h2>
+      {pendingRequests.length > 0 && (
+        <div className="portal-pending-box" style={{ marginBottom: 14, padding: '12px 14px', borderRadius: 12, border: '1px solid var(--line)', background: 'color-mix(in srgb, #c9a64a 10%, transparent)' }}>
+          <strong>طلبات انضمام قيد المراجعة ({pendingRequests.length})</strong>
+          <ul className="portal-list" style={{ marginTop: 8 }}>
+            {pendingRequests.map((req) => (
+              <li key={req.id}>
+                <strong>{req.circleName}</strong>
+                <span><Clock size={14} aria-hidden="true" /> بانتظار قبول الإدارة أو الإشراف{req.teacherName ? ` · أ. ${req.teacherName}` : ''}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       <ul className="portal-tiles">
         {SOON.map(({ Icon, title, text }) => <li key={title} aria-disabled="true"><span aria-hidden="true"><Icon size={22} /></span><div><strong>{title}</strong><small>{text}</small></div><em>قيد التجهيز</em></li>)}
       </ul>
-      <p className="portal-muted">الأقسام دي بتتفعّل بمجرد ربط حسابك بحلقة. لحد وقتها، الإدارة بترد على أي استفسار.</p>
+      <p className="portal-muted">الأقسام دي بتتفعّل بمجرد قبول انضمامك لحلقة عبر رابط الدعوة أو ربط حسابك من الإدارة.</p>
     </section>
   }
 
@@ -73,6 +93,24 @@ export default function PortalOverview() {
           className={st.id === current.id ? 'is-active' : ''} onClick={() => setSelectedId(st.id)}>{st.fullName}</button>)}
       </div>}
     </div>
+
+    {current.circles.length > 0 && (
+      <div style={{ display: 'grid', gap: 10, marginBottom: 14 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: 10 }}>
+          {current.circles.map((c) => (
+            <div key={c.circleId} style={{ padding: '12px 14px', borderRadius: 14, border: '1px solid var(--line)', background: 'var(--bg)', display: 'grid', gap: 8 }}>
+              <div>
+                <strong style={{ display: 'block', fontSize: 15 }}>{c.circleName}</strong>
+                <small className="portal-muted">{c.teacherName ? `أ. ${c.teacherName}` : ''}{c.scheduleText ? ` · ${c.scheduleText}` : ''}</small>
+              </div>
+              <a className="portal-btn" href={`/circle/${c.circleId}`} style={{ justifyContent: 'center', textDecoration: 'none' }}>
+                <MessageSquare size={15} aria-hidden="true" /> مساحة الحلقة (الشات والمحتوى) <ArrowLeft size={14} />
+              </a>
+            </div>
+          ))}
+        </div>
+      </div>
+    )}
 
     <div className="portal-tabs" role="tablist" aria-label="أقسام البوابة">
       <button type="button" role="tab" aria-selected={tab === 'schedule'} className={tab === 'schedule' ? 'is-active' : ''} onClick={() => setTab('schedule')}>

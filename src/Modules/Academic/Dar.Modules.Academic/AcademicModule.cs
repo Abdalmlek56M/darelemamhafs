@@ -1,3 +1,4 @@
+using Dar.Modules.Academic.Features.CircleHub;
 using Dar.Modules.Academic.Features.Circles;
 using Dar.Modules.Academic.Features.Enrollments;
 using Dar.Modules.Academic.Features.ScheduleSlots;
@@ -23,6 +24,9 @@ public static class AcademicModule
         services.AddScoped<CircleSaveHandler>();
         services.AddScoped<CircleWithScheduleHandler>();
         services.AddScoped<ScheduleSlotSaveHandler>();
+        services.AddScoped<CircleAccessGuard>();
+        services.AddScoped<CircleInviteHandler>();
+        services.AddScoped<CircleHubHandler>();
         return services;
     }
 
@@ -33,6 +37,7 @@ public static class AcademicModule
         app.MapCircleWrites();
         app.MapScheduleSlotWrites();
         app.MapEnrollmentWrites();
+        app.MapCircleHubEndpoints();
         return app;
     }
 }

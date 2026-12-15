@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
-import { ArrowRight, BookOpen, Plus, Search, Users } from 'lucide-react'
+import { ArrowRight, BookOpen, MessageSquare, Plus, Search, Users } from 'lucide-react'
 import Modal from '../components/common/Modal'
 import { teacherApi, TeacherApiError } from './teacherApi'
 import type { SupervisorCircle, SupervisorCircleDetailResponse, SupervisorStudent } from './teacherTypes'
@@ -174,6 +174,11 @@ function CircleDetail({ circle, demo, onOpenTeacher, canAddStudents, onBack }: {
       <header className="t-subheader">
         <button className="t-icon-button" aria-label="رجوع" onClick={onBack}><ArrowRight size={20} /></button>
         <div><span className="t-eyebrow">ملف الحلقة</span><h1>{circle.name}</h1></div>
+        {!demo && (
+          <a className="t-secondary" href={`/circle/${circle.id}`} style={{ marginInlineStart: 'auto', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <MessageSquare size={15} /> مساحة الحلقة والدعوة
+          </a>
+        )}
       </header>
 
       {loading && !detail && <div className="t-empty">جارٍ تحميل الحلقة…</div>}

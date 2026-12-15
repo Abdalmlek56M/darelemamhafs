@@ -74,7 +74,9 @@ public static class PermissionCodes
         ("meet.media.delete", "حذف ملفات التسجيل يدويًا"),
         ("meet.bot.control", "التحكم في بوت التسجيل"),
         ("student.portal", "الدخول إلى بوابة الطالب"),
-        ("guardian.portal", "الدخول إلى بوابة ولي الأمر")
+        ("guardian.portal", "الدخول إلى بوابة ولي الأمر"),
+        ("circles.invites.manage", "إدارة روابط دعوة الحلقات"),
+        ("circles.requests.approve", "قبول ورفض طلبات الانضمام للحلقات")
     ];
 
     public static bool IsKnown(string? code) =>
