@@ -16,6 +16,7 @@ public sealed class AuthUser
     public int FailedLoginAttempts { get; set; }
     public DateTimeOffset? LoginLockedUntil { get; set; }
     public int SessionVersion { get; set; }
+    public bool ProfileCompleted { get; set; } = true;
     public string[] Permissions { get; set; } = [];
 
     public bool HasPassword =>

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react'
 import { m as motion } from 'framer-motion'
 import { LockKeyhole, Pencil, Plus, ShieldCheck } from 'lucide-react'
 import { inferRoleCode, roleNameAr } from '../domain/permissions'
+import { maritalStatusLabel } from '../login/profileOptions'
 import { formatDate } from '../lib/formatters'
 import type { AdminUser, RoleCode } from '../domain/types'
 import Empty from '../components/common/EmptyState'
@@ -69,6 +70,22 @@ export default function UsersPage({ ctx }: Props) {
         )
       },
     },
+    {
+      key: 'contact', header: 'البلد والتواصل',
+      render: (user) => {
+        const wa = user.whatsappPhone || (user.isWhatsappConfirmed ? user.phone : null)
+        const location = [user.country, user.nationality].filter(Boolean).join(' · ')
+        const meta = [user.nativeLanguage, user.maritalStatus ? maritalStatusLabel(user.maritalStatus) : null].filter(Boolean).join(' · ')
+        if (!location && !wa && !user.phone && !user.telegramHandle && !meta) return <span className="muted">—</span>
+        return (
+          <div style={{ display: 'grid', gap: 2, fontSize: 12.5 }}>
+            {location && <strong>{location}</strong>}
+            {(wa || user.phone) && <small dir="ltr">{wa ? `WA: ${wa}` : user.phone}{user.telegramHandle ? ` · TG: ${user.telegramHandle}` : ''}</small>}
+            {meta && <small className="muted">{meta}{user.dateOfBirth ? ` · ${user.dateOfBirth}` : ''}</small>}
+          </div>
+        )
+      },
+    },
     { key: 'status', header: 'الحالة', render: (user) => <span className={`status-pill ${user.isActive && !user.isLocked ? 'status-active' : 'status-archived'}`}>{!user.isActive ? 'معطّل' : user.isLocked ? 'مقفول' : 'نشط'}</span> },
     {
       key: 'permissions', header: 'الصلاحيات',
@@ -81,7 +98,7 @@ export default function UsersPage({ ctx }: Props) {
     <div className="page-toolbar">
       <div className="toolbar-copy">
         <h2>الحسابات والأدوار</h2>
-        <p>عيّن لكل شخص دوره الثابت بضغطة واحدة (مدير، مشرفة، معلمة، طالب، ولي أمر) واربط الحسابات الجديدة بالطلاب.</p>
+        <p>عيّن لكل شخص دوره الثابت بضغطة واحدة (مدير، مشرف، معلم، طالب، ولي أمر) واربط الحسابات الجديدة بالطلاب.</p>
       </div>
       <div className="toolbar-actions"><button className="primary-button" onClick={ctx.openUserCreate}><Plus size={17} /> إنشاء حساب</button></div>
     </div>
@@ -89,8 +106,8 @@ export default function UsersPage({ ctx }: Props) {
       {([
         ['all', 'الكل'],
         ['admin', 'الإدارة'],
-        ['supervisor', 'المشرفات'],
-        ['teacher', 'المعلمات'],
+        ['supervisor', 'الإشراف'],
+        ['teacher', 'المعلمون'],
         ['student', 'الطلاب'],
         ['guardian', 'أولياء الأمور'],
         ['unlinked', 'بانتظار الربط'],

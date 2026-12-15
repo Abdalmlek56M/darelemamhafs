@@ -11,6 +11,7 @@ using Dar.Modules.Identity.Features.LegacyAuth;
 using Dar.Modules.Identity.Features.ListPermissions;
 using Dar.Modules.Identity.Features.Logout;
 using Dar.Modules.Identity.Features.PasswordSignIn;
+using Dar.Modules.Identity.Features.Profile;
 using Dar.Modules.Identity.Features.Register;
 using Dar.Modules.Identity.Features.RequestEmailOtp;
 using Dar.Modules.Identity.Features.SetUserEmail;
@@ -66,6 +67,7 @@ public static class IdentityModule
         services.AddScoped<VerifyEmailOtpHandler>();
         services.AddScoped<PasswordSignInHandler>();
         services.AddScoped<RegisterHandler>();
+        services.AddScoped<UserProfileHandler>();
         services.AddScoped<ChangePasswordHandler>();
         services.AddScoped<GoogleSignInHandler>();
         services.AddScoped<SetUserEmailHandler>();
@@ -135,10 +137,17 @@ public static class IdentityModule
                         .ToArray();
                     var oldTeacherId = principal.FindFirstValue("teacher_id");
                     var newTeacherId = user.TeacherId?.ToString();
+                    var oldProfile = principal.FindFirstValue("profile_completed");
+                    var newProfile = user.ProfileCompleted ? "true" : "false";
+                    var oldDisplayName = principal.FindFirstValue("display_name");
                     if (!oldPermissions.SequenceEqual(newPermissions, StringComparer.Ordinal) ||
-                        !string.Equals(oldTeacherId, newTeacherId, StringComparison.Ordinal))
+                        !string.Equals(oldTeacherId, newTeacherId, StringComparison.Ordinal) ||
+                        !string.Equals(oldProfile, newProfile, StringComparison.Ordinal) ||
+                        !string.Equals(oldDisplayName, user.DisplayName, StringComparison.Ordinal))
                     {
-                        var claims = principal.Claims.Where(claim => claim.Type is not "permission" and not "teacher_id").ToList();
+                        var claims = principal.Claims.Where(claim => claim.Type is not "permission" and not "teacher_id" and not "profile_completed" and not "display_name").ToList();
+                        claims.Add(new Claim("display_name", user.DisplayName));
+                        claims.Add(new Claim("profile_completed", newProfile));
                         claims.AddRange(newPermissions.Select(permission => new Claim("permission", permission)));
                         if (!string.IsNullOrWhiteSpace(newTeacherId))
                             claims.Add(new Claim("teacher_id", newTeacherId));
@@ -221,6 +230,7 @@ public static class IdentityModule
         group.MapChangePassword();
         group.MapGoogleSignIn();
         group.MapGetCurrentUser();
+        group.MapUserProfile();
         group.MapLogout();
 
         app.MapLegacyAuth();

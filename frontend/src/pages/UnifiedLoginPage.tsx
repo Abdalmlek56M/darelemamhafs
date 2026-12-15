@@ -1,10 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { RefreshCw, UserPlus } from 'lucide-react'
 import AuthPage from './AuthPage'
 import ConnectionCheckingView from './ConnectionCheckingView'
 import MotionRoot from '../components/common/MotionRoot'
-import PasswordField from '../components/common/PasswordField'
-import TurnstileWidget from '../security/TurnstileWidget'
 import { defaultBranding } from '../domain/defaults'
 import type { Branding, LoginCredentials, Notice, Session, SetupCredentials } from '../domain/types'
 import { request } from '../services/apiClient'
@@ -14,9 +11,11 @@ import { t, type MessageKey } from '../i18n'
 import RoleSwitch, { readRole, type LoginRole } from '../login/RoleSwitch'
 import BrandPanel from '../login/BrandPanel'
 import GoogleSignInButton from '../login/GoogleSignInButton'
+import RegisterWizard, { type RegisterFormState } from '../login/RegisterWizard'
+import { emptyProfileDraft } from '../login/profileOptions'
 import ThemeToggle from '../components/common/ThemeToggle'
 import '../login/login.css'
-import { MIN_SETUP_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
+import { MIN_PASSWORD_LENGTH, MIN_SETUP_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
 
 type V1Session = {
   id: string
@@ -64,9 +63,13 @@ export default function UnifiedLoginPage() {
   const [authConfig, setAuthConfig] = useState<PublicAuthConfig>({ enabled: false, siteKey: null, googleClientId: null, registrationEnabled: true })
   const [setup, setSetup] = useState<SetupCredentials>({ username: 'admin', displayName: 'مدير الدار', password: '', confirmPassword: '' })
   const [login, setLogin] = useState<LoginCredentials>({ username: '', password: '', rememberMe: false })
-  const [reg, setReg] = useState<{ displayName: string; email: string; password: string; confirmPassword: string; accountType: 'student' | 'guardian'; turnstileToken?: string }>({
-    displayName: '', email: '', password: '', confirmPassword: '', accountType: 'student',
-  })
+  const [reg, setReg] = useState<RegisterFormState>(() => ({
+    ...emptyProfileDraft(),
+    email: '',
+    password: '',
+    confirmPassword: '',
+    accountType: 'student',
+  }))
   const [saving, setSaving] = useState(false)
   const [toast, setToast] = useState<Notice | null>(null)
   const [errorHelp, setErrorHelp] = useState<{ text: string; hint: string } | null>(null)
@@ -153,8 +156,8 @@ export default function UnifiedLoginPage() {
   const onRegister = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     setErrorHelp(null)
-    if (reg.password.length < 8) {
-      setErrorHelp({ text: 'كلمة المرور قصيرة جدًا.', hint: 'يجب أن تكون كلمة المرور 8 أحرف على الأقل.' })
+    if (reg.password.length < MIN_PASSWORD_LENGTH) {
+      setErrorHelp({ text: 'كلمة المرور قصيرة جدًا.', hint: `يجب أن تكون كلمة المرور ${MIN_PASSWORD_LENGTH} أحرف على الأقل.` })
       return
     }
     if (reg.password !== reg.confirmPassword) {
@@ -166,9 +169,20 @@ export default function UnifiedLoginPage() {
       const created = await request<V1Session>('/api/v1/auth/register', {
         method: 'POST',
         body: JSON.stringify({
-          displayName: reg.displayName.trim(),
           email: reg.email.trim(),
           password: reg.password,
+          firstName: reg.firstName.trim(),
+          middleName: reg.middleName.trim(),
+          lastName: reg.lastName.trim(),
+          country: reg.country.trim(),
+          nationality: reg.nationality.trim(),
+          dateOfBirth: reg.dateOfBirth,
+          phone: reg.phone.trim(),
+          isWhatsappConfirmed: reg.isWhatsappConfirmed,
+          whatsappPhone: reg.isWhatsappConfirmed ? null : reg.whatsappPhone.trim(),
+          telegramHandle: reg.telegramHandle.trim() || null,
+          nativeLanguage: reg.nativeLanguage.trim(),
+          maritalStatus: reg.maritalStatus,
           accountType: reg.accountType,
           turnstileToken: reg.turnstileToken,
         }),
@@ -245,41 +259,22 @@ export default function UnifiedLoginPage() {
   ) : null
 
   const registerForm = tab === 'register' ? (
-    <form onSubmit={onRegister} className="auth-form">
-      <h2>إنشاء حساب جديد</h2>
-      <div className="reg-type-switch" role="radiogroup" aria-label="نوع الحساب">
-        <button type="button" role="radio" aria-checked={reg.accountType === 'student'} className={reg.accountType === 'student' ? 'is-on' : ''} onClick={() => setReg(s => ({ ...s, accountType: 'student' }))}>
-          طالب / طالبة
-        </button>
-        <button type="button" role="radio" aria-checked={reg.accountType === 'guardian'} className={reg.accountType === 'guardian' ? 'is-on' : ''} onClick={() => setReg(s => ({ ...s, accountType: 'guardian' }))}>
-          ولي أمر
-        </button>
-      </div>
-      <label className="form-field">
-        <span>الاسم الكامل</span>
-        <input required minLength={2} maxLength={160} autoComplete="name" placeholder="مثال: مريم أحمد محمد" value={reg.displayName} onChange={e => setReg(s => ({ ...s, displayName: e.target.value }))} />
-      </label>
-      <label className="form-field">
-        <span>البريد الإلكتروني</span>
-        <input required type="email" dir="ltr" maxLength={200} autoComplete="email" placeholder="name@example.com" value={reg.email} onChange={e => setReg(s => ({ ...s, email: e.target.value }))} />
-      </label>
-      <PasswordField label="كلمة المرور (8 أحرف على الأقل)" required minLength={8} autoComplete="new-password" value={reg.password} onChange={e => setReg(s => ({ ...s, password: e.target.value }))} />
-      <PasswordField label="تأكيد كلمة المرور" required minLength={8} autoComplete="new-password" value={reg.confirmPassword} onChange={e => setReg(s => ({ ...s, confirmPassword: e.target.value }))} />
-      <TurnstileWidget configUrl="/api/auth/config" onToken={token => setReg(s => ({ ...s, turnstileToken: token ?? undefined }))} onStatus={() => {}} />
-      {errorHelp && <div className="login-error" role="alert"><strong>{errorHelp.text}</strong><span>{errorHelp.hint}</span></div>}
-      <button className="primary-button full-width" type="submit" disabled={saving}>
-        {saving ? <RefreshCw className="spin" size={16} /> : <UserPlus size={16} />} إنشاء الحساب والدخول
-      </button>
-      {googleBtn}
-      <p className="auth-password-help">سيتم إنشاء حسابك فورًا، وتقوم إدارة الدار بربطه ببيانات الطالب أو تعيين دورك (معلمة/مشرفة).</p>
-    </form>
+    <RegisterWizard
+      value={reg}
+      onChange={setReg}
+      saving={saving}
+      errorHelp={errorHelp}
+      setErrorHelp={setErrorHelp}
+      onSubmit={(e) => void onRegister(e)}
+      googleSlot={googleBtn}
+    />
   ) : undefined
 
   if (gate === 'checking') return <ConnectionCheckingView branding={branding} />
 
   return (
     <MotionRoot>
-      <div className="login-split">
+      <div className={`login-split${tab === 'register' ? ' is-register' : ''}`}>
         <div className="login-theme-slot"><ThemeToggle /></div>
         <BrandPanel brandName={branding.brandName} logoDataUrl={branding.logoDataUrl} />
         <div className="login-main">

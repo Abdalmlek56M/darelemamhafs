@@ -21,7 +21,17 @@ public sealed class AdminUserReader(NpgsqlDataSource db)
                (google_subject IS NOT NULL) AS google_linked,
                student_id,
                COALESCE((SELECT array_agg(student_id) FROM guardian_students gs WHERE gs.user_id = app_users.id), ARRAY[]::uuid[]) AS guardian_students,
-               COALESCE(registration_source, 'admin') AS registration_source
+               COALESCE(registration_source, 'admin') AS registration_source,
+               country,
+               nationality,
+               date_of_birth,
+               phone,
+               is_whatsapp_confirmed,
+               whatsapp_phone,
+               telegram_handle,
+               native_language,
+               marital_status,
+               profile_completed
         FROM app_users
         ORDER BY created_at DESC, username, id
         """;
@@ -51,12 +61,23 @@ public sealed class AdminUserReader(NpgsqlDataSource db)
     {
         var perms = r.GetFieldValue<string[]>(12);
         var roleCode = r.IsDBNull(13) ? SystemRoles.InferFromPermissions(perms) : r.GetString(13);
+        DateOnly? dob = r.IsDBNull(21) ? null : r.GetFieldValue<DateOnly>(21);
         return new(
             r.GetGuid(0), r.GetString(1), r.GetString(2), r.GetBoolean(3), r.GetBoolean(4),
             r.IsDBNull(5) ? null : r.GetGuid(5), r.IsDBNull(6) ? null : r.GetString(6), r.GetFieldValue<DateTimeOffset>(7),
             perms, r.GetFieldValue<Guid[]>(8), r.GetFieldValue<Guid[]>(9), r.IsDBNull(10) ? null : r.GetString(10),
             roleCode, r.IsDBNull(14) ? null : r.GetString(14), r.GetBoolean(15),
-            r.IsDBNull(16) ? null : r.GetGuid(16), r.GetFieldValue<Guid[]>(17), r.GetString(18));
+            r.IsDBNull(16) ? null : r.GetGuid(16), r.GetFieldValue<Guid[]>(17), r.GetString(18),
+            r.IsDBNull(19) ? null : r.GetString(19),
+            r.IsDBNull(20) ? null : r.GetString(20),
+            dob?.ToString("yyyy-MM-dd"),
+            r.IsDBNull(22) ? null : r.GetString(22),
+            !r.IsDBNull(23) && r.GetBoolean(23),
+            r.IsDBNull(24) ? null : r.GetString(24),
+            r.IsDBNull(25) ? null : r.GetString(25),
+            r.IsDBNull(26) ? null : r.GetString(26),
+            r.IsDBNull(27) ? null : r.GetString(27),
+            r.IsDBNull(28) || r.GetBoolean(28));
     }
 
     public async Task<string[]> PermissionsOfAsync(Guid id, CancellationToken ct)

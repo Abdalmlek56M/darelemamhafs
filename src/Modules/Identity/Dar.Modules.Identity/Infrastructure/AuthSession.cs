@@ -13,7 +13,8 @@ public sealed record UserSessionResponse(
     string DisplayName,
     string? Email,
     string[] PermissionCodes,
-    Guid? TeacherId);
+    Guid? TeacherId,
+    bool ProfileCompleted = true);
 
 public static class AuthSession
 {
@@ -30,7 +31,8 @@ public static class AuthSession
             new(ClaimTypes.NameIdentifier, user.Id.ToString()),
             new(ClaimTypes.Name, user.Username),
             new("display_name", user.DisplayName),
-            new("session_version", user.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            new("session_version", user.SessionVersion.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            new("profile_completed", user.ProfileCompleted ? "true" : "false")
         };
 
         if (!string.IsNullOrWhiteSpace(user.Email))
@@ -65,7 +67,8 @@ public static class AuthSession
         user.DisplayName,
         user.Email,
         user.Permissions,
-        user.TeacherId);
+        user.TeacherId,
+        user.ProfileCompleted);
 
     public static UserSessionResponse FromPrincipal(ClaimsPrincipal principal)
     {
@@ -75,6 +78,8 @@ public static class AuthSession
         var teacherId = Guid.TryParse(principal.FindFirstValue("teacher_id"), out var parsedTeacherId)
             ? parsedTeacherId
             : (Guid?)null;
+        var profileClaim = principal.FindFirstValue("profile_completed");
+        var profileCompleted = !string.Equals(profileClaim, "false", StringComparison.OrdinalIgnoreCase);
 
         return new UserSessionResponse(
             id,
@@ -82,6 +87,7 @@ public static class AuthSession
             principal.FindFirstValue("display_name") ?? principal.FindFirstValue(ClaimTypes.Name) ?? string.Empty,
             principal.FindFirstValue(ClaimTypes.Email),
             principal.FindAll("permission").Select(c => c.Value).Distinct(StringComparer.Ordinal).ToArray(),
-            teacherId);
+            teacherId,
+            profileCompleted);
     }
 }

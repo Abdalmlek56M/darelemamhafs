@@ -21,7 +21,7 @@
 .assistant-window.expanded .assistant-composer, .assistant-window.expanded .assistant-hint { padding-inline: clamp(14px, 6vw, 72px); }
 .assistant-window.expanded .assistant-turn { max-width: 80%; font-size: 15px; }
 
-.assistant-window header { display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 10px; background: linear-gradient(135deg, var(--a-brand), #0d5f59); color: #fff; }
+.assistant-window header { flex: none; position: relative; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 12px 12px 12px 10px; background: linear-gradient(135deg, var(--a-brand), #0d5f59); color: #fff; }
 .assistant-window header div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .assistant-window header strong { font-size: 16px; }
 .assistant-window header small { font-size: 12px; opacity: .88; line-height: 1.5; }
@@ -31,7 +31,7 @@
 .assistant-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0; font-size: 12px; }
 .assistant-where b { font-weight: 600; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.2); }
 
-.assistant-log { flex: 1; overflow-y: auto; overflow-x: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: rgba(15,118,110,.25) transparent; }
+.assistant-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: rgba(15,118,110,.25) transparent; }
 .assistant-log::-webkit-scrollbar { width: 5px; }
 .assistant-log::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .assistant-log::-webkit-scrollbar-track { background: transparent; }
@@ -72,8 +72,12 @@
 .assistant-voice-line.err { color: #92400e; background: rgba(245,158,11,.14); }
 .assistant-form-card { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 8px; border-radius: 18px; border: 1px solid var(--a-line); background: var(--a-card); box-shadow: 0 2px 10px rgba(15,23,42,.04); transition: border-color .15s ease, box-shadow .15s ease; }
 .assistant-form-card:focus-within { border-color: var(--a-brand); box-shadow: 0 0 0 3px rgba(15,118,110,.14); }
-.assistant-window textarea { width: 100%; min-width: 0; resize: none; font: inherit; font-size: 15px; line-height: 1.6; padding: 2px 4px 6px; border: 0; background: transparent; color: inherit; max-height: 128px; min-height: 36px; overflow-y: hidden; outline: none; box-shadow: none; }
-.assistant-window textarea:focus, .assistant-window textarea:focus-visible { outline: none !important; box-shadow: none !important; }
+.assistant-window .assistant-form-card textarea,
+.assistant-window textarea { width: 100%; min-width: 0; resize: none; font: inherit; font-size: 15px; line-height: 1.6; padding: 2px 4px 6px; border: 0 !important; background: transparent; color: inherit; max-height: 128px; min-height: 36px; overflow-y: hidden; outline: none !important; box-shadow: none !important; }
+.assistant-window .assistant-form-card textarea:focus,
+.assistant-window .assistant-form-card textarea:focus-visible,
+.assistant-window textarea:focus,
+.assistant-window textarea:focus-visible { outline: none !important; outline-offset: 0 !important; box-shadow: none !important; border: 0 !important; }
 .assistant-form-bar { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-top: 6px; border-top: 1px solid color-mix(in srgb, var(--a-line) 45%, transparent); }
 .assistant-form-tools { display: flex; align-items: center; gap: 6px; }
 .assistant-mic, .assistant-send, .assistant-attach-btn { flex: none; width: var(--touch, 44px); height: var(--touch, 44px); border-radius: 12px; border: 0; display: grid; place-items: center; cursor: pointer; transition: background .15s ease, transform .12s ease; }

@@ -7,6 +7,7 @@ import PortalLive from '../portal/PortalLive'
 import PortalOverview from '../portal/PortalOverview'
 import PortalPassword from '../portal/PortalPassword'
 import PortalGoals from '../portal/PortalGoals'
+import CompleteProfileGate from '../portal/CompleteProfileGate'
 import ThemeToggle from '../components/common/ThemeToggle'
 import '../portal/portal.css'
 
@@ -18,6 +19,7 @@ export default function MemberPortalComingSoonPage() {
   const [displayName, setDisplayName] = useState('')
   const [userKey, setUserKey] = useState('')
   const [isGuardian, setIsGuardian] = useState(false)
+  const [profileCompleted, setProfileCompleted] = useState(true)
   const [checking, setChecking] = useState(true)
 
   useEffect(() => { document.title = 'بوابة الطالب وولي الأمر — دار الإمام حفص' }, [])
@@ -32,6 +34,7 @@ export default function MemberPortalComingSoonPage() {
         setDisplayName(me.displayName)
         setUserKey(String((me as { id?: string }).id ?? me.displayName))
         setIsGuardian(me.permissionCodes.includes(GUARDIAN_PERMISSION))
+        setProfileCompleted((me as { profileCompleted?: boolean }).profileCompleted !== false)
         setChecking(false)
       })
       .catch(() => { if (mounted) window.location.replace('/login') })
@@ -44,6 +47,14 @@ export default function MemberPortalComingSoonPage() {
   }
 
   if (checking) return <div className="portal-page portal-center"><p role="status">جارٍ التحقق من الجلسة…</p></div>
+  if (!profileCompleted) {
+    return (
+      <CompleteProfileGate
+        onCompleted={(nextName) => { setDisplayName(nextName); setProfileCompleted(true) }}
+        onLogout={() => void logout()}
+      />
+    )
+  }
 
   return <div className="portal-page" dir="rtl">
     <header className="portal-top">

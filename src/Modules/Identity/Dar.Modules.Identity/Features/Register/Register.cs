@@ -5,6 +5,7 @@ using Dar.Common.Audit;
 using Dar.Common.Domain;
 using Dar.Common.Security;
 using Dar.Modules.Identity.Abstractions;
+using Dar.Modules.Identity.Features.Profile;
 using Dar.Modules.Identity.Infrastructure;
 using Microsoft.AspNetCore.RateLimiting;
 using Npgsql;
@@ -12,9 +13,20 @@ using Npgsql;
 namespace Dar.Modules.Identity.Features.Register;
 
 public sealed record RegisterRequest(
-    string DisplayName,
     string Email,
     string Password,
+    string FirstName,
+    string MiddleName,
+    string LastName,
+    string Country,
+    string Nationality,
+    string DateOfBirth,
+    string Phone,
+    bool IsWhatsappConfirmed = true,
+    string? WhatsappPhone = null,
+    string? TelegramHandle = null,
+    string NativeLanguage = "العربية",
+    string MaritalStatus = "single",
     string? AccountType = "student",
     string? TurnstileToken = null);
 
@@ -33,19 +45,30 @@ public sealed class RegisterHandler(
 
     public async Task<UserSessionResponse> HandleAsync(RegisterRequest request, HttpContext httpContext, CancellationToken ct)
     {
-        var displayName = (request.DisplayName ?? "").Trim();
         var email = (request.Email ?? "").Trim().ToLowerInvariant();
         var password = request.Password ?? "";
         var accountType = string.Equals(request.AccountType?.Trim(), SystemRoles.Guardian, StringComparison.OrdinalIgnoreCase)
             ? SystemRoles.Guardian
             : SystemRoles.Student;
 
-        if (displayName.Length is < 2 or > 160)
-            throw AppException.Validation("displayName", "اكتب الاسم الكامل (من حرفين إلى 160 حرفًا).");
         if (email.Length > 200 || !EmailPattern.IsMatch(email))
             throw AppException.Validation("email", "أدخل بريدًا إلكترونيًا صحيحًا.");
-        if (password.Length is < 8 or > 200)
-            throw AppException.Validation("password", "كلمة المرور يجب أن تكون 8 أحرف على الأقل.");
+        if (password.Length is < 6 or > 200)
+            throw AppException.Validation("password", "كلمة المرور يجب أن تكون 6 أحرف على الأقل.");
+
+        var profile = UserProfileValidator.Validate(new UserProfileInput(
+            request.FirstName,
+            request.MiddleName,
+            request.LastName,
+            request.Country,
+            request.Nationality,
+            request.DateOfBirth,
+            request.Phone,
+            request.IsWhatsappConfirmed,
+            request.WhatsappPhone,
+            request.TelegramHandle,
+            request.NativeLanguage,
+            request.MaritalStatus));
 
         if (turnstile is not null)
         {
@@ -70,16 +93,38 @@ public sealed class RegisterHandler(
         try
         {
             await using (var ins = new NpgsqlCommand("""
-                INSERT INTO app_users (id, username, display_name, email, password_hash, role_code, registration_source, is_active, is_locked)
-                VALUES (@id, @username, @display, @email, @hash, @role, 'self_password', TRUE, FALSE);
+                INSERT INTO app_users (
+                    id, username, display_name, email, password_hash, role_code, registration_source,
+                    first_name, middle_name, last_name, country, nationality, date_of_birth,
+                    phone, is_whatsapp_confirmed, whatsapp_phone, telegram_handle, native_language, marital_status,
+                    profile_completed, is_active, is_locked
+                )
+                VALUES (
+                    @id, @username, @display, @email, @hash, @role, 'self_password',
+                    @firstName, @middleName, @lastName, @country, @nationality, @dob,
+                    @phone, @isWa, @waPhone, @telegram, @nativeLang, @maritalStatus,
+                    TRUE, TRUE, FALSE
+                );
                 """, conn, tx))
             {
                 ins.Parameters.AddWithValue("id", userId);
                 ins.Parameters.AddWithValue("username", username);
-                ins.Parameters.AddWithValue("display", displayName);
+                ins.Parameters.AddWithValue("display", profile.DisplayName);
                 ins.Parameters.AddWithValue("email", email);
                 ins.Parameters.AddWithValue("hash", hash);
                 ins.Parameters.AddWithValue("role", roleDef.Code);
+                ins.Parameters.AddWithValue("firstName", profile.FirstName);
+                ins.Parameters.AddWithValue("middleName", profile.MiddleName);
+                ins.Parameters.AddWithValue("lastName", profile.LastName);
+                ins.Parameters.AddWithValue("country", profile.Country);
+                ins.Parameters.AddWithValue("nationality", profile.Nationality);
+                ins.Parameters.AddWithValue("dob", profile.DateOfBirth);
+                ins.Parameters.AddWithValue("phone", profile.Phone);
+                ins.Parameters.AddWithValue("isWa", profile.IsWhatsappConfirmed);
+                ins.Parameters.AddWithValue("waPhone", profile.WhatsappPhone);
+                ins.Parameters.AddWithValue("telegram", (object?)profile.TelegramHandle ?? DBNull.Value);
+                ins.Parameters.AddWithValue("nativeLang", profile.NativeLanguage);
+                ins.Parameters.AddWithValue("maritalStatus", profile.MaritalStatus);
                 await ins.ExecuteNonQueryAsync(ct);
             }
 
@@ -93,8 +138,17 @@ public sealed class RegisterHandler(
                 await pCmd.ExecuteNonQueryAsync(ct);
             }
 
-            await AuditLogWriter.WriteAsync(conn, tx, userId, displayName, "user.self_register", "app_user", userId,
-                afterJson: JsonSerializer.Serialize(new { email, role = roleDef.Code, source = "self_password" }),
+            await AuditLogWriter.WriteAsync(conn, tx, userId, profile.DisplayName, "user.self_register", "app_user", userId,
+                afterJson: JsonSerializer.Serialize(new
+                {
+                    email,
+                    role = roleDef.Code,
+                    source = "self_password",
+                    country = profile.Country,
+                    nationality = profile.Nationality,
+                    nativeLanguage = profile.NativeLanguage,
+                    maritalStatus = profile.MaritalStatus
+                }),
                 requestPath: "/api/v1/auth/register", httpMethod: "POST", canRestore: false, cancellationToken: ct);
 
             await tx.CommitAsync(ct);

@@ -84,6 +84,10 @@ public sealed class GoogleSignInHandler(
             var userId = Guid.NewGuid();
             var displayName = string.IsNullOrWhiteSpace(payload.Name) ? email.Split('@')[0] : payload.Name.Trim();
             if (displayName.Length > 160) displayName = displayName[..160];
+            var givenName = string.IsNullOrWhiteSpace(payload.GivenName) ? null : payload.GivenName.Trim();
+            if (givenName is { Length: > 80 }) givenName = givenName[..80];
+            var familyName = string.IsNullOrWhiteSpace(payload.FamilyName) ? null : payload.FamilyName.Trim();
+            if (familyName is { Length: > 80 }) familyName = familyName[..80];
             var username = RegisterHandler.BuildUniqueUsername(email);
 
             try
@@ -91,13 +95,21 @@ public sealed class GoogleSignInHandler(
                 await using var conn = await db.OpenConnectionAsync(cancellationToken);
                 await using var tx = await conn.BeginTransactionAsync(cancellationToken);
                 await using (var ins = new NpgsqlCommand("""
-                    INSERT INTO app_users (id, username, display_name, email, email_verified_at, google_subject, password_hash, role_code, registration_source, is_active, is_locked)
-                    VALUES (@id, @username, @display, @email, now(), @sub, 'google-only', @role, 'self_google', TRUE, FALSE);
+                    INSERT INTO app_users (
+                        id, username, display_name, first_name, last_name, email, email_verified_at,
+                        google_subject, password_hash, role_code, registration_source, profile_completed, is_active, is_locked
+                    )
+                    VALUES (
+                        @id, @username, @display, @firstName, @lastName, @email, now(),
+                        @sub, 'google-only', @role, 'self_google', FALSE, TRUE, FALSE
+                    );
                     """, conn, tx))
                 {
                     ins.Parameters.AddWithValue("id", userId);
                     ins.Parameters.AddWithValue("username", username);
                     ins.Parameters.AddWithValue("display", displayName);
+                    ins.Parameters.AddWithValue("firstName", (object?)givenName ?? DBNull.Value);
+                    ins.Parameters.AddWithValue("lastName", (object?)familyName ?? DBNull.Value);
                     ins.Parameters.AddWithValue("email", email);
                     ins.Parameters.AddWithValue("sub", payload.Subject);
                     ins.Parameters.AddWithValue("role", roleDef.Code);

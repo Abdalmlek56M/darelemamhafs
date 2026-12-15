@@ -27,6 +27,7 @@ public sealed class IdentityRepository(NpgsqlDataSource dataSource) : IIdentityR
                u.failed_login_attempts AS FailedLoginAttempts,
                u.login_locked_until AS LoginLockedUntil,
                u.session_version AS SessionVersion,
+               u.profile_completed AS ProfileCompleted,
                COALESCE(
                    (SELECT array_agg(up.permission_code ORDER BY up.permission_code)
                     FROM user_permissions up WHERE up.user_id=u.id),

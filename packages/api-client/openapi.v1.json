@@ -5658,6 +5658,84 @@
         }
       }
     },
+    "/api/v1/auth/me/profile": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "GetCurrentUserProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "UpdateCurrentUserProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/logout": {
       "post": {
         "tags": [
@@ -10888,6 +10966,62 @@
           "registrationSource": {
             "type": "string",
             "default": "admin"
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nationality": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isWhatsappConfirmed": {
+            "type": "boolean",
+            "default": false
+          },
+          "whatsappPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telegramHandle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nativeLanguage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maritalStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "profileCompleted": {
+            "type": "boolean",
+            "default": true
           }
         }
       },
@@ -15377,20 +15511,68 @@
       },
       "RegisterRequest": {
         "required": [
-          "displayName",
           "email",
-          "password"
+          "password",
+          "firstName",
+          "middleName",
+          "lastName",
+          "country",
+          "nationality",
+          "dateOfBirth",
+          "phone"
         ],
         "type": "object",
         "properties": {
-          "displayName": {
-            "type": "string"
-          },
           "email": {
             "type": "string"
           },
           "password": {
             "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "middleName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "nationality": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "isWhatsappConfirmed": {
+            "type": "boolean",
+            "default": true
+          },
+          "whatsappPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telegramHandle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nativeLanguage": {
+            "type": "string",
+            "default": "العربية"
+          },
+          "maritalStatus": {
+            "type": "string",
+            "default": "single"
           },
           "accountType": {
             "type": [
@@ -17838,6 +18020,179 @@
           }
         }
       },
+      "UpdateUserProfileRequest": {
+        "required": [
+          "firstName",
+          "middleName",
+          "lastName",
+          "country",
+          "nationality",
+          "dateOfBirth",
+          "phone",
+          "isWhatsappConfirmed",
+          "whatsappPhone",
+          "telegramHandle",
+          "nativeLanguage",
+          "maritalStatus"
+        ],
+        "type": "object",
+        "properties": {
+          "firstName": {
+            "type": "string"
+          },
+          "middleName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string"
+          },
+          "nationality": {
+            "type": "string"
+          },
+          "dateOfBirth": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "isWhatsappConfirmed": {
+            "type": "boolean"
+          },
+          "whatsappPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telegramHandle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nativeLanguage": {
+            "type": "string"
+          },
+          "maritalStatus": {
+            "type": "string"
+          }
+        }
+      },
+      "UserProfileResponse": {
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "email",
+          "firstName",
+          "middleName",
+          "lastName",
+          "country",
+          "nationality",
+          "dateOfBirth",
+          "phone",
+          "isWhatsappConfirmed",
+          "whatsappPhone",
+          "telegramHandle",
+          "nativeLanguage",
+          "maritalStatus",
+          "profileCompleted"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "firstName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "middleName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "lastName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nationality": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "dateOfBirth": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isWhatsappConfirmed": {
+            "type": "boolean"
+          },
+          "whatsappPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "telegramHandle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nativeLanguage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "maritalStatus": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "profileCompleted": {
+            "type": "boolean"
+          }
+        }
+      },
       "UserSessionResponse": {
         "required": [
           "id",
@@ -17877,6 +18232,10 @@
               "string"
             ],
             "format": "uuid"
+          },
+          "profileCompleted": {
+            "type": "boolean",
+            "default": true
           }
         }
       },

@@ -17,7 +17,7 @@ export type StudentAttendanceMark = 'present' | 'absent' | 'excused'
 export type SessionStatus = 'scheduled' | 'in_progress' | 'awaiting_attendance' | 'completed' | 'cancelled'
 /** Enrollment lifecycle for a student inside one circle. */
 export type EnrollmentStatus = 'active' | 'paused' | 'ended'
-export type Session = { id: string; username: string; displayName: string; permissionCodes: string[]; teacherId?: string | null }
+export type Session = { id: string; username: string; displayName: string; permissionCodes: string[]; teacherId?: string | null; profileCompleted?: boolean }
 export type Student = {
   id: string; studentCode: string; fullName: string; ageYears: number | null; phone: string | null
   guardianName: string | null; guardianPhone: string | null; joinedOn: string; status: StudentStatus
@@ -35,7 +35,14 @@ export type CollectionRow = { enrollmentId: string; chargeId: string | null; stu
 export type Permission = { code: string; nameAr: string }
 export type RoleCode = 'admin' | 'supervisor' | 'teacher' | 'student' | 'guardian'
 export type SystemRoleDef = { code: RoleCode; nameAr: string; descriptionAr: string; defaultPermissions: string[] }
-export type AdminUser = { id: string; username: string; displayName: string; isActive: boolean; isLocked: boolean; teacherId: string | null; lockReason: string | null; permissionCodes: string[]; scopeCircleIds: string[]; scopeTeacherIds: string[]; createdAt: string; gender?: Gender | null; roleCode?: string; email?: string | null; googleLinked?: boolean; studentId?: string | null; guardianStudentIds?: string[]; registrationSource?: string }
+export type AdminUser = {
+  id: string; username: string; displayName: string; isActive: boolean; isLocked: boolean; teacherId: string | null; lockReason: string | null;
+  permissionCodes: string[]; scopeCircleIds: string[]; scopeTeacherIds: string[]; createdAt: string; gender?: Gender | null; roleCode?: string;
+  email?: string | null; googleLinked?: boolean; studentId?: string | null; guardianStudentIds?: string[]; registrationSource?: string;
+  country?: string | null; nationality?: string | null; dateOfBirth?: string | null; phone?: string | null;
+  isWhatsappConfirmed?: boolean; whatsappPhone?: string | null; telegramHandle?: string | null;
+  nativeLanguage?: string | null; maritalStatus?: string | null; profileCompleted?: boolean;
+}
 export type SavedReport = { id: string; title: string; billingMonth: string; createdAt: string }
 export type HistoryPayment = { id: string; amount: number; paidAt: string; method: string | null; reference: string | null; note: string | null; hasReceipt?: boolean; voidedAt?: string | null; voidReason?: string | null; voidBlockedReason?: string | null }
 export type HistoryCharge = { id: string; billingMonth: string; amountDue: number; paidAmount: number; balance: number; note: string | null; circleName: string; payments: HistoryPayment[]; voidedAt?: string | null; voidReason?: string | null }

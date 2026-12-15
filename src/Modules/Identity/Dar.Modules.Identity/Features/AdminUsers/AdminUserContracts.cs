@@ -5,7 +5,10 @@ public sealed record AdminUserResponse(
     Guid Id, string Username, string DisplayName, bool IsActive, bool IsLocked, Guid? TeacherId, string? LockReason,
     DateTimeOffset CreatedAt, string[] PermissionCodes, Guid[] ScopeCircleIds, Guid[] ScopeTeacherIds, string? Gender,
     string RoleCode = "student", string? Email = null, bool GoogleLinked = false, Guid? StudentId = null,
-    Guid[]? GuardianStudentIds = null, string RegistrationSource = "admin");
+    Guid[]? GuardianStudentIds = null, string RegistrationSource = "admin",
+    string? Country = null, string? Nationality = null, string? DateOfBirth = null, string? Phone = null,
+    bool IsWhatsappConfirmed = false, string? WhatsappPhone = null, string? TelegramHandle = null,
+    string? NativeLanguage = null, string? MaritalStatus = null, bool ProfileCompleted = true);
 
 /// <summary>Body of POST and PUT /api/admin/users. RoleCode selects a canonical role; PermissionCodes can still override.</summary>
 public sealed record AdminUserWriteRequest(
