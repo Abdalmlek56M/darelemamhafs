@@ -10,6 +10,7 @@ import { resolvePortalPath, resolvePostLoginPath } from '../lib/roleRedirect'
 import { t, useLocale, type MessageKey } from '../i18n'
 import RoleSwitch, { readRole, type LoginRole } from '../login/RoleSwitch'
 import BrandPanel from '../login/BrandPanel'
+import TutorialVideoCard from '../login/TutorialVideoCard'
 import GoogleSignInButton from '../login/GoogleSignInButton'
 import RegisterWizard, { type RegisterFormState } from '../login/RegisterWizard'
 import { emptyProfileDraft } from '../login/profileOptions'
@@ -289,6 +290,7 @@ export default function UnifiedLoginPage() {
               <ThemeToggle />
             </div>
           </div>
+          {gate === 'login' && <TutorialVideoCard variant="pill" />}
           <AuthPage
             above={gate === 'login' ? <>{authModeTabs}{tab === 'login' && <RoleSwitch value={readRole(search)} onChange={pickRole} />}</> : undefined}
             forgot={forgot}

@@ -1,5 +1,6 @@
 import { BookOpen, CalendarCheck, Smartphone, TrendingUp } from 'lucide-react'
 import { useLocale } from '../i18n'
+import TutorialVideoCard from './TutorialVideoCard'
 
 /** Side brand panel on wide screens: who the Dar is and what the login opens. Hidden on phones. */
 export default function BrandPanel({ brandName, logoDataUrl }: { brandName: string; logoDataUrl?: string | null }) {
@@ -12,6 +13,7 @@ export default function BrandPanel({ brandName, logoDataUrl }: { brandName: stri
     <p>{t('login.brandTag')}</p>
     <h3>{t('login.points.title')}</h3>
     <ul>{points.map(([Icon, key]) => <li key={key}><Icon size={18} aria-hidden="true" />{t(key)}</li>)}</ul>
+    <TutorialVideoCard variant="card" />
     <a href="/">{t('login.backHome')}</a>
   </aside>
 }
