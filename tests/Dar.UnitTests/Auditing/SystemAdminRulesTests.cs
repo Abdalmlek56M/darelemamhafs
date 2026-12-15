@@ -54,8 +54,9 @@ public sealed class SystemAdminRulesTests
     {
         static ClaimsPrincipal With(params string[] permissions) =>
             new(new ClaimsIdentity(permissions.Select(p => new Claim("permission", p)), "test"));
-        Assert.True(NotificationStore.CanResolve(With("attendance.correct")));
+        Assert.True(NotificationStore.CanResolve(With("attendance.edit")));
         Assert.True(NotificationStore.CanResolve(With("users.manage")));
+        Assert.False(NotificationStore.CanResolve(With("attendance.correct")));
         Assert.False(NotificationStore.CanResolve(With("dashboard.read", "finance.read")));
     }
 

@@ -34,13 +34,18 @@ public sealed class RoomHostRulesTests
     public void ASupervisorWithoutScopeRows_SupervisesEveryCircle() =>
         Assert.True(Hosts(With("supervisor.portal"), AccessScope.AllScope));
 
-    [Theory]
-    [InlineData("circles.edit")]
-    [InlineData("attendance.edit")]
-    [InlineData("users.manage")]
-    [InlineData("meet.manage")]
-    public void TheAdministrationHostsEveryRoom(string permission) =>
-        Assert.True(Hosts(With(permission), null));
+    [Fact]
+    public void UsersManageHostsEveryRoom_WhileOtherAdminPermissionsRespectScope()
+    {
+        Assert.True(Hosts(With("users.manage"), null));
+        foreach (var perm in new[] { "circles.edit", "attendance.edit", "meet.manage" })
+        {
+            Assert.True(Hosts(With(perm), AccessScope.AllScope));
+            Assert.True(Hosts(With(perm), Only(Circle)));
+            Assert.False(Hosts(With(perm), Only(Guid.NewGuid())));
+            Assert.False(Hosts(With(perm), null));
+        }
+    }
 
     [Fact]
     public void TheTeacherHostsTheirOwnCircle_AndNobodyElseDoes()

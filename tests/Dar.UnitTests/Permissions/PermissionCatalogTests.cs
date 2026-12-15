@@ -21,7 +21,7 @@ public sealed class PermissionCatalogTests
     [Fact]
     public void Catalog_keeps_the_sixty_five_codes_the_users_screen_has_always_offered()
     {
-        Assert.Equal(65, PermissionCodes.All.Length);
+        Assert.Equal(67, PermissionCodes.All.Length);
         Assert.Contains(PermissionCodes.All, p => p is { Code: "users.manage", NameAr: "إدارة الحسابات والصلاحيات" });
         Assert.Contains(PermissionCodes.All, p => p is { Code: "students.read", NameAr: "عرض الطلاب وسجلاتهم" });
         Assert.Contains(PermissionCodes.All, p => p.Code == "meet.bot.control");

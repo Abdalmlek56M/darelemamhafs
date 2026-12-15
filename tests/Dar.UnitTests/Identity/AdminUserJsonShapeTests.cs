@@ -14,16 +14,16 @@ public sealed class AdminUserJsonShapeTests
     public void A_listed_account_keeps_the_legacy_property_order()
     {
         var user = new AdminUserResponse(A, "u", "n", true, false, null, null, new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero), ["a"], [B], [], null);
-        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","username":"u","displayName":"n","isActive":true,"isLocked":false,"teacherId":null,"lockReason":null,"createdAt":"2026-01-01T00:00:00+00:00","permissionCodes":["a"],"scopeCircleIds":["22222222-2222-4222-8222-222222222222"],"scopeTeacherIds":[],"gender":null}""",
+        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","username":"u","displayName":"n","isActive":true,"isLocked":false,"teacherId":null,"lockReason":null,"createdAt":"2026-01-01T00:00:00+00:00","permissionCodes":["a"],"scopeCircleIds":["22222222-2222-4222-8222-222222222222"],"scopeTeacherIds":[],"gender":null,"roleCode":"student"}""",
             JsonSerializer.Serialize(user, Web));
     }
 
     [Fact]
     public void The_write_answers_keep_the_legacy_property_order()
     {
-        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","username":"u","displayName":"n","isActive":true,"isLocked":false,"teacherId":null,"gender":"male","permissionCodes":["a"]}""",
+        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","username":"u","displayName":"n","isActive":true,"isLocked":false,"teacherId":null,"gender":"male","permissionCodes":["a"],"roleCode":"student"}""",
             JsonSerializer.Serialize(new CreatedAdminUser(A, "u", "n", true, false, null, "male", ["a"]), Web));
-        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","username":"u","displayName":"n","isActive":false,"gender":null,"permissionCodes":[]}""",
+        Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","username":"u","displayName":"n","isActive":false,"gender":null,"permissionCodes":[],"roleCode":"student"}""",
             JsonSerializer.Serialize(new UpdatedAdminUser(A, "u", "n", false, null, []), Web));
         Assert.Equal("""{"id":"11111111-1111-4111-8111-111111111111","isLocked":true,"teacherId":null,"lockReason":"r"}""",
             JsonSerializer.Serialize(new UpdatedUserAccess(A, true, null, "r"), Web));
