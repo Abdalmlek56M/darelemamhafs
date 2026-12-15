@@ -1,5 +1,5 @@
 import { GraduationCap, HeartHandshake, ShieldCheck, UserCog, UserRound, type LucideIcon } from 'lucide-react'
-import { t, type MessageKey } from '../i18n'
+import { useLocale, type MessageKey } from '../i18n'
 
 export const LOGIN_ROLES = ['student', 'guardian', 'teacher', 'supervisor', 'admin'] as const
 export type LoginRole = (typeof LOGIN_ROLES)[number]
@@ -12,6 +12,7 @@ export const readRole = (search: string): LoginRole | '' => {
 
 /** "Who are you?" The choice only changes the wording and the address (?portal=); the server still decides which portal an account opens. */
 export default function RoleSwitch({ value, onChange }: { value: LoginRole | ''; onChange: (role: LoginRole) => void }) {
+  const { t } = useLocale()
   return <div className="login-roles" role="radiogroup" aria-label={t('login.pickRole')}>
     {LOGIN_ROLES.map((role) => {
       const Icon = ICON[role]

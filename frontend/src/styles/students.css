@@ -1,13 +1,13 @@
 /* Functional student-management layer */
 :root { --danger:#ed8c94; --success:#75d7a4; }
-.brand-button { display:flex;align-items:center;gap:12px;width:100%;padding:0 4px;border:0;background:transparent;color:var(--text);text-align:right;border-radius:14px; }
+.brand-button { display:flex;align-items:center;gap:12px;width:100%;padding:0 4px;border:0;background:transparent;color:var(--text);text-align:start;border-radius:14px; }
 .brand-button:hover .brand-mark { transform:translateY(-1px);filter:brightness(1.04); }
 .brand-mark { flex-shrink:0;margin:0;transition:transform .2s,filter .2s; }
 .nav-list { display:flex;flex-direction:column;gap:4px; }
 .nav-item { width:100%; }
 .nav-item svg { flex-shrink:0; }
-.nav-count { margin-right:auto;min-width:21px;height:21px;padding:0 5px;display:inline-grid;place-items:center;border-radius:7px;background:color-mix(in srgb,var(--accent) 15%,transparent);font-size:12px;font-weight:700;color:var(--accent); }
-.connection-status { display:flex;align-items:center;gap:8px;margin-top:auto;margin-bottom:12px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--surface-strong) 45%,transparent);color:var(--muted);font-size:12px;text-align:right; }
+.nav-count { margin-inline-start:auto;min-width:21px;height:21px;padding:0 5px;display:inline-grid;place-items:center;border-radius:7px;background:color-mix(in srgb,var(--accent) 15%,transparent);font-size:12px;font-weight:700;color:var(--accent); }
+.connection-status { display:flex;align-items:center;gap:8px;margin-top:auto;margin-bottom:12px;padding:10px 8px;border:1px solid var(--line);border-radius:12px;background:color-mix(in srgb,var(--surface-strong) 45%,transparent);color:var(--muted);font-size:12px;text-align:start; }
 .connection-status span:nth-child(2) { flex:1; }
 .status-dot { flex-shrink:0;width:7px;height:7px;border-radius:50%;background:#e6bd6a; }
 .status-dot.is-connected { background:var(--success);box-shadow:0 0 10px color-mix(in srgb,var(--success) 50%,transparent); }
@@ -37,7 +37,7 @@
 .table-heading-note svg { color:var(--success); }
 .table-scroll { width:100%;overflow:auto; }
 .students-table { width:100%;border-collapse:collapse;min-width:820px;font-size:12px; }
-.students-table th { padding:12px 14px;background:color-mix(in srgb,var(--surface-strong) 55%,transparent);color:var(--muted);font-size:12px;font-weight:600;text-align:right;white-space:nowrap; }
+.students-table th { padding:12px 14px;background:color-mix(in srgb,var(--surface-strong) 55%,transparent);color:var(--muted);font-size:12px;font-weight:600;text-align:start;white-space:nowrap; }
 .students-table td { padding:13px 14px;border-top:1px solid var(--line);color:var(--text);vertical-align:middle; }
 .students-table tbody tr { transition:background .15s; }
 .students-table tbody tr:hover { background:color-mix(in srgb,var(--accent) 4%,transparent); }

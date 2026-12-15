@@ -16,7 +16,7 @@
 
 /* --- 2. LTR isolation inside RTL pages ---------------------------------- */
 [dir="ltr"] { direction: ltr; unicode-bidi: isolate; }
-.ltr { direction: ltr; unicode-bidi: isolate; text-align: right; }
+.ltr { direction: ltr; unicode-bidi: isolate; text-align: start; }
 
 /* --- 3. Month picker (replaces unsupported input[type=month]) ----------- */
 .month-picker { display: inline-flex; align-items: center; gap: 8px; }
@@ -42,7 +42,7 @@
 .rt-card-title { font-size: 15px; font-weight: 700; padding-bottom: 8px; border-bottom: 1px dashed var(--line); overflow-wrap: anywhere; }
 .rt-card-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; font-size: 14px; }
 .rt-card-label { flex: 0 0 40%; max-width: 40%; color: var(--muted); font-size: 12px; }
-.rt-card-value { flex: 1 1 auto; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.rt-card-value { flex: 1 1 auto; min-width: 0; text-align: end; overflow-wrap: anywhere; }
 .rt-card-value .sub-cell { font-size: 12px; }
 .rt-card-actions { margin-top: 4px; padding-top: 10px; border-top: 1px solid var(--line); }
 .rt-card-actions .row-actions { flex-wrap: wrap; gap: 8px; }

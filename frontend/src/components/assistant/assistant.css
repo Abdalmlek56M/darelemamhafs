@@ -31,7 +31,8 @@
 .assistant-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0; font-size: 12px; }
 .assistant-where b { font-weight: 600; padding: 1px 8px; border-radius: 999px; background: rgba(255,255,255,.2); }
 
-.assistant-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; scroll-behavior: smooth; scrollbar-width: thin; scrollbar-color: rgba(15,118,110,.25) transparent; }
+.assistant-log { flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 16px; scroll-padding-top: 16px; display: flex; flex-direction: column; gap: 12px; overscroll-behavior: contain; scroll-behavior: smooth; }
+@supports not selector(::-webkit-scrollbar) { .assistant-log { scrollbar-width: thin; scrollbar-color: rgba(15,118,110,.25) transparent; } }
 .assistant-log::-webkit-scrollbar { width: 5px; }
 .assistant-log::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
 .assistant-log::-webkit-scrollbar-track { background: transparent; }

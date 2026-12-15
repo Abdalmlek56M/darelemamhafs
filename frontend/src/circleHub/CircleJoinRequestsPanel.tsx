@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Check, Globe2, MessageCircle, RefreshCw, Send, UserCheck, X } from 'lucide-react'
 import { maritalStatusLabel } from '../login/profileOptions'
+import { useLocale } from '../i18n'
 import { circleHubApi, type CircleJoinRequest } from './circleHubApi'
 import './circleHub.css'
 
@@ -9,19 +10,21 @@ type Props = {
   onChanged?: () => void
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  pending: 'قيد المراجعة',
-  approved: 'مقبول',
-  rejected: 'مرفوض',
-}
-
 export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) {
+  const { locale, tr } = useLocale()
   const [status, setStatus] = useState<'pending' | 'approved' | 'rejected' | 'all'>('pending')
   const [rows, setRows] = useState<CircleJoinRequest[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
   const [notes, setNotes] = useState<Record<string, string>>({})
+
+  const statusLabel = (s: string) => {
+    if (s === 'pending') return tr('قيد المراجعة', 'Pending')
+    if (s === 'approved') return tr('مقبول', 'Approved')
+    if (s === 'rejected') return tr('مرفوض', 'Declined')
+    return s
+  }
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -30,7 +33,7 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
       const data = await circleHubApi.listJoinRequests({ status, circleId })
       setRows(data)
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'تعذّر تحميل طلبات الانضمام.')
+      setError(e instanceof Error && e.message ? e.message : tr('تعذّر تحميل طلبات الانضمام.', 'Could not load join requests.'))
     } finally {
       setLoading(false)
     }
@@ -47,19 +50,22 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
       await load()
       onChanged?.()
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : 'تعذّر تنفيذ القرار.')
+      setError(e instanceof Error && e.message ? e.message : tr('تعذّر تنفيذ القرار.', 'Could not complete action.'))
     } finally {
       setBusyId(null)
     }
   }
 
   return (
-    <section className="ch-card" aria-label="طلبات الانضمام للحلقات">
+    <section className="ch-card" aria-label={tr('طلبات الانضمام للحلقات', 'Circle Join Requests')}>
       <div className="ch-post-head">
         <div>
-          <h2><UserCheck size={19} style={{ verticalAlign: '-3px', marginInlineEnd: 6 }} /> طلبات الانضمام للحلقات</h2>
+          <h2><UserCheck size={19} style={{ verticalAlign: '-3px', marginInlineEnd: 6 }} /> {tr('طلبات الانضمام للحلقات', 'Circle Join Requests')}</h2>
           <small style={{ color: 'var(--muted)' }}>
-            عند القبول يُسجّل الطالب تلقائيًا في الحلقة ويحصل على وصول كامل للحضور والمحتوى والشات.
+            {tr(
+              'عند القبول يُسجّل الطالب تلقائيًا في الحلقة ويحصل على وصول كامل للحضور والمحتوى والشات.',
+              'Approving automatically enrolls the student in the circle with full access to attendance, content, and chat.',
+            )}
           </small>
         </div>
         <div className="ch-req-actions">
@@ -70,10 +76,10 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
               className={`ch-btn ch-btn-sm ${status === s ? 'ch-btn-primary' : 'ch-btn-ghost'}`}
               onClick={() => setStatus(s)}
             >
-              {s === 'all' ? 'الكل' : STATUS_LABEL[s]}
+              {s === 'all' ? tr('الكل', 'All') : statusLabel(s)}
             </button>
           ))}
-          <button type="button" className="ch-btn ch-btn-sm ch-btn-ghost" onClick={() => void load()} aria-label="تحديث">
+          <button type="button" className="ch-btn ch-btn-sm ch-btn-ghost" onClick={() => void load()} aria-label={tr('تحديث', 'Refresh')}>
             <RefreshCw size={14} />
           </button>
         </div>
@@ -82,10 +88,10 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
       {error && <div className="ch-status-banner is-bad" role="alert"><strong>{error}</strong></div>}
 
       {loading ? (
-        <p role="status" style={{ color: 'var(--muted)', margin: 0 }}>جارٍ تحميل الطلبات…</p>
+        <p role="status" style={{ color: 'var(--muted)', margin: 0 }}>{tr('جارٍ تحميل الطلبات…', 'Loading requests…')}</p>
       ) : rows.length === 0 ? (
         <p style={{ color: 'var(--muted)', margin: 0 }}>
-          {status === 'pending' ? 'لا توجد طلبات انضمام معلّقة حاليًا.' : 'لا توجد طلبات مطابقة.'}
+          {status === 'pending' ? tr('لا توجد طلبات انضمام معلّقة حاليًا.', 'No pending join requests right now.') : tr('لا توجد طلبات مطابقة.', 'No matching requests found.')}
         </p>
       ) : (
         <div className="ch-req-list">
@@ -95,10 +101,10 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
                 <div>
                   <strong style={{ fontSize: '1.02rem' }}>{req.applicantName}</strong>
                   {!circleId && <span className="ch-pill is-gold" style={{ marginInlineStart: 8 }}>{req.circleName}</span>}
-                  {req.applicantEmail && <div dir="ltr" style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'right' }}>{req.applicantEmail}</div>}
+                  {req.applicantEmail && <div dir="ltr" style={{ fontSize: 12.5, color: 'var(--muted)', textAlign: 'start' }}>{req.applicantEmail}</div>}
                 </div>
                 <span className={`ch-pill ${req.status === 'approved' ? 'is-ok' : req.status === 'pending' ? 'is-gold' : ''}`}>
-                  {STATUS_LABEL[req.status] ?? req.status}
+                  {statusLabel(req.status)}
                 </span>
               </div>
 
@@ -112,20 +118,20 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
                 {req.telegramHandle && (
                   <span className="ch-pill" dir="ltr"><Send size={13} /> {req.telegramHandle}</span>
                 )}
-                {req.nativeLanguage && <span className="ch-pill">اللغة: {req.nativeLanguage}</span>}
-                {req.maritalStatus && <span className="ch-pill">{maritalStatusLabel(req.maritalStatus)}</span>}
-                {req.dateOfBirth && <span className="ch-pill">الميلاد: {req.dateOfBirth}</span>}
+                {req.nativeLanguage && <span className="ch-pill">{tr('اللغة:', 'Language:')} {req.nativeLanguage}</span>}
+                {req.maritalStatus && <span className="ch-pill">{maritalStatusLabel(req.maritalStatus, locale)}</span>}
+                {req.dateOfBirth && <span className="ch-pill">{tr('الميلاد:', 'DOB:')} {req.dateOfBirth}</span>}
               </div>
 
-              {req.note && <p className="ch-desc-box" style={{ padding: '10px 12px', fontSize: 13.5 }}>ملاحظة المتقدّم: {req.note}</p>}
-              {req.reviewNote && <small style={{ color: 'var(--muted)' }}>ملاحظة المراجعة: {req.reviewNote}</small>}
+              {req.note && <p className="ch-desc-box" style={{ padding: '10px 12px', fontSize: 13.5 }}>{tr('ملاحظة المتقدّم:', 'Applicant note:')} {req.note}</p>}
+              {req.reviewNote && <small style={{ color: 'var(--muted)' }}>{tr('ملاحظة المراجعة:', 'Review note:')} {req.reviewNote}</small>}
 
               {req.status === 'pending' && (
                 <div className="ch-req-actions">
                   <input
                     className="ch-input"
                     style={{ flex: '1 1 220px', minHeight: 38 }}
-                    placeholder="ملاحظة قبول أو سبب رفض (اختياري)…"
+                    placeholder={tr('ملاحظة قبول أو سبب رفض (اختياري)…', 'Approval note or decline reason (optional)…')}
                     value={notes[req.id] ?? ''}
                     onChange={(e) => setNotes((prev) => ({ ...prev, [req.id]: e.target.value }))}
                   />
@@ -135,7 +141,7 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
                     disabled={busyId === req.id}
                     onClick={() => void act(req.id, 'approve')}
                   >
-                    <Check size={15} /> قبول وإلحاق بالحلقة
+                    <Check size={15} /> {tr('قبول وإلحاق بالحلقة', 'Approve & Enroll')}
                   </button>
                   <button
                     type="button"
@@ -143,7 +149,7 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
                     disabled={busyId === req.id}
                     onClick={() => void act(req.id, 'reject')}
                   >
-                    <X size={15} /> رفض
+                    <X size={15} /> {tr('رفض', 'Decline')}
                   </button>
                 </div>
               )}

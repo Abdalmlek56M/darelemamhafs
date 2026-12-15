@@ -20,6 +20,8 @@ import SupervisorNotificationsDrawer from './SupervisorNotificationsDrawer'
 import type { TeacherSession } from './teacherTypes'
 import LazyBoundary from '../components/common/LazyBoundary'
 import ThemeToggle from '../components/common/ThemeToggle'
+import LanguageToggle from '../components/common/LanguageToggle'
+import { useLocale } from '../i18n'
 import { clearDemoState, DEMO_STORAGE_KEY, demoModeAllowed, readDemoMode, storeDemoMode } from './demoMode'
 import './supervisor.css'
 
@@ -63,11 +65,23 @@ const sectionTitles: Record<Section, string> = {
 }
 
 export default function SupervisorWorkspace(props: Props) {
+  const { dir, tr, t } = useLocale()
   const {
     session, unread, canTeacherPortal, canLive, canAbsences, canStudents, canAddStudents, canStudentsNotes,
     canCircles, canTeachers, canTeacherNotes, canRequests, canCommunicate, canUnpaid, canFinance, canCorrect,
     onBackToTeacher, onAccount, onLogout, onNotificationsRefresh,
   } = props
+  const localizedSectionTitles: Record<Section, string> = {
+    overview: tr('نظرة عامة', 'Overview'),
+    students: tr('الطلاب والطالبات', 'Students'),
+    circles: tr('الحلقات', 'Circles'),
+    teachers: tr('المعلمون والمعلمات', 'Teachers'),
+    notes: tr('ملاحظات المعلمين', 'Teacher Notes'),
+    requests: tr('طلبات المعلمين', 'Requests'),
+    attendance: tr('الحضور', 'Attendance'),
+    absences: tr('الغياب', 'Absences'),
+    unpaid: tr('المتأخرات', 'Overdue Payments'),
+  }
   const [section, setSection] = useState<Section>('overview')
   const [notificationsOpen, setNotificationsOpen] = useState(false)
   const [localUnread, setLocalUnread] = useState(unread)
@@ -93,19 +107,19 @@ export default function SupervisorWorkspace(props: Props) {
   }, [demo, demoAvailable])
 
   const navItems = useMemo(() => [
-    { id: 'overview' as Section, label: 'نظرة عامة', icon: LayoutDashboard, show: true },
-    { id: 'students' as Section, label: 'الطلاب والطالبات', icon: Users, show: canStudents },
-    { id: 'circles' as Section, label: 'الحلقات', icon: BookOpen, show: canCircles },
-    { id: 'teachers' as Section, label: 'المعلمون والمعلمات', icon: GraduationCap, show: canTeachers },
-    { id: 'notes' as Section, label: 'ملاحظات المعلمين', icon: MessageSquareText, show: canTeachers },
-    { id: 'requests' as Section, label: 'طلبات المعلمين', icon: ClipboardCheck, show: canRequests },
-    { id: 'attendance' as Section, label: 'الحضور', icon: CalendarDays, show: canAbsences },
-    { id: 'absences' as Section, label: 'الغياب', icon: AlertTriangle, show: canAbsences },
-    { id: 'unpaid' as Section, label: 'المتأخرات', icon: Wallet, show: canUnpaid },
-  ].filter((item) => item.show), [canStudents, canCircles, canTeachers, canRequests, canAbsences, canUnpaid])
+    { id: 'overview' as Section, label: tr('نظرة عامة', 'Overview'), icon: LayoutDashboard, show: true },
+    { id: 'students' as Section, label: tr('الطلاب والطالبات', 'Students'), icon: Users, show: canStudents },
+    { id: 'circles' as Section, label: tr('الحلقات', 'Circles'), icon: BookOpen, show: canCircles },
+    { id: 'teachers' as Section, label: tr('المعلمون والمعلمات', 'Teachers'), icon: GraduationCap, show: canTeachers },
+    { id: 'notes' as Section, label: tr('ملاحظات المعلمين', 'Teacher Notes'), icon: MessageSquareText, show: canTeachers },
+    { id: 'requests' as Section, label: tr('طلبات المعلمين', 'Requests'), icon: ClipboardCheck, show: canRequests },
+    { id: 'attendance' as Section, label: tr('الحضور', 'Attendance'), icon: CalendarDays, show: canAbsences },
+    { id: 'absences' as Section, label: tr('الغياب', 'Absences'), icon: AlertTriangle, show: canAbsences },
+    { id: 'unpaid' as Section, label: tr('المتأخرات', 'Overdue'), icon: Wallet, show: canUnpaid },
+  ].filter((item) => item.show), [canStudents, canCircles, canTeachers, canRequests, canAbsences, canUnpaid, tr])
 
   // Short names for the bar: the long ones stay in the side menu and page titles.
-  const mobileItems = navItems.map((item) => ({ ...item, label: item.id === 'overview' ? 'الرئيسية' : item.id === 'requests' ? 'الطلبات' : item.id === 'students' ? 'الطلاب' : item.id === 'teachers' ? 'المعلمون' : item.label }))
+  const mobileItems = navItems.map((item) => ({ ...item, label: item.id === 'overview' ? tr('الرئيسية', 'Home') : item.id === 'requests' ? tr('الطلبات', 'Requests') : item.id === 'students' ? tr('الطلاب', 'Students') : item.id === 'teachers' ? tr('المعلمون', 'Teachers') : item.label }))
 
   const go = (next: Section) => {
     setSection(next)
@@ -155,13 +169,13 @@ export default function SupervisorWorkspace(props: Props) {
   }
 
   return (
-    <div className="supervisor-app">
+    <div className="supervisor-app" dir={dir}>
       <aside className="sup-sidebar">
         <div className="sup-brand">
           <span className="sup-brand-mark"><Sparkles size={20} /></span>
-          <div><strong>دار الإمام حفص</strong><small>مساحة الإشراف</small></div>
+          <div><strong>{tr('دار الإمام حفص', 'Dar Al-Imam Hafs')}</strong><small>{tr('مساحة الإشراف', 'Supervisor Workspace')}</small></div>
         </div>
-        <nav className="sup-side-nav" aria-label="أقسام الإشراف">
+        <nav className="sup-side-nav" aria-label={tr('أقسام الإشراف', 'Supervisor sections')}>
           {navItems.map((item) => {
             const Icon = item.icon
             return (
@@ -173,41 +187,42 @@ export default function SupervisorWorkspace(props: Props) {
         </nav>
         <div className="sup-side-extra">
           {demoAvailable && <button className={section === 'overview' && demo ? 'active' : ''} onClick={toggleDemo}>
-            <Sparkles size={18} /><span>{demo ? 'إيقاف البيانات التجريبية' : 'عرض نموذج بالبيانات'}</span>
+            <Sparkles size={18} /><span>{demo ? tr('إيقاف البيانات التجريبية', 'Exit Demo Mode') : tr('عرض نموذج بالبيانات', 'Preview Demo Data')}</span>
           </button>}
-          <button onClick={() => setNotificationsOpen(true)}><Bell size={18} /><span>التنبيهات</span>{localUnread > 0 && <em>{localUnread}</em>}</button>
-          <button onClick={onAccount}><UserRound size={18} /><span>حسابي</span></button>
-          {canTeacherPortal && onBackToTeacher && <button onClick={onBackToTeacher}><GraduationCap size={18} /><span>بوابة المعلمين</span></button>}
+          <button onClick={() => setNotificationsOpen(true)}><Bell size={18} /><span>{tr('التنبيهات', 'Notifications')}</span>{localUnread > 0 && <em>{localUnread}</em>}</button>
+          <button onClick={onAccount}><UserRound size={18} /><span>{tr('حسابي', 'My Account')}</span></button>
+          {canTeacherPortal && onBackToTeacher && <button onClick={onBackToTeacher}><GraduationCap size={18} /><span>{tr('بوابة المعلمين', 'Teacher Portal')}</span></button>}
         </div>
         <div className="sup-side-foot">
           <div className="sup-user"><span>{session.displayName.slice(0, 1)}</span><div><strong>{session.displayName}</strong><small>@{session.username}</small></div></div>
-          <button className="sup-logout" onClick={handleLogout} aria-label="تسجيل الخروج"><LogOut size={17} /></button>
+          <button className="sup-logout" onClick={handleLogout} aria-label={t('common.logout')}><LogOut size={17} /></button>
         </div>
       </aside>
 
       <div className="sup-main">
         <header className="sup-topbar">
-          <div className="sup-mobile-brand"><span className="sup-brand-mark"><Sparkles size={18} /></span><div><strong>دار الإمام حفص</strong><small>مساحة الإشراف</small></div></div>
-          <div className="sup-top-title"><span>مساحة الإشراف</span><h1>{sectionTitles[section]}</h1></div>
+          <div className="sup-mobile-brand"><span className="sup-brand-mark"><Sparkles size={18} /></span><div><strong>{tr('دار الإمام حفص', 'Dar Al-Imam Hafs')}</strong><small>{tr('مساحة الإشراف', 'Supervisor Workspace')}</small></div></div>
+          <div className="sup-top-title"><span>{tr('مساحة الإشراف', 'Supervisor Workspace')}</span><h1>{localizedSectionTitles[section]}</h1></div>
           <div className="sup-top-actions">
-            {demo && <button className="sup-demo-chip" onClick={toggleDemo}><Sparkles size={13} /> بيانات تجريبية</button>}
+            {demo && <button className="sup-demo-chip" onClick={toggleDemo}><Sparkles size={13} /> {tr('بيانات تجريبية', 'Demo Data')}</button>}
             <TourLauncher tour={supervisorTour} userId={session.id} auto />
+            <LanguageToggle compact />
             <ThemeToggle className="sup-icon-button" />
-            <button className="sup-icon-button" data-tour="supervisor.topbar.notifications" onClick={() => setNotificationsOpen(true)} aria-label="التنبيهات"><Bell size={18} />{localUnread > 0 && <em>{localUnread}</em>}</button>
-            <button className="sup-avatar" onClick={onAccount} aria-label="حسابي">{session.displayName.slice(0, 1)}</button>
+            <button className="sup-icon-button" data-tour="supervisor.topbar.notifications" onClick={() => setNotificationsOpen(true)} aria-label={tr('التنبيهات', 'Notifications')}><Bell size={18} />{localUnread > 0 && <em>{localUnread}</em>}</button>
+            <button className="sup-avatar" onClick={onAccount} aria-label={tr('حسابي', 'My Account')}>{session.displayName.slice(0, 1)}</button>
           </div>
         </header>
 
         {demo && (
           <div className="sup-demo-banner" role="status" aria-live="polite">
             <Sparkles size={15} />
-            <span><strong>بيانات تجريبية</strong> — أنت تشاهد بيانات تجريبية لعرض الشكل النهائي. لا يتم حفظ أي تعديلات.</span>
-            <button onClick={toggleDemo}>العودة للبيانات الحقيقية</button>
+            <span><strong>{tr('بيانات تجريبية', 'Demo Data')}</strong> — {tr('أنت تشاهد بيانات تجريبية لعرض الشكل النهائي. لا يتم حفظ أي تعديلات.', 'Viewing sample preview data. No changes are saved.')}</span>
+            <button onClick={toggleDemo}>{tr('العودة للبيانات الحقيقية', 'Return to Live Data')}</button>
           </div>
         )}
 
         <main className="sup-content">
-          <LazyBoundary key={section} page={sectionTitles[section]} onHome={() => go('overview')}>
+          <LazyBoundary key={section} page={localizedSectionTitles[section]} onHome={() => go('overview')}>
             {ZZErrorBomb && <ZZErrorBomb scope="page" />}
             {renderSection()}
           </LazyBoundary>

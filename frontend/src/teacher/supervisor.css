@@ -51,7 +51,7 @@
   font: inherit;
   font-size: 13px;
   font-weight: 700;
-  text-align: right;
+  text-align: start;
   cursor: pointer;
   transition: background-color .16s ease, color .16s ease, border-color .16s ease;
 }
@@ -70,7 +70,7 @@
 }
 .sup-side-extra { margin-top: auto; display: flex; flex-direction: column; gap: 3px; padding-top: 12px; border-top: 1px solid var(--line); }
 .sup-side-extra button em {
-  margin-right: auto; min-width: 19px; height: 19px; border-radius: 999px;
+  margin-inline-start: auto; min-width: 19px; height: 19px; border-radius: 999px;
   background: var(--bad, #dc2626); color: #ffffff;
   font-size: 12px; font-style: normal; font-weight: 800;
   display: grid; place-items: center; padding: 0 5px;
@@ -83,7 +83,7 @@
   color: var(--accent); font-weight: 800; font-size: 14px;
 }
 .sup-user strong { display: block; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
-.sup-user small { display: block; color: var(--muted); font-size: 12px; direction: ltr; text-align: right; }
+.sup-user small { display: block; color: var(--muted); font-size: 12px; direction: ltr; text-align: start; }
 .sup-logout {
   width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px;
   background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer;
@@ -338,13 +338,13 @@
 }
 .sup-table { width: 100%; border-collapse: collapse; font-size: 13px; }
 .sup-table th {
-  text-align: right; color: var(--muted); font-size: 12px; font-weight: 700;
+  text-align: start; color: var(--muted); font-size: 12px; font-weight: 700;
   padding: 13px 14px; border-bottom: 1px solid var(--line);
   background: color-mix(in srgb, var(--accent) 5%, var(--surface-strong));
   white-space: nowrap;
 }
 .sup-table td { padding: 13px 14px; border-bottom: 1px solid color-mix(in srgb, var(--line) 65%, transparent); vertical-align: middle; color: var(--text); }
-.sup-table td[dir="ltr"] { direction: ltr; text-align: right; }
+.sup-table td[dir="ltr"] { direction: ltr; text-align: start; }
 .sup-note-cell { max-width: 380px; color: var(--muted); line-height: 1.8; }
 .sup-table tbody tr { cursor: pointer; transition: background-color .14s ease; }
 .sup-table tbody tr:hover { background: color-mix(in srgb, var(--accent) 6%, transparent); }
@@ -365,7 +365,7 @@
   display: flex; align-items: center; gap: 11px; width: 100%;
   border: 1px solid var(--line); border-radius: 16px;
   background: var(--surface-strong); padding: 13px;
-  font: inherit; color: var(--text); text-align: right; cursor: pointer;
+  font: inherit; color: var(--text); text-align: start; cursor: pointer;
   box-shadow: 0 4px 14px color-mix(in srgb, var(--text) 4%, transparent);
 }
 .sup-card .sup-row-copy strong { font-size: 14px; }

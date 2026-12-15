@@ -15,7 +15,7 @@ const TeacherApp = lazy(() => import('./teacher/TeacherApp'))
 const CircleJoinPage = lazy(() => import('./circleHub/CircleJoinPage'))
 const CircleHubPage = lazy(() => import('./circleHub/CircleHubPage'))
 const ZZErrorBomb = import.meta.env.VITE_ZZ_TEST_ERRORS === '1' ? lazy(() => import('./test/ErrorBomb')) : null
-initLocale() // Arabic (rtl) today; English is scaffolded only (src/i18n)
+initLocale() // Bilingual Arabic (RTL) & English (LTR) synced to documentElement.lang/dir
 const path = window.location.pathname
 // White (light) is the base look everywhere. A person who picked dark in the admin keeps it; the meeting room stays dark by design.
 try {

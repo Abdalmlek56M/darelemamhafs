@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Moon, Sun } from 'lucide-react'
+import { useLocale } from '../../i18n'
 
 const KEY = 'dar-theme'
 
@@ -11,6 +12,7 @@ function readTheme(): 'light' | 'dark' {
 }
 
 export default function ThemeToggle({ className = '' }: { className?: string }) {
+  const { t } = useLocale()
   const [theme, setTheme] = useState<'light' | 'dark'>(readTheme)
 
   useEffect(() => {
@@ -19,7 +21,7 @@ export default function ThemeToggle({ className = '' }: { className?: string }) 
   }, [theme])
 
   const next = theme === 'dark' ? 'light' : 'dark'
-  const label = theme === 'dark' ? 'التحويل إلى الوضع العادي' : 'التحويل إلى الوضع الداكن'
+  const label = theme === 'dark' ? t('common.themeLight') : t('common.themeDark')
 
   const toggle = () => {
     document.documentElement.dataset.theme = next

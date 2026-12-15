@@ -7,13 +7,14 @@ import type { Branding, LoginCredentials, Notice, Session, SetupCredentials } fr
 import { request } from '../services/apiClient'
 import { ApiError } from '../lib/userMessages'
 import { resolvePortalPath, resolvePostLoginPath } from '../lib/roleRedirect'
-import { t, type MessageKey } from '../i18n'
+import { t, useLocale, type MessageKey } from '../i18n'
 import RoleSwitch, { readRole, type LoginRole } from '../login/RoleSwitch'
 import BrandPanel from '../login/BrandPanel'
 import GoogleSignInButton from '../login/GoogleSignInButton'
 import RegisterWizard, { type RegisterFormState } from '../login/RegisterWizard'
 import { emptyProfileDraft } from '../login/profileOptions'
 import ThemeToggle from '../components/common/ThemeToggle'
+import LanguageToggle from '../components/common/LanguageToggle'
 import '../login/login.css'
 import { MIN_PASSWORD_LENGTH, MIN_SETUP_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
 
@@ -57,6 +58,7 @@ export function loginErrorHelp(error: unknown): { text: string; hint: string } {
 }
 
 export default function UnifiedLoginPage() {
+  const { dir, t: tl, tr } = useLocale()
   const [gate, setGate] = useState<'checking' | 'setup' | 'login'>('checking')
   const [tab, setTab] = useState<'login' | 'register'>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login'))
   const [branding, setBranding] = useState<Branding>(defaultBranding)
@@ -157,11 +159,11 @@ export default function UnifiedLoginPage() {
     event.preventDefault()
     setErrorHelp(null)
     if (reg.password.length < MIN_PASSWORD_LENGTH) {
-      setErrorHelp({ text: 'كلمة المرور قصيرة جدًا.', hint: `يجب أن تكون كلمة المرور ${MIN_PASSWORD_LENGTH} أحرف على الأقل.` })
+      setErrorHelp({ text: tr('كلمة المرور قصيرة جدًا.', 'Password is too short.'), hint: tr(`يجب أن تكون كلمة المرور ${MIN_PASSWORD_LENGTH} أحرف على الأقل.`, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`) })
       return
     }
     if (reg.password !== reg.confirmPassword) {
-      setErrorHelp({ text: 'تأكيد كلمة المرور غير مطابق.', hint: 'أعد كتابة نفس كلمة المرور في الحقلين.' })
+      setErrorHelp({ text: tr('تأكيد كلمة المرور غير مطابق.', 'Passwords do not match.'), hint: tr('أعد كتابة نفس كلمة المرور في الحقلين.', 'Enter the exact same password in both fields.') })
       return
     }
     setSaving(true)
@@ -246,13 +248,13 @@ export default function UnifiedLoginPage() {
   ) : null
 
   const authModeTabs = gate === 'login' ? (
-    <div className="auth-mode-tabs" role="tablist" aria-label="تسجيل الدخول أو إنشاء حساب">
+    <div className="auth-mode-tabs" role="tablist" aria-label={tr('تسجيل الدخول أو إنشاء حساب', 'Sign in or create an account')}>
       <button type="button" role="tab" aria-selected={tab === 'login'} className={tab === 'login' ? 'is-on' : ''} onClick={() => { setTab('login'); setErrorHelp(null) }}>
-        تسجيل الدخول
+        {tl('login.title')}
       </button>
       {authConfig.registrationEnabled !== false && (
         <button type="button" role="tab" aria-selected={tab === 'register'} className={tab === 'register' ? 'is-on' : ''} onClick={() => { setTab('register'); setErrorHelp(null) }}>
-          إنشاء حساب جديد
+          {tr('إنشاء حساب جديد', 'Create Account')}
         </button>
       )}
     </div>
@@ -274,8 +276,8 @@ export default function UnifiedLoginPage() {
 
   return (
     <MotionRoot>
-      <div className={`login-split${tab === 'register' ? ' is-register' : ''}`}>
-        <div className="login-theme-slot"><ThemeToggle /></div>
+      <div className={`login-split${tab === 'register' ? ' is-register' : ''}`} dir={dir}>
+        <div className="login-theme-slot"><LanguageToggle /><ThemeToggle /></div>
         <BrandPanel brandName={branding.brandName} logoDataUrl={branding.logoDataUrl} />
         <div className="login-main">
           <AuthPage
@@ -284,8 +286,8 @@ export default function UnifiedLoginPage() {
             afterLogin={googleBtn}
             customForm={registerForm}
             errorHelp={errorHelp}
-            description={tab === 'register' ? 'أنشئ حسابك الجديد أو سجّل مباشرة بحساب Google للوصول السريع لبوابة الدار.' : loginDescription(search)}
-            eyebrow={tab === 'register' ? 'انضم إلى دار الإمام حفص' : loginEyebrow(search)}
+            description={tab === 'register' ? tr('أنشئ حسابك الجديد أو سجّل مباشرة بحساب Google للوصول السريع لبوابة الدار.', 'Create your new account or sign up directly with Google for quick academy portal access.') : loginDescription(search)}
+            eyebrow={tab === 'register' ? tr('انضم إلى دار الإمام حفص', 'Join Dar Al-Imam Hafs') : loginEyebrow(search)}
             mode={gate}
             branding={branding}
             setup={setup}
@@ -301,8 +303,8 @@ export default function UnifiedLoginPage() {
           />
           {tab === 'login' && authConfig.registrationEnabled !== false && (
             <p className="login-noaccount">
-              {t('login.noAccount')}{' '}
-              <button type="button" className="text-link" onClick={() => { setTab('register'); setErrorHelp(null) }}>أنشئ حسابًا جديدًا الآن</button>
+              {tl('login.noAccount')}{' '}
+              <button type="button" className="text-link" onClick={() => { setTab('register'); setErrorHelp(null) }}>{tr('أنشئ حسابًا جديدًا الآن', 'Create a new account now')}</button>
             </p>
           )}
         </div>

@@ -27,7 +27,7 @@ export default function BoardTextEditor({ at, color, onDone, onCancel }: Props) 
         ref={ref}
         rows={2}
         maxLength={1000}
-        dir="rtl"
+        dir="auto"
         aria-label="نص على السبورة"
         placeholder="اكتب هنا…"
         style={{ borderColor: color }}

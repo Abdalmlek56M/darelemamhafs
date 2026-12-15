@@ -3,6 +3,8 @@ import type { EarningsResponse, Slot, TodayResponse } from './teacherTypes'
 import TourLauncher from '../tour/TourLauncher'
 import { teacherTour } from '../tour/data/teacher'
 import ThemeToggle from '../components/common/ThemeToggle'
+import LanguageToggle from '../components/common/LanguageToggle'
+import { useLocale } from '../i18n'
 import { formatTime12 } from '../lib/dates'
 import { localDate, money, timeRange } from './teacherFormat'
 import { dayProgress } from './dayProgress'
@@ -32,37 +34,40 @@ type Props = {
 }
 
 function SlotStatus({ slot }: { slot: Slot }) {
-  if (slot.sessionStatus === 'in_progress') return <span className="t-badge t-badge-live">جارية الآن</span>
-  if (slot.sessionStatus === 'awaiting_attendance') return <span className="t-badge t-badge-gold">بانتظار الحضور</span>
-  if (slot.sessionStatus === 'completed') return <span className="t-badge t-badge-ok">تم تسجيلها</span>
-  if (slot.isCurrent) return <span className="t-badge t-badge-live">وقت الحلقة</span>
-  if (slot.isNext) return <span className="t-badge">القادمة</span>
-  if (slot.canStart) return <span className="t-badge t-badge-muted">لم تُسجل</span>
-  return <span className="t-badge t-badge-muted">لم تبدأ</span>
+  const { tr } = useLocale()
+  if (slot.sessionStatus === 'in_progress') return <span className="t-badge t-badge-live">{tr('جارية الآن', 'Live Now')}</span>
+  if (slot.sessionStatus === 'awaiting_attendance') return <span className="t-badge t-badge-gold">{tr('بانتظار الحضور', 'Awaiting Attendance')}</span>
+  if (slot.sessionStatus === 'completed') return <span className="t-badge t-badge-ok">{tr('تم تسجيلها', 'Completed')}</span>
+  if (slot.isCurrent) return <span className="t-badge t-badge-live">{tr('وقت الحلقة', 'Starting Now')}</span>
+  if (slot.isNext) return <span className="t-badge">{tr('القادمة', 'Up Next')}</span>
+  if (slot.canStart) return <span className="t-badge t-badge-muted">{tr('لم تُسجل', 'Not Logged')}</span>
+  return <span className="t-badge t-badge-muted">{tr('لم تبدأ', 'Upcoming')}</span>
 }
 
 function SlotAction({ slot, onStart, onOpenLive, onOpenRoster }: Pick<Props, 'onStart' | 'onOpenLive' | 'onOpenRoster'> & { slot: Slot }) {
+  const { tr } = useLocale()
   if (slot.sessionId && slot.sessionStatus === 'in_progress') {
-    return <button className="t-primary" onClick={() => onOpenLive(slot.sessionId!)}><Play size={17} /> فتح الحلقة الجارية</button>
+    return <button className="t-primary" onClick={() => onOpenLive(slot.sessionId!)}><Play size={17} /> {tr('فتح الحلقة الجارية', 'Open Live Session')}</button>
   }
   if (slot.sessionId && slot.sessionStatus === 'awaiting_attendance') {
-    return <button className="t-primary" onClick={() => onOpenRoster(slot.sessionId!)}><Users size={17} /> إكمال حضور الطلاب</button>
+    return <button className="t-primary" onClick={() => onOpenRoster(slot.sessionId!)}><Users size={17} /> {tr('إكمال حضور الطلاب', 'Complete Attendance')}</button>
   }
   if (slot.sessionStatus === 'completed') {
-    return <button className="t-secondary" disabled>تم تسجيل الحلقة</button>
+    return <button className="t-secondary" disabled>{tr('تم تسجيل الحلقة', 'Session Logged')}</button>
   }
   if (!slot.canStart) {
-    return <button className="t-secondary" disabled>تبدأ {formatTime12(slot.startsAt)}</button>
+    return <button className="t-secondary" disabled>{tr('تبدأ', 'Starts')} {formatTime12(slot.startsAt)}</button>
   }
-  return <button className="t-primary" onClick={() => onStart(slot)}><Play size={17} /> بدء الحصة</button>
+  return <button className="t-primary" onClick={() => onStart(slot)}><Play size={17} /> {tr('بدء الحصة', 'Start Session')}</button>
 }
 
 export default function TeacherHome({
   today, earnings, loading, error, onRefresh, onStart, onOpenLive, onOpenRoster,
   onNotifications, onSubscriptions, onCalendar, onHistory, onRequests, onLogout, canSubscriptions, canEarnings, unread, tourUserId,
 }: Props) {
-  if (loading && !today) return <div className="t-empty">جارٍ تحميل حلقاتك…</div>
-  if (error) return <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={onRefresh}>إعادة المحاولة</button></div>
+  const { isEn, tr } = useLocale()
+  if (loading && !today) return <div className="t-empty">{tr('جارٍ تحميل حلقاتك…', 'Loading your circles…')}</div>
+  if (error) return <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={onRefresh}>{tr('إعادة المحاولة', 'Try Again')}</button></div>
 
   const slots = today?.slots ?? []
   const current = slots.find((slot) => slot.isCurrent || slot.sessionStatus === 'in_progress')
@@ -70,8 +75,8 @@ export default function TeacherHome({
     ?? slots.find((slot) => slot.isNext)
     ?? [...slots].reverse().find((slot) => !slot.sessionId && slot.sessionStatus !== 'completed')
   const rest = slots.filter((slot) => slot.id !== current?.id)
-  const restTitle = current?.isCurrent || current?.isNext ? 'باقي اليوم' : 'حلقات أخرى اليوم'
-  const sessionsLabel = (count: number) => count === 1 ? 'حلقة واحدة' : `${count} حلقات`
+  const restTitle = current?.isCurrent || current?.isNext ? tr('باقي اليوم', 'Rest of Today') : tr('حلقات أخرى اليوم', 'Other Circles Today')
+  const sessionsLabel = (count: number) => isEn ? (count === 1 ? '1 session' : `${count} sessions`) : (count === 1 ? 'حلقة واحدة' : `${count} حلقات`)
   const name = today?.teacher.name ?? ''
   const progress = dayProgress(slots)
 
@@ -79,14 +84,15 @@ export default function TeacherHome({
     <div className="t-page">
       <header className="t-header">
         <div>
-          <span className="t-eyebrow">{today ? localDate(today.date) : 'اليوم'}</span>
-          <h1>السلام عليكم، {name ? `أ/ ${name}` : 'مرحبًا'}</h1>
-          <p className="t-muted">حلقاتك اليوم — كل شيء في مكان واحد.</p>
+          <span className="t-eyebrow">{today ? localDate(today.date) : tr('اليوم', 'Today')}</span>
+          <h1>{isEn ? `As-salamu alaykum, ${name || 'Welcome'}` : `السلام عليكم، ${name ? `أ/ ${name}` : 'مرحبًا'}`}</h1>
+          <p className="t-muted">{tr('حلقاتك اليوم — كل شيء في مكان واحد.', 'Your sessions today — everything in one place.')}</p>
         </div>
         <div className="t-header-actions">
           <TourLauncher tour={teacherTour} userId={tourUserId} auto />
+          <LanguageToggle compact />
           <ThemeToggle className="t-icon-button" />
-          <button className="t-icon-button" aria-label="التنبيهات" onClick={onNotifications}>
+          <button className="t-icon-button" aria-label={tr('التنبيهات', 'Notifications')} onClick={onNotifications}>
             <Bell size={19} />
             {unread > 0 && <em>{unread > 99 ? '99+' : unread}</em>}
           </button>

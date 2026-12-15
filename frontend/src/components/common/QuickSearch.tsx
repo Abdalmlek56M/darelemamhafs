@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { BookOpen, Bot, GraduationCap, Search, Users, X } from 'lucide-react'
+import { useLocale } from '../../i18n'
 
 export type QuickSearchItem = {
   id: string
@@ -22,10 +23,21 @@ const GROUP_ICON: Record<QuickSearchItem['group'], typeof Search> = {
 }
 
 export default function QuickSearch({ items }: Props) {
+  const { dir, isEn, tr } = useLocale()
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
+  const groupLabel = (group: QuickSearchItem['group']) => {
+    if (!isEn) return group === 'معلمات' ? 'المعلمون' : group
+    switch (group) {
+      case 'صفحات': return 'Pages'
+      case 'طلاب': return 'Students'
+      case 'حلقات': return 'Circles'
+      case 'معلمات': return 'Teachers'
+      case 'إجراءات': return 'Actions'
+    }
+  }
 
   useEffect(() => {
     const onKey = (e: globalThis.KeyboardEvent) => {
@@ -84,17 +96,17 @@ export default function QuickSearch({ items }: Props) {
     <button
       type="button"
       className="icon-button quick-search-trigger"
-      aria-label="بحث سريع"
-      title="بحث سريع (Ctrl+K)"
+      aria-label={tr('بحث سريع', 'Quick Search')}
+      title={tr('بحث سريع (Ctrl+K)', 'Quick Search (Ctrl+K)')}
       onClick={() => setOpen(true)}
     >
       <Search size={17} />
     </button>
     {open && <div className="qs-backdrop" role="presentation" onClick={(e) => { if (e.target === e.currentTarget) setOpen(false) }}>
-      <div className="qs-dialog" role="dialog" aria-modal="true" aria-label="البحث السريع" dir="rtl">
+      <div className="qs-dialog" role="dialog" aria-modal="true" aria-label={tr('البحث السريع', 'Quick Search')} dir={dir}>
         <div className="qs-head">
           <Search size={18} aria-hidden="true" />
-          <label className="sr-only" htmlFor="qs-input">ابحث عن صفحة أو طالب أو حلقة</label>
+          <label className="sr-only" htmlFor="qs-input">{tr('ابحث عن صفحة أو طالب أو حلقة', 'Search pages, students, or circles')}</label>
           <input
             id="qs-input"
             ref={inputRef}
@@ -102,14 +114,14 @@ export default function QuickSearch({ items }: Props) {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={onInputKey}
-            placeholder="ابحث عن صفحة، طالب، حلقة، معلمة…"
+            placeholder={tr('ابحث عن صفحة، طالب، حلقة، معلم…', 'Search pages, students, circles, teachers…')}
             autoComplete="off"
           />
-          <button type="button" className="qs-close" aria-label="إغلاق البحث" onClick={() => setOpen(false)}><X size={18} /></button>
+          <button type="button" className="qs-close" aria-label={tr('إغلاق البحث', 'Close search')} onClick={() => setOpen(false)}><X size={18} /></button>
         </div>
-        <div className="qs-results" role="listbox" aria-label="نتائج البحث">
+        <div className="qs-results" role="listbox" aria-label={tr('نتائج البحث', 'Search results')}>
           {filtered.length === 0
-            ? <p className="qs-empty">لا توجد نتائج مطابقة لـ «{query}».</p>
+            ? <p className="qs-empty">{tr(`لا توجد نتائج مطابقة لـ «${query}».`, `No results matching "${query}".`)}</p>
             : filtered.map((item, idx) => {
               const Icon = GROUP_ICON[item.group]
               return <button
@@ -123,11 +135,11 @@ export default function QuickSearch({ items }: Props) {
               >
                 <span className="qs-icon" aria-hidden="true"><Icon size={16} /></span>
                 <span className="qs-copy"><strong>{item.label}</strong>{item.hint && <small>{item.hint}</small>}</span>
-                <span className="qs-group">{item.group}</span>
+                <span className="qs-group">{groupLabel(item.group)}</span>
               </button>
             })}
         </div>
-        <div className="qs-foot">↑↓ للتنقل · Enter للفتح · Esc للإغلاق</div>
+        <div className="qs-foot">{tr('↑↓ للتنقل · Enter للفتح · Esc للإغلاق', '↑↓ Navigate · Enter Open · Esc Close')}</div>
       </div>
     </div>}
   </>

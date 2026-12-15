@@ -1,18 +1,19 @@
+import { useSyncExternalStore } from 'react'
 import { ar, type MessageKey } from './ar'
 import { en } from './en'
 
 /**
- * Translation infrastructure (docs/ui-ux-master-plan.md §5, phase "English later").
- * Arabic is the only enabled language. English is scaffolded (catalog, dir/lang switching) but NOT enabled:
- * `ENABLED_LOCALES` is the single switch, and nothing in the UI offers a language choice yet.
- * New UI code gets its text from `t('key')`, never from a literal string.
+ * Bilingual translation engine (Arabic RTL + English LTR).
+ * `ENABLED_LOCALES` enables both `ar` and `en`. Calling `setLocale` updates
+ * `document.documentElement.lang`/`dir`, persists to `localStorage['dar-locale']`,
+ * and notifies all React components subscribed via `useLocale()`.
  */
 export type Locale = 'ar' | 'en'
 export const DEFAULT_LOCALE: Locale = 'ar'
-export const ENABLED_LOCALES: readonly Locale[] = ['ar']
-export const LOCALE_META: Record<Locale, { dir: 'rtl' | 'ltr'; label: string }> = {
-  ar: { dir: 'rtl', label: 'العربية' },
-  en: { dir: 'ltr', label: 'English' },
+export const ENABLED_LOCALES: readonly Locale[] = ['ar', 'en']
+export const LOCALE_META: Record<Locale, { dir: 'rtl' | 'ltr'; label: string; short: string }> = {
+  ar: { dir: 'rtl', label: 'العربية', short: 'عربي' },
+  en: { dir: 'ltr', label: 'English', short: 'EN' },
 }
 const CATALOGS: Record<Locale, Partial<Record<MessageKey, string>>> = { ar, en }
 const STORAGE_KEY = 'dar-locale'
@@ -23,17 +24,39 @@ export function resolveLocale(stored: string | null | undefined, enabled: readon
 }
 
 let current: Locale = DEFAULT_LOCALE
+const listeners = new Set<() => void>()
+
 export const getLocale = (): Locale => current
+export const getDir = (locale: Locale = current): 'rtl' | 'ltr' => LOCALE_META[locale].dir
+
+export function subscribeLocale(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => { listeners.delete(listener) }
+}
 
 /** Sets the language and flips `lang`/`dir` on the page. A language that is not enabled is ignored. */
-export function setLocale(next: Locale, doc: Document | null = typeof document === 'undefined' ? null : document, enabled: readonly Locale[] = ENABLED_LOCALES): Locale {
-  current = resolveLocale(next, enabled)
-  if (doc) { doc.documentElement.lang = current; doc.documentElement.dir = LOCALE_META[current].dir }
+export function setLocale(
+  next: Locale,
+  doc: Document | null = typeof document === 'undefined' ? null : document,
+  enabled: readonly Locale[] = ENABLED_LOCALES,
+): Locale {
+  const resolved = resolveLocale(next, enabled)
+  const changed = resolved !== current
+  current = resolved
+  if (doc) {
+    doc.documentElement.lang = current
+    doc.documentElement.dir = LOCALE_META[current].dir
+  }
   try { localStorage.setItem(STORAGE_KEY, current) } catch { /* private mode */ }
+  if (changed) listeners.forEach((fn) => fn())
   return current
 }
 
-/** Applies the saved language (Arabic unless another one is enabled and chosen) at start-up. */
+export function toggleLocale(doc: Document | null = typeof document === 'undefined' ? null : document): Locale {
+  return setLocale(current === 'ar' ? 'en' : 'ar', doc)
+}
+
+/** Applies the saved language at start-up. */
 export function initLocale(): Locale {
   let stored: string | null = null
   try { stored = localStorage.getItem(STORAGE_KEY) } catch { /* private mode */ }
@@ -46,6 +69,31 @@ export function t(key: MessageKey, params?: Record<string, string | number>, loc
   return params ? text.replace(/\{(\w+)\}/g, (whole, name: string) => (name in params ? String(params[name]) : whole)) : text
 }
 
-/** Keys that the English catalog still lacks: the to-do list for the translation phase. */
-export const missingTranslations = (locale: Locale = 'en'): MessageKey[] => (Object.keys(ar) as MessageKey[]).filter((key) => !CATALOGS[locale][key])
+/** Inline bilingual helper for components: returns English when active, Arabic otherwise. */
+export function tr(arText: string, enText: string, locale: Locale = current): string {
+  return locale === 'en' ? enText : arText
+}
+
+/** Reactive React hook: re-renders automatically when the user toggles AR / EN. */
+export function useLocale() {
+  const locale = useSyncExternalStore(subscribeLocale, getLocale, () => DEFAULT_LOCALE)
+  const dir = LOCALE_META[locale].dir
+  const isEn = locale === 'en'
+  const isAr = locale === 'ar'
+  return {
+    locale,
+    dir,
+    isEn,
+    isAr,
+    t: (key: MessageKey, params?: Record<string, string | number>) => t(key, params, locale),
+    tr: (arText: string, enText: string) => (isEn ? enText : arText),
+    setLocale,
+    toggleLocale,
+  }
+}
+
+/** Keys that the target catalog still lacks. */
+export const missingTranslations = (locale: Locale = 'en'): MessageKey[] =>
+  (Object.keys(ar) as MessageKey[]).filter((key) => !CATALOGS[locale][key])
+
 export type { MessageKey }

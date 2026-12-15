@@ -1,35 +1,55 @@
 // @vitest-environment jsdom
-import { describe, expect, it } from 'vitest'
-import { DEFAULT_LOCALE, ENABLED_LOCALES, LOCALE_META, missingTranslations, resolveLocale, setLocale, t } from './index'
+import { afterEach, describe, expect, it } from 'vitest'
+import { DEFAULT_LOCALE, ENABLED_LOCALES, LOCALE_META, getLocale, missingTranslations, resolveLocale, setLocale, subscribeLocale, t, toggleLocale, tr } from './index'
 import { ar } from './ar'
+import { en } from './en'
 
-describe('i18n scaffold', () => {
-  it('only Arabic is enabled and English is not offered', () => {
-    expect(ENABLED_LOCALES).toEqual(['ar'])
-    expect(resolveLocale('en')).toBe(DEFAULT_LOCALE)
-    expect(resolveLocale(null)).toBe('ar')
+describe('i18n bilingual engine', () => {
+  afterEach(() => {
+    setLocale('ar')
   })
-  it('an enabled language can be chosen and flips lang and dir', () => {
+
+  it('enables both Arabic (RTL) and English (LTR)', () => {
+    expect(ENABLED_LOCALES).toEqual(['ar', 'en'])
+    expect(resolveLocale('en')).toBe('en')
+    expect(resolveLocale('ar')).toBe('ar')
+    expect(resolveLocale(null)).toBe(DEFAULT_LOCALE)
+    expect(resolveLocale('fr')).toBe(DEFAULT_LOCALE)
+  })
+
+  it('switches language, flips lang and dir, and notifies subscribers', () => {
     const doc = document.implementation.createHTMLDocument('x')
-    expect(setLocale('en', doc, ['ar', 'en'])).toBe('en')
+    let calls = 0
+    const unsub = subscribeLocale(() => { calls += 1 })
+    expect(setLocale('en', doc)).toBe('en')
+    expect(getLocale()).toBe('en')
     expect(doc.documentElement.lang).toBe('en')
     expect(doc.documentElement.dir).toBe(LOCALE_META.en.dir)
-    expect(setLocale('ar', doc)).toBe('ar')
+    expect(calls).toBe(1)
+
+    expect(toggleLocale(doc)).toBe('ar')
+    expect(doc.documentElement.lang).toBe('ar')
     expect(doc.documentElement.dir).toBe('rtl')
+    expect(calls).toBe(2)
+    unsub()
   })
-  it('keeps Arabic when English is requested but not enabled', () => {
+
+  it('keeps Arabic when a language is explicitly disabled', () => {
     const doc = document.implementation.createHTMLDocument('x')
-    expect(setLocale('en', doc)).toBe('ar')
+    expect(setLocale('en', doc, ['ar'])).toBe('ar')
     expect(doc.documentElement.dir).toBe('rtl')
   })
-  it('fills placeholders and falls back to Arabic for untranslated keys', () => {
-    expect(t('login.greeting', { name: 'منى' })).toBe(ar['login.greeting'].replace('{name}', 'منى'))
-    expect(t('login.title', undefined, 'en')).toBe(ar['login.title'])
+
+  it('fills placeholders in both Arabic and English and supports tr()', () => {
+    expect(t('login.greeting', { name: 'منى' }, 'ar')).toBe(ar['login.greeting'].replace('{name}', 'منى'))
+    expect(t('login.greeting', { name: 'Mona' }, 'en')).toBe('Welcome, Mona')
+    expect(tr('عربي', 'English', 'ar')).toBe('عربي')
+    expect(tr('عربي', 'English', 'en')).toBe('English')
   })
-  it('lists every key English still lacks (the translation to-do)', () => {
-    expect(missingTranslations('en').length).toBe(Object.keys(ar).length)
-  })
-  it('the catalog has no empty texts', () => {
+
+  it('has 100% English translation coverage with zero missing or empty texts', () => {
+    expect(missingTranslations('en')).toEqual([])
     expect(Object.entries(ar).filter(([, text]) => !text.trim())).toEqual([])
+    expect(Object.entries(en).filter(([, text]) => !text.trim())).toEqual([])
   })
 })

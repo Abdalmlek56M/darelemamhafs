@@ -1,6 +1,7 @@
 import { forwardRef, useRef, type ChangeEvent, type FormEvent, type KeyboardEvent } from 'react'
 import { Loader2, Mic, Paperclip, Send, Square, X } from 'lucide-react'
 import type { useVoiceInput } from '../../lib/useVoiceInput'
+import { useLocale } from '../../i18n'
 
 export type PendingAttachment = { kind: 'image' | 'file'; name: string; data: string }
 
@@ -21,10 +22,10 @@ type Props = {
 }
 
 /** What the voice state means to the person, in one line under the box. */
-function voiceLine(voice: Voice): { text: string; tone: 'on' | 'wait' | 'err' } | null {
-  if (voice.status === 'starting') return { text: 'بفتح المايك… اسمح للمتصفح لو سأل.', tone: 'wait' }
-  if (voice.status === 'listening') return { text: voice.live ? 'بسمعك… اتكلم وهتشوف الكلام بيتكتب.' : 'بسجّل… اتكلم، وهوقف لوحدي لما تسكت.', tone: 'on' }
-  if (voice.status === 'transcribing') return { text: 'بكتب كلامك…', tone: 'wait' }
+function voiceLine(voice: Voice, tr: (ar: string, en: string) => string): { text: string; tone: 'on' | 'wait' | 'err' } | null {
+  if (voice.status === 'starting') return { text: tr('بفتح المايك… اسمح للمتصفح لو سأل.', 'Opening mic… allow browser permission if prompted.'), tone: 'wait' }
+  if (voice.status === 'listening') return { text: voice.live ? tr('بسمعك… اتكلم وهتشوف الكلام بيتكتب.', 'Listening… speak and watch your words appear.') : tr('بسجّل… اتكلم، وهوقف لوحدي لما تسكت.', 'Recording… speak now and I’ll stop when you pause.'), tone: 'on' }
+  if (voice.status === 'transcribing') return { text: tr('بكتب كلامك…', 'Transcribing…'), tone: 'wait' }
   if (voice.problem) return { text: voice.problem, tone: 'err' }
   return null
 }
@@ -46,8 +47,9 @@ const AssistantComposer = forwardRef<HTMLTextAreaElement, Props>(function Assist
   { text, setText, busy, voice, onSend, onKey, micRef, canAttach, allowFiles, attachments = [], onAddAttachments, onRemoveAttachment },
   boxRef,
 ) {
+  const { tr } = useLocale()
   const fileRef = useRef<HTMLInputElement>(null)
-  const line = voiceLine(voice)
+  const line = voiceLine(voice, tr)
   const submit = (event: FormEvent) => { event.preventDefault(); onSend() }
   const maxFiles = allowFiles ? 3 : 2
 
@@ -80,24 +82,24 @@ const AssistantComposer = forwardRef<HTMLTextAreaElement, Props>(function Assist
       </span>)}
     </div>}
     <form onSubmit={submit} className="assistant-form-card">
-      <label className="sr-only" htmlFor="assistant-box">سؤالك للمساعد</label>
+      <label className="sr-only" htmlFor="assistant-box">{tr('سؤالك للمساعد', 'Your question for the assistant')}</label>
       <textarea id="assistant-box" ref={boxRef} value={text} maxLength={2000} rows={1} onChange={(e) => setText(e.target.value)} onKeyDown={onKey}
-        enterKeyHint="send" autoComplete="off" placeholder={voice.listening ? 'بسمعك… اتكلم دلوقتي' : 'اكتب سؤالك هنا أو اضغط المايك…'} />
+        enterKeyHint="send" autoComplete="off" placeholder={voice.listening ? tr('بسمعك… اتكلم دلوقتي', 'Listening… speak now') : tr('اكتب سؤالك هنا أو اضغط المايك…', 'Type your question or tap the mic…')} />
       <div className="assistant-form-bar">
         <div className="assistant-form-tools">
           {canAttach && <>
             <input ref={fileRef} type="file" hidden multiple accept={allowFiles ? 'image/*,.pdf,.doc,.docx,.txt' : 'image/*'} onChange={(e) => void onPick(e)} />
-            <button type="button" className="assistant-attach-btn" aria-label="إرفاق صورة أو ملف" title="إرفاق صورة أو ملف"
+            <button type="button" className="assistant-attach-btn" aria-label={tr('إرفاق صورة أو ملف', 'Attach image or file')} title={tr('إرفاق صورة أو ملف', 'Attach image or file')}
               disabled={busy || attachments.length >= maxFiles} onClick={() => fileRef.current?.click()}>
               <Paperclip size={18} />
             </button>
           </>}
           {voice.supported && <button ref={micRef} type="button" className={'assistant-mic' + (voice.listening ? ' on' : '')} aria-pressed={voice.listening}
-            aria-label={voice.listening ? 'إيقاف المايك' : 'اتكلم'} title={(voice.listening ? 'إيقاف المايك' : 'اتكلم بالمايك') + ' (Alt+M)'} onClick={voice.toggle} disabled={voice.transcribing}>
+            aria-label={voice.listening ? tr('إيقاف المايك', 'Stop microphone') : tr('اتكلم', 'Speak')} title={(voice.listening ? tr('إيقاف المايك', 'Stop microphone') : tr('اتكلم بالمايك', 'Speak with microphone')) + ' (Alt+M)'} onClick={voice.toggle} disabled={voice.transcribing}>
             {voice.transcribing ? <Loader2 size={18} className="assistant-spin" /> : voice.listening ? <Square size={16} /> : <Mic size={18} />}
           </button>}
         </div>
-        <button type="submit" className="assistant-send" disabled={busy || (!text.trim() && attachments.length === 0)} aria-label="إرسال" title="إرسال (Enter)"><Send size={17} /></button>
+        <button type="submit" className="assistant-send" disabled={busy || (!text.trim() && attachments.length === 0)} aria-label={tr('إرسال', 'Send')} title={tr('إرسال (Enter)', 'Send (Enter)')}><Send size={17} /></button>
       </div>
     </form>
   </div>

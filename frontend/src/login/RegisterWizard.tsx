@@ -3,11 +3,12 @@ import { ArrowLeft, ArrowRight, Check, MessageCircle, RefreshCw, Send, ShieldChe
 import PasswordField from '../components/common/PasswordField'
 import TurnstileWidget from '../security/TurnstileWidget'
 import { MIN_PASSWORD_LENGTH } from '../lib/passwordRules'
+import { useLocale } from '../i18n'
 import {
-  COUNTRIES_AR,
+  countryOptions,
   MARITAL_STATUS_OPTIONS,
-  NATIONALITIES_AR,
-  NATIVE_LANGUAGES_AR,
+  nationalityOptions,
+  nativeLanguageOptions,
   validateProfileStep,
   type MaritalStatusCode,
   type ProfileDraft,
@@ -31,43 +32,46 @@ type Props = {
   googleSlot?: ReactNode
 }
 
-function passwordStrength(pw: string): { level: 0 | 1 | 2 | 3; label: string } {
+function passwordStrength(pw: string, isEn: boolean): { level: 0 | 1 | 2 | 3; label: string } {
   if (!pw) return { level: 0, label: '' }
-  if (pw.length < MIN_PASSWORD_LENGTH) return { level: 1, label: 'قصيرة جدًا' }
+  if (pw.length < MIN_PASSWORD_LENGTH) return { level: 1, label: isEn ? 'Too short' : 'قصيرة جدًا' }
   const variety = [/[a-z]/i.test(pw), /\d/.test(pw), /[^a-z0-9]/i.test(pw)].filter(Boolean).length
-  if (pw.length >= 10 && variety >= 2) return { level: 3, label: 'قوية' }
-  if (pw.length >= 6 && variety >= 1) return { level: 2, label: 'جيدة' }
-  return { level: 1, label: 'مقبولة' }
+  if (pw.length >= 10 && variety >= 2) return { level: 3, label: isEn ? 'Strong' : 'قوية' }
+  if (pw.length >= 6 && variety >= 1) return { level: 2, label: isEn ? 'Good' : 'جيدة' }
+  return { level: 1, label: isEn ? 'Fair' : 'مقبولة' }
 }
 
 export default function RegisterWizard({ value, onChange, saving, errorHelp, setErrorHelp, onSubmit, googleSlot }: Props) {
+  const { locale, isEn, tr } = useLocale()
   const [step, setStep] = useState<1 | 2>(1)
-  const strength = passwordStrength(value.password)
+  const strength = passwordStrength(value.password, isEn)
+  const NextIcon = isEn ? ArrowRight : ArrowLeft
+  const BackIcon = isEn ? ArrowLeft : ArrowRight
 
   const validateStep1 = (): boolean => {
     setErrorHelp(null)
     if (value.firstName.trim().length < 2) {
-      setErrorHelp({ text: 'الاسم الأول مطلوب.', hint: 'اكتب اسمك الأول (حرفان على الأقل).' })
+      setErrorHelp({ text: tr('الاسم الأول مطلوب.', 'First name is required.'), hint: tr('اكتب اسمك الأول (حرفان على الأقل).', 'Enter your first name (at least 2 characters).') })
       return false
     }
     if (value.middleName.trim().length < 2) {
-      setErrorHelp({ text: 'الاسم الأوسط مطلوب.', hint: 'اكتب اسم الأب / الاسم الأوسط (حرفان على الأقل).' })
+      setErrorHelp({ text: tr('الاسم الأوسط مطلوب.', 'Middle name is required.'), hint: tr('اكتب اسم الأب / الاسم الأوسط (حرفان على الأقل).', 'Enter your middle / father’s name (at least 2 characters).') })
       return false
     }
     if (value.lastName.trim().length < 2) {
-      setErrorHelp({ text: 'لقب العائلة مطلوب.', hint: 'اكتب اسم أو لقب العائلة (حرفان على الأقل).' })
+      setErrorHelp({ text: tr('لقب العائلة مطلوب.', 'Family name is required.'), hint: tr('اكتب اسم أو لقب العائلة (حرفان على الأقل).', 'Enter your last / family name (at least 2 characters).') })
       return false
     }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(value.email.trim())) {
-      setErrorHelp({ text: 'البريد الإلكتروني غير صحيح.', hint: 'أدخل بريدًا إلكترونيًا صالحًا لتسجيل الدخول.' })
+      setErrorHelp({ text: tr('البريد الإلكتروني غير صحيح.', 'Invalid email address.'), hint: tr('أدخل بريدًا إلكترونيًا صالحًا لتسجيل الدخول.', 'Enter a valid email address for signing in.') })
       return false
     }
     if (value.password.length < MIN_PASSWORD_LENGTH) {
-      setErrorHelp({ text: 'كلمة المرور قصيرة جدًا.', hint: `يجب أن تكون كلمة المرور ${MIN_PASSWORD_LENGTH} أحرف على الأقل.` })
+      setErrorHelp({ text: tr('كلمة المرور قصيرة جدًا.', 'Password is too short.'), hint: tr(`يجب أن تكون كلمة المرور ${MIN_PASSWORD_LENGTH} أحرف على الأقل.`, `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`) })
       return false
     }
     if (value.password !== value.confirmPassword) {
-      setErrorHelp({ text: 'تأكيد كلمة المرور غير مطابق.', hint: 'أعد كتابة نفس كلمة المرور في الحقلين.' })
+      setErrorHelp({ text: tr('تأكيد كلمة المرور غير مطابق.', 'Passwords do not match.'), hint: tr('أعد كتابة نفس كلمة المرور في الحقلين.', 'Enter the exact same password in both fields.') })
       return false
     }
     return true
@@ -87,7 +91,7 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
       setStep(1)
       return
     }
-    const step2Err = validateProfileStep(value)
+    const step2Err = validateProfileStep(value, locale)
     if (step2Err) {
       setErrorHelp(step2Err)
       return
@@ -98,23 +102,23 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
   return (
     <form onSubmit={handleSubmit} className="auth-form reg-wizard" noValidate>
       <div className="reg-wizard-head">
-        <h2>إنشاء حساب جديد</h2>
-        <div className="reg-stepper" aria-label="خطوات إنشاء الحساب">
+        <h2>{tr('إنشاء حساب جديد', 'Create a New Account')}</h2>
+        <div className="reg-stepper" aria-label={tr('خطوات إنشاء الحساب', 'Registration steps')}>
           <button type="button" className={`reg-step ${step === 1 ? 'is-active' : 'is-done'}`} onClick={() => { setErrorHelp(null); setStep(1) }}>
             <span className="reg-step-num">{step > 1 ? <Check size={14} /> : '1'}</span>
-            <span>بيانات الحساب</span>
+            <span>{tr('بيانات الحساب', 'Account Info')}</span>
           </button>
           <span className={`reg-step-line ${step === 2 ? 'is-done' : ''}`} aria-hidden="true" />
           <button type="button" className={`reg-step ${step === 2 ? 'is-active' : ''}`} onClick={goNext}>
             <span className="reg-step-num">2</span>
-            <span>الشخصية والتواصل</span>
+            <span>{tr('الشخصية والتواصل', 'Personal & Contact')}</span>
           </button>
         </div>
       </div>
 
       {step === 1 ? (
         <div className="reg-step-body">
-          <div className="reg-type-switch" role="radiogroup" aria-label="نوع الحساب">
+          <div className="reg-type-switch" role="radiogroup" aria-label={tr('نوع الحساب', 'Account Type')}>
             <button
               type="button"
               role="radio"
@@ -122,7 +126,7 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
               className={value.accountType === 'student' ? 'is-on' : ''}
               onClick={() => onChange((s) => ({ ...s, accountType: 'student' }))}
             >
-              طالب / طالبة
+              {tr('طالب / طالبة', 'Student')}
             </button>
             <button
               type="button"
@@ -131,43 +135,43 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
               className={value.accountType === 'guardian' ? 'is-on' : ''}
               onClick={() => onChange((s) => ({ ...s, accountType: 'guardian' }))}
             >
-              ولي أمر
+              {tr('ولي أمر', 'Guardian')}
             </button>
           </div>
 
           <div className="reg-grid-3">
             <label className="form-field">
-              <span>الاسم الأول *</span>
+              <span>{tr('الاسم الأول *', 'First Name *')}</span>
               <input
                 required
                 minLength={2}
                 maxLength={80}
                 autoComplete="given-name"
-                placeholder="مثال: أحمد"
+                placeholder={tr('مثال: أحمد', 'e.g. Ahmad')}
                 value={value.firstName}
                 onChange={(e) => onChange((s) => ({ ...s, firstName: e.target.value }))}
               />
             </label>
             <label className="form-field">
-              <span>الاسم الأوسط *</span>
+              <span>{tr('الاسم الأوسط *', 'Middle Name *')}</span>
               <input
                 required
                 minLength={2}
                 maxLength={80}
                 autoComplete="additional-name"
-                placeholder="مثال: محمود"
+                placeholder={tr('مثال: محمود', 'e.g. Mahmoud')}
                 value={value.middleName}
                 onChange={(e) => onChange((s) => ({ ...s, middleName: e.target.value }))}
               />
             </label>
             <label className="form-field">
-              <span>لقب العائلة *</span>
+              <span>{tr('لقب العائلة *', 'Last Name *')}</span>
               <input
                 required
                 minLength={2}
                 maxLength={80}
                 autoComplete="family-name"
-                placeholder="مثال: الشافعي"
+                placeholder={tr('مثال: الشافعي', 'e.g. Al-Shafei')}
                 value={value.lastName}
                 onChange={(e) => onChange((s) => ({ ...s, lastName: e.target.value }))}
               />
@@ -175,7 +179,7 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
           </div>
 
           <label className="form-field">
-            <span>البريد الإلكتروني *</span>
+            <span>{tr('البريد الإلكتروني *', 'Email Address *')}</span>
             <input
               required
               type="email"
@@ -191,7 +195,7 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
           <div className="reg-grid-2">
             <div>
               <PasswordField
-                label={`كلمة المرور (${MIN_PASSWORD_LENGTH} أحرف على الأقل) *`}
+                label={tr(`كلمة المرور (${MIN_PASSWORD_LENGTH} أحرف على الأقل) *`, `Password (min ${MIN_PASSWORD_LENGTH} chars) *`)}
                 required
                 minLength={MIN_PASSWORD_LENGTH}
                 autoComplete="new-password"
@@ -206,7 +210,7 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
               )}
             </div>
             <PasswordField
-              label="تأكيد كلمة المرور *"
+              label={tr('تأكيد كلمة المرور *', 'Confirm Password *')}
               required
               minLength={MIN_PASSWORD_LENGTH}
               autoComplete="new-password"
@@ -218,8 +222,8 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
           {errorHelp && <div className="login-error" role="alert"><strong>{errorHelp.text}</strong><span>{errorHelp.hint}</span></div>}
 
           <button className="primary-button full-width" type="button" onClick={goNext}>
-            <span>التالي: البيانات الشخصية والتواصل</span>
-            <ArrowLeft size={16} />
+            <span>{tr('التالي: البيانات الشخصية والتواصل', 'Next: Personal & Contact Details')}</span>
+            <NextIcon size={16} />
           </button>
 
           {googleSlot}
@@ -228,38 +232,38 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
         <div className="reg-step-body">
           <div className="reg-grid-2">
             <label className="form-field">
-              <span>بلد الإقامة *</span>
+              <span>{tr('بلد الإقامة *', 'Country of Residence *')}</span>
               <input
                 required
                 list="dar-countries-list"
                 maxLength={80}
-                placeholder="اختر أو اكتب البلد"
+                placeholder={tr('اختر أو اكتب البلد', 'Select or type country')}
                 value={value.country}
                 onChange={(e) => onChange((s) => ({ ...s, country: e.target.value }))}
               />
               <datalist id="dar-countries-list">
-                {COUNTRIES_AR.map((c) => <option key={c} value={c} />)}
+                {countryOptions(locale).map((c) => <option key={c} value={c} />)}
               </datalist>
             </label>
             <label className="form-field">
-              <span>الجنسية *</span>
+              <span>{tr('الجنسية *', 'Nationality *')}</span>
               <input
                 required
                 list="dar-nationalities-list"
                 maxLength={80}
-                placeholder="اختر أو اكتب الجنسية"
+                placeholder={tr('اختر أو اكتب الجنسية', 'Select or type nationality')}
                 value={value.nationality}
                 onChange={(e) => onChange((s) => ({ ...s, nationality: e.target.value }))}
               />
               <datalist id="dar-nationalities-list">
-                {NATIONALITIES_AR.map((n) => <option key={n} value={n} />)}
+                {nationalityOptions(locale).map((n) => <option key={n} value={n} />)}
               </datalist>
             </label>
           </div>
 
           <div className="reg-grid-2">
             <label className="form-field">
-              <span>تاريخ الميلاد *</span>
+              <span>{tr('تاريخ الميلاد *', 'Date of Birth *')}</span>
               <input
                 required
                 type="date"
@@ -270,36 +274,36 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
               />
             </label>
             <label className="form-field">
-              <span>الحالة الاجتماعية *</span>
+              <span>{tr('الحالة الاجتماعية *', 'Marital Status *')}</span>
               <select
                 required
                 value={value.maritalStatus}
                 onChange={(e) => onChange((s) => ({ ...s, maritalStatus: e.target.value as MaritalStatusCode }))}
               >
                 {MARITAL_STATUS_OPTIONS.map((o) => (
-                  <option key={o.code} value={o.code}>{o.labelAr}</option>
+                  <option key={o.code} value={o.code}>{isEn ? o.labelEn : o.labelAr}</option>
                 ))}
               </select>
             </label>
           </div>
 
           <label className="form-field">
-            <span>اللغة الأم *</span>
+            <span>{tr('اللغة الأم *', 'Native Language *')}</span>
             <input
               required
               list="dar-languages-list"
               maxLength={60}
-              placeholder="مثال: العربية"
+              placeholder={tr('مثال: العربية', 'e.g. English / Arabic')}
               value={value.nativeLanguage}
               onChange={(e) => onChange((s) => ({ ...s, nativeLanguage: e.target.value }))}
             />
             <datalist id="dar-languages-list">
-              {NATIVE_LANGUAGES_AR.map((l) => <option key={l} value={l} />)}
+              {nativeLanguageOptions(locale).map((l) => <option key={l} value={l} />)}
             </datalist>
           </label>
 
           <label className="form-field">
-            <span>رقم الموبايل (مع كود الدولة) *</span>
+            <span>{tr('رقم الموبايل (مع كود الدولة) *', 'Mobile Number (with country code) *')}</span>
             <input
               required
               type="tel"
@@ -319,14 +323,14 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
               onChange={(e) => onChange((s) => ({ ...s, isWhatsappConfirmed: e.target.checked }))}
             />
             <span className="wa-confirm-copy">
-              <strong><MessageCircle size={15} /> أؤكّد أن هذا الرقم عليه واتساب</strong>
-              <small>نستخدمه للتواصل المباشر وتنبيهات الحلقات والمواعيد.</small>
+              <strong><MessageCircle size={15} /> {tr('أؤكّد أن هذا الرقم عليه واتساب', 'I confirm this number is active on WhatsApp')}</strong>
+              <small>{tr('نستخدمه للتواصل المباشر وتنبيهات الحلقات والمواعيد.', 'Used for direct academy communication and circle reminders.')}</small>
             </span>
           </label>
 
           {!value.isWhatsappConfirmed && (
             <label className="form-field">
-              <span>رقم الواتساب للتواصل (مطلوب) *</span>
+              <span>{tr('رقم الواتساب للتواصل (مطلوب) *', 'WhatsApp Contact Number (Required) *')}</span>
               <input
                 required
                 type="tel"
@@ -340,12 +344,12 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
           )}
 
           <label className="form-field">
-            <span><Send size={13} style={{ display: 'inline', verticalAlign: '-2px', marginInlineEnd: 4 }} /> رقم أو يوزر تليجرام (اختياري)</span>
+            <span><Send size={13} style={{ display: 'inline', verticalAlign: '-2px', marginInlineEnd: 4 }} /> {tr('رقم أو يوزر تليجرام (اختياري)', 'Telegram Username or Phone (Optional)')}</span>
             <input
               type="text"
               dir="ltr"
               maxLength={80}
-              placeholder="@username أو +2010..."
+              placeholder={tr('@username أو +2010...', '@username or +2010...')}
               value={value.telegramHandle}
               onChange={(e) => onChange((s) => ({ ...s, telegramHandle: e.target.value }))}
             />
@@ -361,16 +365,16 @@ export default function RegisterWizard({ value, onChange, saving, errorHelp, set
 
           <div className="reg-actions-row">
             <button type="button" className="secondary-button" onClick={() => { setErrorHelp(null); setStep(1) }} disabled={saving}>
-              <ArrowRight size={16} /> السابق
+              <BackIcon size={16} /> {tr('السابق', 'Back')}
             </button>
             <button className="primary-button" type="submit" disabled={saving}>
-              {saving ? <RefreshCw className="spin" size={16} /> : <UserPlus size={16} />} إنشاء الحساب والدخول
+              {saving ? <RefreshCw className="spin" size={16} /> : <UserPlus size={16} />} {tr('إنشاء الحساب والدخول', 'Create Account & Enter')}
             </button>
           </div>
 
           <p className="auth-password-help">
             <ShieldCheck size={14} style={{ display: 'inline', verticalAlign: '-2px', marginInlineEnd: 4 }} />
-            بياناتك محمية وتُستخدم فقط للتواصل وتنظيم الحلقات داخل الدار.
+            {tr('بياناتك محمية وتُستخدم فقط للتواصل وتنظيم الحلقات داخل الدار.', 'Your information is protected and used solely for academy coordination.')}
           </p>
         </div>
       )}

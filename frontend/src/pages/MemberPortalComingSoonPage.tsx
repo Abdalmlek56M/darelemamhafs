@@ -9,6 +9,8 @@ import PortalPassword from '../portal/PortalPassword'
 import PortalGoals from '../portal/PortalGoals'
 import CompleteProfileGate from '../portal/CompleteProfileGate'
 import ThemeToggle from '../components/common/ThemeToggle'
+import LanguageToggle from '../components/common/LanguageToggle'
+import { useLocale } from '../i18n'
 import '../portal/portal.css'
 
 /** Student and guardian portal (route /portal). The filename is kept so route-catalog and parity tooling still match.
@@ -16,13 +18,16 @@ import '../portal/portal.css'
 const GUARDIAN_PERMISSION = 'guardian.portal'
 
 export default function MemberPortalComingSoonPage() {
+  const { dir, t, tr } = useLocale()
   const [displayName, setDisplayName] = useState('')
   const [userKey, setUserKey] = useState('')
   const [isGuardian, setIsGuardian] = useState(false)
   const [profileCompleted, setProfileCompleted] = useState(true)
   const [checking, setChecking] = useState(true)
 
-  useEffect(() => { document.title = 'بوابة الطالب وولي الأمر — دار الإمام حفص' }, [])
+  useEffect(() => {
+    document.title = tr('بوابة الطالب وولي الأمر — دار الإمام حفص', 'Student & Guardian Portal — Dar Al-Imam Hafs')
+  }, [tr])
 
   useEffect(() => {
     let mounted = true
@@ -46,7 +51,7 @@ export default function MemberPortalComingSoonPage() {
     window.location.replace('/login')
   }
 
-  if (checking) return <div className="portal-page portal-center"><p role="status">جارٍ التحقق من الجلسة…</p></div>
+  if (checking) return <div className="portal-page portal-center" dir={dir}><p role="status">{tr('جارٍ التحقق من الجلسة…', 'Verifying session…')}</p></div>
   if (!profileCompleted) {
     return (
       <CompleteProfileGate
@@ -56,21 +61,25 @@ export default function MemberPortalComingSoonPage() {
     )
   }
 
-  return <div className="portal-page" dir="rtl">
+  return <div className="portal-page" dir={dir}>
     <header className="portal-top">
       <span className="portal-mark" aria-hidden="true"><BookOpen size={22} /></span>
-      <div><small>{isGuardian ? 'بوابة ولي الأمر' : 'بوابة الطالب'}</small><h1>أهلًا {displayName || 'بيك'}</h1></div>
+      <div>
+        <small>{isGuardian ? tr('بوابة ولي الأمر', 'Guardian Portal') : tr('بوابة الطالب', 'Student Portal')}</small>
+        <h1>{tr(`أهلًا ${displayName || 'بيك'}`, `Welcome, ${displayName || 'there'}`)}</h1>
+      </div>
+      <LanguageToggle />
       <ThemeToggle className="portal-icon" />
-      <button type="button" className="portal-icon" aria-label="تسجيل الخروج" title="تسجيل الخروج" onClick={() => void logout()}><LogOut size={20} /></button>
+      <button type="button" className="portal-icon" aria-label={t('common.logout')} title={t('common.logout')} onClick={() => void logout()}><LogOut size={20} /></button>
     </header>
     <main className="portal-main">
       <PortalLive />
       <PortalOverview />
       {!isGuardian && <PortalGoals userKey={userKey} />}
       <section className="portal-card portal-help" data-portal-section="help">
-        <h2><Bot size={20} aria-hidden="true" /> محتاج مساعدة؟</h2>
-        <p className="portal-muted">اسأل مساعد الدار عن المواعيد والتواصل، بالكتابة أو بالمايك.</p>
-        <button type="button" className="portal-btn" onClick={() => window.dispatchEvent(new Event('dar:assistant-open'))}>اسأل المساعد</button>
+        <h2><Bot size={20} aria-hidden="true" /> {tr('محتاج مساعدة؟', 'Need help?')}</h2>
+        <p className="portal-muted">{tr('اسأل مساعد الدار عن المواعيد والتواصل، بالكتابة أو بالمايك.', 'Ask the Academy Assistant about schedules or contact details by text or voice.')}</p>
+        <button type="button" className="portal-btn" onClick={() => window.dispatchEvent(new Event('dar:assistant-open'))}>{tr('اسأل المساعد', 'Ask Assistant')}</button>
       </section>
       <PortalPassword />
     </main>

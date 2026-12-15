@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { BookOpen, LogIn, MessageCircle } from 'lucide-react'
 import SocialLinks from '../components/common/SocialLinks'
 import ThemeToggle from '../components/common/ThemeToggle'
-import { t } from '../i18n'
+import LanguageToggle from '../components/common/LanguageToggle'
+import { useLocale } from '../i18n'
 import HomeLiveNow from './HomeLiveNow'
 import { AboutSection, EnrolBand, FaqSection, LevelsSection, PortalsSection, ProgramsSection, SoonSection, StatsSection, StepsSection, TrustStrip } from './HomeSections'
 import { portals } from './homeContent'
@@ -20,6 +21,7 @@ type Branding = {
 const fallback: Branding = { brandName: 'دار الإمام حفص للقرآن والتجويد', logoDataUrl: null, facebookUrl: null, tiktokUrl: null, whatsappUrl: null }
 
 export default function HomePage() {
+  const { dir, t } = useLocale()
   const [branding, setBranding] = useState<Branding>(fallback)
 
   useEffect(() => {
@@ -31,7 +33,7 @@ export default function HomePage() {
 
   const enrol = branding.whatsappUrl
   return (
-    <div className="home-page" dir="rtl">
+    <div className="home-page" dir={dir}>
       <header className="home-nav">
         <a className="home-brand" href="/">
           <span className="home-logo">{branding.logoDataUrl ? <img src={branding.logoDataUrl} alt="" /> : <BookOpen size={24} />}</span>
@@ -45,6 +47,7 @@ export default function HomePage() {
           <a href="#start">{t('home.nav.start')}</a>
           <a href="#contact">{t('home.nav.contact')}</a>
           <a className="home-login-link" href="/login"><LogIn size={15} aria-hidden="true" /> {t('home.nav.login')}</a>
+          <LanguageToggle />
           <ThemeToggle />
         </nav>
       </header>

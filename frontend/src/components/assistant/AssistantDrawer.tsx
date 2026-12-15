@@ -3,6 +3,7 @@ import { Bot, Check, Copy, Maximize2, Minimize2, Minus, RotateCcw, Sparkles, Tra
 import { request } from '../../services/apiClient'
 import { cleanQuestion, loadDraft, loadTurns, recentTurns, replyBlocks, saveDraft, saveTurns, shortcutFor, suggestionsFor, SURFACE_LABEL, tagline, TIER_LABEL, type AssistantTurn, type Surface, type Tier } from '../../lib/assistantChat'
 import { useVoiceInput } from '../../lib/useVoiceInput'
+import { useLocale } from '../../i18n'
 import AssistantComposer, { type PendingAttachment } from './AssistantComposer'
 import './assistant.css'
 
@@ -20,6 +21,7 @@ function Reply({ text }: { text: string }) {
 /** ADR-0011: asks Dar.Api, which signs and forwards to the school assistant. Answers and drafts only; it never changes data.
  *  Desktop: a small floating chat window (no backdrop, the page stays usable). Phone: a bottom sheet. "Expand" = full page. */
 export default function AssistantDrawer({ surface }: { surface: Surface }) {
+  const { dir, tr } = useLocale()
   const [open, setOpen] = useState(false)
   const [expanded, setExpanded] = useState(false)
   const [turns, setTurns] = useState<AssistantTurn[]>(() => loadTurns(storage))
@@ -131,34 +133,34 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
   const allowFiles = surface === 'teacher' || surface === 'supervisor' || surface === 'admin' || tier === 'teacher' || tier === 'supervisor' || tier === 'admin'
 
   return <>
-    {!open && <button ref={fabRef} type="button" className="assistant-fab" data-nav={surface === 'teacher' || surface === 'supervisor' || surface === 'admin' ? '' : undefined} aria-label="اسأل مساعد الدار" title="اسأل مساعد الدار (Alt+A)" onClick={() => setOpen(true)}>
-      <Bot size={24} /><span>اسأل المساعد</span>
+    {!open && <button ref={fabRef} type="button" className="assistant-fab" data-nav={surface === 'teacher' || surface === 'supervisor' || surface === 'admin' ? '' : undefined} aria-label={tr('اسأل مساعد الدار', 'Ask Dar Assistant')} title={tr('اسأل مساعد الدار (Alt+A)', 'Ask Dar Assistant (Alt+A)')} onClick={() => setOpen(true)}>
+      <Bot size={24} /><span>{tr('اسأل المساعد', 'Ask Assistant')}</span>
     </button>}
     {open && <>
       <div className="assistant-scrim" onClick={close} aria-hidden="true" data-expanded={expanded || undefined} />
-      <section ref={winRef} className={'assistant-window' + (expanded ? ' expanded' : '')} role="dialog" aria-modal="false" aria-label="مساعد الدار" onKeyDown={trapTab}>
+      <section ref={winRef} dir={dir} className={'assistant-window' + (expanded ? ' expanded' : '')} role="dialog" aria-modal="false" aria-label={tr('مساعد الدار', 'Dar Assistant')} onKeyDown={trapTab}>
         <div className="assistant-grip" aria-hidden="true" />
         <header>
           <span className="assistant-avatar" aria-hidden="true"><Sparkles size={20} /></span>
-          <div><strong>مساعد الدار</strong><span className="assistant-where" title="البوابة اللي إنت فيها">{SURFACE_LABEL[surface]}{tier && <b>{TIER_LABEL[tier]}</b>}</span><small>{tagline(tier, surface)}</small></div>
-          {turns.length > 0 && <button type="button" className="assistant-icon" aria-label="محادثة جديدة" title="محادثة جديدة" onClick={reset}><Trash2 size={18} /></button>}
-          <button type="button" className="assistant-icon assistant-expand" aria-label={expanded ? 'تصغير' : 'تكبير لصفحة كاملة'} title={(expanded ? 'تصغير' : 'تكبير') + ' (Alt+E)'} aria-pressed={expanded} onClick={() => setExpanded((v) => !v)}>{expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
-          <button type="button" className="assistant-icon" aria-label="إغلاق" title="إغلاق (Esc)" onClick={close}><Minus size={20} /></button>
+          <div><strong>{tr('مساعد الدار', 'Dar Assistant')}</strong><span className="assistant-where" title={tr('البوابة اللي إنت فيها', 'Current portal')}>{SURFACE_LABEL[surface]}{tier && <b>{TIER_LABEL[tier]}</b>}</span><small>{tagline(tier, surface)}</small></div>
+          {turns.length > 0 && <button type="button" className="assistant-icon" aria-label={tr('محادثة جديدة', 'New conversation')} title={tr('محادثة جديدة', 'New conversation')} onClick={reset}><Trash2 size={18} /></button>}
+          <button type="button" className="assistant-icon assistant-expand" aria-label={expanded ? tr('تصغير', 'Minimize') : tr('تكبير لصفحة كاملة', 'Expand to full screen')} title={(expanded ? tr('تصغير', 'Minimize') : tr('تكبير', 'Expand')) + ' (Alt+E)'} aria-pressed={expanded} onClick={() => setExpanded((v) => !v)}>{expanded ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
+          <button type="button" className="assistant-icon" aria-label={tr('إغلاق', 'Close')} title={tr('إغلاق (Esc)', 'Close (Esc)')} onClick={close}><Minus size={20} /></button>
         </header>
         <div className="assistant-log" role="log" aria-live="polite" aria-busy={busy}>
           {turns.length === 0 && <div className="assistant-welcome">
-            <h2>{visitor ? 'أهلًا بيك في دار الإمام حفص 👋' : 'أهلًا بيك 👋'}</h2>
-            <p>{visitor ? 'اسألني عن برامج الدار والتسجيل والتواصل. تقدر تكتب أو تتكلم بالمايك.' : 'اسألني عن الغياب والمتأخرات والحلقات، أو خليني أجهّز لك رسالة. تقدر تكتب أو تتكلم بالمايك.'}</p>
+            <h2>{visitor ? tr('أهلًا بيك في دار الإمام حفص 👋', 'Welcome to Dar Al-Imam Hafs 👋') : tr('أهلًا بيك 👋', 'Welcome 👋')}</h2>
+            <p>{visitor ? tr('اسألني عن برامج الدار والتسجيل والتواصل. تقدر تكتب أو تتكلم بالمايك.', 'Ask me about academy programs, enrollment, or contact info. Type or speak with the mic.') : tr('اسألني عن الغياب والمتأخرات والحلقات، أو خليني أجهّز لك رسالة. تقدر تكتب أو تتكلم بالمايك.', 'Ask me about attendance, overdue dues, circles, or drafting messages. Type or speak with the mic.')}</p>
             <div className="assistant-chips">{suggestionsFor(surface, tier).map((q) => <button key={q} type="button" onClick={() => void ask(q)}>{q}</button>)}</div>
           </div>}
           {turns.map((turn, i) => <div key={i} className={'assistant-turn ' + turn.from}>
             {turn.from === 'assistant' ? <Reply text={turn.text} /> : <p>{turn.text}</p>}
-            {turn.from === 'assistant' && <button type="button" className="assistant-copy" aria-label="نسخ الرد" onClick={() => void copy(i, turn.text)}>{copied === i ? <><Check size={14} /> اتنسخ</> : <><Copy size={14} /> نسخ</>}</button>}
+            {turn.from === 'assistant' && <button type="button" className="assistant-copy" aria-label={tr('نسخ الرد', 'Copy reply')} onClick={() => void copy(i, turn.text)}>{copied === i ? <><Check size={14} /> {tr('اتنسخ', 'Copied')}</> : <><Copy size={14} /> {tr('نسخ', 'Copy')}</>}</button>}
           </div>)}
-          {busy && <div className="assistant-turn assistant assistant-typing" role="status" aria-label="المساعد بيكتب"><i /><i /><i /></div>}
+          {busy && <div className="assistant-turn assistant assistant-typing" role="status" aria-label={tr('المساعد بيكتب', 'Assistant is typing')}><i /><i /><i /></div>}
           {notes.length > 0 && <div className="assistant-notes" role="status">{notes.map((n, i) => <p key={i}>{n}</p>)}</div>}
-          {proposalCount > 0 && <div className="assistant-proposal-banner" role="status">تمت إضافة {proposalCount} اقتراح لقائمة الموافقات في لوحة الإدارة للمراجعة قبل التنفيذ.</div>}
-          {error && <div className="assistant-error" role="alert"><span>{error}</span>{lastQuestion && <button type="button" onClick={retry}><RotateCcw size={14} /> حاول تاني</button>}</div>}
+          {proposalCount > 0 && <div className="assistant-proposal-banner" role="status">{tr(`تمت إضافة ${proposalCount} اقتراح لقائمة الموافقات في لوحة الإدارة للمراجعة قبل التنفيذ.`, `Added ${proposalCount} proposal(s) to the Admin Approvals queue for review.`)}</div>}
+          {error && <div className="assistant-error" role="alert"><span>{error}</span>{lastQuestion && <button type="button" onClick={retry}><RotateCcw size={14} /> {tr('حاول تاني', 'Try again')}</button>}</div>}
           <div ref={endRef} />
         </div>
         <AssistantComposer
@@ -176,7 +178,7 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
           onAddAttachments={(items) => setAttachments((prev) => [...prev, ...items].slice(0, allowFiles ? 3 : 2))}
           onRemoveAttachment={(idx) => setAttachments((prev) => prev.filter((_, i) => i !== idx))}
         />
-        <p className="assistant-hint">Enter للإرسال · Shift+Enter سطر جديد · Alt+E تكبير · Esc إغلاق</p>
+        <p className="assistant-hint">{tr('Enter للإرسال · Shift+Enter سطر جديد · Alt+E تكبير · Esc إغلاق', 'Enter Send · Shift+Enter New line · Alt+E Expand · Esc Close')}</p>
       </section>
     </>}
   </>

@@ -2,9 +2,11 @@ import { useState, type FormEvent } from 'react'
 import { KeyRound } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { MIN_PASSWORD_LENGTH, passwordHint, passwordTooShort } from '../lib/passwordRules'
+import { useLocale } from '../i18n'
 
 /** Change own password. The three fields have visible labels; the result is said in words, not only color. */
 export default function PortalPassword() {
+  const { tr } = useLocale()
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState({ current: '', next: '', again: '' })
   const [state, setState] = useState<{ kind: 'idle' | 'saving' | 'ok' | 'error'; text: string }>({ kind: 'idle', text: '' })
@@ -12,25 +14,33 @@ export default function PortalPassword() {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (form.next.length < MIN_PASSWORD_LENGTH) { setState({ kind: 'error', text: passwordTooShort() }); return }
-    if (form.next !== form.again) { setState({ kind: 'error', text: 'تأكيد كلمة المرور مش مطابق.' }); return }
+    if (form.next.length < MIN_PASSWORD_LENGTH) {
+      setState({ kind: 'error', text: tr(passwordTooShort(), `Password must be at least ${MIN_PASSWORD_LENGTH} characters.`) })
+      return
+    }
+    if (form.next !== form.again) {
+      setState({ kind: 'error', text: tr('تأكيد كلمة المرور مش مطابق.', 'Password confirmation does not match.') })
+      return
+    }
     setState({ kind: 'saving', text: '' })
     try {
       await request('/api/auth/change-password', { method: 'POST', body: JSON.stringify({ currentPassword: form.current, newPassword: form.next }) })
       setForm({ current: '', next: '', again: '' })
-      setState({ kind: 'ok', text: 'اتغيّرت كلمة المرور.' })
-    } catch (error) { setState({ kind: 'error', text: error instanceof Error && error.message ? error.message : 'ماقدرناش نغيّر كلمة المرور، جرّب تاني.' }) }
+      setState({ kind: 'ok', text: tr('اتغيّرت كلمة المرور.', 'Password updated successfully.') })
+    } catch (error) {
+      setState({ kind: 'error', text: error instanceof Error && error.message ? error.message : tr('ماقدرناش نغيّر كلمة المرور، جرّب تاني.', 'Could not change password. Please try again.') })
+    }
   }
 
   return <section className="portal-card" aria-labelledby="portal-pw-title" data-portal-section="password">
-    <h2 id="portal-pw-title"><KeyRound size={20} aria-hidden="true" /> حسابي</h2>
-    {!open && <button type="button" className="portal-btn secondary" onClick={() => setOpen(true)}>تغيير كلمة المرور</button>}
+    <h2 id="portal-pw-title"><KeyRound size={20} aria-hidden="true" /> {tr('حسابي', 'My Account')}</h2>
+    {!open && <button type="button" className="portal-btn secondary" onClick={() => setOpen(true)}>{tr('تغيير كلمة المرور', 'Change Password')}</button>}
     {open && <form onSubmit={(e) => void submit(e)} className="portal-form">
-      <label>كلمة المرور الحالية<input type="password" autoComplete="current-password" required value={form.current} onChange={set('current')} /></label>
-      <label>كلمة المرور الجديدة <small>({passwordHint()})</small><input type="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} maxLength={200} value={form.next} onChange={set('next')} /></label>
-      <label>تأكيد كلمة المرور الجديدة<input type="password" autoComplete="new-password" required value={form.again} onChange={set('again')} /></label>
+      <label>{tr('كلمة المرور الحالية', 'Current Password')}<input type="password" autoComplete="current-password" required value={form.current} onChange={set('current')} /></label>
+      <label>{tr('كلمة المرور الجديدة', 'New Password')} <small>({tr(passwordHint(), `at least ${MIN_PASSWORD_LENGTH} characters`)})</small><input type="password" autoComplete="new-password" required minLength={MIN_PASSWORD_LENGTH} maxLength={200} value={form.next} onChange={set('next')} /></label>
+      <label>{tr('تأكيد كلمة المرور الجديدة', 'Confirm New Password')}<input type="password" autoComplete="new-password" required value={form.again} onChange={set('again')} /></label>
       {state.kind !== 'idle' && state.kind !== 'saving' && <p role={state.kind === 'error' ? 'alert' : 'status'} className={'portal-note ' + state.kind}>{state.text}</p>}
-      <div className="portal-row"><button type="submit" className="portal-btn" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? 'بنحفظ…' : 'حفظ'}</button><button type="button" className="portal-btn secondary" onClick={() => { setOpen(false); setState({ kind: 'idle', text: '' }) }}>إلغاء</button></div>
+      <div className="portal-row"><button type="submit" className="portal-btn" disabled={state.kind === 'saving'}>{state.kind === 'saving' ? tr('بنحفظ…', 'Saving…') : tr('حفظ', 'Save')}</button><button type="button" className="portal-btn secondary" onClick={() => { setOpen(false); setState({ kind: 'idle', text: '' }) }}>{tr('إلغاء', 'Cancel')}</button></div>
     </form>}
   </section>
 }

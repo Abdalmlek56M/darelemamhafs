@@ -8,6 +8,7 @@ import type {
 import TeacherLogin from './TeacherLogin'
 import TeacherNav from './TeacherNav'
 import LazyBoundary from '../components/common/LazyBoundary'
+import { useLocale } from '../i18n'
 
 const TeacherHome = lazy(() => import('./TeacherHome'))
 const TeacherCalendar = lazy(() => import('./TeacherCalendar'))
@@ -39,6 +40,7 @@ import { useTeacherAppState } from './useTeacherAppState'
 type TeacherAppState = ReturnType<typeof useTeacherAppState>
 
 export default function TeacherAppView(props: TeacherAppState) {
+  const { dir, tr } = useLocale()
   const {
     session, setSession, checking, setChecking,
     loginBusy, setLoginBusy, loginError, setLoginError,
@@ -63,21 +65,21 @@ export default function TeacherAppView(props: TeacherAppState) {
     read, readAll, resolve, openAction,
     liveSlot,
   } = props
-  if (checking) return <div className="teacher-app"><div className="t-empty">جارٍ التحقق من الجلسة…</div></div>
-  if (!session) return <div className="teacher-app"><TeacherLogin busy={loginBusy} error={loginError} onLogin={login} /></div>
+  if (checking) return <div className="teacher-app"><div className="t-empty">{tr('جارٍ التحقق من الجلسة…', 'Verifying session…')}</div></div>
+  if (!session) return <div className="teacher-app" dir={dir}><TeacherLogin busy={loginBusy} error={loginError} onLogin={login} /></div>
 
   if (!canTeacher && !canSupervisor) {
-    return <div className="teacher-app"><div className="t-login"><div className="t-login-card"><h1>لا يوجد وصول</h1><p className="t-muted">هذا الحساب غير مرتبط بصلاحية معلم أو مشرف. راجع المدير.</p><button className="t-secondary" onClick={() => void logout()}><LogOut size={16} /> خروج</button></div></div></div>
+    return <div className="teacher-app" dir={dir}><div className="t-login"><div className="t-login-card"><h1>{tr('لا يوجد وصول', 'No Access')}</h1><p className="t-muted">{tr('هذا الحساب غير مرتبط بصلاحية معلم أو مشرف. راجع المدير.', 'This account is not assigned Teacher or Supervisor permissions. Contact an admin.')}</p><button className="t-secondary" onClick={() => void logout()}><LogOut size={16} /> {tr('خروج', 'Sign Out')}</button></div></div></div>
   }
 
   if (canTeacher && !session.teacherId && page !== 'supervisor') {
     return (
-      <div className="teacher-app">
+      <div className="teacher-app" dir={dir}>
         <div className="t-login">
           <div className="t-login-card" role="alert">
-            <h1>الحساب غير مرتبط بملف معلم</h1>
-            <p className="t-muted">هذا الحساب غير مرتبط بسجل معلم بعد. اطلب من الإدارة ربط الحساب بسجل المعلم ثم أعد المحاولة.</p>
-            <button className="t-secondary" onClick={() => void logout()}><LogOut size={16} /> تسجيل الخروج</button>
+            <h1>{tr('الحساب غير مرتبط بملف معلم', 'Account Not Linked to a Teacher Profile')}</h1>
+            <p className="t-muted">{tr('هذا الحساب غير مرتبط بسجل معلم بعد. اطلب من الإدارة ربط الحساب بسجل المعلم ثم أعد المحاولة.', 'Ask administration to link this account to a teacher profile, then try again.')}</p>
+            <button className="t-secondary" onClick={() => void logout()}><LogOut size={16} /> {tr('تسجيل الخروج', 'Sign Out')}</button>
           </div>
         </div>
       </div>
@@ -114,7 +116,7 @@ export default function TeacherAppView(props: TeacherAppState) {
   }
 
   return (
-    <div className={`teacher-app teacher-shell ${page === 'supervisor' ? 'is-supervisor' : ''} ${(!outbox.online || outbox.pending > 0 || outbox.legacy > 0) ? 'has-connectivity' : ''}`}>
+    <div dir={dir} className={`teacher-app teacher-shell ${page === 'supervisor' ? 'is-supervisor' : ''} ${(!outbox.online || outbox.pending > 0 || outbox.legacy > 0) ? 'has-connectivity' : ''}`}>
       {(!outbox.online || outbox.pending > 0 || outbox.legacy > 0) && (
         <div className={`t-connectivity-banner ${outbox.online ? 'is-pending' : 'is-offline'}`} role="status">
           {outbox.online ? <CloudUpload size={14} /> : <WifiOff size={14} />}
