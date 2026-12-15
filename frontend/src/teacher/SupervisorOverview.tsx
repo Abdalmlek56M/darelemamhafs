@@ -3,6 +3,7 @@ import {
   AlertTriangle, BookOpen, CalendarDays, Clock3, GraduationCap, RefreshCw, UserRound, Users, Wallet,
 } from 'lucide-react'
 import Modal from '../components/common/Modal'
+import LiveRoomsPanel from '../liveRooms/LiveRoomsPanel'
 import { teacherApi, TeacherApiError } from './teacherApi'
 import type { SupervisorAbsencesResponse, SupervisorLiveResponse, SupervisorSession, SupervisorUnpaidResponse } from './teacherTypes'
 import { money } from './teacherFormat'
@@ -14,6 +15,7 @@ type Section = 'students' | 'circles' | 'teachers' | 'attendance' | 'absences' |
 
 type Props = {
   demo: boolean
+  canLive?: boolean
   canStudents: boolean
   canCircles: boolean
   canTeachers: boolean
@@ -27,7 +29,7 @@ type Props = {
 }
 
 export default function SupervisorOverview({
-  demo, canStudents, canCircles, canTeachers, canAbsences, canUnpaid, canRequests = false, canFinance, canCorrect, onNavigate, onDemo,
+  demo, canLive = false, canStudents, canCircles, canTeachers, canAbsences, canUnpaid, canRequests = false, canFinance, canCorrect, onNavigate, onDemo,
 }: Props) {
   const [live, setLive] = useState<SupervisorLiveResponse | null>(null)
   const [absences, setAbsences] = useState<SupervisorAbsencesResponse | null>(null)
@@ -61,7 +63,7 @@ export default function SupervisorOverview({
       setError(null)
       try {
         const [liveData, absenceData, studentData, circleData, teacherData, unpaidData, requestData] = await Promise.all([
-          canAbsences ? teacherApi.supervisorLive() : Promise.resolve(null),
+          canLive ? teacherApi.supervisorLive() : Promise.resolve(null),
           canAbsences ? teacherApi.supervisorAbsences() : Promise.resolve(null),
           canStudents ? teacherApi.supervisorStudents() : Promise.resolve(null),
           canCircles ? teacherApi.supervisorCircles() : Promise.resolve(null),
@@ -86,7 +88,7 @@ export default function SupervisorOverview({
     }
     void load()
     return () => { cancelled = true }
-  }, [demo, canAbsences, canStudents, canCircles, canTeachers, canUnpaid, canRequests, refreshKey])
+  }, [demo, canLive, canAbsences, canStudents, canCircles, canTeachers, canUnpaid, canRequests, refreshKey])
 
   const liveSessions = live?.sessions ?? []
   const missingTeachers = absences?.teachers ?? []
@@ -107,11 +109,13 @@ export default function SupervisorOverview({
         </button>
       </div>
 
+      {!demo && canLive && <LiveRoomsPanel />}
+
       {error && <div className="t-error-card"><p>{error}</p><button className="t-secondary" onClick={() => setRefreshKey((value) => value + 1)}>إعادة المحاولة</button></div>}
 
       {!loading && !error && (nextSteps.length > 0
         ? <section className="sup-panel sup-next" aria-labelledby="sup-next-title">
-          <div className="sup-panel-head"><div><h2 id="sup-next-title">ابدئي من هنا</h2><span>{nextSteps.length === 1 ? 'شيء واحد ينتظرك' : `${nextSteps.length} أشياء تنتظرك`}</span></div></div>
+          <div className="sup-panel-head"><div><h2 id="sup-next-title">ابدأ من هنا</h2><span>{nextSteps.length === 1 ? 'مهمة واحدة بانتظارك' : `${nextSteps.length} مهام بانتظارك`}</span></div></div>
           <ul className="sup-list">
             {nextSteps.map((step) => <li className="sup-row" key={step.id}>
               <span className={`sup-kpi-icon ${step.tone === 'bad' ? 'is-bad' : 'is-warn'}`}><AlertTriangle size={15} /></span>
@@ -125,7 +129,7 @@ export default function SupervisorOverview({
       <div className="sup-kpi-grid">
         <button className="sup-kpi" onClick={() => canStudents && onNavigate('students')} disabled={!canStudents}>
           <span className="sup-kpi-icon"><UserRound size={18} /></span>
-          <span>الطالبات</span>
+          <span>الطلاب والطالبات</span>
           <strong>{loading ? '—' : students}</strong>
           <small>داخل نطاقك</small>
         </button>
@@ -137,9 +141,9 @@ export default function SupervisorOverview({
         </button>
         <button className="sup-kpi" onClick={() => canTeachers && onNavigate('teachers')} disabled={!canTeachers}>
           <span className="sup-kpi-icon"><GraduationCap size={18} /></span>
-          <span>المعلمات</span>
+          <span>المعلمون والمعلمات</span>
           <strong>{loading ? '—' : teachers}</strong>
-          <small>معلمة في النطاق</small>
+          <small>داخل النطاق</small>
         </button>
         <button className="sup-kpi" onClick={() => canAbsences && onNavigate('attendance')} disabled={!canAbsences}>
           <span className="sup-kpi-icon"><Clock3 size={18} /></span>
@@ -151,7 +155,7 @@ export default function SupervisorOverview({
           <span className="sup-kpi-icon"><AlertTriangle size={18} /></span>
           <span>تحتاج متابعة</span>
           <strong>{loading ? '—' : attention}</strong>
-          <small>{missingTeachers.length} معلمة · {absentStudents.length} طالبة</small>
+          <small>{missingTeachers.length} معلم/ة · {absentStudents.length} طالب/ة</small>
         </button>
         {canUnpaid && (
           <button className="sup-kpi" onClick={() => onNavigate('unpaid')}>
@@ -185,7 +189,7 @@ export default function SupervisorOverview({
                 <span className={`sup-dot ${session.status === 'in_progress' ? 'is-live' : ''}`} />
                 <div className="sup-row-copy">
                   <strong>{session.circleName}</strong>
-                  <small>{session.teacherName} · {formatTime12(session.scheduledStart)} · {session.studentCount} طالبة</small>
+                  <small>{session.teacherName} · {formatTime12(session.scheduledStart)} · {session.studentCount} طالب/ة</small>
                 </div>
                 <span className={statusTone(session.status)}>{statusLabel(session.status)}</span>
                 {canFinance && session.payableAmount !== null && <span className="sup-chip">{money(session.payableAmount)}</span>}
@@ -207,9 +211,9 @@ export default function SupervisorOverview({
                 <span className="sup-kpi-icon is-warn"><AlertTriangle size={15} /></span>
                 <div className="sup-row-copy">
                   <strong>{item.teacherName}</strong>
-                  <small>{item.circleName} · {formatTime12(item.startsAt)} · لم تسجل الحضور</small>
+                  <small>{item.circleName} · {formatTime12(item.startsAt)} · لم يُسجَّل الحضور</small>
                 </div>
-                <span className="t-badge t-badge-bad">معلمة</span>
+                <span className="t-badge t-badge-bad">معلم/ة</span>
               </div>
             ))}
             {absentStudents.slice(0, 3).map((item) => (
@@ -227,10 +231,10 @@ export default function SupervisorOverview({
       </div>
 
       <div className="sup-quick-grid">
-        {canStudents && <button className="sup-quick" onClick={() => onNavigate('students')}><UserRound size={18} /><strong>الطالبات</strong><small>ملفات، حضور، وملاحظات</small></button>}
+        {canStudents && <button className="sup-quick" onClick={() => onNavigate('students')}><UserRound size={18} /><strong>الطلاب والطالبات</strong><small>ملفات، حضور، وملاحظات</small></button>}
         {canCircles && <button className="sup-quick" onClick={() => onNavigate('circles')}><BookOpen size={18} /><strong>الحلقات</strong><small>كشوف ومواعيد وسجل حصص</small></button>}
-        {canTeachers && <button className="sup-quick" onClick={() => onNavigate('teachers')}><GraduationCap size={18} /><strong>المعلمات</strong><small>نسب الحضور والساعات</small></button>}
-        {canAbsences && <button className="sup-quick" onClick={() => onNavigate('absences')}><CalendarDays size={18} /><strong>الغياب</strong><small>معلمات وطالبات اليوم</small></button>}
+        {canTeachers && <button className="sup-quick" onClick={() => onNavigate('teachers')}><GraduationCap size={18} /><strong>المعلمون والمعلمات</strong><small>نسب الحضور والساعات</small></button>}
+        {canAbsences && <button className="sup-quick" onClick={() => onNavigate('absences')}><CalendarDays size={18} /><strong>الغياب</strong><small>المعلمون والطلاب اليوم</small></button>}
       </div>
 
       <p className="sup-footnote">كل الأوقات بتوقيت القاهرة. الأجور لا تظهر بدون صلاحية المالية.</p>
@@ -277,10 +281,10 @@ function AdjustSheet({ session, canFinance, onClose, onSaved }: { session: Super
       <div className="t-sheet-body">
         <label className="t-label">المدة المحتسبة (دقيقة)</label>
         <input className="t-input" type="number" min={1} max={360} value={minutes} onChange={(event) => setMinutes(event.target.value)} />
-        {canFinance && <label className="t-label">الأجر (اتركيه فارغًا للحساب التلقائي)</label>}
+        {canFinance && <label className="t-label">الأجر (اتركه فارغًا للحساب التلقائي)</label>}
         {canFinance && <input className="t-input" type="number" min={0} step="0.01" value={amount} onChange={(event) => setAmount(event.target.value)} />}
         <label className="t-label">سبب التعديل</label>
-        <textarea className="t-textarea" rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="مثال: المعلمة أرسلت دليلًا على وقت إضافي معتمد." />
+        <textarea className="t-textarea" rows={3} value={note} onChange={(event) => setNote(event.target.value)} placeholder="مثال: تم إرسال دليل على وقت إضافي معتمد." />
         {error && <p className="t-error">{error}</p>}
         <div className="t-sheet-actions">
           <button className="t-primary" onClick={() => void save()} disabled={busy || !note.trim()}>حفظ التعديل</button>

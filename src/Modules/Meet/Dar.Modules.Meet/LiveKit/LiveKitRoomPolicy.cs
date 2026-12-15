@@ -60,21 +60,28 @@ public static class LiveKitRoomPolicy
     public static bool IsSupervisor(ClaimsPrincipal principal) =>
         principal.FindAll("permission").Any(c => c.Value.StartsWith("supervisor.", StringComparison.Ordinal));
 
+    /// <summary>True when the user has any host-level permission that requires scope evaluation.</summary>
+    public static bool HasScopedHostPermission(ClaimsPrincipal principal) =>
+        IsSupervisor(principal) || AdminHostPermissions.Any(code => principal.HasClaim("permission", code));
+
     /// <summary>
-    /// The administration hosts every room and a teacher the rooms of their circle. A supervisor
-    /// hosts only the circles inside <paramref name="supervised"/>; without it, none.
+    /// Full administrators (users.manage) host every room; scoped admin/supervisor staff host only circles
+    /// inside <paramref name="supervised"/>; a teacher hosts the rooms of their own circle.
     /// </summary>
     public static bool IsHostUser(
         ClaimsPrincipal principal, Guid circleId, Guid? circleTeacherId, Guid? callerTeacherId,
         AccessScope? supervised)
     {
-        if (AdminHostPermissions.Any(code => principal.HasClaim("permission", code)))
+        if (principal.HasClaim("permission", "users.manage"))
             return true;
 
         if (circleTeacherId.HasValue && callerTeacherId.HasValue && circleTeacherId.Value == callerTeacherId.Value)
             return true;
 
-        return IsSupervisor(principal) && supervised?.AllowsCircle(circleId) == true;
+        if (HasScopedHostPermission(principal))
+            return supervised?.AllowsCircle(circleId) == true;
+
+        return false;
     }
 
     /// <summary>

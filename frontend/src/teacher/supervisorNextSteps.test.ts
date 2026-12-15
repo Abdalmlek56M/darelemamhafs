@@ -15,6 +15,6 @@ describe('supervisorNextSteps', () => {
     expect(steps.map((step) => step.id)).toEqual(['requests'])
   })
   it('uses the singular for one', () => {
-    expect(supervisorNextSteps({ ...base, absentStudents: 1 })[0].text).toBe('طالبة غائبة اليوم')
+    expect(supervisorNextSteps({ ...base, absentStudents: 1 })[0].text).toBe('طالب غائب اليوم')
   })
 })

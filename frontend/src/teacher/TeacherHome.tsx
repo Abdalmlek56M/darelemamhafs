@@ -5,6 +5,7 @@ import { teacherTour } from '../tour/data/teacher'
 import { formatTime12 } from '../lib/dates'
 import { localDate, money, timeRange } from './teacherFormat'
 import { dayProgress } from './dayProgress'
+import LiveRoomsPanel from '../liveRooms/LiveRoomsPanel'
 
 type Props = {
   today: TodayResponse | null
@@ -44,7 +45,7 @@ function SlotAction({ slot, onStart, onOpenLive, onOpenRoster }: Pick<Props, 'on
     return <button className="t-primary" onClick={() => onOpenLive(slot.sessionId!)}><Play size={17} /> فتح الحلقة الجارية</button>
   }
   if (slot.sessionId && slot.sessionStatus === 'awaiting_attendance') {
-    return <button className="t-primary" onClick={() => onOpenRoster(slot.sessionId!)}><Users size={17} /> إكمال حضور الطالبات</button>
+    return <button className="t-primary" onClick={() => onOpenRoster(slot.sessionId!)}><Users size={17} /> إكمال حضور الطلاب</button>
   }
   if (slot.sessionStatus === 'completed') {
     return <button className="t-secondary" disabled>تم تسجيل الحلقة</button>
@@ -52,7 +53,7 @@ function SlotAction({ slot, onStart, onOpenLive, onOpenRoster }: Pick<Props, 'on
   if (!slot.canStart) {
     return <button className="t-secondary" disabled>تبدأ {formatTime12(slot.startsAt)}</button>
   }
-  return <button className="t-primary" onClick={() => onStart(slot)}><Play size={17} /> تسجيل الحضور</button>
+  return <button className="t-primary" onClick={() => onStart(slot)}><Play size={17} /> بدء الحصة</button>
 }
 
 export default function TeacherHome({
@@ -78,7 +79,7 @@ export default function TeacherHome({
       <header className="t-header">
         <div>
           <span className="t-eyebrow">{today ? localDate(today.date) : 'اليوم'}</span>
-          <h1>السلام عليكِ، {name || 'أستاذة'}</h1>
+          <h1>السلام عليكم، {name ? `أ/ ${name}` : 'مرحبًا'}</h1>
           <p className="t-muted">حلقاتك اليوم — كل شيء في مكان واحد.</p>
         </div>
         <div className="t-header-actions">
@@ -87,6 +88,8 @@ export default function TeacherHome({
           <button className="t-icon-button" aria-label="تسجيل الخروج" onClick={onLogout}><LogOut size={18} /></button>
         </div>
       </header>
+
+      <LiveRoomsPanel />
 
       <div className="t-home-grid">
       {progress.total > 0 && (
@@ -107,7 +110,7 @@ export default function TeacherHome({
         <article className="t-live-card" data-tour="teacher.home.current">
           <div className="t-live-head"><SlotStatus slot={current} /></div>
           <h2>{current.circleName}</h2>
-          <p className="t-muted">{timeRange(current.startsAt, current.endsAt)} · {current.studentCount} طالبة</p>
+          <p className="t-muted">{timeRange(current.startsAt, current.endsAt)} · {current.studentCount} طالب/ة</p>
           <div className="t-chip-row">
             {current.lateMinutes > 0 && <span className="t-chip t-chip-warn">بدأت متأخرة {current.lateMinutes} د</span>}
             {current.overtimeMinutes > 0 && <span className="t-chip t-chip-warn">الوقت + {current.overtimeMinutes} د</span>}
@@ -136,7 +139,7 @@ export default function TeacherHome({
 
       {canSubscriptions && (
         <button className="t-link-card" onClick={onSubscriptions}>
-          <span><Wallet size={18} /> اشتراكات طالباتي</span>
+          <span><Wallet size={18} /> اشتراكات طلابي</span>
           <small>حالة السداد والمتبقي — بدون تفاصيل مالية إدارية.</small>
         </button>
       )}
@@ -157,7 +160,7 @@ export default function TeacherHome({
                 <span className={`t-dot ${slot.sessionStatus === 'in_progress' ? 'is-live' : ''}`} />
                 <div className="t-row-copy">
                   <strong>{slot.circleName}</strong>
-                  <small>{timeRange(slot.startsAt, slot.endsAt)} · {slot.studentCount} طالبة</small>
+                  <small>{timeRange(slot.startsAt, slot.endsAt)} · {slot.studentCount} طالب/ة</small>
                 </div>
                 {slot.sessionId && slot.sessionStatus === 'in_progress'
                   ? <button className="t-text-button" onClick={() => onOpenLive(slot.sessionId!)}>فتح</button>

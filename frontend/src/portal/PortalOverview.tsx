@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { CalendarDays, CheckCircle2, ClipboardCheck, Clock, Users, Wallet, XCircle } from 'lucide-react'
+import { BookMarked, CalendarDays, CheckCircle2, ClipboardCheck, Clock, Users, Wallet, XCircle } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { weekDays } from '../domain/defaults'
 import { money } from '../lib/formatters'
+import StudentHifzPanel from './StudentHifzPanel'
 
 type PortalCircle = { circleId: string; circleName: string; teacherName: string | null; scheduleText: string | null }
 type PortalSlot = { dayOfWeek: number; startsAt: string; durationMinutes: number; circleName: string; teacherName: string | null }
@@ -34,7 +35,7 @@ const STATUS_AR: Record<string, string> = { present: 'حاضر', absent: 'غائ
 export default function PortalOverview() {
   const [students, setStudents] = useState<PortalStudent[] | null>(null)
   const [selectedId, setSelectedId] = useState<string>('')
-  const [tab, setTab] = useState<'schedule' | 'attendance' | 'finance'>('schedule')
+  const [tab, setTab] = useState<'schedule' | 'attendance' | 'hifz' | 'finance'>('schedule')
 
   useEffect(() => {
     let active = true
@@ -80,6 +81,9 @@ export default function PortalOverview() {
       <button type="button" role="tab" aria-selected={tab === 'attendance'} className={tab === 'attendance' ? 'is-active' : ''} onClick={() => setTab('attendance')}>
         <ClipboardCheck size={16} aria-hidden="true" /> الحضور ({current.attendance.present})
       </button>
+      <button type="button" role="tab" aria-selected={tab === 'hifz'} className={tab === 'hifz' ? 'is-active' : ''} onClick={() => setTab('hifz')}>
+        <BookMarked size={16} aria-hidden="true" /> الحفظ والشهادات
+      </button>
       <button type="button" role="tab" aria-selected={tab === 'finance'} className={tab === 'finance' ? 'is-active' : ''} onClick={() => setTab('finance')}>
         <Wallet size={16} aria-hidden="true" /> المدفوعات
       </button>
@@ -113,6 +117,10 @@ export default function PortalOverview() {
             </span>
           </li>)}
         </ul>}
+    </div>}
+
+    {tab === 'hifz' && <div className="portal-panel">
+      <StudentHifzPanel studentId={current.id} studentName={current.fullName} circleId={current.circles[0]?.circleId ?? null} />
     </div>}
 
     {tab === 'finance' && <div className="portal-panel">

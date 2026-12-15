@@ -50,7 +50,7 @@ public static class AdminUserWriter
                 is_active=@active,
                 gender=@gender,
             """ + (withPassword ? " password_hash=@hash, " : "")
-            + " session_version=session_version+CASE WHEN @bump THEN 1 ELSE 0 END, updated_at=now() WHERE id=@id;";
+            + " session_version=session_version+CASE WHEN @bump OR COALESCE(lower(email), '') <> COALESCE(@email, '') THEN 1 ELSE 0 END, updated_at=now() WHERE id=@id;";
         await using var update = new NpgsqlCommand(sql, connection, tx);
         update.Parameters.AddWithValue("id", id);
         update.Parameters.AddWithValue("username", request.Username.Trim().ToLowerInvariant());

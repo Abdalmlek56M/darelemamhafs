@@ -2,6 +2,7 @@ using Dar.Common.Media;
 using System.Net;
 using System.Threading.RateLimiting;
 using Dar.Api.Features.Assistant;
+using Dar.Api.Features.Hifz;
 using Dar.Api.Features.Portal;
 using Dar.Api.Features.Health;
 using Dar.Api.Features.System.MigrateDatabase;
@@ -142,6 +143,7 @@ app.MapAttendanceEndpoints();
 app.MapTeachingEndpoints();
 app.MapMeetEndpoints();
 app.MapAssistantEndpoints();
+app.MapHifzEndpoints();
 app.MapPortalEndpoints();
 
 app.MapGet("/api/v1/ping", () => Results.Ok(new

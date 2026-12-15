@@ -11,22 +11,39 @@ import { confirmAction } from '../components/common/confirmService'
 import LoadState from '../components/common/LoadState'
 
 type Props = { demo: boolean; onReviewed?: () => void }
-type Status = 'pending' | 'all'
+type Status = 'pending' | 'approved' | 'rejected' | 'all'
+
+function parseCorrectionPayload(payload: string | null): { durationMinutes?: number; proposedNote?: string } | null {
+  if (!payload) return null
+  try {
+    const parsed = JSON.parse(payload) as Record<string, unknown>
+    const durationMinutes = typeof parsed.durationMinutes === 'number'
+      ? parsed.durationMinutes
+      : typeof parsed.proposedDurationMinutes === 'number'
+        ? parsed.proposedDurationMinutes
+        : undefined
+    const proposedNote = typeof parsed.proposedNote === 'string' ? parsed.proposedNote.trim() : undefined
+    if (durationMinutes === undefined && !proposedNote) return null
+    return { durationMinutes, proposedNote }
+  } catch {
+    return null
+  }
+}
 
 export default function SupervisorRequests({ demo, onReviewed }: Props) {
   const [status, setStatus] = useState<Status>('pending')
   const [appliedStatus, setAppliedStatus] = useState<Status>('pending')
   const [busy, setBusy] = useState<string | null>(null)
+  const [notes, setNotes] = useState<Record<string, string>>({})
   const [actionError, setActionError] = useState<string | null>(null)
-  // Kept apart from the paged list so switching to "الكل" never replaces a real
-  // pending count with a placeholder.
+  // Kept apart from the paged list so switching tabs never replaces a real pending count with a placeholder.
   const [pendingTotal, setPendingTotal] = useState<number | null>(null)
 
   const fetchRequests = useCallback(async (page: number, pageSize: number) => {
     if (demo) {
-      const rows = appliedStatus === 'pending'
-        ? demoRequests.filter((item) => item.status === 'pending')
-        : demoRequests
+      const rows = appliedStatus === 'all'
+        ? demoRequests
+        : demoRequests.filter((item) => item.status === appliedStatus)
       const meta = defaultMeta(rows.length, 1, pageSize)
       if (appliedStatus === 'pending') setPendingTotal(meta.total)
       return { items: rows, meta }
@@ -45,14 +62,16 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
 
   const review = async (request: SupervisorAttendanceRequest, approve: boolean) => {
     if (demo) { setActionError('الوضع التجريبي للعرض فقط — المراجعة معطلة.'); return }
+    const customNote = (notes[request.id] ?? '').trim()
     const confirmed = await confirmAction(approve
       ? { title: 'اعتماد الطلب', message: `اعتماد طلب ${request.teacherName} (${request.circleName})؟ سيتغير سجل الحضور حسب نوع الطلب.`, confirmLabel: 'اعتماد' }
-      : { title: 'رفض الطلب', message: `رفض طلب ${request.teacherName} (${request.circleName})؟ ستصلها النتيجة.`, confirmLabel: 'رفض الطلب', danger: true })
+      : { title: 'رفض الطلب', message: `رفض طلب ${request.teacherName} (${request.circleName})؟ ستصل النتيجة لصاحب الطلب.`, confirmLabel: 'رفض الطلب', danger: true })
     if (!confirmed) return
     setBusy(request.id)
     setActionError(null)
     try {
-      await teacherApi.reviewRequest(request.id, approve, approve ? 'تمت المراجعة والاعتماد.' : 'تم رفض الطلب.')
+      await teacherApi.reviewRequest(request.id, approve, customNote || (approve ? 'تمت المراجعة والاعتماد.' : 'تم رفض الطلب.'))
+      setNotes((cur) => { const next = { ...cur }; delete next[request.id]; return next })
       requestsPage.reload()
       onReviewed?.()
     } catch (err) {
@@ -65,39 +84,61 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
   return (
     <div className="sup-page">
       <div className="sup-page-head">
-        <div><span className="sup-eyebrow">متابعة الطلبات</span><h1>طلبات المعلمات</h1><p>طلبات الغياب والإلغاء وتصحيح الحضور، مع الاعتماد أو الرفض.</p></div>
+        <div><span className="sup-eyebrow">متابعة الطلبات</span><h1>طلبات المعلمين والمعلمات</h1><p>طلبات الغياب والإلغاء وتصحيح الحضور، مع تفاصيل التعديل وخانة ملاحظة المراجعة.</p></div>
         <button className="sup-icon-button" onClick={requestsPage.reload} disabled={requestsPage.loading} aria-label="تحديث"><RefreshCw size={18} /></button>
       </div>
 
       <div className="sup-segment">
         <button className={status === 'pending' ? 'active' : ''} onClick={() => changeStatus('pending')}>قيد المراجعة{pendingTotal === null ? '' : ` (${pendingTotal})`}</button>
+        <button className={status === 'approved' ? 'active' : ''} onClick={() => changeStatus('approved')}>المعتمدة</button>
+        <button className={status === 'rejected' ? 'active' : ''} onClick={() => changeStatus('rejected')}>المرفوضة</button>
         <button className={status === 'all' ? 'active' : ''} onClick={() => changeStatus('all')}>الكل</button>
       </div>
 
       {actionError && <div className="t-error-card"><p>{actionError}</p></div>}
       <LoadState what="الطلبات" loading={requestsPage.loading} error={requestsPage.error} hasData={requests.length > 0} onRetry={requestsPage.reload}>
-      {requests.length === 0 && !requestsPage.loading && !requestsPage.error && <div className="t-empty">{status === 'pending' ? 'لا توجد طلبات تنتظر المراجعة الآن. ستظهر هنا فور وصولها.' : 'لم تصل أي طلبات بعد.'}</div>}
+      {requests.length === 0 && !requestsPage.loading && !requestsPage.error && <div className="t-empty">{status === 'pending' ? 'لا توجد طلبات تنتظر المراجعة الآن. ستظهر هنا فور وصولها.' : 'لا توجد طلبات في هذا التصنيف.'}</div>}
 
       <div className="sup-list">
-        {requests.map((request) => (
-          <article className="sup-panel" key={request.id}>
-            <div className="sup-panel-head">
-              <div><h2>{request.type === 'absence' ? 'طلب غياب' : request.type === 'cancellation' ? 'طلب إلغاء حلقة' : 'طلب تصحيح حضور'}</h2><span>{dateLabel(request.date ?? request.createdAt)}</span></div>
-              <span className={`t-badge ${request.status === 'approved' ? 't-badge-ok' : request.status === 'rejected' ? 't-badge-bad' : request.status === 'cancelled' ? 't-badge-muted' : 't-badge-gold'}`}>
-                {request.status === 'approved' ? 'معتمد' : request.status === 'rejected' ? 'مرفوض' : request.status === 'cancelled' ? 'ملغي' : 'قيد المراجعة'}
-              </span>
-            </div>
-            <p className="sup-muted">{request.teacherName} · {request.circleName}</p>
-            <p className="sup-request-reason">{request.reason}</p>
-            {request.reviewNote && <p className="sup-muted">ملاحظة المراجعة: {request.reviewNote}</p>}
-            {request.status === 'pending' && (
-              <div className="sup-request-actions">
-                <button className="sup-primary" disabled={busy === request.id} onClick={() => void review(request, true)}><CheckCircle2 size={15} /> اعتماد</button>
-                <button className="sup-danger" disabled={busy === request.id} onClick={() => void review(request, false)}><XCircle size={15} /> رفض</button>
+        {requests.map((request) => {
+          const details = request.type === 'correction' ? parseCorrectionPayload(request.payload) : null
+          return (
+            <article className="sup-panel" key={request.id}>
+              <div className="sup-panel-head">
+                <div><h2>{request.type === 'absence' ? 'طلب غياب' : request.type === 'cancellation' ? 'طلب إلغاء حلقة' : 'طلب تصحيح حضور'}</h2><span>{dateLabel(request.date ?? request.createdAt)}</span></div>
+                <span className={`t-badge ${request.status === 'approved' ? 't-badge-ok' : request.status === 'rejected' ? 't-badge-bad' : request.status === 'cancelled' ? 't-badge-muted' : 't-badge-gold'}`}>
+                  {request.status === 'approved' ? 'معتمد' : request.status === 'rejected' ? 'مرفوض' : request.status === 'cancelled' ? 'ملغي' : 'قيد المراجعة'}
+                </span>
               </div>
-            )}
-          </article>
-        ))}
+              <p className="sup-muted">{request.teacherName} · {request.circleName}</p>
+              <p className="sup-request-reason">{request.reason}</p>
+              {details && (
+                <div className="t-chip-row">
+                  {details.durationMinutes !== undefined && <span className="t-chip t-chip-warn">المدة المطلوبة: {details.durationMinutes} دقيقة</span>}
+                  {details.proposedNote && details.proposedNote !== request.reason && <span className="t-chip">ملاحظة مقترحة: {details.proposedNote}</span>}
+                </div>
+              )}
+              {request.reviewNote && <p className="sup-muted">ملاحظة المراجعة: {request.reviewNote}</p>}
+              {request.status === 'pending' && (
+                <div className="sup-request-review-box">
+                  <input
+                    className="t-input"
+                    type="text"
+                    maxLength={400}
+                    value={notes[request.id] ?? ''}
+                    onChange={(event) => setNotes((cur) => ({ ...cur, [request.id]: event.target.value }))}
+                    placeholder="ملاحظة اختيارية للإدارة أو سبب الرفض…"
+                    aria-label="ملاحظة المراجعة"
+                  />
+                  <div className="sup-request-actions">
+                    <button className="sup-primary" disabled={busy === request.id} onClick={() => void review(request, true)}><CheckCircle2 size={15} /> اعتماد</button>
+                    <button className="sup-danger" disabled={busy === request.id} onClick={() => void review(request, false)}><XCircle size={15} /> رفض</button>
+                  </div>
+                </div>
+              )}
+            </article>
+          )
+        })}
       </div>
       </LoadState>
 

@@ -43,7 +43,7 @@ public sealed class StudentHistoryRepository(NpgsqlDataSource dataSource)
             JOIN circles c ON c.id=ce.circle_id
             JOIN circle_schedule_slots ss ON ss.id=sa.schedule_slot_id
             LEFT JOIN teachers t ON t.id=c.teacher_id
-            WHERE ce.student_id=@id AND sa.is_trashed=FALSE AND ce.is_trashed=FALSE AND c.is_trashed=FALSE
+            WHERE ce.student_id=@id AND sa.is_trashed=FALSE AND ce.is_trashed=FALSE AND c.is_trashed=FALSE AND {{CIRCLE:ce.circle_id}}
         )
         SELECT id,session_date,circle_name,starts_at,status,teacher_name,note,marked_at,COUNT(*) OVER() AS total
         FROM ranked_attendance WHERE student_session_row=1
@@ -89,7 +89,7 @@ public sealed class StudentHistoryRepository(NpgsqlDataSource dataSource)
 
     public async Task<(List<PersonNote> Notes, long Total)> NotesAsync(Guid id, PageRequest paging, bool paged, CancellationToken ct)
     {
-        await using var cmd = dataSource.CreateCommand(paged ? NotesQuery + " LIMIT @take OFFSET @skip" : NotesQuery);
+        await using var cmd = dataSource.CreateCommand(paged ? NotesQuery + " LIMIT @take OFFSET @skip" : NotesQuery + " LIMIT 500");
         cmd.Parameters.AddWithValue("id", id);
         if (paged) BindPage(cmd, paging);
         var notes = new List<PersonNote>();
@@ -106,9 +106,11 @@ public sealed class StudentHistoryRepository(NpgsqlDataSource dataSource)
         return (notes, total);
     }
 
-    public async Task<(List<StudentAttendanceItem> Rows, long Total)> AttendanceAsync(Guid id, PageRequest paging, bool paged, CancellationToken ct)
+    public async Task<(List<StudentAttendanceItem> Rows, long Total)> AttendanceAsync(Guid id, AccessScope scope, PageRequest paging, bool paged, CancellationToken ct)
     {
-        await using var cmd = dataSource.CreateCommand(paged ? AttendanceQuery + " LIMIT @take OFFSET @skip" : AttendanceQuery);
+        var sql = ScopeSql.Apply(paged ? AttendanceQuery + " LIMIT @take OFFSET @skip" : AttendanceQuery + " LIMIT 500");
+        await using var cmd = dataSource.CreateCommand(sql);
+        ScopeSql.Bind(cmd, scope);
         cmd.Parameters.AddWithValue("id", id);
         if (paged) BindPage(cmd, paging);
         var rows = new List<StudentAttendanceItem>();

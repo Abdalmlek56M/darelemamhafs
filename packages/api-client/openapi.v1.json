@@ -315,6 +315,29 @@
         }
       }
     },
+    "/api/admin/roles": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "ListSystemRoles",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SystemRoleDefinition"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/branding": {
       "get": {
         "tags": [
@@ -5060,6 +5083,18 @@
         }
       }
     },
+    "/api/v1/livekit/webhook": {
+      "post": {
+        "tags": [
+          "Dar.Api"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/v1/assistant/ask": {
       "post": {
         "tags": [
@@ -5097,6 +5132,130 @@
           },
           "required": true
         },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/starters": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/actions": {
+      "get": {
+        "tags": [
+          "assistant"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/actions/edit": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantActionEditRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/actions/cancel": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantActionIdRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/actions/confirm": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantActionIdRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/actions/history": {
+      "post": {
+        "tags": [
+          "assistant"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantActionIdRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/portal/overview": {
+      "get": {
+        "tags": [
+          "portal"
+        ],
         "responses": {
           "200": {
             "description": "OK"
@@ -5295,6 +5454,66 @@
           },
           "401": {
             "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/register": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "Register",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSessionResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8179,6 +8398,124 @@
         }
       }
     },
+    "/api/v1/meet/recordings": {
+      "get": {
+        "tags": [
+          "meet-recordings"
+        ],
+        "parameters": [
+          {
+            "name": "circleId",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/meet/recordings/{id}": {
+      "get": {
+        "tags": [
+          "meet-recordings"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "meet-recordings"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteRecordingRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/meet/recordings/files/{fileId}": {
+      "get": {
+        "tags": [
+          "meet-recordings"
+        ],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "download",
+            "in": "query",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/internal/meet/health": {
       "get": {
         "tags": [
@@ -8267,6 +8604,226 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BotStatusRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/claim": {
+      "post": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/{id}/merged": {
+      "post": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeResultRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/{id}/failed": {
+      "post": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MergeFailureRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/to-offload": {
+      "get": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "parameters": [
+          {
+            "name": "minAgeMinutes",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/files/{fileId}/offloaded": {
+      "post": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "parameters": [
+          {
+            "name": "fileId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OffloadedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/purge": {
+      "get": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/{id}/purged": {
+      "post": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/raw-purge": {
+      "get": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "parameters": [
+          {
+            "name": "keepDays",
+            "in": "query",
+            "schema": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/internal/meet/recordings/raw-purged": {
+      "post": {
+        "tags": [
+          "meet-recording-worker"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RawPurgedRequest"
               }
             }
           },
@@ -8982,6 +9539,533 @@
       "get": {
         "tags": [
           "livekit-circles"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{inviteCode}/live/recording": {
+      "get": {
+        "tags": [
+          "livekit-live"
+        ],
+        "parameters": [
+          {
+            "name": "inviteCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "livekit-live"
+        ],
+        "parameters": [
+          {
+            "name": "inviteCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordingModeRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/rooms/{inviteCode}/live/recording/ack": {
+      "post": {
+        "tags": [
+          "livekit-live"
+        ],
+        "parameters": [
+          {
+            "name": "inviteCode",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/circles": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/circle-students": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/students": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/absences": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/arrears": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/teacher-unmarked": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/teachers": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/schedule": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/pending-requests": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/finance-summary": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/teacher-notes": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/live-sessions": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/unlinked-users": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/create-student": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/create-circle": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/enroll": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/record-payment": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/review-request": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/mark-attendance": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/add-note": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/assign-teacher": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/transfer-student": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/update-student": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/create-teacher": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/record-expense": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/link-user": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/hifz/student/{studentId}": {
+      "get": {
+        "tags": [
+          "hifz"
+        ],
+        "operationId": "GetStudentHifzProgress",
+        "parameters": [
+          {
+            "name": "studentId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/hifz/logs": {
+      "post": {
+        "tags": [
+          "hifz"
+        ],
+        "operationId": "CreateHifzLog",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateHifzLogRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/hifz/logs/{id}": {
+      "delete": {
+        "tags": [
+          "hifz"
+        ],
+        "operationId": "DeleteHifzLog",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/hifz/certificates": {
+      "post": {
+        "tags": [
+          "hifz"
+        ],
+        "operationId": "IssueStudentCertificate",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IssueCertificateRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/hifz/verify/{code}": {
+      "get": {
+        "tags": [
+          "hifz"
+        ],
+        "operationId": "VerifyStudentCertificate",
+        "parameters": [
+          {
+            "name": "code",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/hifz-read": {
+      "post": {
+        "tags": [
+          "assistant-service"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/service/hifz-log": {
+      "post": {
+        "tags": [
+          "assistant-service"
         ],
         "responses": {
           "200": {
@@ -9769,6 +10853,41 @@
               "null",
               "string"
             ]
+          },
+          "roleCode": {
+            "type": "string",
+            "default": "student"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "googleLinked": {
+            "type": "boolean",
+            "default": false
+          },
+          "studentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "guardianStudentIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "registrationSource": {
+            "type": "string",
+            "default": "admin"
           }
         }
       },
@@ -9798,7 +10917,10 @@
             "type": "boolean"
           },
           "permissionCodes": {
-            "type": "array",
+            "type": [
+              "null",
+              "array"
+            ],
             "items": {
               "type": "string"
             }
@@ -9837,6 +10959,35 @@
             }
           },
           "scopeTeacherIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "roleCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "studentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "guardianStudentIds": {
             "type": [
               "null",
               "array"
@@ -9998,6 +11149,41 @@
           }
         }
       },
+      "AssistantActionEditRequest": {
+        "required": [
+          "id",
+          "text"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "text": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AssistantActionIdRequest": {
+        "required": [
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "AssistantAskRequest": {
         "required": [
           "question",
@@ -10022,6 +11208,49 @@
             }
           },
           "surface": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "starter": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "attachments": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/AssistantAttachment"
+            }
+          }
+        }
+      },
+      "AssistantAttachment": {
+        "required": [
+          "kind",
+          "name",
+          "data"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "data": {
             "type": [
               "null",
               "string"
@@ -11022,6 +12251,12 @@
               "null",
               "boolean"
             ]
+          },
+          "recordingMode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11575,6 +12810,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "roleCode": {
+            "type": "string",
+            "default": "student"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -11776,6 +13021,85 @@
           }
         }
       },
+      "CreateHifzLogRequest": {
+        "required": [
+          "studentId",
+          "circleId",
+          "logDate",
+          "entryType",
+          "surahName",
+          "ayahFrom",
+          "ayahTo",
+          "juzNumber",
+          "grade",
+          "tajweedNotes"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "logDate": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "entryType": {
+            "type": "string"
+          },
+          "surahName": {
+            "type": "string"
+          },
+          "ayahFrom": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "ayahTo": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "juzNumber": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int16"
+          },
+          "grade": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "tajweedNotes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CreateMeetEventRequest": {
         "required": [
           "circleId",
@@ -11950,6 +13274,20 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "DeleteRecordingRequest": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12279,6 +13617,13 @@
         "properties": {
           "idToken": {
             "type": "string"
+          },
+          "accountType": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": "student"
           }
         }
       },
@@ -12424,6 +13769,41 @@
           },
           "password": {
             "type": "string"
+          }
+        }
+      },
+      "IssueCertificateRequest": {
+        "required": [
+          "studentId",
+          "circleId",
+          "title",
+          "achievementDetail",
+          "issuedOn"
+        ],
+        "type": "object",
+        "properties": {
+          "studentId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "circleId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string"
+          },
+          "achievementDetail": {
+            "type": "string"
+          },
+          "issuedOn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12810,6 +14190,91 @@
           }
         }
       },
+      "MergedFileRequest": {
+        "required": [
+          "kind",
+          "label",
+          "localPath",
+          "sizeBytes",
+          "durationSeconds",
+          "sha256"
+        ],
+        "type": "object",
+        "properties": {
+          "kind": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "localPath": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizeBytes": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "durationSeconds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "sha256": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MergeFailureRequest": {
+        "required": [
+          "error"
+        ],
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MergeResultRequest": {
+        "required": [
+          "files"
+        ],
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/MergedFileRequest"
+            }
+          }
+        }
+      },
       "ModerateParticipantRequest": {
         "required": [
           "action",
@@ -13011,6 +14476,24 @@
           }
         }
       },
+      "OffloadedRequest": {
+        "required": [
+          "externalUri",
+          "localRemoved"
+        ],
+        "type": "object",
+        "properties": {
+          "externalUri": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "localRemoved": {
+            "type": "boolean"
+          }
+        }
+      },
       "OpenRoomRequest": {
         "required": [
           "circleId"
@@ -13047,6 +14530,12 @@
           "allowStudentScreenshare": {
             "type": "boolean",
             "default": false
+          },
+          "recordingMode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13842,6 +15331,70 @@
         "properties": {
           "ok": {
             "type": "boolean"
+          }
+        }
+      },
+      "RawPurgedRequest": {
+        "required": [
+          "trackIds"
+        ],
+        "type": "object",
+        "properties": {
+          "trackIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        }
+      },
+      "RecordingModeRequest": {
+        "required": [
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "RegisterRequest": {
+        "required": [
+          "displayName",
+          "email",
+          "password"
+        ],
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "accountType": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "default": "student"
+          },
+          "turnstileToken": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -15148,6 +16701,32 @@
           }
         }
       },
+      "SystemRoleDefinition": {
+        "required": [
+          "code",
+          "nameAr",
+          "descriptionAr",
+          "defaultPermissions"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "descriptionAr": {
+            "type": "string"
+          },
+          "defaultPermissions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "TeacherAttendanceDurationRequest": {
         "required": [
           "durationMinutes"
@@ -15984,6 +17563,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "roleCode": {
+            "type": "string",
+            "default": "student"
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -16431,6 +18020,9 @@
       "name": "assistant"
     },
     {
+      "name": "portal"
+    },
+    {
       "name": "system"
     },
     {
@@ -16446,7 +18038,13 @@
       "name": "meet"
     },
     {
+      "name": "meet-recordings"
+    },
+    {
       "name": "meet-internal"
+    },
+    {
+      "name": "meet-recording-worker"
     },
     {
       "name": "livekit-rooms"
@@ -16459,6 +18057,12 @@
     },
     {
       "name": "livekit-circles"
+    },
+    {
+      "name": "assistant-service"
+    },
+    {
+      "name": "hifz"
     }
   ]
 }

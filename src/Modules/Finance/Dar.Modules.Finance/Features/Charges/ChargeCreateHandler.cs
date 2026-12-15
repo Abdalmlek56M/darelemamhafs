@@ -25,7 +25,7 @@ public sealed class ChargeCreateHandler(NpgsqlDataSource db, ChargeWriteReposito
             return FinanceReplies.Problem("amountDue", "المبلغ يتجاوز الحد المسموح أو لا يمكن تمثيله بدقة منزلتين عشريتين.");
 
         await using var connection = await db.OpenConnectionAsync(ct);
-        if (key is not null && await repository.FindByKeyAsync(connection, key, ct) is { } replay) return Replay(replay, principal);
+        if (key is not null && await repository.FindByKeyAsync(connection, key, ct) is { } replay) return ReplayOrConflict(replay, request.EnrollmentId, principal);
 
         await using var transaction = await connection.BeginTransactionAsync(ct);
         try
@@ -48,7 +48,7 @@ public sealed class ChargeCreateHandler(NpgsqlDataSource db, ChargeWriteReposito
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.UniqueViolation)
         {
             await transaction.RollbackAsync(ct);
-            if (key is not null && await repository.FindByKeyAsync(connection, key, ct) is { } existing) return Replay(existing, principal);
+            if (key is not null && await repository.FindByKeyAsync(connection, key, ct) is { } existing) return ReplayOrConflict(existing, request.EnrollmentId, principal);
             return FinanceReplies.Conflict("تم تحديد الاستحقاق لهذا الطالب والحلقة في الشهر نفسه بالفعل.");
         }
         catch (PostgresException ex) when (ex.SqlState == PostgresErrorCodes.ForeignKeyViolation)
@@ -58,6 +58,9 @@ public sealed class ChargeCreateHandler(NpgsqlDataSource db, ChargeWriteReposito
         }
     }
 
-    private static IResult Replay(CreatedCharge charge, ClaimsPrincipal principal) => Results.Ok(new ReplayedCharge(
-        charge.Id, charge.EnrollmentId, charge.BillingMonth, FinanceAccess.CanRead(principal) ? charge.AmountDue : null, charge.Note));
+    private static IResult ReplayOrConflict(CreatedCharge charge, Guid requestedEnrollmentId, ClaimsPrincipal principal) =>
+        charge.EnrollmentId != requestedEnrollmentId
+            ? FinanceReplies.Conflict("مفتاح عدم التكرار مستخدم مسبقًا لالتحاق آخر.")
+            : Results.Ok(new ReplayedCharge(
+                charge.Id, charge.EnrollmentId, charge.BillingMonth, FinanceAccess.CanRead(principal) ? charge.AmountDue : null, charge.Note));
 }

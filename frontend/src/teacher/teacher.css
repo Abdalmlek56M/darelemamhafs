@@ -384,3 +384,13 @@
 .t-progress-bar { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--muted) 22%, transparent); overflow: hidden; }
 .t-progress-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--accent), var(--accent-2)); transition: width .4s ease; }
 @media (prefers-reduced-motion: reduce) { .t-progress-bar i { transition: none; } }
+
+/* Per-student inline recitation/behavior note inside TeacherRoster */
+.t-student { flex-wrap: wrap; }
+.t-student-note-input {
+  flex: 1 0 100%;
+  margin-top: 8px;
+  min-height: 38px;
+  font-size: 13px;
+  border-radius: 10px;
+}

@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Dar.Common.Domain;
 using Dar.Common.Media;
+using Dar.Common.Permissions;
 using Npgsql;
 
 namespace Dar.Modules.Identity.Features.Settings;
@@ -18,11 +19,15 @@ public static class SettingsEndpoints
 
         app.MapGet("/api/admin/settings", async (SettingsReader reader, CancellationToken ct) =>
                 await reader.AdminAsync(ct) is { } row ? Results.Ok(row) : Results.Problem("إعدادات الدار غير مهيأة."))
-            .RequireAuthorization("settings.manage").Produces<AdminSettingsResponse>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status500InternalServerError)
+            .RequireAuthorization("settings.manage")
+            .AddEndpointFilter<UnscopedOnlyEndpointFilter>()
+            .Produces<AdminSettingsResponse>(StatusCodes.Status200OK).ProducesProblem(StatusCodes.Status500InternalServerError)
             .WithName("GetAdminSettings").WithTags("identity");
 
         app.MapPut("/api/admin/settings", (AdminSettingsWriteRequest request, ClaimsPrincipal principal, SettingsHandler handler, CancellationToken ct) => handler.SaveAsync(request, principal, ct))
-            .RequireAuthorization("settings.manage").Produces<SettingsSaved>(StatusCodes.Status200OK).ProducesValidationProblem().WithName("SaveAdminSettings").WithTags("identity");
+            .RequireAuthorization("settings.manage")
+            .AddEndpointFilter<UnscopedOnlyEndpointFilter>()
+            .Produces<SettingsSaved>(StatusCodes.Status200OK).ProducesValidationProblem().WithName("SaveAdminSettings").WithTags("identity");
 
         app.MapGet("/api/auth/profile/avatar", (ClaimsPrincipal principal, AvatarHandler handler, CancellationToken ct) => handler.GetAsync(principal, ct))
             .RequireAuthorization().Produces(StatusCodes.Status200OK, null, "image/png", "image/jpeg", "image/webp").Produces(StatusCodes.Status204NoContent)
@@ -32,7 +37,10 @@ public static class SettingsEndpoints
             .RequireAuthorization().Produces<AvatarSaved>(StatusCodes.Status200OK).ProducesValidationProblem()
             .Produces<ApiMessage>(StatusCodes.Status400BadRequest).Produces(StatusCodes.Status404NotFound).WithName("SaveOwnAvatar").WithTags("identity");
 
-        var media = app.MapGroup("/api/admin/media").RequireAuthorization("settings.manage").WithTags("identity");
+        var media = app.MapGroup("/api/admin/media")
+            .RequireAuthorization("settings.manage")
+            .AddEndpointFilter<UnscopedOnlyEndpointFilter>()
+            .WithTags("identity");
         media.MapGet("/status", MediaStatusAsync).Produces<MediaStatus>(StatusCodes.Status200OK).WithName("GetMediaStatus");
         media.MapPost("/backfill", async (bool? dryRun, MediaBackfillService backfill, CancellationToken ct) => Results.Ok(await backfill.RunAsync(dryRun == true, ct)))
             .Produces<MediaBackfillResult>(StatusCodes.Status200OK).WithName("RunMediaBackfill");

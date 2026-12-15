@@ -19,11 +19,15 @@ public sealed class NotificationStore(NpgsqlDataSource db)
         (n.user_id=@user OR n.role_scope IN ('supervisor','admin'))
         AND (n.category <> 'payment' OR @canFinance)
         AND (n.scope_circle_id IS NULL OR {{CIRCLE:n.scope_circle_id}})
+        AND (n.scope_teacher_id IS NULL OR {{TEACHER:n.scope_teacher_id}})
         """;
 
     private static bool CanFinance(ClaimsPrincipal p) => p.HasClaim("permission", "finance.read");
 
-    public static bool CanResolve(ClaimsPrincipal p) => p.HasClaim("permission", "attendance.correct") || p.HasClaim("permission", "users.manage");
+    public static bool CanResolve(ClaimsPrincipal p) =>
+        p.HasClaim("permission", "attendance.edit")
+        || p.HasClaim("permission", "supervisor.attendance.correct")
+        || p.HasClaim("permission", "users.manage");
 
     public async Task<(NotificationList List, long Total)> ListAsync(string filter, Guid userId, ClaimsPrincipal principal, PageRequest paging, bool paged, CancellationToken ct)
     {

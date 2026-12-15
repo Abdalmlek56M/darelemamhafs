@@ -13,6 +13,7 @@ type RequestType = 'absence' | 'cancellation' | 'correction'
 export default function TeacherRequests({ today }: Props) {
   const [type, setType] = useState<RequestType>('absence')
   const [slotId, setSlotId] = useState('')
+  const [date, setDate] = useState(() => today?.date ?? '')
   const [reason, setReason] = useState('')
   const [duration, setDuration] = useState('60')
   const [saving, setSaving] = useState(false)
@@ -47,11 +48,11 @@ export default function TeacherRequests({ today }: Props) {
         })
       } else {
         await teacherApi.createTeacherRequest({
-          type, scheduleSlotId: slotId, date: today?.date, reason: reason.trim(),
+          type, scheduleSlotId: slotId, date: date || today?.date, reason: reason.trim(),
         })
       }
       setReason('')
-      setNotice('تم إرسال الطلب إلى المشرفة.')
+      setNotice('تم إرسال الطلب إلى الإشراف بنجاح.')
       requestsPage.reload()
     } catch (err) {
       setError(err instanceof Error ? err.message : 'تعذر إرسال الطلب.')
@@ -93,6 +94,13 @@ export default function TeacherRequests({ today }: Props) {
           ))}
         </select>
         {choices.length === 0 && <p className="t-hint">لا توجد حلقات مناسبة اليوم لهذا النوع. التصحيح يحتاج حلقة مسجلة.</p>}
+
+        {type !== 'correction' && (
+          <>
+            <label className="t-label" htmlFor="request-date">تاريخ الحصة</label>
+            <input id="request-date" className="t-input" type="date" min={today?.date} value={date || today?.date || ''} onChange={(event) => setDate(event.target.value)} />
+          </>
+        )}
 
         {type === 'correction' && (
           <>
@@ -140,7 +148,7 @@ export default function TeacherRequests({ today }: Props) {
         label="طلب"
       />
 
-      <p className="t-footnote">الطلبات تراجعها المشرفة. التصحيح يحتاج موافقة قبل تطبيقه.</p>
+      <p className="t-footnote">الطلبات يراجعها الإشراف. التصحيح يحتاج موافقة قبل تطبيقه.</p>
     </div>
   )
 }

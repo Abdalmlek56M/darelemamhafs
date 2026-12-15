@@ -17,8 +17,9 @@ public static class AdjustEndpoint
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["payableDurationMinutes"] = ["المدة يجب أن تكون بين 1 و360 دقيقة."] });
         if (string.IsNullOrWhiteSpace(request.Note))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["note"] = ["اكتب سبب التعديل."] });
-        var hasFinance = TeachingPrincipal.Has(principal, "finance.read");
-        if (request.PayableAmount is not null && !hasFinance)
+        var hasFinanceRead = TeachingPrincipal.Has(principal, "finance.read");
+        var hasFinanceEdit = hasFinanceRead && TeachingPrincipal.Has(principal, "finance.edit");
+        if (request.PayableAmount is not null && !hasFinanceEdit)
             return Results.Json(new { message = "لا تملك صلاحية تعديل الأجر." }, statusCode: StatusCodes.Status403Forbidden);
 
         await using var connection = await dataSource.OpenConnectionAsync(ct);
@@ -33,9 +34,10 @@ public static class AdjustEndpoint
         Guid circleId;
         Guid teacherId;
         DateOnly sessionDate;
+        string attendanceStatus;
         await using (var current = new NpgsqlCommand("""
             SELECT hourly_rate_snapshot, duration_minutes, payable_amount, note, teacher_session_id,
-                   circle_id, teacher_id, session_date
+                   circle_id, teacher_id, session_date, status
             FROM teacher_attendance
             WHERE id=@id AND is_trashed=FALSE
             FOR UPDATE;
@@ -52,6 +54,13 @@ public static class AdjustEndpoint
             circleId = reader.GetGuid(5);
             teacherId = reader.GetGuid(6);
             sessionDate = reader.GetFieldValue<DateOnly>(7);
+            attendanceStatus = reader.GetString(8);
+        }
+
+        if (!string.Equals(attendanceStatus, "present", StringComparison.OrdinalIgnoreCase))
+        {
+            await transaction.RollbackAsync(ct);
+            return Results.Conflict(new { message = "لا يمكن تعديل مدة أو أجر حصة غير مسجّلة كحضور." });
         }
 
         if (await PayrollLock.CheckAsync(connection, transaction, sessionDate, ct) is { } locked)
@@ -119,7 +128,7 @@ public static class AdjustEndpoint
         {
             attendanceId = id,
             payableMinutes = request.PayableDurationMinutes,
-            payableAmount = hasFinance ? amount : (decimal?)null,
+            payableAmount = hasFinanceRead ? amount : (decimal?)null,
             payBasis = "manual",
             note
         });

@@ -28,18 +28,18 @@ export function surfaceFromPath(path: string): Surface | null {
 
 export const SURFACE_LABEL: Record<Surface, string> = {
   home: 'الصفحة الرئيسية', login: 'تسجيل الدخول', portal: 'بوابة الطالب وولي الأمر',
-  teacher: 'بوابة المعلمة', supervisor: 'بوابة المشرفة', admin: 'لوحة الإدارة',
+  teacher: 'بوابة المعلمين', supervisor: 'بوابة الإشراف', admin: 'لوحة الإدارة',
 }
-export const TIER_LABEL: Record<Tier, string> = { public: 'زائر', member: 'طالب / ولي أمر', teacher: 'معلمة', supervisor: 'مشرفة', admin: 'إدارة' }
+export const TIER_LABEL: Record<Tier, string> = { public: 'زائر', member: 'طالب / ولي أمر', teacher: 'معلم / معلمة', supervisor: 'مشرف / مشرفة', admin: 'إدارة' }
 
 const VISITOR = ['إيه برامج الدار وحلقاتها؟', 'إزاي أسجّل في الدار؟', 'إزاي أتواصل مع الإدارة؟', 'إيه مواعيد الحلقات؟'] as const
 const STAFF: Record<'teacher' | 'supervisor' | 'admin', readonly string[]> = {
   admin: ['مين غاب الشهر ده أكتر من مرة؟', 'مين عليه متأخرات رسوم؟', 'لخّصلي وضع الشهر الحالي', 'اكتبلي رسالة تذكير مهذبة لولي أمر'],
-  supervisor: ['مين غاب الشهر ده في نطاقي؟', 'مين عليه متأخرات عندي؟', 'اكتبلي رسالة متابعة لولي أمر غايبة', 'اشرحلي أتابع طلبات الغياب إزاي'],
-  teacher: ['اشرحلي أسجّل الحضور إزاي', 'اكتبلي رسالة تشجيع لولي أمر طالبة', 'إزاي أقدّم طلب غياب أو تصحيح؟', 'مين غاب من طالباتي الشهر ده؟'],
+  supervisor: ['مين غاب الشهر ده في نطاقي؟', 'مين عليه متأخرات عندي؟', 'اكتبلي رسالة متابعة لولي أمر غائب', 'اشرحلي أتابع طلبات الغياب إزاي'],
+  teacher: ['اشرحلي أسجّل الحضور إزاي', 'اكتبلي رسالة تشجيع لولي أمر طالب', 'إزاي أقدّم طلب غياب أو تصحيح؟', 'مين غاب من طلابي الشهر ده؟'],
 }
-const LOGIN = ['نسيت كلمة المرور، أعمل إيه؟', 'أدخل منين: طالب ولا معلمة ولا إدارة؟', 'مش عارف أدخل، أتواصل مع مين؟', 'إزاي أسجّل في الدار؟'] as const
-const MEMBER = ['إيه برامج الدار وحلقاتها؟', 'إيه مواعيد الحلقات؟', 'إزاي أتواصل مع الإدارة؟', 'إزاي أطلب إجازة لابنتي؟'] as const
+const LOGIN = ['نسيت كلمة المرور، أعمل إيه؟', 'أدخل منين: طالب ولا معلم ولا إدارة؟', 'مش عارف أدخل، أتواصل مع مين؟', 'إزاي أسجّل في الدار؟'] as const
+const MEMBER = ['إيه برامج الدار وحلقاتها؟', 'إيه مواعيد الحلقات؟', 'إزاي أتواصل مع الإدارة؟', 'إزاي أطلب إجازة للطالب؟'] as const
 
 /** Starter questions: what a person on this page, with this role, most likely wants to ask. */
 export function suggestionsFor(surface: Surface | null, tier: Tier | null): readonly string[] {

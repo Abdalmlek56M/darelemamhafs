@@ -20,7 +20,10 @@ public sealed class RoomHostAuthority(NpgsqlDataSource db)
     public async Task<HostRights> LoadAsync(ClaimsPrincipal principal, CancellationToken ct)
     {
         var teacherId = LiveKitRoomEndpoints.ReadCaller(principal).TeacherId;
-        if (!LiveKitRoomPolicy.IsSupervisor(principal)) return new HostRights(principal, teacherId, null);
+        if (principal.HasClaim("permission", "users.manage"))
+            return new HostRights(principal, teacherId, AccessScope.AllScope);
+        if (!LiveKitRoomPolicy.HasScopedHostPermission(principal))
+            return new HostRights(principal, teacherId, null);
         await using var connection = await db.OpenConnectionAsync(ct);
         return new HostRights(principal, teacherId, await ScopeLoader.LoadAsync(connection, principal, ct));
     }

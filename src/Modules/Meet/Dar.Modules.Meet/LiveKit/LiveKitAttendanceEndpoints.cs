@@ -29,6 +29,8 @@ public static class LiveKitAttendanceEndpoints
 
             var room = await repo.GetRoomByInviteCodeAsync(inviteCode, ct);
             if (room is null) return Results.NotFound(new { message = "الغرفة غير موجودة." });
+            if (!string.Equals(room.Status, "open", StringComparison.OrdinalIgnoreCase) && normalized != "leave")
+                return Results.Conflict(new { message = "انتهت الغرفة ولا يمكن تسجيل حضور إضافي." });
 
             var (userId, _) = LiveKitRoomEndpoints.ReadCaller(principal);
             var seconds = await participants.RecordAttendanceEventAsync(room.Id, userId, normalized, ct);

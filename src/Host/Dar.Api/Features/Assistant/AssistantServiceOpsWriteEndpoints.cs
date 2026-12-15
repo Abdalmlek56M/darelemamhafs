@@ -88,8 +88,8 @@ internal static class AssistantServiceOpsWriteEndpoints
             await using (var ups = new NpgsqlCommand("""
                 INSERT INTO teacher_attendance (id, schedule_slot_id, circle_id, teacher_id, session_date, scheduled_start, duration_minutes, status, hourly_rate_snapshot, payable_amount, note, marked_by)
                 VALUES (@id, @slot, @cid, @tid, @dt, @st, @dur, @status, @rate, @pay, @note, @by)
-                ON CONFLICT (schedule_slot_id, session_date)
-                DO UPDATE SET status = EXCLUDED.status, payable_amount = EXCLUDED.payable_amount, note = COALESCE(EXCLUDED.note, teacher_attendance.note), marked_by = EXCLUDED.marked_by, marked_at = now(), is_trashed = FALSE
+                ON CONFLICT (schedule_slot_id, session_date) WHERE is_trashed = FALSE
+                DO UPDATE SET status = EXCLUDED.status, payable_amount = EXCLUDED.payable_amount, note = COALESCE(EXCLUDED.note, teacher_attendance.note), marked_by = EXCLUDED.marked_by, marked_at = now()
                 RETURNING id
                 """, conn, tx))
             {
@@ -133,8 +133,8 @@ internal static class AssistantServiceOpsWriteEndpoints
         await using (var ups = new NpgsqlCommand("""
             INSERT INTO student_attendance (id, schedule_slot_id, enrollment_id, session_date, status, note, marked_by)
             VALUES (@id, @slot, @eid, @dt, @status, @note, @by)
-            ON CONFLICT (schedule_slot_id, session_date, enrollment_id)
-            DO UPDATE SET status = EXCLUDED.status, note = COALESCE(EXCLUDED.note, student_attendance.note), marked_by = EXCLUDED.marked_by, marked_at = now(), is_trashed = FALSE
+            ON CONFLICT (schedule_slot_id, session_date, enrollment_id) WHERE is_trashed = FALSE
+            DO UPDATE SET status = EXCLUDED.status, note = COALESCE(EXCLUDED.note, student_attendance.note), marked_by = EXCLUDED.marked_by, marked_at = now()
             RETURNING id
             """, conn, tx))
         {

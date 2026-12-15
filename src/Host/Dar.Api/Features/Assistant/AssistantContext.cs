@@ -27,7 +27,7 @@ public static class AssistantContext
             return await BuildMemberContextAsync(user, db, cairoToday, label, ct);
 
         object? absences = null, arrears = null, todaySchedule = null, pendingRequests = null;
-        if (user.HasClaim("permission", "attendance.access"))
+        if (user.HasClaim("permission", "attendance.read") || user.HasClaim("permission", "attendance.edit"))
         {
             var (rows, _) = await attendance.ListAsync(month, user, new PageRequest(1, 100), false, ct);
             absences = rows.Where(r => r.Status == "absent").GroupBy(r => r.StudentName)
@@ -46,10 +46,11 @@ public static class AssistantContext
             await using var conn = await db.OpenConnectionAsync(ct);
             var scope = await ScopeLoader.LoadAsync(conn, user, ct);
             var dow = (short)cairoToday.DayOfWeek;
-            var circleIds = scope.All ? null : scope.CircleIds.ToArray();
+            var allowAll = tier == "supervisor" && scope.All;
+            var circleIds = (tier == "supervisor" && !scope.All) ? scope.CircleIds.ToArray() : null;
             var teacherId = Guid.TryParse(user.FindFirstValue("teacher_id"), out var tid) ? tid : (Guid?)null;
 
-            if (scope.All || (circleIds is { Length: > 0 }) || teacherId.HasValue)
+            if (allowAll || (circleIds is { Length: > 0 }) || teacherId.HasValue)
             {
                 var sched = new List<object>();
                 await using (var cmd = new NpgsqlCommand("""
@@ -66,7 +67,7 @@ public static class AssistantContext
                     """, conn))
                 {
                     cmd.Parameters.Add("dow", NpgsqlDbType.Smallint).Value = dow;
-                    cmd.Parameters.Add("all", NpgsqlDbType.Boolean).Value = scope.All;
+                    cmd.Parameters.Add("all", NpgsqlDbType.Boolean).Value = allowAll;
                     cmd.Parameters.Add("cids", NpgsqlDbType.Array | NpgsqlDbType.Uuid).Value = (object?)circleIds ?? DBNull.Value;
                     cmd.Parameters.Add("tid", NpgsqlDbType.Uuid).Value = teacherId.HasValue ? teacherId.Value : DBNull.Value;
                     await using var r = await cmd.ExecuteReaderAsync(ct);

@@ -9,6 +9,7 @@ import { dateLabel, percent, statusLabel, statusTone, formatTime12 } from './sup
 import { money } from './teacherFormat'
 import { demoStudentDetail, demoStudents } from './supervisorDemo'
 import WhatsAppButton from './WhatsAppButton'
+import StudentHifzPanel from '../portal/StudentHifzPanel'
 
 type Props = { canNote: boolean; demo?: boolean; onOpenCircle?: (id: string) => void; canCommunicate?: boolean }
 
@@ -52,18 +53,18 @@ export default function SupervisorStudents({ canNote, demo = false, onOpenCircle
           value={search}
           onChange={(event) => setSearch(event.target.value)}
           placeholder="ابحث بالاسم أو الكود أو الهاتف"
-          aria-label="بحث الطالبات"
+          aria-label="بحث الطلاب"
         />
         <button className="t-text-button" type="submit">بحث</button>
       </form>
 
       {studentsPage.error && <div className="t-error-card"><p>{studentsPage.error}</p><button className="t-secondary" onClick={studentsPage.reload}>إعادة المحاولة</button></div>}
-      {studentsPage.loading && students.length === 0 && <div className="t-empty">جارٍ تحميل الطالبات…</div>}
-      {!studentsPage.loading && !studentsPage.error && students.length === 0 && <div className="t-empty">لا توجد طالبات في نطاقك.</div>}
+      {studentsPage.loading && students.length === 0 && <div className="t-empty">جارٍ تحميل الطلاب…</div>}
+      {!studentsPage.loading && !studentsPage.error && students.length === 0 && <div className="t-empty">لا يوجد طلاب في نطاقك.</div>}
 
       <div className="sup-table-wrap">
         <table className="sup-table">
-          <thead><tr><th>الطالبة</th><th>الكود</th><th>الحلقات</th><th>ولي الأمر</th><th>الهاتف</th><th>الاشتراك</th><th>الحالة</th></tr></thead>
+          <thead><tr><th>الطالب</th><th>الكود</th><th>الحلقات</th><th>ولي الأمر</th><th>الهاتف</th><th>الاشتراك</th><th>الحالة</th></tr></thead>
           <tbody>
             {students.map((student) => (
               <tr key={student.id} onClick={() => setSelected(student)} tabIndex={0} onKeyDown={(event) => event.key === 'Enter' && setSelected(student)}>
@@ -101,10 +102,10 @@ export default function SupervisorStudents({ canNote, demo = false, onOpenCircle
         total={studentsPage.meta.total}
         onPageChange={studentsPage.setPage}
         buttonClassName="t-secondary"
-        label="طالبة"
+        label="طالب"
       />
 
-      <p className="t-footnote">تظهر الطالبات داخل الحلقات المسندة إليك فقط.</p>
+      <p className="t-footnote">يظهر الطلاب داخل الحلقات المسندة إليك فقط.</p>
     </div>
   )
 }
@@ -152,7 +153,7 @@ function StudentDetail({ student, canNote, demo, onOpenCircle, canCommunicate, o
     <div className="t-page t-page-embedded">
       <header className="t-subheader">
         <button className="t-icon-button" aria-label="رجوع" onClick={onBack}><ArrowRight size={20} /></button>
-        <div><span className="t-eyebrow">ملف الطالبة</span><h1>{student.fullName}</h1></div>
+        <div><span className="t-eyebrow">ملف الطالب</span><h1>{student.fullName}</h1></div>
       </header>
 
       {loading && !detail && <div className="t-empty">جارٍ تحميل الملف…</div>}
@@ -187,10 +188,21 @@ function StudentDetail({ student, canNote, demo, onOpenCircle, canCommunicate, o
 
           <div className="t-section-title"><strong>الحضور</strong><span>من {dateLabel(detail.period.from)} إلى {dateLabel(detail.period.to)}</span></div>
           <div className="t-stat-grid t-stat-grid-four">
-            <div className="t-stat"><span>حاضرة</span><strong>{detail.attendance.present}</strong></div>
-            <div className="t-stat"><span>غائبة</span><strong>{detail.attendance.absent}</strong></div>
+            <div className="t-stat"><span>حاضر</span><strong>{detail.attendance.present}</strong></div>
+            <div className="t-stat"><span>غائب</span><strong>{detail.attendance.absent}</strong></div>
             <div className="t-stat"><span>بعذر</span><strong>{detail.attendance.excused}</strong></div>
             <div className="t-stat"><span>النسبة</span><strong>{percent(detail.attendance.rate)}</strong><small>{detail.attendance.marked} سجل</small></div>
+          </div>
+
+          <div className="t-supervisor-card">
+            <StudentHifzPanel
+              studentId={student.id}
+              studentName={student.fullName}
+              circleId={detail.student.circles[0]?.id ?? null}
+              canWrite={canNote}
+              canIssueCertificate={canNote}
+              demo={demo}
+            />
           </div>
 
           <div className="t-section-title"><strong>سجل الحضور</strong><span>{detail.history.length} سجل</span></div>
@@ -236,7 +248,7 @@ function StudentDetail({ student, canNote, demo, onOpenCircle, canCommunicate, o
           {canNote && !demo && (
             <form className="t-note-form" onSubmit={addNote}>
               <label className="t-label" htmlFor="student-note">إضافة ملاحظة</label>
-              <textarea id="student-note" className="t-textarea" rows={3} maxLength={4000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="ملاحظة متابعة للطالبة…" />
+              <textarea id="student-note" className="t-textarea" rows={3} maxLength={4000} value={note} onChange={(event) => setNote(event.target.value)} placeholder="ملاحظة متابعة للطالب…" />
               {noteError && <p className="t-error">{noteError}</p>}
               <button className="t-primary" type="submit" disabled={saving}><Plus size={16} /> {saving ? 'جارٍ الحفظ…' : 'حفظ الملاحظة'}</button>
             </form>

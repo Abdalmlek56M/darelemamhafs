@@ -25,14 +25,14 @@ public sealed class TeacherAttendanceMarkHandler(NpgsqlDataSource db, TeacherAtt
         var slot = await repository.LockSlotAsync(conn, tx, request.ScheduleSlotId, ct);
         if (slot is null) return Results.NotFound(new ApiMessage("موعد الحلقة غير موجود أو متوقف."));
         if ((short)request.SessionDate.DayOfWeek != slot.DayOfWeek) return Problem("attendance", "تاريخ الحصة لا يطابق يوم الموعد الأسبوعي المحدد.");
-        if (request.SessionDate > DateOnly.FromDateTime(DateTime.Today)) return Problem("attendance", "لا يمكن تسجيل حضور المعلمة بتاريخ مستقبلي.");
+        if (request.SessionDate > CairoTime.Today()) return Problem("attendance", "لا يمكن تسجيل حضور المعلم/المعلمة بتاريخ مستقبلي.");
         if (await PayrollLocks.IsLockedAsync(conn, tx, request.SessionDate, ct))
             return Results.Conflict(new ApiMessage("مسير رواتب هذا الشهر مقفل. افتح المسير من شاشة المواعيد قبل تسجيل أو تعديل الحضور."));
 
         var teacherId = request.TeacherId ?? slot.AssignedTeacherId;
-        if (teacherId is not { } chosen) return Results.Conflict(new ApiMessage("لا توجد معلمة مسندة للحلقة؛ اختر معلمة لهذه الحصة أولًا."));
+        if (teacherId is not { } chosen) return Results.Conflict(new ApiMessage("لا يوجد معلم/معلمة مسندة للحلقة؛ اختر معلمًا أو معلمة لهذه الحصة أولًا."));
         if (await repository.FindActiveTeacherAsync(conn, tx, chosen, ct) is not { } teacher)
-            return Results.Conflict(new ApiMessage("المعلمة المختارة غير نشطة أو غير موجودة."));
+            return Results.Conflict(new ApiMessage("المعلم/المعلمة المختارة غير نشطة أو غير موجودة."));
 
         var isSubstitute = slot.AssignedTeacherId is { } assigned && chosen != assigned;
         var existing = await repository.LockExistingAsync(conn, tx, request.ScheduleSlotId, request.SessionDate, ct);

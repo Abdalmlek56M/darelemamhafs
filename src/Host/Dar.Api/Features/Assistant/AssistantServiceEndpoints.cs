@@ -41,7 +41,7 @@ public static class AssistantServiceEndpoints
             SELECT c.id, c.name, t.full_name, c.is_active
             FROM circles c
             LEFT JOIN teachers t ON t.id = c.teacher_id
-            WHERE (@s IS NULL OR c.name ILIKE '%' || @s || '%' ESCAPE '\')
+            WHERE c.is_trashed = FALSE AND (@s IS NULL OR c.name ILIKE '%' || @s || '%' ESCAPE '\')
             ORDER BY c.is_active DESC, c.name
             LIMIT 100
             """, conn);
@@ -63,7 +63,7 @@ public static class AssistantServiceEndpoints
             SELECT s.id, s.full_name, ce.status
             FROM circle_enrollments ce
             JOIN students s ON s.id = ce.student_id
-            WHERE ce.circle_id = @cid AND ce.status = 'active'
+            WHERE ce.circle_id = @cid AND ce.status = 'active' AND ce.is_trashed = FALSE AND s.is_trashed = FALSE
             ORDER BY s.full_name
             LIMIT 200
             """, conn);
@@ -86,7 +86,7 @@ public static class AssistantServiceEndpoints
         await using var cmd = new NpgsqlCommand("""
             SELECT id, full_name, phone, guardian_name, guardian_phone, student_code
             FROM students
-            WHERE status <> 'archived'
+            WHERE is_trashed = FALSE AND status <> 'archived'
               AND (@s IS NULL
                    OR full_name ILIKE '%' || @s || '%' ESCAPE '\'
                    OR student_code ILIKE '%' || @s || '%' ESCAPE '\'
@@ -181,12 +181,12 @@ public static class AssistantServiceEndpoints
         await using var cmd = new NpgsqlCommand("""
             SELECT t.id, t.full_name, t.phone, c.id, c.name, s.day_of_week, to_char(s.starts_at, 'HH24:MI')
             FROM circle_schedule_slots s
-            JOIN circles c ON c.id = s.circle_id AND c.is_active = TRUE
-            JOIN teachers t ON t.id = c.teacher_id AND t.status = 'active'
-            WHERE s.is_active = TRUE AND s.day_of_week = @dow
+            JOIN circles c ON c.id = s.circle_id AND c.is_active = TRUE AND c.is_trashed = FALSE
+            JOIN teachers t ON t.id = c.teacher_id AND t.status = 'active' AND t.is_trashed = FALSE
+            WHERE s.is_active = TRUE AND s.is_trashed = FALSE AND s.day_of_week = @dow
               AND NOT EXISTS (
                 SELECT 1 FROM teacher_attendance ta
-                WHERE ta.schedule_slot_id = s.id AND ta.session_date = @dt
+                WHERE ta.schedule_slot_id = s.id AND ta.session_date = @dt AND ta.is_trashed = FALSE
               )
             ORDER BY s.starts_at, t.full_name
             LIMIT 100

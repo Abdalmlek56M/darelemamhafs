@@ -51,11 +51,11 @@ type Props = {
 
 const sectionTitles: Record<Section, string> = {
   overview: 'نظرة عامة',
-  students: 'الطالبات',
+  students: 'الطلاب والطالبات',
   circles: 'الحلقات',
-  teachers: 'المعلمات',
-  notes: 'ملاحظات المعلمات',
-  requests: 'طلبات المعلمات',
+  teachers: 'المعلمون والمعلمات',
+  notes: 'ملاحظات المعلمين',
+  requests: 'طلبات المعلمين',
   attendance: 'الحضور',
   absences: 'الغياب',
   unpaid: 'المتأخرات',
@@ -93,18 +93,18 @@ export default function SupervisorWorkspace(props: Props) {
 
   const navItems = useMemo(() => [
     { id: 'overview' as Section, label: 'نظرة عامة', icon: LayoutDashboard, show: true },
-    { id: 'students' as Section, label: 'الطالبات', icon: Users, show: canStudents },
+    { id: 'students' as Section, label: 'الطلاب والطالبات', icon: Users, show: canStudents },
     { id: 'circles' as Section, label: 'الحلقات', icon: BookOpen, show: canCircles },
-    { id: 'teachers' as Section, label: 'المعلمات', icon: GraduationCap, show: canTeachers },
-    { id: 'notes' as Section, label: 'ملاحظات المعلمات', icon: MessageSquareText, show: canTeachers },
-    { id: 'requests' as Section, label: 'طلبات المعلمات', icon: ClipboardCheck, show: canRequests },
+    { id: 'teachers' as Section, label: 'المعلمون والمعلمات', icon: GraduationCap, show: canTeachers },
+    { id: 'notes' as Section, label: 'ملاحظات المعلمين', icon: MessageSquareText, show: canTeachers },
+    { id: 'requests' as Section, label: 'طلبات المعلمين', icon: ClipboardCheck, show: canRequests },
     { id: 'attendance' as Section, label: 'الحضور', icon: CalendarDays, show: canAbsences },
     { id: 'absences' as Section, label: 'الغياب', icon: AlertTriangle, show: canAbsences },
     { id: 'unpaid' as Section, label: 'المتأخرات', icon: Wallet, show: canUnpaid },
   ].filter((item) => item.show), [canStudents, canCircles, canTeachers, canRequests, canAbsences, canUnpaid])
 
-  // Short names for the bar: the long ones ("طلبات المعلمات") stay in the side menu and page titles.
-  const mobileItems = navItems.map((item) => ({ ...item, label: item.id === 'overview' ? 'الرئيسية' : item.id === 'requests' ? 'الطلبات' : item.label }))
+  // Short names for the bar: the long ones stay in the side menu and page titles.
+  const mobileItems = navItems.map((item) => ({ ...item, label: item.id === 'overview' ? 'الرئيسية' : item.id === 'requests' ? 'الطلبات' : item.id === 'students' ? 'الطلاب' : item.id === 'teachers' ? 'المعلمون' : item.label }))
 
   const go = (next: Section) => {
     setSection(next)
@@ -141,7 +141,7 @@ export default function SupervisorWorkspace(props: Props) {
 
   const renderSection = () => {
     if (section === 'overview') {
-      return <SupervisorOverview demo={demo} canStudents={canStudents} canCircles={canCircles} canTeachers={canTeachers} canAbsences={canAbsences} canUnpaid={canUnpaid} canRequests={canRequests} canFinance={canFinance} canCorrect={canCorrect} onNavigate={go} onDemo={demoAvailable ? toggleDemo : undefined} />
+      return <SupervisorOverview demo={demo} canLive={canLive} canStudents={canStudents} canCircles={canCircles} canTeachers={canTeachers} canAbsences={canAbsences} canUnpaid={canUnpaid} canRequests={canRequests} canFinance={canFinance} canCorrect={canCorrect} onNavigate={go} onDemo={demoAvailable ? toggleDemo : undefined} />
     }
     if (section === 'students') return <SupervisorStudents demo={demo} canNote={canStudentsNotes} onOpenCircle={openCircle} canCommunicate={canCommunicate} />
     if (section === 'circles') return <SupervisorCircles demo={demo} onOpenTeacher={openTeacher} focusId={focus?.section === 'circles' ? focus.id : undefined} onFocusConsumed={() => setFocus(null)} canAddStudents={canAddStudents} />

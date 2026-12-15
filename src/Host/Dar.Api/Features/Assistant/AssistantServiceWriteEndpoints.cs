@@ -150,13 +150,16 @@ public static class AssistantServiceWriteEndpoints
 
         if (chargeId is null)
         {
-            await using var enrollCmd = new NpgsqlCommand("SELECT id, agreed_monthly_fee FROM circle_enrollments WHERE student_id=@sid AND status='active' ORDER BY created_at DESC LIMIT 1", conn, tx);
+            await using var enrollCmd = new NpgsqlCommand("SELECT id, agreed_monthly_fee FROM circle_enrollments WHERE student_id=@sid AND status='active' AND is_trashed=FALSE ORDER BY created_at DESC LIMIT 1 FOR UPDATE", conn, tx);
             enrollCmd.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
             await using var er = await enrollCmd.ExecuteReaderAsync(ct);
             if (!await er.ReadAsync(ct)) return Results.NotFound(new { message = "no active enrollment for student" });
             var enrollId = er.GetGuid(0);
             var due = er.GetDecimal(1);
             await er.CloseAsync();
+
+            if (due > 0m && amount > due)
+                return Results.Conflict(new { message = $"المبلغ ({amount} ج) يتجاوز الاشتراك الشهري المتفق عليه ({due} ج)." });
 
             var newCharge = Guid.NewGuid();
             amountDue = due > 0 ? due : amount;

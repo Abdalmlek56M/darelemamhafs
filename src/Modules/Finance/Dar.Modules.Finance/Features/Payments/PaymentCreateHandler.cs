@@ -25,7 +25,7 @@ public sealed class PaymentCreateHandler(NpgsqlDataSource db, ChargeBalanceRepos
             return FinanceReplies.Problem("amount", InvalidAmount);
 
         await using var connection = await db.OpenConnectionAsync(ct);
-        if (key is not null && await repository.FindByKeyAsync(connection, key, ct) is { } replay) return Replay(replay, principal);
+        if (key is not null && await repository.FindByKeyAsync(connection, key, ct) is { } replay) return ReplayOrConflict(replay, request.MonthlyChargeId, principal);
 
         await using var transaction = await connection.BeginTransactionAsync(ct);
         try
@@ -33,7 +33,7 @@ public sealed class PaymentCreateHandler(NpgsqlDataSource db, ChargeBalanceRepos
             if (await balances.LockDueAsync(connection, transaction, request.MonthlyChargeId, ct) is not { } due)
                 return FinanceReplies.NotFound("الاستحقاق غير موجود.");
             // The first request may have committed while this one waited for the lock: answer it again, record nothing.
-            if (key is not null && await repository.FindByKeyAsync(connection, key, ct) is { } committed) return Replay(committed, principal);
+            if (key is not null && await repository.FindByKeyAsync(connection, key, ct) is { } committed) return ReplayOrConflict(committed, request.MonthlyChargeId, principal);
             var paid = await balances.SumPaidAsync(connection, transaction, request.MonthlyChargeId, ct);
             if (Money.ExceedsOutstanding(amount, due, paid))
                 return FinanceReplies.Conflict(FinanceAccess.CanRead(principal)
@@ -56,11 +56,14 @@ public sealed class PaymentCreateHandler(NpgsqlDataSource db, ChargeBalanceRepos
             await transaction.RollbackAsync(ct);
             var existing = await repository.FindByKeyAsync(connection, key, ct);
             if (existing is null) throw;
-            return Replay(existing, principal);
+            return ReplayOrConflict(existing, request.MonthlyChargeId, principal);
         }
     }
 
-    private static IResult Replay(CreatedPayment payment, ClaimsPrincipal principal) => Results.Ok(new ReplayedPayment(
-        payment.Id, payment.MonthlyChargeId, FinanceAccess.CanRead(principal) ? payment.Amount : null, payment.PaidAt,
-        payment.Method, payment.Reference, payment.Note));
+    private static IResult ReplayOrConflict(CreatedPayment payment, Guid requestedChargeId, ClaimsPrincipal principal) =>
+        payment.MonthlyChargeId != requestedChargeId
+            ? FinanceReplies.Conflict("مفتاح عدم التكرار مستخدم مسبقًا لاستحقاق آخر.")
+            : Results.Ok(new ReplayedPayment(
+                payment.Id, payment.MonthlyChargeId, FinanceAccess.CanRead(principal) ? payment.Amount : null, payment.PaidAt,
+                payment.Method, payment.Reference, payment.Note));
 }

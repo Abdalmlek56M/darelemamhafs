@@ -1,4 +1,5 @@
 using Dar.Common.Domain;
+using Dar.Common.Payroll;
 using Dar.Modules.Attendance.Contracts;
 using Npgsql;
 
@@ -27,6 +28,7 @@ public sealed class PayrollLockRepository(NpgsqlDataSource dataSource)
 
     public async Task LockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, DateOnly month, Guid? actor, string note, CancellationToken ct)
     {
+        await PayrollLocks.AcquireMonthLockAsync(connection, transaction, month, ct);
         await using var command = new NpgsqlCommand("""
             INSERT INTO payroll_locks(billing_month,is_locked,locked_by,locked_at,note,unlocked_by,unlocked_at,unlock_note)
             VALUES(@month,TRUE,@actor,now(),@note,NULL,NULL,NULL)
@@ -41,6 +43,7 @@ public sealed class PayrollLockRepository(NpgsqlDataSource dataSource)
     /// <summary>False when the month has no lock row (nothing to open).</summary>
     public async Task<bool> UnlockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, DateOnly month, Guid? actor, string note, CancellationToken ct)
     {
+        await PayrollLocks.AcquireMonthLockAsync(connection, transaction, month, ct);
         await using var command = new NpgsqlCommand("""
             UPDATE payroll_locks SET is_locked=FALSE,unlocked_by=@actor,unlocked_at=now(),unlock_note=@note
             WHERE billing_month=@month;

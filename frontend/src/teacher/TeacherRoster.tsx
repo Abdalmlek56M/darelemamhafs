@@ -16,7 +16,7 @@ type Props = {
   error: string | null
   canEarnings: boolean
   onBack: () => void
-  onSubmit: (marks: { enrollmentId: string; status: Status }[]) => Promise<{ present: number; excused: number; absent: number; total: number; queued?: boolean }>
+  onSubmit: (marks: { enrollmentId: string; status: Status; note?: string }[]) => Promise<{ present: number; excused: number; absent: number; total: number; queued?: boolean }>
   onDone: () => void
 }
 
@@ -36,6 +36,7 @@ function ineligibilityReasonLabel(student: RosterStudent): string {
 
 export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loading, busy, error, canEarnings, onBack, onSubmit, onDone }: Props) {
   const [marks, setMarks] = useState<Record<string, Status>>({})
+  const [notes, setNotes] = useState<Record<string, string>>({})
   const [query, setQuery] = useState('')
   const [success, setSuccess] = useState<{ present: number; excused: number; absent: number; total: number; queued?: boolean } | null>(null)
   const [suggestions, setSuggestions] = useState<Map<string, { attendedMinutes: number; suggestedStatus: 'present' | 'absent' }>>(new Map())
@@ -62,10 +63,15 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
   useEffect(() => {
     if (!roster) return
     const next: Record<string, Status> = {}
+    const nextNotes: Record<string, string> = {}
     for (const student of roster.students) {
-      if (student.eligibleForDate) next[student.enrollmentId] = student.status ?? 'present'
+      if (student.eligibleForDate) {
+        next[student.enrollmentId] = student.status ?? 'present'
+        if (student.note) nextNotes[student.enrollmentId] = student.note
+      }
     }
     setMarks(next)
+    setNotes(nextNotes)
   }, [roster])
 
   const filtered = useMemo(() => {
@@ -113,7 +119,14 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
 
   const submit = async () => {
     try {
-      const payload = eligibleStudents.map((student) => ({ enrollmentId: student.enrollmentId, status: marks[student.enrollmentId] ?? 'present' as Status }))
+      const payload = eligibleStudents.map((student) => {
+        const trimmed = (notes[student.enrollmentId] ?? '').trim()
+        return {
+          enrollmentId: student.enrollmentId,
+          status: marks[student.enrollmentId] ?? 'present' as Status,
+          ...(trimmed ? { note: trimmed } : {}),
+        }
+      })
       const result = await onSubmit(payload)
       setSuccess(result)
     } catch { /* the parent shows the error */ }
@@ -123,14 +136,14 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
   const payable = endResult?.payableDurationMinutes ?? slot?.payableDurationMinutes ?? 0
   const amount = endResult?.payableAmount ?? (payable * hourlyRate / 60)
 
-  if (loading && !roster) return <div className="t-empty">جارٍ تحميل الطالبات…</div>
-  if (!roster) return <div className="t-error-card"><p>{error ?? 'تعذر تحميل قائمة الطالبات.'}</p><button className="t-secondary" onClick={onBack}>رجوع</button></div>
+  if (loading && !roster) return <div className="t-empty">جارٍ تحميل قائمة الطلاب…</div>
+  if (!roster) return <div className="t-error-card"><p>{error ?? 'تعذر تحميل قائمة الطلاب.'}</p><button className="t-secondary" onClick={onBack}>رجوع</button></div>
 
   return (
     <div className="t-page">
       <header className="t-subheader">
         <button className="t-icon-button" aria-label="رجوع" onClick={onBack}><ArrowRight size={20} /></button>
-        <div><span className="t-eyebrow">{slot?.circleName ?? 'الحلقة'}</span><h1>حضور الطالبات</h1></div>
+        <div><span className="t-eyebrow">{slot?.circleName ?? 'الحلقة'}</span><h1>حضور الطلاب</h1></div>
       </header>
 
       <div className="t-summary-row">
@@ -142,7 +155,7 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
 
       <div className="t-search">
         <Search size={17} />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحثي باسم الطالبة أو الكود" />
+        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث باسم الطالب أو الكود" />
       </div>
       <div className="t-bulk">
         <button onClick={() => setAll('present')} disabled={counts.total === 0}>الكل حاضر</button>
@@ -172,13 +185,22 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
                   </button>
                 ))}
               </div>
+              <input
+                className="t-input t-student-note-input"
+                type="text"
+                maxLength={240}
+                value={notes[student.enrollmentId] ?? ''}
+                onChange={(event) => setNotes((cur) => ({ ...cur, [student.enrollmentId]: event.target.value }))}
+                placeholder="ملاحظة الحفظ أو التلاوة (اختياري)…"
+                aria-label={`ملاحظة ${student.studentName}`}
+              />
             </div>
           )
         })}
       </div>
 
       {ineligibleFiltered.length > 0 && (
-        <section className="t-roster t-roster-ineligible" aria-label="طالبات خارج نطاق التسجيل">
+        <section className="t-roster t-roster-ineligible" aria-label="طلاب خارج نطاق التسجيل">
           <div className="t-section-label">خارج نطاق التسجيل ({ineligibleFiltered.length})</div>
           {ineligibleFiltered.map((student) => (
             <div className="t-student t-student-disabled" aria-disabled="true" key={student.enrollmentId}>

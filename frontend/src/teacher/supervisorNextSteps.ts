@@ -21,16 +21,16 @@ export type NextStepInput = {
 export function supervisorNextSteps(input: NextStepInput): NextStep[] {
   const steps: NextStep[] = []
   if (input.canAbsences && input.missingTeachers > 0) {
-    steps.push({ id: 'teachers-missing', section: 'absences', tone: 'bad', text: input.missingTeachers === 1 ? 'معلمة لم تسجل حضورها وحلقتها بدأت' : `${input.missingTeachers} معلمات لم يسجلن حضورهن وحلقاتهن بدأت`, action: 'تواصلي معهن' })
+    steps.push({ id: 'teachers-missing', section: 'absences', tone: 'bad', text: input.missingTeachers === 1 ? 'معلم/معلمة لم يُسجّل الحضور بعد بدء الحلقة' : `${input.missingTeachers} من المعلمين لم يُسجّلوا الحضور بعد بدء الحلقات`, action: 'متابعة المعلمين' })
   }
   if (input.canRequests && input.pendingRequests > 0) {
-    steps.push({ id: 'requests', section: 'requests', tone: 'warn', text: input.pendingRequests === 1 ? 'طلب واحد من معلمة ينتظر قرارك' : `${input.pendingRequests} طلبات من المعلمات تنتظر قرارك`, action: 'راجعي الطلبات' })
+    steps.push({ id: 'requests', section: 'requests', tone: 'warn', text: input.pendingRequests === 1 ? 'طلب واحد ينتظر قرارك' : `${input.pendingRequests} طلبات تنتظر قرارك`, action: 'مراجعة الطلبات' })
   }
   if (input.canAbsences && input.absentStudents > 0) {
-    steps.push({ id: 'students-absent', section: 'absences', tone: 'warn', text: input.absentStudents === 1 ? 'طالبة غائبة اليوم' : `${input.absentStudents} طالبات غائبات اليوم`, action: 'افتحي الغياب' })
+    steps.push({ id: 'students-absent', section: 'absences', tone: 'warn', text: input.absentStudents === 1 ? 'طالب غائب اليوم' : `${input.absentStudents} طلاب غائبين اليوم`, action: 'فتح الغياب' })
   }
   if (input.canUnpaid && input.unpaid > 0) {
-    steps.push({ id: 'unpaid', section: 'unpaid', tone: 'warn', text: `${input.unpaid} اشتراك مفتوح`, action: 'افتحي المتأخرات' })
+    steps.push({ id: 'unpaid', section: 'unpaid', tone: 'warn', text: `${input.unpaid} اشتراك مفتوح`, action: 'فتح المتأخرات' })
   }
   return steps
 }

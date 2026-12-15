@@ -95,7 +95,7 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
         </div>
       )}
 
-      {canEarnings && <p className="t-hint">إذا تجاوزتِ المدة الأساسية يُحتسب الأجر على المدة الأساسية، والزيادة تُسجل للمراجعة. إذا انتهيتِ مبكرًا يُحتسب الوقت الفعلي.</p>}
+      {canEarnings && <p className="t-hint">إذا تجاوزت المدة الأساسية يُحتسب الأجر على المدة الأساسية، والزيادة تُسجل للمراجعة. وإذا انتهت الحصة مبكرًا يُحتسب الوقت الفعلي.</p>}
 
       {slot && (
         <button type="button" className="t-secondary" onClick={() => void openCircleMeeting()}>
@@ -103,7 +103,7 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
         </button>
       )}
       {roomError && <p className="t-error">{roomError}</p>}
-      {roomLink && <a className="t-text-button" href={roomLink} target="_blank" rel="noopener noreferrer">المتصفح منع فتح النافذة. اضغطي هنا لدخول الغرفة</a>}
+      {roomLink && <a className="t-text-button" href={roomLink} target="_blank" rel="noopener noreferrer">المتصفح منع فتح النافذة. اضغط هنا لدخول الغرفة</a>}
 
       <button className="t-primary t-danger" onClick={() => setFinishOpen(true)} disabled={busy}>
         <Square size={17} /> إنهاء الحلقة
@@ -111,7 +111,7 @@ export default function TeacherLive({ slot, sessionId, hourlyRate, scheduledMinu
       {error && <p className="t-error">{error}</p>}
 
       {finishOpen && (
-        <Modal title="إنهاء الحلقة" subtitle="راجعي الوقت وأضيفي ملاحظة قبل فتح قائمة الطالبات." close={() => !busy && setFinishOpen(false)}>
+        <Modal title="إنهاء الحلقة" subtitle="راجع الوقت وأضف ملاحظة قبل فتح قائمة الطلاب." close={() => !busy && setFinishOpen(false)}>
           <div className="t-sheet-body">
             <div className="t-mini-grid">
               <div><span>الفعلية</span><strong>{actual} د</strong></div>

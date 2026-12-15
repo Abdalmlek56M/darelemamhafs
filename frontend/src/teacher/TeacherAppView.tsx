@@ -131,9 +131,8 @@ export default function TeacherAppView(props: TeacherAppState) {
         </div>
       )}
       <main className="teacher-main">
-        <LazyBoundary key={page} label="جارٍ تحميل الصفحة…" page={PAGE_TITLES[page] || 'بوابة المعلمة'} onHome={() => setPage('home')}>
+        <LazyBoundary key={page} label="جارٍ تحميل الصفحة…" page={PAGE_TITLES[page] || 'بوابة المعلمين'} onHome={() => setPage('home')}>
         {ZZErrorBomb && <ZZErrorBomb scope="page" />}
-        {page === 'home' && canTeacher && <LiveRoomsPanel />}
         {page === 'home' && canTeacher && (
           <TeacherHome
             today={today}

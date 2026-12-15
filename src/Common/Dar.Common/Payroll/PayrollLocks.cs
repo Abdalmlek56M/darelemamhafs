@@ -14,9 +14,23 @@ public static class PayrollLocks
         WHERE billing_month=date_trunc('month',@date::date)::date;
         """;
 
+    private const string LockSql = """
+        SELECT pg_advisory_xact_lock(hashtext('payroll_lock:' || to_char(date_trunc('month', @date::date), 'YYYY-MM')));
+        """;
+
+    /// <summary>Serializes a month's payroll lock check/change inside an active transaction to eliminate TOCTOU races.</summary>
+    public static async Task AcquireMonthLockAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, DateOnly date, CancellationToken ct)
+    {
+        await using var lockCmd = new NpgsqlCommand(LockSql, connection, transaction);
+        lockCmd.Parameters.AddWithValue("date", date);
+        await lockCmd.ExecuteNonQueryAsync(ct);
+    }
+
     /// <summary>Checks on the caller's connection, inside its transaction when one is given, so the check and the write it guards run on one connection.</summary>
     public static async Task<bool> IsLockedAsync(NpgsqlConnection connection, NpgsqlTransaction? transaction, DateOnly date, CancellationToken ct)
     {
+        if (transaction is not null)
+            await AcquireMonthLockAsync(connection, transaction, date, ct);
         await using var command = new NpgsqlCommand(Sql, connection, transaction);
         command.Parameters.AddWithValue("date", date);
         return await command.ExecuteScalarAsync(ct) is true;

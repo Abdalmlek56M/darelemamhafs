@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using Npgsql;
+using Dar.Common.Domain;
 using Dar.Common.Pagination;
 
 namespace Dar.Modules.Teaching.Features.Supervisor;
@@ -21,7 +22,7 @@ public static class TeachersEndpoint
         var today = CairoTime.Today();
         var monthStart = new DateOnly(today.Year, today.Month, 1);
         var term = (search ?? string.Empty).Trim();
-        var like = $"%{term}%";
+        var like = $"%{term.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_")}%";
         var paging = new PageRequest(page, pageSize);
         var paged = page is not null || pageSize is not null;
         var take = paged ? paging.PageSize : 300;
@@ -30,31 +31,36 @@ public static class TeachersEndpoint
             SELECT t.id, t.full_name, t.phone, t.status,
                    CASE WHEN @finance THEN t.hourly_rate ELSE NULL END,
                    (SELECT COUNT(*) FROM circles c
-                     WHERE c.teacher_id = t.id AND c.is_trashed = FALSE) AS circle_count,
+                     WHERE c.teacher_id = t.id AND c.is_trashed = FALSE
+                       AND (@all OR c.id = ANY(@circles))) AS circle_count,
                    (SELECT COUNT(DISTINCT ce.student_id)
                       FROM circle_enrollments ce
                       JOIN circles c ON c.id = ce.circle_id
                      WHERE c.teacher_id = t.id AND c.is_trashed = FALSE
+                       AND (@all OR c.id = ANY(@circles))
                        AND ce.is_trashed = FALSE AND ce.status = 'active') AS student_count,
                    (SELECT COUNT(*) FROM teacher_attendance ta
                      WHERE ta.teacher_id = t.id AND ta.is_trashed = FALSE
+                       AND (@all OR ta.circle_id = ANY(@circles))
                        AND ta.session_date BETWEEN @from AND @to
                        AND ta.status = 'present') AS present_count,
                    (SELECT COUNT(*) FROM teacher_attendance ta
                      WHERE ta.teacher_id = t.id AND ta.is_trashed = FALSE
+                       AND (@all OR ta.circle_id = ANY(@circles))
                        AND ta.session_date BETWEEN @from AND @to
                        AND ta.status IN ('absent', 'cancelled')) AS missed_count,
                    COUNT(*) OVER() AS total
             FROM teachers t
             WHERE t.is_trashed = FALSE
               AND (@all OR t.id = ANY(@teachers))
-              AND (@search = '' OR t.full_name ILIKE @like OR COALESCE(t.phone, '') ILIKE @like)
+              AND (@search = '' OR t.full_name ILIKE @like ESCAPE '\' OR COALESCE(t.phone, '') ILIKE @like ESCAPE '\')
             ORDER BY t.full_name, t.id
             LIMIT @take OFFSET @skip;
             """, connection);
         command.Parameters.AddWithValue("finance", canFinance);
         command.Parameters.AddWithValue("all", scope.All);
         command.Parameters.AddWithValue("teachers", scope.TeacherIds);
+        command.Parameters.AddWithValue("circles", scope.CircleIds);
         command.Parameters.AddWithValue("search", term);
         command.Parameters.AddWithValue("like", like);
         command.Parameters.AddWithValue("from", monthStart);

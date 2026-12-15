@@ -44,11 +44,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: "10.0.x"
-      - name: Restore new solution
+      - name: Restore solution
         run: dotnet restore Dar.slnx
-      - name: Build legacy API
-        run: dotnet build backend/DarEltahfeez.Api/DarEltahfeez.Api.csproj --nologo
-      - name: Build new solution
+      - name: Build solution
         run: dotnet build Dar.slnx --no-restore --nologo
       - name: Apply migrations to the CI PostgreSQL service
         env:

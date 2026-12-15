@@ -79,7 +79,7 @@ public static class StudentReadEndpoints
         var charges = financeVisible ? await history.ChargesAsync(id, scope, ct) : [];
         var (notes, notesTotal) = await history.NotesAsync(id, paging, paged, ct);
         var (attendance, attendanceTotal) = attendanceVisible
-            ? await history.AttendanceAsync(id, paging, paged, ct)
+            ? await history.AttendanceAsync(id, scope, paging, paged, ct)
             : ([], 0L);
         PaginationHeaderWriter.Write(http.Response, attendanceTotal, paging, attendance.Count, paged);
         return Results.Ok(new StudentHistory(

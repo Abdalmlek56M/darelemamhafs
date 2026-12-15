@@ -99,12 +99,13 @@ public static class AssistantEndpoints
         if (tier == "public" && !VisitorAsks.Allow(Visitor(http), DateTimeOffset.UtcNow)) return DailyLimit();
         var surface = Surfaces.Contains(request.Surface) ? request.Surface : null;
 
+        var userId = tier == "public" ? "" : http.User.FindFirst(global::System.Security.Claims.ClaimTypes.NameIdentifier)?.Value ?? "";
         var name = http.User.FindFirst("display_name")?.Value ?? http.User.Identity?.Name ?? "";
         var history = (request.History ?? []).TakeLast(6).Select(t => new { from = t.From == "assistant" ? "assistant" : "user", text = (t.Text ?? "")[..Math.Min((t.Text ?? "").Length, 1500)] });
         // Signed with the rest of the body: only "admin" lets the assistant read school-wide data with its service account,
         // and a visitor never carries a name or any school data.
         object? context = tier == "public" ? null : await AssistantContext.BuildAsync(http.User, tier, db, attendance, collections, ct);
-        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name = tier == "public" ? "" : name, tier }, surface, question, starter, attachments, history, context });
+        var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { id = userId, name = tier == "public" ? "" : name, tier }, surface, question, starter, attachments, history, context });
 
         return await ForwardAsync(root, secret, "/embed/ask", body, TimeSpan.FromSeconds(90), clients, ct);
     }

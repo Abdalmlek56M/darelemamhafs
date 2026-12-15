@@ -76,8 +76,8 @@ public static class SystemRoles
     public static readonly SystemRoleDefinition[] All =
     [
         new(Admin, "مدير الدار", "صلاحيات كاملة لإدارة الدار والحسابات والمالية والإعدادات.", AdminPermissions),
-        new(Supervisor, "مشرفة", "متابعة الحلقات والغياب والمتأخرات والمعلمات وطلبات الحضور ضمن نطاقها.", SupervisorPermissions),
-        new(Teacher, "معلمة", "إدارة حلقاتها وتسجيل حضور طالباتها ومتابعة مستحقاتها وتقديم الطلبات.", TeacherPermissions),
+        new(Supervisor, "مشرف / مشرفة", "متابعة الحلقات والغياب والمتأخرات والمعلمين وطلبات الحضور ضمن نطاق الإشراف.", SupervisorPermissions),
+        new(Teacher, "معلم / معلمة", "إدارة الحلقات وتسجيل حضور الطلاب ومتابعة المستحقات وتقديم الطلبات.", TeacherPermissions),
         new(Student, "طالب / طالبة", "الدخول إلى بوابة الطالب لمتابعة الحلقات والمواعيد والحضور والاشتراكات.", StudentPermissions),
         new(Guardian, "ولي أمر", "الدخول إلى بوابة ولي الأمر لمتابعة الأبناء المربوطين من الإدارة فقط.", GuardianPermissions)
     ];

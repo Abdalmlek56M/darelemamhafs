@@ -72,7 +72,17 @@ public static class LiveKitRoomEndpoints
                 request.WaitingRoomEnabled,
                 request.AllowStudentScreenshare);
 
-            var created = await repo.CreateRoomAsync(circle, sessionId, settings, userId, request.Title, ct);
+            LiveKitRoomRecord created;
+            try
+            {
+                created = await repo.CreateRoomAsync(circle, sessionId, settings, userId, request.Title, ct);
+            }
+            catch (Npgsql.PostgresException ex) when (ex.SqlState == Npgsql.PostgresErrorCodes.UniqueViolation)
+            {
+                var raced = await repo.GetOpenRoomByCircleAsync(circle.Id, ct);
+                if (raced is not null) return Results.Ok(ToRoomDto(raced));
+                throw;
+            }
             var recordingMode = await recording.InitialModeAsync(circle.Id, requestedRecording, ct);
             await recording.ApplyToNewRoomAsync(created, recordingMode, ct);
             created = created with { RecordingMode = recordingMode };
