@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from 'react'
-import { GraduationCap, ShieldCheck, UserCheck, Users, BookOpen, ChevronDown } from 'lucide-react'
+import { useMemo, useState, type FormEvent } from 'react'
+import { GraduationCap, ShieldCheck, UserCheck, Users, BookOpen, ChevronDown, Eye, EyeOff, Search } from 'lucide-react'
 import Modal from '../common/Modal'
 import SupervisorScopePicker from './SupervisorScopePicker'
 import { scopeError, scopeMode, type ScopeMode } from '../../domain/supervisorScope'
@@ -47,6 +47,27 @@ export default function UserDialog({ ctx }: Props) {
     || form.scopeCircleIds.length > 0 || form.scopeTeacherIds.length > 0
   const [mode, setMode] = useState<ScopeMode>(() => scopeMode(form.scopeCircleIds, form.scopeTeacherIds))
   const [submitted, setSubmitted] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [entityQuery, setEntityQuery] = useState('')
+  const normalizedQuery = entityQuery.trim().toLowerCase()
+  const filteredTeachers = useMemo(() => {
+    if (!normalizedQuery) return activeTeachers
+    return activeTeachers.filter((t) =>
+      t.id === form.teacherId
+      || t.fullName.toLowerCase().includes(normalizedQuery)
+      || t.teacherCode.toLowerCase().includes(normalizedQuery),
+    )
+  }, [activeTeachers, form.teacherId, normalizedQuery])
+  const filteredStudents = useMemo(() => {
+    if (!normalizedQuery) return activeStudents
+    const selectedIds = new Set(form.guardianStudentIds ?? [])
+    return activeStudents.filter((s) =>
+      s.id === form.studentId
+      || selectedIds.has(s.id)
+      || s.fullName.toLowerCase().includes(normalizedQuery)
+      || s.studentCode.toLowerCase().includes(normalizedQuery),
+    )
+  }, [activeStudents, form.studentId, form.guardianStudentIds, normalizedQuery])
   const problem = !showScope ? null : scopeError(mode, form.scopeCircleIds.length, form.scopeTeacherIds.length)
   const submit = (event: FormEvent<HTMLFormElement>) => {
     if (problem) { event.preventDefault(); setSubmitted(true); return }
@@ -111,23 +132,47 @@ export default function UserDialog({ ctx }: Props) {
             </select>
           </Field>
           <Field label={`كلمة المرور ${editing ? '(اتركها فارغة دون تغيير)' : `(${passwordHint()})`} ${editing ? '' : '*'}`} wide={!editing}>
-            <input
-              type="password"
-              autoComplete="new-password"
-              required={!editing}
-              minLength={MIN_PASSWORD_LENGTH}
-              maxLength={200}
-              value={form.password}
-              onChange={(event) => update({ password: event.target.value })}
-            />
+            <div className="password-input-wrap" style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+              <input
+                type={showPassword ? 'text' : 'password'}
+                autoComplete="new-password"
+                required={!editing}
+                minLength={MIN_PASSWORD_LENGTH}
+                maxLength={200}
+                style={{ width: '100%', paddingInlineEnd: 38 }}
+                value={form.password}
+                onChange={(event) => update({ password: event.target.value })}
+              />
+              <button
+                type="button"
+                className="small-icon-button"
+                aria-label={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                title={showPassword ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور'}
+                onClick={() => setShowPassword((prev) => !prev)}
+                style={{ position: 'absolute', insetInlineEnd: 6 }}
+              >
+                {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+              </button>
+            </div>
             {editing && <small className="sub-cell password-reset-hint">اتركه فارغًا للإبقاء على الحالية (6 أحرف على الأقل للتغيير).</small>}
           </Field>
 
           {(currentRole === 'teacher' || form.teacherId) && (
             <Field label="ربط بسجل المعلم/ة" wide>
+              {activeTeachers.length > 6 && (
+                <div className="search-field" style={{ marginBottom: 6 }}>
+                  <Search size={14} />
+                  <input
+                    type="search"
+                    placeholder="ابحث بالاسم أو الكود لتصفية القائمة…"
+                    value={entityQuery}
+                    onChange={(event) => setEntityQuery(event.target.value)}
+                  />
+                </div>
+              )}
               <select value={form.teacherId ?? ''} onChange={(event) => update({ teacherId: event.target.value || null })}>
                 <option value="">بدون ربط</option>
-                {activeTeachers.map((teacher) => (
+                {filteredTeachers.map((teacher) => (
                   <option key={teacher.id} value={teacher.id}>{teacher.fullName} — {teacher.teacherCode}</option>
                 ))}
               </select>
@@ -136,9 +181,20 @@ export default function UserDialog({ ctx }: Props) {
 
           {(currentRole === 'student' || form.studentId) && (
             <Field label="ربط بسجل الطالب/ة" wide>
+              {activeStudents.length > 6 && (
+                <div className="search-field" style={{ marginBottom: 6 }}>
+                  <Search size={14} />
+                  <input
+                    type="search"
+                    placeholder="ابحث باسم الطالب أو الكود…"
+                    value={entityQuery}
+                    onChange={(event) => setEntityQuery(event.target.value)}
+                  />
+                </div>
+              )}
               <select value={form.studentId ?? ''} onChange={(event) => update({ studentId: event.target.value || null })}>
                 <option value="">بانتظار الربط لاحقًا</option>
-                {activeStudents.map((student) => (
+                {filteredStudents.map((student) => (
                   <option key={student.id} value={student.id}>{student.fullName} — {student.studentCode}</option>
                 ))}
               </select>
@@ -147,10 +203,21 @@ export default function UserDialog({ ctx }: Props) {
 
           {currentRole === 'guardian' && (
             <Field label={`ربط الأبناء (الطلاب) — المختار: ${(form.guardianStudentIds ?? []).length}`} wide>
+              {activeStudents.length > 6 && (
+                <div className="search-field" style={{ marginBottom: 8 }}>
+                  <Search size={14} />
+                  <input
+                    type="search"
+                    placeholder="ابحث باسم الطالب أو الكود…"
+                    value={entityQuery}
+                    onChange={(event) => setEntityQuery(event.target.value)}
+                  />
+                </div>
+              )}
               <div className="guardian-students-list">
-                {activeStudents.length === 0 ? (
-                  <small className="sub-cell">لا يوجد طلاب نشطون بعد.</small>
-                ) : activeStudents.map((student) => (
+                {filteredStudents.length === 0 ? (
+                  <small className="sub-cell">{activeStudents.length === 0 ? 'لا يوجد طلاب نشطون بعد.' : 'لا توجد نتائج مطابقة للبحث.'}</small>
+                ) : filteredStudents.map((student) => (
                   <label key={student.id} className="permission-option">
                     <input
                       type="checkbox"

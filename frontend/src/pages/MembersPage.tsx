@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { GraduationCap, LockKeyhole, Search, ShieldCheck, UserCheck, UserRound, Users } from 'lucide-react'
+import { GraduationCap, LockKeyhole, Search, ShieldCheck, UserCheck, UserPlus, UserRound, Users } from 'lucide-react'
 import Empty from '../components/common/EmptyState'
 import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
 import { fetchAllPages } from '../lib/fetchAllPages'
@@ -81,6 +81,7 @@ export default function MembersPage({ ctx }: Props) {
     void loadMembers()
   }, [loadMembers])
   useReloadOnChange(ctx.listVersions.students, () => void loadMembers())
+  useReloadOnChange(ctx.listVersions.teachers ?? 0, () => void loadMembers())
 
   const allMembers = useMemo(
     () => buildUnifiedMembers(students, teachers, users),
@@ -120,7 +121,7 @@ export default function MembersPage({ ctx }: Props) {
       render: (member) => (
         <button type="button" className="text-link student-name-link" onClick={() => openProfile(member)}>
           <span className="student-avatar"><MemberIcon kind={member.kind} /></span>
-          <span><strong>{member.name}</strong><small>{member.codeOrUsername} · فتح الملف</small></span>
+          <span><strong>{member.name}</strong><small>{member.codeOrUsername}</small></span>
         </button>
       ),
     },
@@ -196,9 +197,39 @@ export default function MembersPage({ ctx }: Props) {
             ? <Empty icon={<Users size={25} />} title="لا توجد نتائج مطابقة" text="جرّب تغيير البحث أو نوع العضو." />
             : <Empty icon={<LockKeyhole size={22} />} title="عرض الأعضاء غير مسموح" text="تحتاج صلاحية عرض الطلاب أو المعلمات أو إدارة الحسابات." />}
           actions={(member) => (
-            <button type="button" className="secondary-button" onClick={() => openProfile(member)}>
-              فتح الملف
-            </button>
+            <>
+              <button type="button" className="secondary-button" onClick={() => openProfile(member)}>
+                فتح الملف
+              </button>
+              {canManageUsers && member.target.kind === 'student' && (
+                <button
+                  type="button"
+                  className="small-icon-button"
+                  title="إنشاء / ربط حساب للطالب"
+                  onClick={() => ctx.openUserCreate({
+                    roleCode: 'student',
+                    displayName: member.target.kind === 'student' ? member.target.student.fullName : member.name,
+                    studentId: member.target.kind === 'student' ? member.target.student.id : null,
+                  })}
+                >
+                  <UserPlus size={14} />
+                </button>
+              )}
+              {canManageUsers && member.target.kind === 'teacher' && (
+                <button
+                  type="button"
+                  className="small-icon-button"
+                  title="إنشاء / ربط حساب للمعلم/ة"
+                  onClick={() => ctx.openUserCreate({
+                    roleCode: 'teacher',
+                    displayName: member.target.kind === 'teacher' ? member.target.teacher.fullName : member.name,
+                    teacherId: member.target.kind === 'teacher' ? member.target.teacher.id : null,
+                  })}
+                >
+                  <UserPlus size={14} />
+                </button>
+              )}
+            </>
           )}
         />
         </LoadState>

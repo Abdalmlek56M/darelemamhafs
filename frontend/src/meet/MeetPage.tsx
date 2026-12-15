@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { CalendarDays, Film, Plus, RefreshCw, Video } from 'lucide-react'
+import { CalendarDays, ChevronDown, Film, Plus, RefreshCw, Video } from 'lucide-react'
 import { confirmAction } from '../components/common/confirmService'
 import type { DarApplicationContext } from '../application/useDarApplication'
 import { meetApi } from './meetApi'
@@ -292,21 +292,41 @@ export default function MeetPage({ ctx }: Props) {
       </div>
     </div>
 
-    <CalendarStatusCard
-      status={status}
-      settings={settings}
-      canManage={canCalendar}
-      busy={busy}
-      onConnect={() => void connect()}
-      onSync={(full) => void sync(full)}
-      onDisconnect={() => void disconnect()}
-    />
+    <details className="panel glass" style={{ padding: '10px 16px', marginBottom: 14 }}>
+      <summary style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer', listStyle: 'none', fontWeight: 600 }}>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+          <ChevronDown size={16} />
+          إعدادات تقويم Google وبوت التسجيل التلقائي
+        </span>
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
+          <span className={`status-pill ${status?.connected ? 'status-active' : 'status-archived'}`}>
+            {status?.connected ? 'التقويم متصل' : 'التقويم غير مربوط'}
+          </span>
+          {settings && (
+            <span className={`status-pill ${settings.recordingEnabled ? 'status-active' : 'status-archived'}`}>
+              {settings.recordingEnabled ? 'البوت مفعّل' : 'البوت متوقف'}
+            </span>
+          )}
+        </span>
+      </summary>
+      <div style={{ marginTop: 14, display: 'grid', gap: 12 }}>
+        <CalendarStatusCard
+          status={status}
+          settings={settings}
+          canManage={canCalendar}
+          busy={busy}
+          onConnect={() => void connect()}
+          onSync={(full) => void sync(full)}
+          onDisconnect={() => void disconnect()}
+        />
 
-    <BotControlCard
-      canControl={ctx.has('meet.bot.control')}
-      settings={settings}
-      onSettingsSaved={(next) => setSettings(next)}
-    />
+        <BotControlCard
+          canControl={ctx.has('meet.bot.control')}
+          settings={settings}
+          onSettingsSaved={(next) => setSettings(next)}
+        />
+      </div>
+    </details>
 
     <div className="meet-tabs" role="tablist" aria-label="أقسام التسجيل">
       <button

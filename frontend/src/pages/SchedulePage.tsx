@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { m as motion } from 'framer-motion'
 import { BookOpen, CalendarDays, Clock3, GraduationCap, Plus, Trash2, Wallet, X, CalendarClock, BellRing, BellOff, UserCheck, Pencil, Save } from 'lucide-react'
 import Field from '../components/common/Field'
+import Modal from '../components/common/Modal'
 import { weekDays } from '../domain/defaults'
 import { formatTime12, remainingLabel } from '../lib/dates'
 import { cairoDayKey } from '../lib/cairoDate'
@@ -30,6 +31,7 @@ type Props = { ctx: DarApplicationContext }
 export default function SchedulePage({ ctx }: Props) {
   const [studentSession, setStudentSession] = useState<{slot: ScheduleSlot; date: string} | null>(null)
   const [substituteSession, setSubstituteSession] = useState<{slot: ScheduleSlot; date: string} | null>(null)
+  const [slotModalOpen, setSlotModalOpen] = useState(false)
   const [editingDurationId, setEditingDurationId] = useState<string | null>(null)
   const [durationDraft, setDurationDraft] = useState('60')
   const [circleFilter, setCircleFilter] = useState('all')
@@ -97,7 +99,7 @@ export default function SchedulePage({ ctx }: Props) {
             <button className="small-icon-button attendance-present" title="حفظ المدة" onClick={() => { const value = Number(durationDraft); if (!Number.isInteger(value) || value < 15 || value > 360) { ctx.notifySystem('error', 'مدة الحضور يجب أن تكون بين 15 و360 دقيقة.'); return } void ctx.updateAttendanceDuration(meta.a!.id, value); setEditingDurationId(null) }}><Save size={13}/></button>
             <button className="small-icon-button" title="إلغاء التعديل" onClick={() => setEditingDurationId(null)}><X size={13}/></button>
           </div>
-          : <span>{meta.duration} دقيقة {meta.a?.status === 'present' && !payrollLocked && ctx.has('attendance.edit') && <button className="small-icon-button duration-edit-button" title="تعديل مدة الحضور" onClick={() => { setEditingDurationId(meta.a!.id); setDurationDraft(String(meta.a!.durationMinutes)) }}><Pencil size={13}/></button>}{meta.a && meta.a.status !== 'present' && <small className="sub-cell attendance-duration-locked">لا يُعدّل وقت حصة الغياب أو الإلغاء</small>}</span>
+          : <span>{meta.duration} دقيقة {meta.a?.status === 'present' && !payrollLocked && ctx.has('attendance.edit') && <button className="small-icon-button duration-edit-button" title="تعديل مدة الحضور" onClick={() => { setEditingDurationId(meta.a!.id); setDurationDraft(String(meta.a!.durationMinutes)) }}><Pencil size={13}/></button>}</span>
       },
     },
     {
@@ -111,7 +113,7 @@ export default function SchedulePage({ ctx }: Props) {
         const total = Math.max(meta.summary?.totalStudents ?? 0, ctx.circles.find((circle) => circle.id === item.slot.circleId)?.activeStudentCount ?? 0)
         const summaryState = ctx.loadStatus.studentSummaries
         const summaryText = meta.summary ? `${meta.summary.presentStudents} من ${total}` : summaryState.error ? 'تعذر التحميل' : summaryState.loading && !summaryState.loadedOnce ? '…' : `0 من ${total}`
-        return <>{summaryText}<small className="sub-cell">الحاضر / إجمالي طلاب الحلقة</small></>
+        return <span>{summaryText}</span>
       },
     },
     ...(canReadFinance ? [{
@@ -144,7 +146,7 @@ export default function SchedulePage({ ctx }: Props) {
     {
       key: 'alert', header: 'تنبيه الموعد',
       render: (slot) => slot.isActive
-        ? <label className="schedule-alert-toggle" title={ctx.isScheduleAlertEnabled(slot.id) ? 'التنبيه مفعّل لهذا الموعد' : 'التنبيہ متوقف لهذا الموعد'}>
+        ? <label className="schedule-alert-toggle" title={ctx.isScheduleAlertEnabled(slot.id) ? 'التنبيه مفعّل لهذا الموعد' : 'التنبيه متوقف لهذا الموعد'}>
           <input type="checkbox" checked={ctx.isScheduleAlertEnabled(slot.id)} onChange={(event) => ctx.setScheduleAlertEnabled(slot.id, event.target.checked)} aria-label={`تنبيه ${slot.circleName}`}/>
           <span className="schedule-alert-toggle-track"/>
           <span className="schedule-alert-toggle-label">{ctx.isScheduleAlertEnabled(slot.id) ? 'مفعّل' : 'متوقف'}</span>
@@ -158,7 +160,7 @@ export default function SchedulePage({ ctx }: Props) {
 <h2>المواعيد والحضور</h2>
 <p>سجّل حضور المعلمة لحساب أجرها، أو افتح «حضور الطلاب» لتسجيل كل طالب في الحلقة نفسها حسب التاريخ والموعد.</p>
 </div>
-<div className="toolbar-actions">{(ctx.has('schedule.read')||ctx.has('schedule.edit'))&&<button className={`secondary-button schedule-notifications-toggle ${ctx.scheduleNotificationsEnabled?'is-enabled':'is-disabled'}`} aria-pressed={ctx.scheduleNotificationsEnabled} onClick={()=>void ctx.toggleScheduleNotifications()} title={ctx.scheduleNotificationsEnabled?'اضغط لإيقاف كل تنبيهات المواعيد':'اضغط لتفعيل تنبيهات المواعيد'}>{ctx.scheduleNotificationsEnabled?<BellRing size={15}/>:<BellOff size={15}/>}{ctx.scheduleNotificationsEnabled?'التنبيهات مفعلة':'التنبيهات متوقفة'}</button>}{(ctx.has('attendance.read')||ctx.has('attendance.edit'))&&<label className="month-picker">
+<div className="toolbar-actions">{ctx.has('schedule.edit')&&<button type="button" className="primary-button" onClick={()=>setSlotModalOpen(true)}><Plus size={15}/> إضافة موعد</button>}{(ctx.has('schedule.read')||ctx.has('schedule.edit'))&&<button className={`secondary-button schedule-notifications-toggle ${ctx.scheduleNotificationsEnabled?'is-enabled':'is-disabled'}`} aria-pressed={ctx.scheduleNotificationsEnabled} onClick={()=>void ctx.toggleScheduleNotifications()} title={ctx.scheduleNotificationsEnabled?'اضغط لإيقاف كل تنبيهات المواعيد':'اضغط لتفعيل تنبيهات المواعيد'}>{ctx.scheduleNotificationsEnabled?<BellRing size={15}/>:<BellOff size={15}/>}{ctx.scheduleNotificationsEnabled?'التنبيهات مفعلة':'التنبيهات متوقفة'}</button>}{(ctx.has('attendance.read')||ctx.has('attendance.edit'))&&<label className="month-picker">
 <CalendarDays size={16}/>
 <MonthPicker value={ctx.currentMonthValue} onChange={ctx.setCurrentMonthValue} ariaLabel="شهر المواعيد والحضور"/>
 </label>}</div>
@@ -191,7 +193,7 @@ export default function SchedulePage({ ctx }: Props) {
 <div className="table-heading">
 <div>
 <h3>حضور المعلمات والطلاب — {ctx.currentMonthValue}</h3>
-<span>تظهر كل التواريخ الأسبوعية في الشهر المحدد. التواريخ السابقة لبدء الحلقة تحمل علامة تاريخية حتى تقدر تسجل بيانات قديمة عند الحاجة؛ الحضور الفعلي فقط يُحتسب في أجر المعلمة.</span>
+<span>التواريخ الأسبوعية للشهر المحدد — الحضور الفعلي فقط يُحتسب في الأجر.</span>
 </div>
 </div>
 <section className="stats-grid compact-stats attendance-pay-stats">
@@ -230,38 +232,47 @@ export default function SchedulePage({ ctx }: Props) {
           empty={<Empty icon={<Wallet size={20}/>} title="لا توجد أجور حضور مسجلة" text="سجّل حضور المعلمة بعد انعقاد الحصة لتظهر القيمة المستحقة هنا."/>}
         />
 </div>}</>}
-          {view==='slots'&&(ctx.has('schedule.edit'))&&<div className="panel glass schedule-form-panel">
-<div className="panel-heading">
-<div>
-<span className="eyebrow">مواعيد أسبوعية</span>
-<h3>إضافة موعد حلقة</h3>
-</div>
-<span className="step-number">
-<CalendarClock size={17}/>
-</span>
-</div>
-<form onSubmit={ctx.saveScheduleSlot} className="form-grid schedule-form-grid">
-<Field label="الحلقة *" wide>
-<select required value={ctx.scheduleForm.circleId} onChange={e=>ctx.setScheduleForm(f=>({...f,circleId:e.target.value}))}>
-<option value="">اختَر حلقة نشطة</option>{ctx.circles.filter(c=>c.isActive&&Boolean(c.teacherId)).map(c=>
-<option key={c.id} value={c.id}>{c.name} · {c.teacherName}</option>)}</select>
-</Field>
-<Field label="اليوم *">
-<select value={ctx.scheduleForm.dayOfWeek} onChange={e=>ctx.setScheduleForm(f=>({...f,dayOfWeek:e.target.value}))}>{weekDays.map((day,index)=>
-<option key={day} value={index}>{day}</option>)}</select>
-</Field>
-<Field label="وقت البداية (24 ساعة) *">
-<input dir="ltr" lang="en" aria-label="وقت البداية بصيغة 24 ساعة، الساعة ثم الدقائق" type="time" required value={ctx.scheduleForm.startsAt} onChange={e=>ctx.setScheduleForm(f=>({...f,startsAt:e.target.value}))}/>
-</Field>
-<Field label="مدة الحلقة بالدقائق *">
-<input type="number" min="15" max="360" step="15" required value={ctx.scheduleForm.durationMinutes} onChange={e=>ctx.setScheduleForm(f=>({...f,durationMinutes:e.target.value}))}/>
-</Field>
-<div className="schedule-save-row">
-<button className="primary-button" type="submit" disabled={ctx.saving||!ctx.circles.some(c=>c.id===ctx.scheduleForm.circleId&&c.isActive&&Boolean(c.teacherId))}>
-<Plus size={15}/> حفظ الموعد الأسبوعي</button>
-</div>
-</form>
-</div>}
+          {slotModalOpen && ctx.has('schedule.edit') && (
+            <Modal
+              title="إضافة موعد حلقة أسبوعي"
+              subtitle="اختر الحلقة واليوم ووقت البداية والمدة."
+              close={() => !ctx.saving && setSlotModalOpen(false)}
+            >
+              <form
+                onSubmit={async (event) => {
+                  await ctx.saveScheduleSlot(event)
+                  setSlotModalOpen(false)
+                }}
+                className="form-grid schedule-form-grid"
+              >
+                <Field label="الحلقة *" wide>
+                  <select required value={ctx.scheduleForm.circleId} onChange={(e) => ctx.setScheduleForm((f) => ({ ...f, circleId: e.target.value }))}>
+                    <option value="">اختَر حلقة نشطة</option>
+                    {ctx.circles.filter((c) => c.isActive && Boolean(c.teacherId)).map((c) => (
+                      <option key={c.id} value={c.id}>{c.name} · {c.teacherName}</option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="اليوم *">
+                  <select value={ctx.scheduleForm.dayOfWeek} onChange={(e) => ctx.setScheduleForm((f) => ({ ...f, dayOfWeek: e.target.value }))}>
+                    {weekDays.map((day, index) => <option key={day} value={index}>{day}</option>)}
+                  </select>
+                </Field>
+                <Field label="وقت البداية (24 ساعة) *">
+                  <input dir="ltr" lang="en" aria-label="وقت البداية بصيغة 24 ساعة، الساعة ثم الدقائق" type="time" required value={ctx.scheduleForm.startsAt} onChange={(e) => ctx.setScheduleForm((f) => ({ ...f, startsAt: e.target.value }))} />
+                </Field>
+                <Field label="مدة الحلقة بالدقائق *">
+                  <input type="number" min="15" max="360" step="15" required value={ctx.scheduleForm.durationMinutes} onChange={(e) => ctx.setScheduleForm((f) => ({ ...f, durationMinutes: e.target.value }))} />
+                </Field>
+                <div className="schedule-save-row wide">
+                  <button className="primary-button" type="submit" disabled={ctx.saving || !ctx.circles.some((c) => c.id === ctx.scheduleForm.circleId && c.isActive && Boolean(c.teacherId))}>
+                    <Plus size={15} /> حفظ الموعد الأسبوعي
+                  </button>
+                  <button className="secondary-button" type="button" disabled={ctx.saving} onClick={() => setSlotModalOpen(false)}>إلغاء</button>
+                </div>
+              </form>
+            </Modal>
+          )}
           {view==='slots'&&(ctx.has('schedule.read')||ctx.has('schedule.edit'))&&<>
 <WeeklyScheduleView slots={visibleSlots} />
 <div className="table-card glass">

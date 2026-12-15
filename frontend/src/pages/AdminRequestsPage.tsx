@@ -9,6 +9,7 @@ import type { DarApplicationContext } from '../application/useDarApplication'
 import { confirmAction } from '../components/common/confirmService'
 import { formatDate } from '../lib/formatters'
 import CircleJoinRequestsPanel from '../circleHub/CircleJoinRequestsPanel'
+import SubTabs from '../components/common/SubTabs'
 
 type Props = { ctx: DarApplicationContext }
 type Filter = 'pending' | 'approved' | 'rejected' | 'all'
@@ -32,6 +33,8 @@ function createdLabel(value: string) {
 }
 
 export default function AdminRequestsPage({ ctx }: Props) {
+  const canJoinRequests = ctx.has('circles.requests.approve') || ctx.has('users.manage') || ctx.has('circles.edit')
+  const [section, setSection] = useState<'teacher' | 'join'>('teacher')
   const [data, setData] = useState<AdminRequestsResponse | null>(null)
   const [filter, setFilter] = useState<Filter>('pending')
   const [loading, setLoading] = useState(true)
@@ -81,6 +84,26 @@ export default function AdminRequestsPage({ ctx }: Props) {
       ctx.setToast({ tone: 'success', text: approve ? 'تم اعتماد الطلب وتطبيق أثره.' : 'تم رفض الطلب.' })
     } catch (err) {
       ctx.setToast({ tone: 'error', text: err instanceof Error ? err.message : 'تعذر مراجعة الطلب.' })
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const quickApprove = async (item: AdminAttendanceRequest) => {
+    setBusy(true)
+    try {
+      await api(`/api/admin/requests/${item.id}/review`, {
+        method: 'POST',
+        body: JSON.stringify({ approve: true, note: null }),
+      })
+      if (reviewing?.id === item.id) {
+        setReviewing(null)
+        setNote('')
+      }
+      await load(filter)
+      ctx.setToast({ tone: 'success', text: 'تم اعتماد الطلب وتطبيق أثره.' })
+    } catch (err) {
+      ctx.setToast({ tone: 'error', text: err instanceof Error ? err.message : 'تعذر اعتماد الطلب.' })
     } finally {
       setBusy(false)
     }
@@ -156,20 +179,34 @@ export default function AdminRequestsPage({ ctx }: Props) {
 
   return (
     <section className="admin-insights-page">
-      {(ctx.has('circles.requests.approve') || ctx.has('users.manage') || ctx.has('circles.edit')) && (
-        <div style={{ marginBottom: 18 }}>
-          <CircleJoinRequestsPanel />
-        </div>
-      )}
       <div className="page-toolbar">
         <div className="toolbar-copy">
-          <h2>طلبات المعلمين</h2>
-          <p>مراجعة طلبات الغياب والإلغاء وتصحيح الحضور واعتمادها.</p>
+          <h2>الطلبات والاعتمادات</h2>
+          <p>مراجعة طلبات المعلمين وطلبات الانضمام للحلقات من مكان واحد.</p>
         </div>
-        <div className="toolbar-actions">
-          <button className="secondary-button" onClick={() => void load(filter)} disabled={loading}><RefreshCw size={15} className={loading ? 'spin' : undefined} /> تحديث</button>
-        </div>
+        {section === 'teacher' && (
+          <div className="toolbar-actions">
+            <button className="secondary-button" onClick={() => void load(filter)} disabled={loading}><RefreshCw size={15} className={loading ? 'spin' : undefined} /> تحديث</button>
+          </div>
+        )}
       </div>
+
+      {canJoinRequests && (
+        <SubTabs
+          label="أنواع الطلبات"
+          value={section}
+          onChange={setSection}
+          tabs={[
+            { id: 'teacher', label: 'طلبات المعلمين' },
+            { id: 'join', label: 'طلبات الانضمام للحلقات' },
+          ]}
+        />
+      )}
+
+      {section === 'join' && canJoinRequests ? (
+        <CircleJoinRequestsPanel />
+      ) : (
+        <>
 
       <div className="admin-insight-toolbar">
         <div className="admin-insight-segment">
@@ -203,10 +240,15 @@ export default function AdminRequestsPage({ ctx }: Props) {
               {item.reviewNote && <span>ملاحظة المراجعة: {item.reviewNote}</span>}
             </div>
             <div className="admin-notification-actions">
-              {item.status === 'pending' && <button className="text-link" onClick={() => { setReviewing(item); setNote('') }}>مراجعة الطلب</button>}
-              {item.status === 'pending' && <button className="text-link" onClick={() => startEdit(item)}>تعديل الطلب</button>}
+              {item.status === 'pending' && (
+                <button className="primary-button compact-button" onClick={() => void quickApprove(item)} disabled={busy}>
+                  <CheckCircle2 size={14} /> اعتماد فوري
+                </button>
+              )}
+              {item.status === 'pending' && <button className="text-link" onClick={() => { setReviewing(item); setNote('') }}>مراجعة / رفض</button>}
+              {item.status === 'pending' && <button className="text-link" onClick={() => startEdit(item)}>تعديل</button>}
               {item.status === 'approved' && <button className="text-link" onClick={() => void reopen(item)} disabled={busy}>إعادة للمراجعة</button>}
-              {(item.status === 'pending' || item.status === 'rejected') && <button className="text-link danger-text" onClick={() => void remove(item)} disabled={busy}>حذف الطلب</button>}
+              {(item.status === 'pending' || item.status === 'rejected') && <button className="text-link danger-text" onClick={() => void remove(item)} disabled={busy}>حذف</button>}
             </div>
             {reviewing?.id === item.id && (
               <div className="admin-resolve-box">
@@ -237,7 +279,9 @@ export default function AdminRequestsPage({ ctx }: Props) {
       </div>
 
       <Pager page={page} pageSize={ADMIN_PAGE_SIZE} total={total} onPageChange={setPage} label="طلب" />
-      <div className="admin-request-note"><ClipboardCheck size={15} /><span>لا يتم تعديل أي سجل حضور قبل ضغط «اعتماد الطلب». رفض الطلب لا يغيّر الحضور.</span></div>
+      <div className="admin-request-note"><ClipboardCheck size={15} /><span>لا يتم تعديل أي سجل حضور قبل ضغط «اعتماد». رفض الطلب لا يغيّر الحضور.</span></div>
+        </>
+      )}
     </section>
   )
 }

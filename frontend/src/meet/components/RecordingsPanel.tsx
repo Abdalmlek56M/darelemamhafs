@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CalendarClock, Download, Film, Headphones, MonitorPlay, Play, RefreshCw, Trash2, Video } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CalendarClock, Download, Film, Headphones, MonitorPlay, Play, RefreshCw, Search, Trash2, Video } from 'lucide-react'
 import Modal from '../../components/common/Modal'
 import Empty from '../../components/common/EmptyState'
 import { meetApi } from '../meetApi'
@@ -71,6 +71,28 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
   const [deleteTarget, setDeleteTarget] = useState<LiveKitRecordingItem | null>(null)
   const [deleteReason, setDeleteReason] = useState('')
   const [deleting, setDeleting] = useState(false)
+  const [search, setSearch] = useState('')
+  const [circleFilter, setCircleFilter] = useState('all')
+
+  const circleOptions = useMemo(() => {
+    const names = new Set<string>()
+    for (const r of recordings) {
+      if (r.circleName) names.add(r.circleName)
+    }
+    return Array.from(names).sort((a, b) => a.localeCompare(b, 'ar'))
+  }, [recordings])
+
+  const filteredRecordings = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return recordings.filter((item) => {
+      if (circleFilter !== 'all' && (item.circleName ?? '') !== circleFilter) return false
+      if (!q) return true
+      return (
+        (item.title ?? '').toLowerCase().includes(q)
+        || (item.circleName ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [recordings, circleFilter, search])
 
   const load = useCallback(async (silent = false) => {
     if (!silent) {
@@ -189,8 +211,41 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
       )}
 
       {recordings.length > 0 && (
+        <div className="student-filters" style={{ margin: '0 0 12px', padding: '8px 12px' }}>
+          <label className="search-field">
+            <Search size={15} />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="ابحث بعنوان التسجيل أو الحلقة…"
+            />
+          </label>
+          {circleOptions.length > 1 && (
+            <select
+              aria-label="تصفية حسب الحلقة"
+              value={circleFilter}
+              onChange={(e) => setCircleFilter(e.target.value)}
+              style={{ minWidth: 160 }}
+            >
+              <option value="all">كل الحلقات</option>
+              {circleOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          )}
+        </div>
+      )}
+
+      {recordings.length > 0 && filteredRecordings.length === 0 && (
+        <Empty
+          icon={<Search size={22} />}
+          title="لا توجد تسجيلات مطابقة"
+          text="جرّب مسح البحث أو اختيار حلقة أخرى."
+        />
+      )}
+
+      {filteredRecordings.length > 0 && (
         <div className="meet-sessions">
-          {recordings.map((item) => {
+          {filteredRecordings.map((item) => {
             const ret = retentionLabel(item.retentionUntil)
             const ready = item.status === 'ready' && item.fileCount > 0
             const busy = openingId === item.id

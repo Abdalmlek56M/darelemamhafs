@@ -23,11 +23,11 @@ describe('live rooms', () => {
     expect(screen.getAllByRole('link')).toHaveLength(1)
   })
 
-  it('says when nothing is live, and hides the staff panel', async () => {
+  it('hides both the home live strip and staff panel when nothing is live', async () => {
     api.home.mockResolvedValue({ rooms: [] })
     api.staff.mockResolvedValue({ rooms: [] })
     await act(async () => { render(<><HomeLiveNow /><LiveRoomsPanel /></>) })
-    expect(screen.getByText(/لا توجد حلقات مباشرة الآن/)).toBeTruthy()
+    expect(screen.queryByRole('region', { name: 'مباشر الآن' })).toBeNull()
     expect(screen.queryByRole('region', { name: 'الغرف المباشرة الآن' })).toBeNull()
   })
 

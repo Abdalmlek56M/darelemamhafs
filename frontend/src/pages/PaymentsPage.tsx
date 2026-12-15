@@ -1,6 +1,6 @@
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { Ban, CalendarDays, CheckCircle2, Eye, Pencil, Plus, Wallet, CircleDollarSign, Megaphone } from 'lucide-react'
+import { Ban, CalendarDays, CheckCircle2, Eye, Pencil, Plus, Search, Wallet, CircleDollarSign, Megaphone } from 'lucide-react'
 import Stat from '../components/common/Stat'
 import { money } from '../lib/formatters'
 import { payLabels } from '../domain/labels'
@@ -29,6 +29,8 @@ type Props = { ctx: DarApplicationContext }
 export default function PaymentsPage({ ctx }: Props) {
   const canReadFinance = ctx.has('finance.read')
   const [view, setView] = useState<'collect' | 'ads' | 'expenses' | 'reports'>('collect')
+  const [search, setSearch] = useState('')
+  const [payFilter, setPayFilter] = useState<'all' | 'unpaid' | 'partial' | 'paid' | 'not_set'>('all')
   // Month totals come from the server calculation; a dash (never 0) while it loads or failed.
   const totals = ctx.serverProfit?.dashboard
   const totalOrDash = (value: number | undefined) => value === undefined ? '—' : money(value)
@@ -40,6 +42,20 @@ export default function PaymentsPage({ ctx }: Props) {
   }, [ctx.currentMonthValue])
   const collectionsPage = usePagedResource<CollectionRow>({ fetcher: fetchCollections, deps: [ctx.currentMonthValue], pageSize: ADMIN_PAGE_SIZE, enabled: canReadFinance })
   useReloadOnChange(ctx.listVersions.collections, collectionsPage.reload)
+
+  const filteredCollections = useMemo(() => {
+    const q = search.trim().toLowerCase()
+    return collectionsPage.items.filter((row) => {
+      if (payFilter !== 'all' && row.paymentStatus !== payFilter) return false
+      if (!q) return true
+      return (
+        row.studentName.toLowerCase().includes(q)
+        || row.studentCode.toLowerCase().includes(q)
+        || row.circleName.toLowerCase().includes(q)
+        || (row.teacherName ?? '').toLowerCase().includes(q)
+      )
+    })
+  }, [collectionsPage.items, payFilter, search])
 
   const collectionColumns: ResponsiveColumn<CollectionRow>[] = [
     {
@@ -100,13 +116,42 @@ export default function PaymentsPage({ ctx }: Props) {
         <div className="table-heading">
           <div>
             <h3>الاستحقاقات والدفعات</h3>
-            <span>{collectionsPage.error || (collectionsPage.loading && collectionsPage.items.length === 0) ? 'شهر ' + ctx.currentMonthValue : collectionsPage.meta.total + ' التحاق ظاهر في شهر ' + ctx.currentMonthValue} · الإلغاء يحفظ السجل ولا يحذفه</span>
+            <span>{collectionsPage.error || (collectionsPage.loading && collectionsPage.items.length === 0) ? 'شهر ' + ctx.currentMonthValue : collectionsPage.meta.total + ' التحاق في شهر ' + ctx.currentMonthValue}</span>
+          </div>
+        </div>
+        <div className="student-filters" style={{ margin: '0 0 12px', padding: '8px 12px' }}>
+          <label className="search-field">
+            <Search size={15} />
+            <input
+              type="search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="ابحث بالطالب أو الحلقة أو المعلم…"
+            />
+          </label>
+          <div className="status-filters">
+            {([
+              ['all', 'الكل'],
+              ['unpaid', 'غير مسدد'],
+              ['partial', 'جزئي'],
+              ['paid', 'مسدد'],
+              ['not_set', 'غير محدد'],
+            ] as const).map(([value, label]) => (
+              <button
+                key={value}
+                type="button"
+                className={payFilter === value ? 'filter-chip selected' : 'filter-chip'}
+                onClick={() => setPayFilter(value)}
+              >
+                {label}
+              </button>
+            ))}
           </div>
         </div>
         <LoadState what="الاستحقاقات والدفعات" loading={collectionsPage.loading} error={collectionsPage.error} hasData={collectionsPage.items.length > 0} onRetry={collectionsPage.reload}>
         <ResponsiveTable cardsBelow="laptop"
           caption="الاستحقاقات والدفعات"
-          rows={collectionsPage.items}
+          rows={filteredCollections}
           columns={collectionColumns}
           rowKey={(row) => row.enrollmentId}
           empty={<Empty icon={<Wallet size={25}/>} title="لا توجد التحاقات نشطة لهذا الشهر" text="ألحق الطلاب بالحلقات من صفحة الطلاب، أو اختر شهرًا آخر من الأعلى."/>}
