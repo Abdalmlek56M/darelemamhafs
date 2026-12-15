@@ -1,10 +1,4 @@
-using System.Collections.Concurrent;
-using System.Globalization;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using System.Text.RegularExpressions;
-using Dar.Common.Assistant;
 using Dar.Common.Domain;
 using Microsoft.AspNetCore.Mvc;
 using Npgsql;
@@ -12,109 +6,35 @@ using NpgsqlTypes;
 
 namespace Dar.Api.Features.Assistant;
 
-/// <summary>S-6: HMAC-signed read-only service endpoints so dar-page-assistant can read circles, students,
-/// absences, arrears, and unmarked teacher sessions using the shared Assistant:Secret — zero user password stored.</summary>
+/// <summary>HMAC-signed core read endpoints for dar-page-assistant (circles, students, absences, arrears, unmarked teachers).</summary>
 public static class AssistantServiceEndpoints
 {
-    private const int SkewSeconds = 60;
-    private const int MaxBodyBytes = 64 * 1024;
-    private static readonly ConcurrentDictionary<string, long> Nonces = new();
-
     public static IEndpointRouteBuilder MapAssistantServiceEndpoints(this IEndpointRouteBuilder app)
     {
         var svc = app.MapGroup("/api/v1/assistant/service")
             .AllowAnonymous()
             .RequireRateLimiting("assistant-service")
-            .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes))
+            .WithMetadata(new RequestSizeLimitAttribute(AssistantServiceAuth.MaxBodyBytes))
             .WithTags("assistant-service");
+
         svc.MapPost("/circles", CirclesAsync);
         svc.MapPost("/circle-students", CircleStudentsAsync);
         svc.MapPost("/students", StudentsAsync);
         svc.MapPost("/absences", AbsencesAsync);
         svc.MapPost("/arrears", ArrearsAsync);
         svc.MapPost("/teacher-unmarked", TeacherUnmarkedAsync);
+        svc.MapAssistantServiceOpsReadEndpoints();
         svc.MapAssistantServiceWriteEndpoints();
+        svc.MapAssistantServiceOpsWriteEndpoints();
+        svc.MapAssistantServiceAdminWriteEndpoints();
         return app;
     }
 
-    internal static async Task<(bool Ok, byte[] Bytes)> ReadLimitedAsync(Stream stream, int maxBytes, CancellationToken ct)
-    {
-        using var ms = new MemoryStream();
-        var buf = new byte[8192];
-        int read;
-        while ((read = await stream.ReadAsync(buf, ct)) > 0)
-        {
-            if (ms.Length + read > maxBytes) return (false, []);
-            ms.Write(buf, 0, read);
-        }
-        return (true, ms.ToArray());
-    }
-
-    internal static async Task<(bool Ok, JsonElement Body, IResult? Error)> VerifySignedAsync(HttpContext http, IConfiguration config, string path, CancellationToken ct)
-    {
-        var secret = config["Assistant:Secret"] ?? "";
-        if (secret.Length < AssistantSigner.MinSecretLength)
-            return (false, default, Results.StatusCode(StatusCodes.Status404NotFound));
-
-        var ts = http.Request.Headers["X-Dar-Ts"].ToString();
-        var nonce = http.Request.Headers["X-Dar-Nonce"].ToString();
-        var sig = http.Request.Headers["X-Dar-Sig"].ToString();
-        if (!long.TryParse(ts, NumberStyles.None, CultureInfo.InvariantCulture, out var tsSec)
-            || nonce.Length is < 16 or > 64 || sig.Length != 64)
-            return (false, default, Results.StatusCode(StatusCodes.Status401Unauthorized));
-
-        var nowSec = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
-        if (Math.Abs(nowSec - tsSec) > SkewSeconds)
-            return (false, default, Results.StatusCode(StatusCodes.Status401Unauthorized));
-
-        if (http.Request.ContentLength is > MaxBodyBytes)
-            return (false, default, Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
-        var (fit, raw) = await ReadLimitedAsync(http.Request.Body, MaxBodyBytes, ct);
-        if (!fit)
-            return (false, default, Results.StatusCode(StatusCodes.Status413PayloadTooLarge));
-
-        var expected = AssistantSigner.Sign(secret, ts, nonce, "POST", path, raw);
-        var expBytes = Encoding.ASCII.GetBytes(expected);
-        var gotBytes = Encoding.ASCII.GetBytes(sig.ToLowerInvariant());
-        if (expBytes.Length != gotBytes.Length || !CryptographicOperations.FixedTimeEquals(expBytes, gotBytes))
-            return (false, default, Results.StatusCode(StatusCodes.Status401Unauthorized));
-
-        foreach (var kv in Nonces)
-            if (nowSec - kv.Value > SkewSeconds * 2) Nonces.TryRemove(kv.Key, out _);
-        if (!Nonces.TryAdd(nonce, nowSec))
-            return (false, default, Results.StatusCode(StatusCodes.Status401Unauthorized));
-
-        try
-        {
-            using var doc = raw.Length == 0 ? JsonDocument.Parse("{}") : JsonDocument.Parse(raw);
-            return (true, doc.RootElement.Clone(), null);
-        }
-        catch
-        {
-            return (false, default, Results.StatusCode(StatusCodes.Status400BadRequest));
-        }
-    }
-
-    internal static string? Str(JsonElement el, string prop) =>
-        el.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString()?.Trim() : null;
-
-    internal static DateOnly ParseMonth(string? raw)
-    {
-        if (!string.IsNullOrWhiteSpace(raw) && raw.Length >= 7
-            && int.TryParse(raw[..4], out var y) && int.TryParse(raw[5..7], out var m) && m is >= 1 and <= 12)
-            return new DateOnly(y, m, 1);
-        var cairo = CairoTime.Today();
-        return new DateOnly(cairo.Year, cairo.Month, 1);
-    }
-
-    private static string EscapeLike(string value) =>
-        value.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_");
-
     private static async Task<IResult> CirclesAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await VerifySignedAsync(http, config, "/api/v1/assistant/service/circles", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/circles", ct);
         if (!ok) return err!;
-        var search = Str(body, "search");
+        var search = AssistantServiceAuth.Str(body, "search");
         var list = new List<object>();
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand("""
@@ -125,7 +45,7 @@ public static class AssistantServiceEndpoints
             ORDER BY c.is_active DESC, c.name
             LIMIT 100
             """, conn);
-        cmd.Parameters.Add("s", NpgsqlDbType.Text).Value = string.IsNullOrEmpty(search) ? DBNull.Value : EscapeLike(search);
+        cmd.Parameters.Add("s", NpgsqlDbType.Text).Value = string.IsNullOrEmpty(search) ? DBNull.Value : AssistantServiceAuth.EscapeLike(search);
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
             list.Add(new { id = r.GetGuid(0), name = r.GetString(1), teacherName = r.IsDBNull(2) ? null : r.GetString(2), isActive = r.GetBoolean(3) });
@@ -134,9 +54,9 @@ public static class AssistantServiceEndpoints
 
     private static async Task<IResult> CircleStudentsAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await VerifySignedAsync(http, config, "/api/v1/assistant/service/circle-students", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/circle-students", ct);
         if (!ok) return err!;
-        if (!Guid.TryParse(Str(body, "id"), out var circleId)) return Results.BadRequest();
+        if (!Guid.TryParse(AssistantServiceAuth.Str(body, "id"), out var circleId)) return Results.BadRequest();
         var list = new List<object>();
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand("""
@@ -156,9 +76,9 @@ public static class AssistantServiceEndpoints
 
     private static async Task<IResult> StudentsAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await VerifySignedAsync(http, config, "/api/v1/assistant/service/students", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/students", ct);
         if (!ok) return err!;
-        var search = Str(body, "search");
+        var search = AssistantServiceAuth.Str(body, "search");
         var digits = string.IsNullOrEmpty(search) ? "" : Regex.Replace(search, "[^0-9]", "");
         var phoneNeedle = digits.Length >= 6 ? digits[^Math.Min(digits.Length, 10)..] : null;
         var list = new List<object>();
@@ -177,7 +97,7 @@ public static class AssistantServiceEndpoints
             ORDER BY full_name
             LIMIT 50
             """, conn);
-        cmd.Parameters.Add("s", NpgsqlDbType.Text).Value = string.IsNullOrEmpty(search) ? DBNull.Value : EscapeLike(search);
+        cmd.Parameters.Add("s", NpgsqlDbType.Text).Value = string.IsNullOrEmpty(search) ? DBNull.Value : AssistantServiceAuth.EscapeLike(search);
         cmd.Parameters.Add("p", NpgsqlDbType.Text).Value = (object?)phoneNeedle ?? DBNull.Value;
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct))
@@ -195,9 +115,9 @@ public static class AssistantServiceEndpoints
 
     private static async Task<IResult> AbsencesAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await VerifySignedAsync(http, config, "/api/v1/assistant/service/absences", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/absences", ct);
         if (!ok) return err!;
-        var mStart = ParseMonth(Str(body, "month"));
+        var mStart = AssistantServiceAuth.ParseMonth(AssistantServiceAuth.Str(body, "month"));
         var mEnd = mStart.AddMonths(1);
         var list = new List<object>();
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -222,9 +142,9 @@ public static class AssistantServiceEndpoints
 
     private static async Task<IResult> ArrearsAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await VerifySignedAsync(http, config, "/api/v1/assistant/service/arrears", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/arrears", ct);
         if (!ok) return err!;
-        var mStart = ParseMonth(Str(body, "month"));
+        var mStart = AssistantServiceAuth.ParseMonth(AssistantServiceAuth.Str(body, "month"));
         var list = new List<object>();
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand("""
@@ -249,10 +169,10 @@ public static class AssistantServiceEndpoints
 
     private static async Task<IResult> TeacherUnmarkedAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await VerifySignedAsync(http, config, "/api/v1/assistant/service/teacher-unmarked", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/teacher-unmarked", ct);
         if (!ok) return err!;
         var cairoToday = CairoTime.Today();
-        var rawDate = Str(body, "date");
+        var rawDate = AssistantServiceAuth.Str(body, "date");
         var targetDate = DateOnly.TryParse(rawDate, out var parsed) ? parsed : cairoToday;
         var dow = (int)targetDate.DayOfWeek;
 

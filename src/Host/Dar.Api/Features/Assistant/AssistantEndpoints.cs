@@ -103,7 +103,7 @@ public static class AssistantEndpoints
         var history = (request.History ?? []).TakeLast(6).Select(t => new { from = t.From == "assistant" ? "assistant" : "user", text = (t.Text ?? "")[..Math.Min((t.Text ?? "").Length, 1500)] });
         // Signed with the rest of the body: only "admin" lets the assistant read school-wide data with its service account,
         // and a visitor never carries a name or any school data.
-        object? context = tier == "public" ? null : await AssistantContext.BuildAsync(http.User, attendance, collections, ct);
+        object? context = tier == "public" ? null : await AssistantContext.BuildAsync(http.User, tier, db, attendance, collections, ct);
         var body = JsonSerializer.SerializeToUtf8Bytes(new { user = new { name = tier == "public" ? "" : name, tier }, surface, question, starter, attachments, history, context });
 
         return await ForwardAsync(root, secret, "/embed/ask", body, TimeSpan.FromSeconds(90), clients, ct);

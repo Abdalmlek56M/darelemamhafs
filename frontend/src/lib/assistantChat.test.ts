@@ -54,7 +54,9 @@ describe('assistant portals', () => {
   })
   it('tells visitors the assistant never asks for passwords', () => {
     expect(tagline('public', 'home')).toContain('كلمة مرور')
-    expect(tagline('admin', 'admin')).toContain('ما بيغيّرش')
+    expect(tagline('admin', 'admin')).toContain('للتأكيد')
+    expect(tagline('supervisor', 'supervisor')).toContain('لموافقة الإدارة')
+    expect(tagline('teacher', 'teacher')).toContain('ما بيغيّرش')
   })
 })
 

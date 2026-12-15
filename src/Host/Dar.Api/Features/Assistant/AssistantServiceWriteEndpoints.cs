@@ -1,4 +1,3 @@
-using System.Security.Cryptography;
 using System.Text.Json;
 using Dar.Common.Audit;
 using Dar.Common.Requests;
@@ -7,9 +6,7 @@ using NpgsqlTypes;
 
 namespace Dar.Api.Features.Assistant;
 
-/// <summary>HMAC-signed write endpoints for the school assistant (executed ONLY after explicit admin approval
-/// in the Dar Approvals Queue or Owner WhatsApp). Every mutation is transactional, validated against business rules,
-/// and recorded in audit_log with the approving actor.</summary>
+/// <summary>Core HMAC-signed write endpoints for the school assistant (student, circle, enrollment, payment, request review).</summary>
 public static class AssistantServiceWriteEndpoints
 {
     public static RouteGroupBuilder MapAssistantServiceWriteEndpoints(this RouteGroupBuilder group)
@@ -22,38 +19,16 @@ public static class AssistantServiceWriteEndpoints
         return group;
     }
 
-    private static string Code(string prefix) => $"{prefix}-{DateTime.UtcNow:yyMMdd}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}";
-    private static decimal? Dec(JsonElement el, string prop) =>
-        el.TryGetProperty(prop, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDecimal(out var d) ? d : null;
-    private static string ApproverOf(JsonElement body)
-    {
-        var raw = AssistantServiceEndpoints.Str(body, "approvedBy");
-        if (string.IsNullOrWhiteSpace(raw)) return "مساعد الدار (موافقة إدارية)";
-        return $"مساعد الدار (موافقة: {raw[..Math.Min(raw.Length, 80)]})";
-    }
-
-    private static async Task<Guid> ResolveReviewerIdAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, CancellationToken ct)
-    {
-        await using var cmd = new NpgsqlCommand("""
-            SELECT u.id FROM app_users u
-            JOIN user_permissions up ON up.user_id = u.id
-            WHERE u.is_active = TRUE AND up.permission_code = 'users.manage'
-            ORDER BY u.created_at ASC LIMIT 1
-            """, conn, tx);
-        var found = await cmd.ExecuteScalarAsync(ct);
-        return found is Guid id ? id : Guid.Empty;
-    }
-
     private static async Task<IResult> CreateStudentAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await AssistantServiceEndpoints.VerifySignedAsync(http, config, "/api/v1/assistant/service/create-student", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/create-student", ct);
         if (!ok) return err!;
-        var fullName = AssistantServiceEndpoints.Str(body, "fullName");
+        var fullName = AssistantServiceAuth.Str(body, "fullName");
         if (string.IsNullOrWhiteSpace(fullName) || fullName.Length > 180) return Results.BadRequest(new { message = "fullName required" });
 
         var id = Guid.NewGuid();
-        var code = Code("ST");
-        var approver = ApproverOf(body);
+        var code = AssistantServiceAuth.Code("ST");
+        var approver = AssistantServiceAuth.ApproverOf(body);
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand("""
             INSERT INTO students (id, student_code, full_name, phone, guardian_name, guardian_phone, notes, status)
@@ -63,10 +38,10 @@ public static class AssistantServiceWriteEndpoints
         cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
         cmd.Parameters.Add("code", NpgsqlDbType.Varchar).Value = code;
         cmd.Parameters.Add("name", NpgsqlDbType.Varchar).Value = fullName;
-        cmd.Parameters.Add("phone", NpgsqlDbType.Varchar).Value = (object?)AssistantServiceEndpoints.Str(body, "phone") ?? DBNull.Value;
-        cmd.Parameters.Add("gname", NpgsqlDbType.Varchar).Value = (object?)AssistantServiceEndpoints.Str(body, "guardianName") ?? DBNull.Value;
-        cmd.Parameters.Add("gphone", NpgsqlDbType.Varchar).Value = (object?)AssistantServiceEndpoints.Str(body, "guardianPhone") ?? DBNull.Value;
-        cmd.Parameters.Add("notes", NpgsqlDbType.Text).Value = (object?)AssistantServiceEndpoints.Str(body, "notes") ?? DBNull.Value;
+        cmd.Parameters.Add("phone", NpgsqlDbType.Varchar).Value = (object?)AssistantServiceAuth.Str(body, "phone") ?? DBNull.Value;
+        cmd.Parameters.Add("gname", NpgsqlDbType.Varchar).Value = (object?)AssistantServiceAuth.Str(body, "guardianName") ?? DBNull.Value;
+        cmd.Parameters.Add("gphone", NpgsqlDbType.Varchar).Value = (object?)AssistantServiceAuth.Str(body, "guardianPhone") ?? DBNull.Value;
+        cmd.Parameters.Add("notes", NpgsqlDbType.Text).Value = (object?)AssistantServiceAuth.Str(body, "notes") ?? DBNull.Value;
         await using var r = await cmd.ExecuteReaderAsync(ct);
         await r.ReadAsync(ct);
         var result = new { id = r.GetGuid(0), studentCode = r.GetString(1), fullName = r.GetString(2) };
@@ -78,15 +53,15 @@ public static class AssistantServiceWriteEndpoints
 
     private static async Task<IResult> CreateCircleAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await AssistantServiceEndpoints.VerifySignedAsync(http, config, "/api/v1/assistant/service/create-circle", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/create-circle", ct);
         if (!ok) return err!;
-        var name = AssistantServiceEndpoints.Str(body, "name");
+        var name = AssistantServiceAuth.Str(body, "name");
         if (string.IsNullOrWhiteSpace(name) || name.Length > 160) return Results.BadRequest(new { message = "name required" });
-        var fee = Math.Max(0m, Dec(body, "monthlyFee") ?? 0m);
+        var fee = Math.Max(0m, AssistantServiceAuth.Dec(body, "monthlyFee") ?? 0m);
 
         var id = Guid.NewGuid();
-        var code = Code("CR");
-        var approver = ApproverOf(body);
+        var code = AssistantServiceAuth.Code("CR");
+        var approver = AssistantServiceAuth.ApproverOf(body);
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand("""
             INSERT INTO circles (id, circle_code, name, monthly_fee, is_active)
@@ -108,13 +83,13 @@ public static class AssistantServiceWriteEndpoints
 
     private static async Task<IResult> EnrollAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await AssistantServiceEndpoints.VerifySignedAsync(http, config, "/api/v1/assistant/service/enroll", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/enroll", ct);
         if (!ok) return err!;
-        if (!Guid.TryParse(AssistantServiceEndpoints.Str(body, "studentId"), out var studentId)
-            || !Guid.TryParse(AssistantServiceEndpoints.Str(body, "circleId"), out var circleId))
+        if (!Guid.TryParse(AssistantServiceAuth.Str(body, "studentId"), out var studentId)
+            || !Guid.TryParse(AssistantServiceAuth.Str(body, "circleId"), out var circleId))
             return Results.BadRequest(new { message = "studentId and circleId required" });
 
-        var approver = ApproverOf(body);
+        var approver = AssistantServiceAuth.ApproverOf(body);
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var check = new NpgsqlCommand("SELECT 1 FROM circle_enrollments WHERE student_id=@s AND circle_id=@c AND status='active'", conn);
         check.Parameters.Add("s", NpgsqlDbType.Uuid).Value = studentId;
@@ -122,7 +97,7 @@ public static class AssistantServiceWriteEndpoints
         if (await check.ExecuteScalarAsync(ct) is not null)
             return Results.Ok(new { ok = true, alreadyEnrolled = true });
 
-        decimal fee = 0m;
+        decimal fee;
         await using (var feeCmd = new NpgsqlCommand("SELECT monthly_fee FROM circles WHERE id=@c", conn))
         {
             feeCmd.Parameters.Add("c", NpgsqlDbType.Uuid).Value = circleId;
@@ -132,10 +107,7 @@ public static class AssistantServiceWriteEndpoints
         }
 
         var enrollmentId = Guid.NewGuid();
-        await using var ins = new NpgsqlCommand("""
-            INSERT INTO circle_enrollments (id, student_id, circle_id, agreed_monthly_fee, status)
-            VALUES (@id, @s, @c, @fee, 'active')
-            """, conn);
+        await using var ins = new NpgsqlCommand("INSERT INTO circle_enrollments (id, student_id, circle_id, agreed_monthly_fee, status) VALUES (@id, @s, @c, @fee, 'active')", conn);
         ins.Parameters.Add("id", NpgsqlDbType.Uuid).Value = enrollmentId;
         ins.Parameters.Add("s", NpgsqlDbType.Uuid).Value = studentId;
         ins.Parameters.Add("c", NpgsqlDbType.Uuid).Value = circleId;
@@ -148,40 +120,32 @@ public static class AssistantServiceWriteEndpoints
 
     private static async Task<IResult> RecordPaymentAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await AssistantServiceEndpoints.VerifySignedAsync(http, config, "/api/v1/assistant/service/record-payment", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/record-payment", ct);
         if (!ok) return err!;
-        if (!Guid.TryParse(AssistantServiceEndpoints.Str(body, "studentId"), out var studentId))
+        if (!Guid.TryParse(AssistantServiceAuth.Str(body, "studentId"), out var studentId))
             return Results.BadRequest(new { message = "studentId required" });
-        var amount = Dec(body, "amount") ?? 0m;
+        var amount = AssistantServiceAuth.Dec(body, "amount") ?? 0m;
         if (amount <= 0m || amount > 100_000m) return Results.BadRequest(new { message = "invalid amount" });
-        var month = AssistantServiceEndpoints.ParseMonth(AssistantServiceEndpoints.Str(body, "month"));
-        var method = AssistantServiceEndpoints.Str(body, "method") ?? "cash";
-        var note = AssistantServiceEndpoints.Str(body, "note") ?? "سُجّل بموافقة المدير عبر المساعد";
-        var approver = ApproverOf(body);
+        var month = AssistantServiceAuth.ParseMonth(AssistantServiceAuth.Str(body, "month"));
+        var method = AssistantServiceAuth.Str(body, "method") ?? "cash";
+        var note = AssistantServiceAuth.Str(body, "note") ?? "سُجّل بموافقة المدير عبر المساعد";
+        var approver = AssistantServiceAuth.ApproverOf(body);
 
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
         Guid? chargeId = null;
         decimal amountDue = 0m;
         await using (var find = new NpgsqlCommand("""
-            SELECT mc.id, mc.amount_due
-            FROM monthly_charges mc
+            SELECT mc.id, mc.amount_due FROM monthly_charges mc
             JOIN circle_enrollments ce ON ce.id = mc.enrollment_id
-            WHERE ce.student_id = @sid AND mc.billing_month = @m
-              AND mc.voided_at IS NULL AND mc.is_trashed = FALSE
-            ORDER BY mc.created_at DESC
-            LIMIT 1
-            FOR UPDATE OF mc
+            WHERE ce.student_id = @sid AND mc.billing_month = @m AND mc.voided_at IS NULL AND mc.is_trashed = FALSE
+            ORDER BY mc.created_at DESC LIMIT 1 FOR UPDATE OF mc
             """, conn, tx))
         {
             find.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
             find.Parameters.Add("m", NpgsqlDbType.Date).Value = month;
             await using var r = await find.ExecuteReaderAsync(ct);
-            if (await r.ReadAsync(ct))
-            {
-                chargeId = r.GetGuid(0);
-                amountDue = r.GetDecimal(1);
-            }
+            if (await r.ReadAsync(ct)) { chargeId = r.GetGuid(0); amountDue = r.GetDecimal(1); }
         }
 
         if (chargeId is null)
@@ -213,7 +177,7 @@ public static class AssistantServiceWriteEndpoints
                 return Results.Conflict(new { message = $"المبلغ يتجاوز المتبقي على الفاتورة ({Math.Max(0m, amountDue - alreadyPaid)} ج)." });
         }
 
-        var recordedBy = await ResolveReviewerIdAsync(conn, tx, ct);
+        var recordedBy = await AssistantServiceAuth.ResolveReviewerIdAsync(conn, tx, ct);
         var paymentId = Guid.NewGuid();
         await using var pay = new NpgsqlCommand("INSERT INTO payments (id, monthly_charge_id, amount, method, note, recorded_by) VALUES (@id, @cid, @amt, @method, @note, @rec)", conn, tx);
         pay.Parameters.Add("id", NpgsqlDbType.Uuid).Value = paymentId;
@@ -233,19 +197,19 @@ public static class AssistantServiceWriteEndpoints
 
     private static async Task<IResult> ReviewRequestAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
     {
-        var (ok, body, err) = await AssistantServiceEndpoints.VerifySignedAsync(http, config, "/api/v1/assistant/service/review-request", ct);
+        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/review-request", ct);
         if (!ok) return err!;
-        if (!Guid.TryParse(AssistantServiceEndpoints.Str(body, "requestId"), out var requestId))
+        if (!Guid.TryParse(AssistantServiceAuth.Str(body, "requestId"), out var requestId))
             return Results.BadRequest(new { message = "requestId required" });
-        var decision = AssistantServiceEndpoints.Str(body, "decision")?.ToLowerInvariant();
+        var decision = AssistantServiceAuth.Str(body, "decision")?.ToLowerInvariant();
         if (decision is not ("approved" or "rejected"))
             return Results.BadRequest(new { message = "decision must be approved or rejected" });
 
-        var note = AssistantServiceEndpoints.Str(body, "note");
-        var approver = ApproverOf(body);
+        var note = AssistantServiceAuth.Str(body, "note");
+        var approver = AssistantServiceAuth.ApproverOf(body);
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
-        var reviewerId = await ResolveReviewerIdAsync(conn, tx, ct);
+        var reviewerId = await AssistantServiceAuth.ResolveReviewerIdAsync(conn, tx, ct);
         if (reviewerId == Guid.Empty)
             return Results.Problem(title: "لا يوجد حساب مدير نشط لإسناد المراجعة إليه.", statusCode: StatusCodes.Status409Conflict);
 

@@ -22,12 +22,23 @@ type HistoryEvent = { at: string; event: string; actor: string }
 const KIND_LABEL: Record<string, string> = {
   guardian_followup: 'رسالة متابعة واتساب',
   teacher_followup: 'تذكير معلمة بتسجيل الحضور',
+  wa_broadcast_circle: 'رسالة جماعية للحلقة',
   dar_enroll: 'تسجيل في حلقة',
   dar_create_student: 'إضافة طالب جديد',
+  dar_update_student: 'تحديث بيانات طالب',
   dar_create_circle: 'إنشاء حلقة جديدة',
+  dar_assign_teacher: 'تعيين معلمة لحلقة',
+  dar_create_teacher: 'إضافة معلمة جديدة',
+  dar_transfer_student: 'نقل أو سحب قيد طالب',
+  dar_mark_attendance: 'تسجيل حضور أو غياب',
+  dar_add_note: 'إضافة ملاحظة متابعة',
   dar_record_payment: 'تسجيل دفعة مالية',
+  dar_record_expense: 'تسجيل مصروف تشغيلي',
   dar_review_request: 'مراجعة طلب معلمة',
+  dar_link_user: 'ربط حساب بدور أو طالب',
   dar_onboard_group: 'تسجيل مجموعة طلاب وحلقة كاملة',
+  save_contact: 'حفظ جهة اتصال مشتركة',
+  propose_knowledge: 'إضافة معلومة لمعرفة الدار',
 }
 
 export default function AssistantApprovalsPanel({ enabled }: { enabled: boolean }) {
@@ -139,7 +150,7 @@ export default function AssistantApprovalsPanel({ enabled }: { enabled: boolean 
             <button type="button" className="primary-button" disabled={busy} onClick={() => void confirm(item.id)}>
               <Check size={15} /> موافقة وتنفيذ
             </button>
-            {(item.kind === 'guardian_followup' || item.kind === 'teacher_followup') && !isEditing && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setEditingId(item.id); setDraftText(item.text ?? '') }}>
+            {(item.kind === 'guardian_followup' || item.kind === 'teacher_followup' || item.kind === 'wa_broadcast_circle' || item.kind === 'dar_add_note' || item.kind === 'propose_knowledge') && !isEditing && <button type="button" className="secondary-button" disabled={busy} onClick={() => { setEditingId(item.id); setDraftText(item.text ?? '') }}>
               <Edit3 size={15} /> تعديل النص
             </button>}
             <button type="button" className="secondary-button danger-outline" disabled={busy} onClick={() => void cancel(item.id)}>

@@ -53,6 +53,10 @@ export function suggestionsFor(surface: Surface | null, tier: Tier | null): read
 export function tagline(tier: Tier | null, surface: Surface | null): string {
   if (tier === 'public' || (tier === null && (surface === 'home' || surface === 'login')))
     return 'بيجاوب عن الدار وبرامجها. عمره ما بيطلب كلمة مرور ولا بيانات خاصة.'
+  if (tier === 'admin' || (tier === null && surface === 'admin'))
+    return 'بيقرأ بيانات الدار ويقترح الإجراءات للتأكيد قبل التنفيذ.'
+  if (tier === 'supervisor' || (tier === null && surface === 'supervisor'))
+    return 'بيتابع الحلقات والغياب ويجهّز مسودات لموافقة الإدارة.'
   return 'بيجاوب ويلخّص ويكتب مسودات. ما بيغيّرش أي بيانات.'
 }
 

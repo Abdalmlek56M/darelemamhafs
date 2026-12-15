@@ -1,13 +1,17 @@
 # Current State — Dar El-Emam Hafs Platform
 
-> Updated: 2026-12-14 · Production URL: `https://dar-elemam-hafs.rigxhardware.com`
+> Updated: 2026-12-15 · Production URL: `https://dar-elemam-hafs.rigxhardware.com`
 
 ## 1. Live Architecture (Single-Host Mode)
 - **Backend**: `Dar.Api` (.NET 10, modular monolith in `src/`) bound to `127.0.0.1:5081`, served behind Nginx with TLS (Certbot).
 - **Frontend**: React 19 + TypeScript + Vite SPA (`frontend/`) published to `/var/lib/dar/web/current`, supporting Light & Dark themes, PWA install, `Ctrl+K` QuickSearch, and role portals (`/`, `/login`, `/portal`, `/teacher`, `/supervisor`, `/management`, `/room/*`).
 - **Database**: PostgreSQL 17 (`database/001`..`052_unified_rbac_and_registration.sql`).
 - **Live Classes & Recording**: Self-hosted LiveKit (`v1.13.11`) + Egress (`v1.15.0`) + Redis + `dar-recording-worker.timer`, with `Recording__Enabled=true`.
-- **AI Assistant Bridge**: Signed server-to-server integration with `dar-page-assistant` (`https://dar-assistant.rigxhardware.com`), exposing scoped `/api/v1/assistant/*` and HMAC-signed `/api/v1/assistant/service/*` endpoints.
+- **AI Assistant Bridge**: Signed server-to-server integration with `dar-page-assistant` (`https://dar-assistant.rigxhardware.com`), cleanly split into focused modules under `src/Host/Dar.Api/Features/Assistant/`:
+  - `AssistantServiceAuth.cs` — HMAC-SHA256 verification, 60s skew, nonce replay protection, bounded 64 KB reads.
+  - `AssistantServiceEndpoints.cs` & `AssistantServiceOpsReadEndpoints.cs` — 13 read endpoints (`circles`, `circle-students`, `students`, `absences`, `arrears`, `teacher-unmarked`, `teachers`, `schedule`, `pending-requests`, `finance-summary`, `teacher-notes`, `live-sessions`, `unlinked-users`).
+  - `AssistantServiceWriteEndpoints.cs`, `AssistantServiceOpsWriteEndpoints.cs` & `AssistantServiceAdminWriteEndpoints.cs` — 13 transactional, `audit_log`-recorded write endpoints (`create-student`, `create-circle`, `enroll`, `record-payment`, `review-request`, `mark-attendance`, `add-note`, `assign-teacher`, `transfer-student`, `update-student`, `create-teacher`, `record-expense`, `link-user`).
+  - `AssistantContext.cs` — strictly scoped per-session context for `supervisor` (today's schedule + pending requests + absences/arrears), `teacher` (own schedule + absences), and `member` (linked students' circles, attendance, and balance).
 
 ## 2. Authentication, Registration & Fixed-Role RBAC (Migration `052`)
 - **Unified Sign-In & Sign-Up (`/login`)**:
