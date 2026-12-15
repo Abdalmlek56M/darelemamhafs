@@ -21,8 +21,12 @@ type Branding = {
 const fallback: Branding = { brandName: 'دار الإمام حفص للقرآن والتجويد', logoDataUrl: null, facebookUrl: null, tiktokUrl: null, whatsappUrl: null }
 
 export default function HomePage() {
-  const { dir, t } = useLocale()
+  const { dir, t, tr } = useLocale()
   const [branding, setBranding] = useState<Branding>(fallback)
+
+  useEffect(() => {
+    document.title = tr(`${branding.brandName} — الرئيسية`, 'Dar Al-Imam Hafs — Quran & Tajweed Academy')
+  }, [branding.brandName, tr])
 
   useEffect(() => {
     fetch('/api/branding', { credentials: 'include' })
@@ -54,7 +58,7 @@ export default function HomePage() {
 
       <main className="home-main">
         <section className="home-hero">
-          <p className="home-verse">{t('home.hero.verse')}</p>
+          <p className="home-verse" dir="rtl">{t('home.hero.verse')}</p>
           <h1>{branding.brandName}<em>{t('home.hero.subtitle')}</em></h1>
           <p>{t('home.hero.text')}</p>
           <div className="home-actions">

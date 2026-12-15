@@ -59,6 +59,9 @@ export function loginErrorHelp(error: unknown): { text: string; hint: string } {
 
 export default function UnifiedLoginPage() {
   const { dir, t: tl, tr } = useLocale()
+  useEffect(() => {
+    document.title = tr('تسجيل الدخول — دار الإمام حفص', 'Sign In — Dar Al-Imam Hafs Academy')
+  }, [tr])
   const [gate, setGate] = useState<'checking' | 'setup' | 'login'>('checking')
   const [tab, setTab] = useState<'login' | 'register'>(() => (typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('mode') === 'register' ? 'register' : 'login'))
   const [branding, setBranding] = useState<Branding>(defaultBranding)

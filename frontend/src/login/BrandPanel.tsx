@@ -7,7 +7,7 @@ export default function BrandPanel({ brandName, logoDataUrl }: { brandName: stri
   const points = [[CalendarCheck, 'login.points.1'], [TrendingUp, 'login.points.2'], [Smartphone, 'login.points.3']] as const
   return <aside className="login-brand" aria-hidden="false">
     <span className="login-brand-mark">{logoDataUrl ? <img src={logoDataUrl} alt="" /> : <BookOpen size={34} aria-hidden="true" />}</span>
-    <p className="login-brand-verse">﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾</p>
+    <p className="login-brand-verse" dir="rtl">﴿ وَرَتِّلِ الْقُرْآنَ تَرْتِيلًا ﴾</p>
     <h2>{brandName}</h2>
     <p>{t('login.brandTag')}</p>
     <h3>{t('login.points.title')}</h3>
