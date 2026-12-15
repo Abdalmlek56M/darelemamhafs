@@ -241,6 +241,7 @@ public static class LiveKitRoomEndpoints
         onlyHostCanUnmute = r.IsChildren,
         status = r.Status,
         recordingMode = r.RecordingMode,
+        recordingPaused = r.RecordingPaused,
         createdAt = r.CreatedAt,
     };
 }

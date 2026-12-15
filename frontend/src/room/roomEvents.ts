@@ -14,6 +14,7 @@ export type RoomHandlers = {
   board: Pick<Board, 'receive' | 'receiveLive' | 'sync'>
   shared: Pick<RoomStateHandle, 'acceptMetadata' | 'refresh'>
   permission: ReturnType<typeof useSpeakPermission>
+  onRecordingEvent?: (msg: { mode: 'none' | 'voice' | 'voice_screen'; paused?: boolean; action?: string }) => void
 }
 
 type Binding = {
@@ -45,6 +46,7 @@ function receiveData(room: Room, latest: RoomHandlers, payload: Uint8Array, part
     // LiveKit names the sender of every participant's packet; only the server's have none.
     if (!participant) {
       if (packet.type === 'board') latest.board.receive(packet)
+      else if (packet.type === 'recording') latest.onRecordingEvent?.(packet)
       else latest.messaging.receiveServer(packet as ServerMessage)
       return
     }

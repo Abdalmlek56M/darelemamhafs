@@ -35,8 +35,12 @@ public static class EgressRequests
     /// A name for the raw file that cannot escape its directory: only the room name, the person
     /// and the track id, each reduced to letters, digits, dash and underscore.
     /// </summary>
-    public static string RawFilePath(string egressRoot, string roomName, string identity, string source, string trackSid) =>
-        $"{egressRoot.TrimEnd('/')}/{Clean(roomName)}/{Clean(identity)}-{Clean(source)}-{Clean(trackSid)}";
+    public static string RawFilePath(
+        string egressRoot, string roomName, string identity, string source, string trackSid, string? segmentSuffix = null)
+    {
+        var basePath = $"{egressRoot.TrimEnd('/')}/{Clean(roomName)}/{Clean(identity)}-{Clean(source)}-{Clean(trackSid)}";
+        return string.IsNullOrWhiteSpace(segmentSuffix) ? basePath : $"{basePath}-{Clean(segmentSuffix)}";
+    }
 
     internal static string Clean(string value) =>
         new string([.. value.Select(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' ? c : '_')]);
@@ -54,11 +58,11 @@ public sealed class LiveKitEgressClient(
     ILogger<LiveKitEgressClient> logger)
 {
     public async Task<EgressInfo?> StartTrackAsync(
-        string roomName, LiveTrackInfo track, CancellationToken ct)
+        string roomName, LiveTrackInfo track, CancellationToken ct, string? segmentSuffix = null)
     {
         var api = recording.Value.EgressApi;
         var path = EgressRequests.RawFilePath(
-            recording.Value.EgressRoot, roomName, track.Identity, track.Source, track.Sid);
+            recording.Value.EgressRoot, roomName, track.Identity, track.Source, track.Sid, segmentSuffix);
         var reply = await PostAsync(
             EgressRequests.MethodFor(api), roomName,
             EgressRequests.ForTrack(api, roomName, track.Sid, track.Kind, path), ct);

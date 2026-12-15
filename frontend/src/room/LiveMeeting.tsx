@@ -36,6 +36,8 @@ export default function LiveMeeting({ inviteCode, access, room, ready, attempt, 
     isChildren: Boolean(room.isChildren),
     mutedByHost: access.mutedByHost,
     speakAllowed: access.speakAllowed,
+    initialRecordingMode: room.recordingMode,
+    initialRecordingPaused: room.recordingPaused,
     attendance: access.attendance,
     onRoomEnded: () => access.end('تم إنهاء الاجتماع من قِبل المضيف.'),
     onRemoved: () => { void access.handleRemoved() },
@@ -96,6 +98,7 @@ export default function LiveMeeting({ inviteCode, access, room, ready, attempt, 
       }}
       roomState={live.shared.loaded ? live.shared.state : undefined}
       onChangeState={isHost ? (change) => void live.shared.change(change) : undefined}
+      recording={live.recording}
       whiteboardOpen={sharedBoard.open}
       whiteboardHostActive={sharedBoard.openForAll}
       onToggleWhiteboard={sharedBoard.toggle}

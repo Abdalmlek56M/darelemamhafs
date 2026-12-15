@@ -28,16 +28,27 @@ public sealed class RecordingModeService(
     public async Task ApplyToNewRoomAsync(LiveKitRoomRecord room, string mode, CancellationToken ct)
     {
         if (mode == RecordingModes.None) return;
-        await repo.SetRoomModeAsync(room.Id, mode, ct);
-        await actions.ApplyAsync(room, state => state with { Recording = mode }, ct);
+        await repo.SetRoomRecordingAsync(room.Id, mode, paused: false, ct);
+        await actions.ApplyAsync(room, state => state with { Recording = mode, RecordingPaused = false }, ct);
     }
 
-    public async Task ChangeAsync(LiveKitRoomRecord room, string mode, CancellationToken ct)
+    public Task ChangeAsync(LiveKitRoomRecord room, string mode, CancellationToken ct) =>
+        ChangeAsync(room, mode, paused: false, action: RecordingModes.Records(mode) ? "start" : "stop", ct);
+
+    public async Task ChangeAsync(LiveKitRoomRecord room, string mode, bool paused, string action, CancellationToken ct)
     {
-        await repo.SetRoomModeAsync(room.Id, mode, ct);
-        await actions.ApplyAsync(room, state => state with { Recording = mode }, ct);
-        await broadcaster.SendAsync(room, new { type = "recording", mode }, ct);
-        // Lowering the mode must stop what is no longer allowed now, not at the next sweep.
+        var effectivePaused = RecordingModes.Records(mode) && paused;
+        await repo.SetRoomRecordingAsync(room.Id, mode, effectivePaused, ct);
+        await actions.ApplyAsync(room, state => state with { Recording = mode, RecordingPaused = effectivePaused }, ct);
+        await broadcaster.SendAsync(room, new
+        {
+            type = "recording",
+            mode,
+            paused = effectivePaused,
+            status = RecordingModes.StatusOf(mode, effectivePaused),
+            action,
+        }, ct);
+        // Lowering/pausing/stopping must take effect immediately, not at the next sweep.
         await coordinator.ReconcileAsync(room.Id, ct);
     }
 }

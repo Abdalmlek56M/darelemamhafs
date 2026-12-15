@@ -49,7 +49,7 @@
 }
 .room-end-btn.is-solid { background: #dc2626; color: #ffffff; min-height: 46px; padding-inline: 1rem; }
 
-.room-notice-banner, .room-wb-prompt, .room-audio-banner, .room-link-banner {
+.room-notice-banner, .room-wb-prompt, .room-audio-banner, .room-link-banner, .room-rec-banner {
   flex-shrink: 0;
   display: flex;
   align-items: center;
@@ -61,6 +61,101 @@
   font-weight: 600;
   text-align: center;
 }
+
+.room-rec-banner { background: rgba(220, 38, 38, 0.16); border-bottom: 1px solid rgba(248, 113, 113, 0.45); color: #fecaca; }
+
+/* LiveKit recording indicator badge & host controls */
+.room-rec-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.room-rec-pill.is-live {
+  background: rgba(220, 38, 38, 0.2);
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  color: #fecaca;
+}
+.room-rec-pill.is-paused {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
+.room-rec-pulse {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ef4444;
+  box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75);
+  animation: room-rec-pulse-anim 1.5s infinite;
+}
+@keyframes room-rec-pulse-anim {
+  0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75); }
+  70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); }
+}
+.room-rec-meta {
+  font-weight: 500;
+  opacity: 0.9;
+  padding-inline-start: 0.25rem;
+  border-inline-start: 1px solid rgba(255, 255, 255, 0.22);
+}
+.room-rec-timer {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.95;
+  font-weight: 600;
+}
+@media (max-width: 640px) {
+  .room-rec-meta { display: none; }
+}
+
+.room-rec-wrap { position: relative; display: inline-flex; align-items: center; }
+.room-rec-active-group { display: inline-flex; align-items: center; gap: 0.35rem; }
+.room-rec-dot-icon { color: #ef4444; fill: #ef4444; }
+.room-rec-pause-btn { border-color: rgba(251, 191, 36, 0.55) !important; color: #fde68a !important; }
+.room-rec-stop-btn { border-color: rgba(248, 113, 113, 0.6) !important; color: #fecaca !important; }
+.room-rec-resume-btn { background: #10b981 !important; border-color: #10b981 !important; color: #052e16 !important; }
+
+.room-rec-menu {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  inset-inline-end: 0;
+  min-width: 260px;
+  padding: 0.45rem;
+  border-radius: 14px;
+  background: #0f172a;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  z-index: 40;
+}
+.room-rec-menu button {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.65rem 0.75rem;
+  border-radius: 10px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f1f5f9;
+  text-align: right;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.room-rec-menu button:hover {
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(248, 113, 113, 0.35);
+}
+.room-rec-menu button strong { display: block; font-size: 0.88rem; }
+.room-rec-menu button small { display: block; font-size: 0.8rem; color: #94a3b8; margin-top: 2px; }
 
 .room-notice-banner { background: rgba(245, 158, 11, 0.16); border-bottom: 1px solid rgba(245, 158, 11, 0.4); color: #fde68a; }
 .room-audio-banner { background: rgba(250, 204, 21, 0.14); border-bottom: 1px solid rgba(250, 204, 21, 0.45); color: #fef08a; }

@@ -3,6 +3,8 @@ import { Copy, MessageSquare, MonitorUp, PencilLine, Users, X } from 'lucide-rea
 import type { LiveKitRoomInfo, RoomAccessPatch, RoomRole } from './roomTypes'
 import RoomAccessSettings from './RoomAccessSettings'
 import RoomHostSettings, { type HostSettings } from './RoomHostSettings'
+import RoomRecordingControl from './RoomRecordingControl'
+import type { RoomRecordingViewState } from './useRoomRecording'
 
 const REACTIONS = ['👍', '❤️', '🤲', '👏']
 
@@ -24,13 +26,14 @@ type Props = {
   onCopyInvite: () => void
   onUpdateAccess?: (patch: RoomAccessPatch) => void
   hostSettings?: HostSettings
+  recording?: RoomRecordingViewState
 }
 
 /** The "More" sheet: secondary actions, reactions and the host's entry settings. */
 export default function RoomMoreSheet({
   room, role, screenOn, canShareScreen, whiteboardOpen, participantCount, waitingBadge, chatBadge, copied,
   onToggleScreenShare, onToggleWhiteboard, onTogglePanel, onClose, onSendReaction, onCopyInvite, onUpdateAccess,
-  hostSettings,
+  hostSettings, recording,
 }: Props) {
   const thenClose = (action: () => void) => () => { action(); onClose() }
 
@@ -74,6 +77,8 @@ export default function RoomMoreSheet({
             ))}
           </div>
         </div>
+
+        {recording && <RoomRecordingControl recording={recording} compact onActionDone={onClose} />}
 
         {role === 'host' && !room.isChildren && onUpdateAccess && (
           <RoomAccessSettings room={room} onUpdateAccess={onUpdateAccess} />

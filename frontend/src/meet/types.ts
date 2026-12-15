@@ -105,6 +105,55 @@ export type MeetSession = {
 
 export type MeetSessionsResponse = { count: number; sessions: MeetSession[] }
 
+export type LiveKitRecordingItem = {
+  id: string
+  title: string
+  circleId: string | null
+  circleName: string | null
+  mode: 'voice' | 'voice_screen' | string
+  status: 'recording' | 'stopped' | 'merging' | 'ready' | 'failed' | 'expired' | string
+  startedAt: string
+  endedAt: string | null
+  durationSeconds: number | null
+  retentionUntil: string | null
+  fileCount: number
+  totalBytes: number
+  error: string | null
+}
+
+export type LiveKitRecordingFile = {
+  id: string
+  kind: 'audio' | 'screen' | string
+  label: string
+  sizeBytes: number
+  durationSeconds: number | null
+  sha256: string | null
+  stream: string | null
+  external: boolean
+  offloadedAt: string | null
+}
+
+export type LiveKitRecordingTrack = {
+  id: string
+  participant: string
+  source: string
+  kind: string
+  status: string
+  sizeBytes: number | null
+  durationMs: number | null
+  startedAt: string | null
+  endedAt: string | null
+  error: string | null
+}
+
+export type LiveKitRecordingDetail = {
+  recording: LiveKitRecordingItem
+  tracks: LiveKitRecordingTrack[]
+  files: LiveKitRecordingFile[]
+}
+
+export type LiveKitRecordingsResponse = { count: number; recordings: LiveKitRecordingItem[] }
+
 export type MeetActiveJob = {
   active: boolean
   id?: string

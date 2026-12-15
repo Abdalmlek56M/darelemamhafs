@@ -24,7 +24,8 @@ public sealed record LiveKitRoomRecord(
     string Status,
     DateTimeOffset CreatedAt,
     bool GuestAccess,
-    string RecordingMode = "none");
+    string RecordingMode = "none",
+    bool RecordingPaused = false);
 
 public sealed record ParticipantStateRecord(
     Guid Id,
@@ -53,7 +54,7 @@ internal static class LiveKitRoomSql
     public const string RoomSelect = """
         SELECT r.id, r.room_name, r.invite_code, r.circle_id, c.name, c.teacher_id, c.is_children,
                r.session_id, r.title, r.access_mode, r.waiting_room_enabled, r.allow_student_screenshare,
-               r.status, r.created_at, r.guest_access, r.recording_mode
+               r.status, r.created_at, r.guest_access, r.recording_mode, r.recording_paused
         FROM livekit_rooms r
         JOIN circles c ON c.id = r.circle_id
         """;
@@ -110,7 +111,8 @@ internal static class LiveKitRoomSql
         r.GetString(12),
         r.GetFieldValue<DateTimeOffset>(13),
         r.GetBoolean(14),
-        r.GetString(15));
+        r.GetString(15),
+        r.GetBoolean(16));
 
     public static ParticipantStateRecord ReadParticipant(NpgsqlDataReader r) => new(
         r.GetGuid(0),

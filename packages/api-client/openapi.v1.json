@@ -15353,12 +15353,21 @@
         }
       },
       "RecordingModeRequest": {
-        "required": [
-          "mode"
-        ],
         "type": "object",
         "properties": {
           "mode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "paused": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "action": {
             "type": [
               "null",
               "string"

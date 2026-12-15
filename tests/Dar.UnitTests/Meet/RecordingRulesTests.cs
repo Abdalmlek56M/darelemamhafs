@@ -92,6 +92,24 @@ public sealed class RecordingRulesTests
         var path = EgressRequests.RawFilePath("/out/", "dar-abc", "../../etc/passwd", "microphone", "TR_x y");
         Assert.Equal("/out/dar-abc/______etc_passwd-microphone-TR_x_y", path);
         Assert.DoesNotContain("..", path);
+
+        var segPath = EgressRequests.RawFilePath("/out/", "dar-abc", "u1", "microphone", "TR_1", "s2");
+        Assert.Equal("/out/dar-abc/u1-microphone-TR_1-s2", segPath);
+    }
+
+    [Fact]
+    public void Recording_status_and_live_control_rules_cover_pause_resume_stop()
+    {
+        Assert.Equal("off", RecordingModes.StatusOf("none", false));
+        Assert.Equal("off", RecordingModes.StatusOf("none", true));
+        Assert.Equal("recording", RecordingModes.StatusOf("voice", false));
+        Assert.Equal("paused", RecordingModes.StatusOf("voice", true));
+        Assert.Equal("paused", RecordingModes.StatusOf("voice_screen", true));
+        Assert.True(RecordingModes.IsActivelyRecording("voice", false));
+        Assert.False(RecordingModes.IsActivelyRecording("voice", true));
+        Assert.False(RecordingModes.IsActivelyRecording("none", false));
+        Assert.True(RecordingPlanner.MayControlLive(isHost: true));
+        Assert.False(RecordingPlanner.MayControlLive(isHost: false));
     }
 
     [Fact]

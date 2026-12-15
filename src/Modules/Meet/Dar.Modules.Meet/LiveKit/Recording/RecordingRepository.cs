@@ -5,20 +5,33 @@ namespace Dar.Modules.Meet.LiveKit.Recording;
 /// <summary>The live side of recording: a room's mode, who acknowledged it, and the tracks being written.</summary>
 public sealed class RecordingRepository(NpgsqlDataSource db)
 {
-    public async Task<string> GetRoomModeAsync(Guid roomId, CancellationToken ct)
+    public async Task<(string Mode, bool Paused)> GetRoomRecordingAsync(Guid roomId, CancellationToken ct)
     {
-        await using var cmd = db.CreateCommand("SELECT recording_mode FROM livekit_rooms WHERE id = @id;");
+        await using var cmd = db.CreateCommand("SELECT recording_mode, recording_paused FROM livekit_rooms WHERE id = @id;");
         cmd.Parameters.AddWithValue("id", roomId);
-        return await cmd.ExecuteScalarAsync(ct) as string ?? RecordingModes.None;
+        await using var reader = await cmd.ExecuteReaderAsync(ct);
+        if (!await reader.ReadAsync(ct)) return (RecordingModes.None, false);
+        var mode = reader.IsDBNull(0) ? RecordingModes.None : reader.GetString(0);
+        var paused = !reader.IsDBNull(1) && reader.GetBoolean(1) && RecordingModes.Records(mode);
+        return (mode, paused);
     }
 
-    public async Task SetRoomModeAsync(Guid roomId, string mode, CancellationToken ct)
+    public async Task<string> GetRoomModeAsync(Guid roomId, CancellationToken ct) =>
+        (await GetRoomRecordingAsync(roomId, ct)).Mode;
+
+    public async Task SetRoomRecordingAsync(Guid roomId, string mode, bool paused, CancellationToken ct)
     {
-        await using var cmd = db.CreateCommand("UPDATE livekit_rooms SET recording_mode = @mode WHERE id = @id;");
+        var effectivePaused = RecordingModes.Records(mode) && paused;
+        await using var cmd = db.CreateCommand(
+            "UPDATE livekit_rooms SET recording_mode = @mode, recording_paused = @paused WHERE id = @id;");
         cmd.Parameters.AddWithValue("id", roomId);
         cmd.Parameters.AddWithValue("mode", mode);
+        cmd.Parameters.AddWithValue("paused", effectivePaused);
         await cmd.ExecuteNonQueryAsync(ct);
     }
+
+    public Task SetRoomModeAsync(Guid roomId, string mode, CancellationToken ct) =>
+        SetRoomRecordingAsync(roomId, mode, paused: false, ct);
 
     public async Task<string> GetCircleModeAsync(Guid circleId, CancellationToken ct)
     {
@@ -155,13 +168,14 @@ public sealed class RecordingRepository(NpgsqlDataSource db)
         return rows;
     }
 
-    /// <summary>Adds the track as "starting"; false when it already has a row, so one track is never written twice.</summary>
-    public async Task<bool> TryAddTrackAsync(Guid recordingId, LiveTrackInfo track, CancellationToken ct)
+    /// <summary>Adds a track segment as "starting"; returns its id, or null when an open segment already exists for this track.</summary>
+    public async Task<Guid?> TryAddTrackSegmentAsync(Guid recordingId, LiveTrackInfo track, CancellationToken ct)
     {
         await using var cmd = db.CreateCommand("""
             INSERT INTO livekit_recording_tracks(recording_id, track_sid, participant_identity, participant_name, source, kind)
             VALUES (@rid, @sid, @identity, @name, @source, @kind)
-            ON CONFLICT (track_sid) DO NOTHING;
+            ON CONFLICT (track_sid) WHERE status IN ('starting', 'active') DO NOTHING
+            RETURNING id;
             """);
         cmd.Parameters.AddWithValue("rid", recordingId);
         cmd.Parameters.AddWithValue("sid", track.Sid);
@@ -169,31 +183,34 @@ public sealed class RecordingRepository(NpgsqlDataSource db)
         cmd.Parameters.AddWithValue("name", track.ParticipantName);
         cmd.Parameters.AddWithValue("source", track.Source);
         cmd.Parameters.AddWithValue("kind", track.Kind);
-        return await cmd.ExecuteNonQueryAsync(ct) == 1;
+        return await cmd.ExecuteScalarAsync(ct) as Guid?;
     }
 
-    public async Task MarkTrackActiveAsync(string trackSid, string egressId, DateTimeOffset? startedAt, CancellationToken ct)
+    public async Task<bool> TryAddTrackAsync(Guid recordingId, LiveTrackInfo track, CancellationToken ct) =>
+        await TryAddTrackSegmentAsync(recordingId, track, ct) is not null;
+
+    public async Task MarkTrackActiveByIdAsync(Guid trackRowId, string egressId, DateTimeOffset? startedAt, CancellationToken ct)
     {
         await using var cmd = db.CreateCommand("""
             UPDATE livekit_recording_tracks
             SET status = 'active', egress_id = @egress, attempts = attempts + 1,
                 started_at = COALESCE(@started, started_at, now()), error = NULL, updated_at = now()
-            WHERE track_sid = @sid AND status IN ('starting', 'failed');
+            WHERE id = @id AND status IN ('starting', 'failed');
             """);
-        cmd.Parameters.AddWithValue("sid", trackSid);
+        cmd.Parameters.AddWithValue("id", trackRowId);
         cmd.Parameters.AddWithValue("egress", egressId);
         cmd.Parameters.AddWithValue("started", (object?)startedAt ?? DBNull.Value);
         await cmd.ExecuteNonQueryAsync(ct);
     }
 
-    public async Task MarkTrackFailedAsync(string trackSid, string error, CancellationToken ct)
+    public async Task MarkTrackFailedByIdAsync(Guid trackRowId, string error, CancellationToken ct)
     {
         await using var cmd = db.CreateCommand("""
             UPDATE livekit_recording_tracks
             SET status = 'failed', attempts = attempts + 1, error = @error, updated_at = now()
-            WHERE track_sid = @sid AND status IN ('starting', 'failed');
+            WHERE id = @id AND status IN ('starting', 'failed');
             """);
-        cmd.Parameters.AddWithValue("sid", trackSid);
+        cmd.Parameters.AddWithValue("id", trackRowId);
         cmd.Parameters.AddWithValue("error", error.Length > 300 ? error[..300] : error);
         await cmd.ExecuteNonQueryAsync(ct);
     }

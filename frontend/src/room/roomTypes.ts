@@ -29,6 +29,8 @@ export type LiveKitRoomInfo = {
   allowStudentScreenshare: boolean
   onlyHostCanUnmute: boolean
   status: 'open' | 'ended'
+  recordingMode?: 'none' | 'voice' | 'voice_screen'
+  recordingPaused?: boolean
   createdAt: string
 }
 
@@ -129,4 +131,5 @@ export type RoomDataPacket =
 export type ServerMessage =
   | { type: 'chat'; id: string; senderIdentity: string; senderName: string; text: string; sentAt: string }
   | { type: 'chat-cleared'; at: string; by: string }
+  | { type: 'recording'; mode: 'none' | 'voice' | 'voice_screen'; paused?: boolean; status?: 'off' | 'recording' | 'paused'; action?: string }
   | BoardMessage

@@ -40,6 +40,8 @@ public sealed record RoomState
     public ChatState Chat { get; init; } = new();
     /// <summary>What this meeting records (none, voice, voice_screen); everyone sees it as the recording indicator.</summary>
     public string Recording { get; init; } = "none";
+    /// <summary>True while the host temporarily paused recording without closing the session's recording.</summary>
+    public bool RecordingPaused { get; init; }
     public Dictionary<string, SeatGrant> Grants { get; init; } = new(StringComparer.Ordinal);
 
     public SeatGrant GrantFor(string identity) => Grants.GetValueOrDefault(identity) ?? new SeatGrant();

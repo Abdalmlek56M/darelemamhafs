@@ -14,8 +14,9 @@ import { useBoard } from './board/useBoard'
 import { isGuestParticipant, isHostParticipant } from './roomPermissions'
 import { createLiveApi } from './live/liveApi'
 import { useRoomState } from './live/useRoomState'
-import { resolvePermissions } from './live/roomState'
+import { resolvePermissions, type RecordingMode } from './live/roomState'
 import { saveRoomPrefs, type RoomPrefs } from './roomPrefs'
+import { useRoomRecording } from './useRoomRecording'
 
 type Options = {
   inviteCode: string
@@ -27,6 +28,8 @@ type Options = {
   isChildren: boolean
   mutedByHost: boolean
   speakAllowed?: boolean
+  initialRecordingMode?: RecordingMode
+  initialRecordingPaused?: boolean
   /** Changes when the user asks to connect again. */
   attempt?: number
   /** Proves who a guest is on the in-meeting routes. */
@@ -141,6 +144,7 @@ export function useLiveKitRoom(options: Options) {
   }, [])
   const attendance = options.attendance
     ?? ((kind: AttendanceKind) => roomApi.attendanceEvent(options.inviteCode, kind))
+  const recordingEventRef = useRef<((msg: { mode: RecordingMode; paused?: boolean; action?: string }) => void) | null>(null)
   const { link, error, connected, connecting } = useRoomConnection({
     inviteCode: options.inviteCode,
     url: options.url,
@@ -151,12 +155,26 @@ export function useLiveKitRoom(options: Options) {
     localMutePendingRef,
     context: {
       hands, messaging, board, shared, permission, canUseCamera,
+      onRecordingEvent: (msg) => recordingEventRef.current?.(msg),
       onRoomEnded: options.onRoomEnded, onRemoved: options.onRemoved, attendance,
     },
     syncParticipants,
     watchAudio,
     reset,
   })
+
+  const recording = useRoomRecording({
+    api,
+    connected,
+    isHost: options.role === 'host',
+    initialMode: options.initialRecordingMode,
+    initialPaused: options.initialRecordingPaused,
+    stateMode: shared.state.recording,
+    statePaused: shared.state.recordingPaused,
+    stateLoaded: shared.loaded,
+    onNotice: report,
+  })
+  recordingEventRef.current = recording.receiveBroadcast
 
   const { toggleMic, toggleCamera, toggleScreenShare } = useLocalMediaControls({
     roomRef, localMutePendingRef, micOn, cameraOn, screenOn,
@@ -183,7 +201,7 @@ export function useLiveKitRoom(options: Options) {
     toggleHandRaise: hands.toggleHandRaise,
     chat: messaging.chat, reactions: messaging.reactions,
     sendChat: messaging.sendChat, sendReaction: messaging.sendReaction,
-    runCommand: messaging.runCommand, board, shared, permissions, problem, report,
+    runCommand: messaging.runCommand, board, shared, permissions, problem, report, recording,
     toggleMic, toggleCamera, toggleScreenShare, notifyHostMute, leaveRoom,
   }
 }

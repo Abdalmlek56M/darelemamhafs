@@ -28,6 +28,12 @@ public static class RecordingModes
 
     public static bool Records(string? mode) => Rank(mode) > 0;
 
+    public static bool IsActivelyRecording(string? mode, bool paused) => Records(mode) && !paused;
+
+    /// <summary>Canonical live recording state for UI indicators: off, recording, or paused.</summary>
+    public static string StatusOf(string? mode, bool paused) =>
+        !Records(mode) ? "off" : paused ? "paused" : "recording";
+
     public static string Label(string? mode) => mode switch
     {
         Voice => "تسجيل الصوت",
@@ -78,4 +84,10 @@ public static class RecordingPlanner
     /// </summary>
     public static bool MayConfigure(System.Security.Claims.ClaimsPrincipal principal) =>
         LiveKitRoomPolicy.IsAdminHost(principal) || LiveKitRoomPolicy.IsSupervisor(principal);
+
+    /// <summary>
+    /// Inside a running room, any verified host (admin, circle supervisor, or circle teacher hosting
+    /// the class) may start, pause, resume or stop recording for the room.
+    /// </summary>
+    public static bool MayControlLive(bool isHost) => isHost;
 }

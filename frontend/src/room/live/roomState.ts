@@ -6,11 +6,16 @@ export type BoardPattern = 'none' | 'grid' | 'dots'
 export type PermissionName = 'draw' | 'annotate' | 'share' | 'files'
 export type SeatGrant = Partial<Record<PermissionName, boolean | null>>
 
+export type RecordingMode = 'none' | 'voice' | 'voice_screen'
+export type RecordingStatus = 'off' | 'recording' | 'paused'
+
 export type RoomState = {
   pin: RoomPin | null
   board: { open: boolean; mode: DrawMode; background: string; pattern: BoardPattern }
   annotateMode: DrawMode
   chat: { locked: boolean; clearedAt: string | null; clearedBy: string | null }
+  recording: RecordingMode
+  recordingPaused: boolean
   grants: Record<string, SeatGrant>
 }
 
@@ -33,6 +38,8 @@ export const INITIAL_ROOM_STATE: RoomState = {
   board: { open: false, mode: 'host', background: 'white', pattern: 'none' },
   annotateMode: 'host',
   chat: { locked: false, clearedAt: null, clearedBy: null },
+  recording: 'none',
+  recordingPaused: false,
   grants: {},
 }
 
@@ -60,11 +67,14 @@ export function resolvePermissions(state: RoomState, seat: Seat, rules: RoomRule
 /** Reads the server's copy, filling anything an older room has not stored yet. */
 export function readRoomState(raw: unknown): RoomState {
   const value = (raw ?? {}) as Partial<RoomState>
+  const rec = value.recording === 'voice' || value.recording === 'voice_screen' ? value.recording : 'none'
   return {
     pin: value.pin ?? null,
     board: { ...INITIAL_ROOM_STATE.board, ...value.board },
     annotateMode: value.annotateMode ?? 'host',
     chat: { ...INITIAL_ROOM_STATE.chat, ...value.chat },
+    recording: rec,
+    recordingPaused: rec !== 'none' && value.recordingPaused === true,
     grants: value.grants ?? {},
   }
 }

@@ -11,6 +11,8 @@ import type {
   MeetActiveJob,
   MeetAlertsResponse,
   MeetSessionsResponse,
+  LiveKitRecordingsResponse,
+  LiveKitRecordingDetail,
   MeetSettings,
   MeetSyncResult,
 } from './types'
@@ -83,6 +85,16 @@ export const meetApi = {
   circles: () => api<MeetCirclesResponse>('/api/v1/meet/circles'),
 
   sessions: () => api<MeetSessionsResponse>('/api/v1/meet/sessions?limit=50'),
+
+  recordings: (limit = 50) => api<LiveKitRecordingsResponse>(`/api/v1/meet/recordings?limit=${limit}`),
+
+  recordingDetail: (id: string) => api<LiveKitRecordingDetail>(`/api/v1/meet/recordings/${id}`),
+
+  deleteRecording: (id: string, reason: string) =>
+    api<{ ok: boolean }>(`/api/v1/meet/recordings/${id}`, {
+      method: 'DELETE',
+      body: JSON.stringify({ reason }),
+    }),
 
   botJoin: (url: string, title?: string) =>
     api<{ jobId: string; meetLink: string; message: string }>('/api/v1/meet/bot/join', {

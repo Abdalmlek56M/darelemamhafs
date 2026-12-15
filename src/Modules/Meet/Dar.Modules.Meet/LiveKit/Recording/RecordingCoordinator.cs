@@ -49,7 +49,7 @@ public sealed class RecordingCoordinator(
         var live = ended ? [] : await ListLiveTracksAsync(room.RoomName, ct);
         var recording = await repo.FindActiveAsync(room.Id, ct);
 
-        if (live is not null && !ended && RecordingModes.Records(room.RecordingMode))
+        if (live is not null && !ended && RecordingModes.IsActivelyRecording(room.RecordingMode, room.RecordingPaused))
             recording = await StartMissingAsync(room, live, recording, config, ct);
 
         if (recording is null) return;
@@ -57,9 +57,12 @@ public sealed class RecordingCoordinator(
         await SyncStatusesAsync(room, recording, ct);
 
         var tracks = await repo.ListTracksAsync(recording.Id, ct);
-        var anyLive = live is not null && live.Any(t => RecordingPlanner.Covers(room.RecordingMode, t.Source));
+        var paused = !ended && RecordingModes.Records(room.RecordingMode) && room.RecordingPaused;
+        var explicitStop = !ended && !RecordingModes.Records(room.RecordingMode);
+        var anyLive = live is not null && !paused && live.Any(t => RecordingPlanner.Covers(room.RecordingMode, t.Source));
         var lastActivity = tracks.Count == 0 ? recording.StartedAt : tracks.Max(t => t.EndedAt ?? t.StartedAt ?? recording.StartedAt);
-        var close = live is not null && RecordingGuards.ShouldClose(ended, anyLive, lastActivity, DateTimeOffset.UtcNow, IdleCloseMinutes);
+        var close = live is not null && !paused
+            && (explicitStop || RecordingGuards.ShouldClose(ended, anyLive, lastActivity, DateTimeOffset.UtcNow, IdleCloseMinutes));
         if (close && await repo.FinishIfDoneAsync(recording.Id, true, config.RetentionDays, ct))
             logger.LogInformation("Recording {RecordingId} of room {RoomName} is closed and waits for merging.", recording.Id, room.RoomName);
     }
@@ -82,17 +85,26 @@ public sealed class RecordingCoordinator(
         var consents = await repo.GetConsentsAsync(room.Id, ct);
         var hosts = (await seats.ListParticipantsAsync(room.Id, ct))
             .Where(seat => seat.Role == "host").Select(seat => seat.UserId.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var known = recording is null
-            ? new Dictionary<string, RecordingTrackRow>()
-            : (await repo.ListTracksAsync(recording.Id, ct)).ToDictionary(t => t.TrackSid);
-        var active = known.Values.Count(t => t.Status is "starting" or "active");
+        var allTracks = recording is null
+            ? (IReadOnlyList<RecordingTrackRow>)[]
+            : await repo.ListTracksAsync(recording.Id, ct);
+        var latestBySid = new Dictionary<string, RecordingTrackRow>(StringComparer.Ordinal);
+        var segmentCountBySid = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var row in allTracks)
+        {
+            latestBySid[row.TrackSid] = row;
+            segmentCountBySid[row.TrackSid] = segmentCountBySid.GetValueOrDefault(row.TrackSid) + 1;
+        }
+        var active = allTracks.Count(t => t.Status is "starting" or "active");
 
         foreach (var track in wanted)
         {
             consents.TryGetValue(track.Identity, out var acknowledged);
             if (!RecordingPlanner.ShouldRecord(room.RecordingMode, track.Source, hosts.Contains(track.Identity), acknowledged))
                 continue;
-            if (known.TryGetValue(track.Sid, out var existing) && !Retryable(existing, config)) continue;
+            latestBySid.TryGetValue(track.Sid, out var latest);
+            if (latest is not null && latest.Status is "starting" or "active") continue;
+            if (latest is not null && latest.Status == "failed" && !Retryable(latest, config)) continue;
             if (!RecordingGuards.UnderLimit(active, config.MaxActiveTracks)) break;
             if (!RecordingGuards.HasRoom(RecordingGuards.FreeBytes(config.RawRoot), config.MinFreeDiskGb))
             {
@@ -101,8 +113,24 @@ public sealed class RecordingCoordinator(
             }
 
             recording ??= await repo.GetOrCreateAsync(room, room.RecordingMode, ct);
-            if (existing is null && !await repo.TryAddTrackAsync(recording.Id, track, ct)) continue;
-            if (await StartAsync(room, track, ct)) active++;
+            Guid rowId;
+            string? segmentSuffix = null;
+            if (latest is not null && latest.Status == "failed" && Retryable(latest, config))
+            {
+                rowId = latest.Id;
+                var segNo = segmentCountBySid.GetValueOrDefault(track.Sid);
+                if (segNo > 1) segmentSuffix = $"s{segNo}";
+            }
+            else
+            {
+                var inserted = await repo.TryAddTrackSegmentAsync(recording.Id, track, ct);
+                if (inserted is null) continue;
+                rowId = inserted.Value;
+                var segNo = segmentCountBySid.GetValueOrDefault(track.Sid) + 1;
+                segmentCountBySid[track.Sid] = segNo;
+                if (segNo > 1) segmentSuffix = $"s{segNo}";
+            }
+            if (await StartAsync(room, rowId, track, segmentSuffix, ct)) active++;
         }
         return recording;
     }
@@ -110,19 +138,20 @@ public sealed class RecordingCoordinator(
     private static bool Retryable(RecordingTrackRow row, RecordingOptions config) =>
         row.Status is "starting" or "failed" && row.Attempts < config.MaxStartAttempts;
 
-    private async Task<bool> StartAsync(LiveKitRoomRecord room, LiveTrackInfo track, CancellationToken ct)
+    private async Task<bool> StartAsync(
+        LiveKitRoomRecord room, Guid trackRowId, LiveTrackInfo track, string? segmentSuffix, CancellationToken ct)
     {
-        var info = await egress.StartTrackAsync(room.RoomName, track, ct);
+        var info = await egress.StartTrackAsync(room.RoomName, track, ct, segmentSuffix);
         if (info is null || info.EgressId.Length == 0 || info.IsFailed)
         {
-            await repo.MarkTrackFailedAsync(track.Sid, info?.Error ?? "رفض خادم الوسائط طلب التسجيل أو لم يرد.", ct);
+            await repo.MarkTrackFailedByIdAsync(trackRowId, info?.Error ?? "رفض خادم الوسائط طلب التسجيل أو لم يرد.", ct);
             return false;
         }
-        await repo.MarkTrackActiveAsync(track.Sid, info.EgressId, info.StartedAt, ct);
+        await repo.MarkTrackActiveByIdAsync(trackRowId, info.EgressId, info.StartedAt, ct);
         return true;
     }
 
-    /// <summary>Stops tracks that are still published but are no longer allowed (mode lowered, nothing acknowledged).</summary>
+    /// <summary>Stops tracks that are still published but are no longer allowed (paused, mode lowered, nothing acknowledged).</summary>
     private async Task StopUnwantedAsync(
         LiveKitRoomRecord room, IReadOnlyList<LiveTrackInfo> live, RecordingRow recording, CancellationToken ct)
     {
@@ -133,11 +162,12 @@ public sealed class RecordingCoordinator(
         var consents = await repo.GetConsentsAsync(room.Id, ct);
         var hosts = (await seats.ListParticipantsAsync(room.Id, ct))
             .Where(seat => seat.Role == "host").Select(seat => seat.UserId.ToString()).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var effectiveMode = room.RecordingPaused ? RecordingModes.None : room.RecordingMode;
         foreach (var row in active)
         {
             if (!live.Any(t => t.Sid == row.TrackSid)) continue; // it ends by itself when the track goes away
             consents.TryGetValue(row.Identity, out var acknowledged);
-            if (RecordingPlanner.ShouldRecord(room.RecordingMode, row.Source, hosts.Contains(row.Identity), acknowledged)) continue;
+            if (RecordingPlanner.ShouldRecord(effectiveMode, row.Source, hosts.Contains(row.Identity), acknowledged)) continue;
             if (await egress.StopAsync(room.RoomName, row.EgressId!, ct)) await repo.MarkTrackStoppedAsync(row.EgressId!, ct);
         }
     }

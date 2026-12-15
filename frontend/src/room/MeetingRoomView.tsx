@@ -20,6 +20,7 @@ import RoomHandBanner from './RoomHandBanner'
 import ToastStack from './notices/ToastStack'
 import { useRoomToasts } from './notices/useRoomToasts'
 import type { RoomLink } from './useRoomConnection'
+import type { RoomRecordingViewState } from './useRoomRecording'
 import './room.css'
 import './room-alerts.css'
 import './room-app.css'
@@ -71,6 +72,7 @@ type Props = {
   onStartAudio?: () => void
   link?: RoomLink
   onRejoin?: () => void
+  recording?: RoomRecordingViewState
 }
 
 export default function MeetingRoomView({
@@ -81,7 +83,7 @@ export default function MeetingRoomView({
   roomState, onChangeState,
   whiteboardOpen = false, whiteboardHostActive = false, onToggleWhiteboard, whiteboardSlot, screenOverlay, problem, onNotice,
   hostMuted = false, notice = null, audioBlocked = false, onStartAudio,
-  link = 'online', onRejoin = () => undefined,
+  link = 'online', onRejoin = () => undefined, recording,
 }: Props) {
   const [panelTab, setPanelTab] = useState(() => readRoomPrefs(room.inviteCode).panelTab)
   useEffect(() => { saveRoomPrefs(room.inviteCode, { panelTab }) }, [room.inviteCode, panelTab])
@@ -117,12 +119,20 @@ export default function MeetingRoomView({
 
   return (
     <div className="room-shell" {...roomAppGuards}>
-      <RoomTopBar room={room} onLeave={onLeave} onEndRoom={isHost ? onEndRoom : undefined} />
+      <RoomTopBar
+        room={room}
+        recording={recording ? { status: recording.status, mode: recording.mode, elapsedSeconds: recording.elapsedSeconds } : undefined}
+        onLeave={onLeave}
+        onEndRoom={isHost ? onEndRoom : undefined}
+      />
 
       <RoomBanners
         link={link} onRejoin={onRejoin} audioBlocked={audioBlocked} onStartAudio={onStartAudio}
-        notice={hostMuted || notice ? notice ?? 'المعلمة كتمت صوتك' : null}
+        notice={hostMuted || notice ? notice ?? 'المضيف كتم صوتك' : null}
         onOpenBoard={whiteboardHostActive && !whiteboardOpen ? onToggleWhiteboard : undefined}
+        recordingNotice={recording && recording.needsAcknowledgement && recording.mode !== 'none'
+          ? { mode: recording.mode, busy: recording.busy, onAcknowledge: () => { void recording.acknowledge() } }
+          : undefined}
       />
 
       <ToastStack
@@ -204,6 +214,7 @@ export default function MeetingRoomView({
         onCopyInvite={() => void copyInvite()}
         onUpdateAccess={onUpdateAccess}
         hostSettings={isHost && onChangeState ? { state, onChange: onChangeState } : undefined}
+        recording={recording}
       />
     </div>
   )

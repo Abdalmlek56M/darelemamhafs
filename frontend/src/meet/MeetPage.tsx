@@ -50,7 +50,7 @@ export default function MeetPage({ ctx }: Props) {
   const [to, setTo] = useState(() => addCairoDays(cairoToday(), 45))
   const [showAll, setShowAll] = useState(false)
   const meetOnly = !showAll
-  const [tab, setTab] = useState<Tab>('events')
+  const [tab, setTab] = useState<Tab>('recordings')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -280,7 +280,7 @@ export default function MeetPage({ ctx }: Props) {
     <div className="page-toolbar">
       <div className="toolbar-copy">
         <h2>التسجيل والمحاضرات</h2>
-        <p>ربط تقويم Google يحدد الحلقات التي تُسجَّل تلقائيًا. التسجيل نفسه يعمل خلال المراحل القادمة (البوت)، والواجهة هنا لاختيار النطاق وربط الأحداث.</p>
+        <p>تشغيل وتحميل تسجيلات الحلقات المباشرة، وإدارة نطاق التسجيل التلقائي وربط التقويم.</p>
       </div>
       <div className="toolbar-actions">
         {canManage && <button type="button" className="primary-button" onClick={() => setCreateOpen(true)}>
@@ -359,7 +359,7 @@ export default function MeetPage({ ctx }: Props) {
         onAccess={(event, access) => void changeAccess(event, access)}
       />}
 
-    {tab === 'recordings' && <RecordingsPanel canView={ctx.has('meet.media.view')} />}
+    {tab === 'recordings' && <RecordingsPanel canView={ctx.has('meet.media.view')} canDelete={ctx.has('meet.media.delete')} />}
 
     {tab === 'scope' && <RecordingScopePanel
         circles={circles}

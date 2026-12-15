@@ -6,6 +6,8 @@ import type { LiveKitRoomInfo, RoomAccessPatch, RoomRole } from './roomTypes'
 import RoomCountBadge from './RoomCountBadge'
 import RoomMoreSheet from './RoomMoreSheet'
 import type { HostSettings } from './RoomHostSettings'
+import RoomRecordingControl from './RoomRecordingControl'
+import type { RoomRecordingViewState } from './useRoomRecording'
 
 type Props = {
   room: LiveKitRoomInfo
@@ -40,6 +42,7 @@ type Props = {
   onCopyInvite: () => void
   onUpdateAccess?: (patch: RoomAccessPatch) => void
   hostSettings?: HostSettings
+  recording?: RoomRecordingViewState
 }
 
 export default function RoomControlsBar({
@@ -49,7 +52,7 @@ export default function RoomControlsBar({
   moreOpen, copied,
   onToggleMic, onToggleCamera, onToggleScreenShare, onToggleHand,
   onToggleWhiteboard, onTogglePanel, onToggleMore, onCloseMore,
-  onSendReaction, onCopyInvite, onUpdateAccess, hostSettings,
+  onSendReaction, onCopyInvite, onUpdateAccess, hostSettings, recording,
 }: Props) {
   const waitingBadge = <RoomCountBadge count={waitingCount} label="في غرفة الانتظار" tone="waiting" />
   const chatBadge = <RoomCountBadge count={unreadChat} label="رسائل جديدة" tone="chat" />
@@ -66,7 +69,7 @@ export default function RoomControlsBar({
           aria-pressed={micOn}
           data-muted-by-host={hostMuted ? 'true' : 'false'}
           data-tour="room.mic"
-          title={hostMuted ? 'المعلمة كتمت صوتك' : !canUnmuteMic ? 'فقط المعلمة أو المشرفة يمكنها السماح بالصوت' : micOn ? 'كتم الميكروفون' : 'فتح الميكروفون'}
+          title={hostMuted ? 'المضيف كتم صوتك' : !canUnmuteMic ? 'فقط المضيف يمكنه السماح بالصوت' : micOn ? 'كتم الميكروفون' : 'فتح الميكروفون'}
           onClick={onToggleMic}
         >
           {micOn ? <Mic size={18} /> : <MicOff size={18} />}
@@ -143,6 +146,8 @@ export default function RoomControlsBar({
           {chatBadge}
         </button>
 
+        {recording && <RoomRecordingControl recording={recording} />}
+
         <button
           type="button"
           className={`room-ctrl-btn ${moreOpen ? 'primary-button' : 'secondary-button'}`}
@@ -176,6 +181,7 @@ export default function RoomControlsBar({
           onCopyInvite={onCopyInvite}
           onUpdateAccess={onUpdateAccess}
           hostSettings={hostSettings}
+          recording={recording}
         />
       )}
     </>
