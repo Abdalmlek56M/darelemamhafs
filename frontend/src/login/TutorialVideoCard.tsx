@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { ExternalLink, Play, PlayCircle, X } from 'lucide-react'
 import { useLocale } from '../i18n'
 
 export const REGISTER_TUTORIAL_VIDEO_ID = 'C2unhif6bf0'
 const YOUTUBE_WATCH_URL = `https://youtu.be/${REGISTER_TUTORIAL_VIDEO_ID}`
-const YOUTUBE_EMBED_URL = `https://www.youtube-nocookie.com/embed/${REGISTER_TUTORIAL_VIDEO_ID}?rel=0&modestbranding=1&autoplay=1`
+const YOUTUBE_EMBED_URL = `https://www.youtube-nocookie.com/embed/${REGISTER_TUTORIAL_VIDEO_ID}?rel=0&modestbranding=1&playsinline=1&autoplay=1`
 const YOUTUBE_THUMB_HD = `https://i.ytimg.com/vi/${REGISTER_TUTORIAL_VIDEO_ID}/maxresdefault.jpg`
 const YOUTUBE_THUMB_FALLBACK = `https://i.ytimg.com/vi/${REGISTER_TUTORIAL_VIDEO_ID}/hqdefault.jpg`
 
@@ -72,7 +73,7 @@ export default function TutorialVideoCard({ variant }: Props) {
         </button>
       )}
 
-      {open && (
+      {open && createPortal(
         <div
           className="tutorial-lightbox-backdrop"
           role="dialog"
@@ -82,7 +83,7 @@ export default function TutorialVideoCard({ variant }: Props) {
         >
           <div className="tutorial-lightbox-sheet" onClick={(e) => e.stopPropagation()}>
             <header className="tutorial-lightbox-head">
-              <div>
+              <div className="tutorial-lightbox-title">
                 <strong>{title}</strong>
                 <small>{subtitle}</small>
               </div>
@@ -110,13 +111,16 @@ export default function TutorialVideoCard({ variant }: Props) {
               <iframe
                 src={YOUTUBE_EMBED_URL}
                 title={title}
+                width="100%"
+                height="100%"
                 referrerPolicy="strict-origin-when-cross-origin"
                 allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
               />
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   )
