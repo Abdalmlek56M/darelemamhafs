@@ -54,7 +54,7 @@ export default function AdminRequestsPage({ ctx }: Props) {
       setData(response.data)
       setTotal(response.meta.total)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر تحميل طلبات المعلمات.')
+      setError(err instanceof Error ? err.message : 'تعذر تحميل طلبات المعلمين.')
     } finally {
       setLoading(false)
     }
@@ -153,8 +153,8 @@ export default function AdminRequestsPage({ ctx }: Props) {
     <section className="admin-insights-page">
       <div className="page-toolbar">
         <div className="toolbar-copy">
-          <h2>طلبات المعلمات</h2>
-          <p>طلبات الغياب والإلغاء وتصحيح الحضور. اعتماد الطلب يطبّق أثره على حضور المعلمة والأجر مع تسجيل العملية في سجل التدقيق.</p>
+          <h2>طلبات المعلمين</h2>
+          <p>طلبات الغياب والإلغاء وتصحيح الحضور. اعتماد الطلب يطبّق أثره على حضور المعلم والأجر مع تسجيل العملية في سجل التدقيق.</p>
         </div>
         <div className="toolbar-actions">
           <button className="secondary-button" onClick={() => void load(filter)} disabled={loading}><RefreshCw size={15} className={loading ? 'spin' : undefined} /> تحديث</button>

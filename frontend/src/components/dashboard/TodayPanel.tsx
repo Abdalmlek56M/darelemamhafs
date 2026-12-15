@@ -1,4 +1,4 @@
-import { AlertTriangle, ArrowLeft, BookOpen, CalendarClock, CheckCircle2, Radio, UserPlus, Wallet } from 'lucide-react'
+import { AlertTriangle, ArrowLeft, BookOpen, CalendarClock, CheckCircle2, Film, Radio, UserPlus, Wallet } from 'lucide-react'
 import { dashboardToday, todaySummary, type TodayInput, type TodayItem } from '../../domain/dashboardToday'
 import type { Page } from '../../domain/types'
 
@@ -19,6 +19,7 @@ export default function TodayPanel({ name, onOpen, onAddStudent, ...input }: Pro
     ...(has('schedule.read') ? [{ key: 'schedule', label: 'المواعيد والحضور', icon: CalendarClock, run: () => onOpen('schedule') }] : []),
     ...(has('finance.read') ? [{ key: 'payments', label: 'التحصيل', icon: Wallet, run: () => onOpen('payments') }] : []),
     ...(has('circles.read') ? [{ key: 'circles', label: 'الحلقات', icon: BookOpen, run: () => onOpen('circles') }] : []),
+    ...(has('meet.media.view') ? [{ key: 'meet', label: 'التسجيلات والمحاضرات', icon: Film, run: () => onOpen('meet') }] : []),
   ]
   return <section className="dar-today" aria-labelledby="dar-today-title" data-testid="dashboard-today">
     <div className="dar-today-head">

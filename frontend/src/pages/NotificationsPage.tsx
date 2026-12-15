@@ -15,8 +15,8 @@ const categoryLabels: Record<string, string> = {
   payment: 'اشتراك',
   request: 'طلب',
   session: 'حلقة',
-  teacher: 'معلمة',
-  student: 'طالبة',
+  teacher: 'معلم/ة',
+  student: 'طالب/ة',
   system: 'نظام',
 }
 
@@ -135,7 +135,7 @@ export default function NotificationsPage({ ctx }: Props) {
       <div className="page-toolbar">
         <div className="toolbar-copy">
           <h2>الإشعارات</h2>
-          <p>تنبيهات الحضور والاشتراكات والطلبات الواردة من مساحة الإشراف وبوابة المعلمة. الإغلاق متاح للمشرفات والإدارة.</p>
+          <p>تنبيهات الحضور والاشتراكات والطلبات الواردة من مساحة الإشراف وبوابة المعلمين. الإغلاق متاح للمشرفين والإدارة.</p>
         </div>
         <div className="toolbar-actions">
           <button className="secondary-button" onClick={() => void load(filter)} disabled={loading}>

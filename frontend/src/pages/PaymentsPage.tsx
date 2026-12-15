@@ -49,11 +49,11 @@ export default function PaymentsPage({ ctx }: Props) {
         : <><strong>{row.studentName}</strong><small className="sub-cell">{row.studentCode}</small></>,
     },
     {
-      key: 'circle', header: 'الحلقة / المعلمة',
+      key: 'circle', header: 'الحلقة / المعلم',
       render: (row) => <>{ctx.has('circles.read')
         ? <button className="text-link" onClick={() => { const circle = ctx.circles.find((item) => item.id === row.circleId); if (circle) void ctx.openCircleDetails(circle) }}>{row.circleName}</button>
         : <span>{row.circleName}</span>}
-        <small className="sub-cell">{row.teacherName || 'لم تُحدد معلمة'}</small></>,
+        <small className="sub-cell">{row.teacherName || 'لم يُحدد معلم'}</small></>,
     },
     {
       key: 'due', header: 'الاستحقاق',

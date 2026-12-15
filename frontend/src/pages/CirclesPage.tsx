@@ -37,13 +37,13 @@ export default function CirclesPage({ ctx }: Props) {
 
   return <motion.section key="circles" className="students-page" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}}>
     <div className="page-toolbar">
-      <div className="toolbar-copy"><h2>الحلقات</h2><p>كل حلقة مرتبطة بمعلمة ورسوم شهرية افتراضية، ويمكن تغيير رسوم الطالب عند التحاقه.</p></div>
+      <div className="toolbar-copy"><h2>الحلقات</h2><p>كل حلقة مرتبطة بمعلم ورسوم شهرية افتراضية، ويمكن تغيير رسوم الطالب عند التحاقه.</p></div>
       <div className="toolbar-actions">{ctx.has('circles.create')&&<button className="primary-button" onClick={ctx.openCircleCreate}><Plus size={17}/> إنشاء حلقة</button>}</div>
     </div>
     <div className="student-filters glass">
       <label className="search-field">
         <Search size={17}/>
-        <input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') setAppliedSearch(search.trim()) }} placeholder="ابحث باسم الحلقة أو المعلمة…"/>
+        <input value={search} onChange={(event) => setSearch(event.target.value)} onKeyDown={(event) => { if (event.key === 'Enter') setAppliedSearch(search.trim()) }} placeholder="ابحث باسم الحلقة أو المعلم…"/>
       </label>
       <button type="button" className="secondary-button" onClick={() => setAppliedSearch(search.trim())}>بحث</button>
     </div>
@@ -53,7 +53,7 @@ export default function CirclesPage({ ctx }: Props) {
       {circlesPage.items.map((circle) => <article className="circle-card glass" key={circle.id}>
         <div className="circle-card-top"><span className="stat-icon"><BookOpen size={20}/></span><div className="circle-badges"><span className="status-pill">{circleTypeLabels[circle.circleType ?? 'group']}</span>{circle.isChildren && <span className="status-pill">أطفال</span>}<span className={`status-pill ${circle.isActive?'status-active':'status-archived'}`}>{circle.isActive?'نشطة':'متوقفة'}</span></div></div>
         <button className="text-link circle-title" onClick={()=>void ctx.openCircleDetails(circle)}>{circle.name}</button>
-        <p className="circle-meta"><GraduationCap size={14}/>{circle.teacherName||'لم تُحدد معلمة'}</p>
+        <p className="circle-meta"><GraduationCap size={14}/>{circle.teacherName||'لم يُحدد معلم'}</p>
         <p className="circle-meta"><Users size={14}/>{circle.activeStudentCount} طالب نشط</p>
         {ctx.has('finance.read')&&<p className="circle-meta"><Wallet size={14}/>{money(circle.monthlyFee)} رسوم افتراضية شهريًا</p>}
         {circle.scheduleText&&<p className="circle-schedule">{circle.scheduleText}</p>}
@@ -74,7 +74,7 @@ export default function CirclesPage({ ctx }: Props) {
           {ctx.has('circles.delete')&&<button className="small-icon-button danger-action" onClick={()=>void ctx.deleteCircle(circle)} title="حذف"><Trash2 size={15}/></button>}
         </div>
       </article>)}
-      {circlesPage.items.length===0&&!circlesPage.loading&&!circlesPage.error&&<div className="panel glass"><Empty icon={<BookOpen size={25}/>} title="لا توجد حلقات" text="أنشئ حلقة وحدد معلمتها والرسوم والمواعيد، ثم ابدأ إلحاق الطلاب بها."/>{ctx.has('circles.create')&&<button className="primary-button" onClick={ctx.openCircleCreate}><Plus size={16}/> إنشاء أول حلقة</button>}</div>}
+      {circlesPage.items.length===0&&!circlesPage.loading&&!circlesPage.error&&<div className="panel glass"><Empty icon={<BookOpen size={25}/>} title="لا توجد حلقات" text="أنشئ حلقة وحدد المعلم والرسوم والمواعيد، ثم ابدأ إلحاق الطلاب بها."/>{ctx.has('circles.create')&&<button className="primary-button" onClick={ctx.openCircleCreate}><Plus size={16}/> إنشاء أول حلقة</button>}</div>}
     </div>
     </LoadState>
     <Pager

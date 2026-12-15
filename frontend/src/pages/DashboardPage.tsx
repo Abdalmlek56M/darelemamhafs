@@ -28,13 +28,13 @@ export default function DashboardPage({ ctx }: Props) {
     { key: 'circle', header: 'الحلقة', primary: true, render: (row) => <><strong>{row.circleName}</strong>{row.uncharged > 0 && <small className="sub-cell">{row.uncharged} التحاق بلا استحقاق</small>}</> },
     { key: 'billed', header: 'الاستحقاق المسجل', render: (row) => money(row.billed) },
     { key: 'collected', header: 'المحصل', render: (row) => money(row.collected) },
-    { key: 'teacher', header: 'أجر المعلمة', render: (row) => money(row.teacherPay) },
+    { key: 'teacher', header: 'أجر المعلم/ة', render: (row) => money(row.teacherPay) },
     { key: 'ads', header: 'الإعلانات', render: (row) => money(row.advertising) },
     { key: 'linked', header: 'مصروف مرتبط', render: (row) => money(row.linkedExpenses) },
     { key: 'net', header: 'الصافي التقديري', render: (row) => <strong className={row.net >= 0 ? 'good-text' : 'warn-text'}>{money(row.net)}</strong> },
   ]
   const teacherColumns: ResponsiveColumn<(typeof ctx.teacherPaySummary)[number]>[] = [
-    { key: 'teacher', header: 'المعلمة', primary: true, render: (row) => <strong>{row.teacherName}</strong> },
+    { key: 'teacher', header: 'المعلم/ة', primary: true, render: (row) => <strong>{row.teacherName}</strong> },
     { key: 'sessions', header: 'الحصص الحاضرة', render: (row) => row.sessions },
     { key: 'hours', header: 'إجمالي الساعات', render: (row) => money(row.hours) },
     { key: 'avg', header: 'متوسط الأجر الفعلي/ساعة', render: (row) => money(row.avgHourlyRate) },
@@ -52,8 +52,8 @@ export default function DashboardPage({ ctx }: Props) {
 </section>
           <section className="stats-grid">
             {ctx.has('students.read')&&<Stat icon={<Users size={20}/>} label="الطلاب" value={counts.total === null ? dash : String(counts.total)} note={counts.error ? 'تعذر تحميل العدد' : 'إجمالي السجلات المسجلة'}/>}
-            {ctx.has('teachers.read')&&<Stat icon={<GraduationCap size={20}/>} label="المعلمات النشطات" value={teachersLoaded ? String(ctx.teachers.filter(t=>t.status==='active').length) : dash} note={ctx.loadStatus.teachers.error ? 'تعذر تحميل العدد' : 'الأجر بالساعة والحلقات المسندة'}/>}
-            {ctx.has('circles.read')&&<Stat icon={<BookOpen size={20}/>} label="الحلقات النشطة" value={circlesLoaded ? String(ctx.circles.filter(c=>c.isActive).length) : dash} note={ctx.loadStatus.circles.error ? 'تعذر تحميل العدد' : 'معلمات ورسوم مخصصة لكل حلقة'}/>}
+            {ctx.has('teachers.read')&&<Stat icon={<GraduationCap size={20}/>} label="المعلمون النشطون" value={teachersLoaded ? String(ctx.teachers.filter(t=>t.status==='active').length) : dash} note={ctx.loadStatus.teachers.error ? 'تعذر تحميل العدد' : 'الأجر بالساعة والحلقات المسندة'}/>}
+            {ctx.has('circles.read')&&<Stat icon={<BookOpen size={20}/>} label="الحلقات النشطة" value={circlesLoaded ? String(ctx.circles.filter(c=>c.isActive).length) : dash} note={ctx.loadStatus.circles.error ? 'تعذر تحميل العدد' : 'معلمون ورسوم مخصصة لكل حلقة'}/>}
             {ctx.has('finance.read')&&<Stat icon={<Wallet size={20}/>} label="تحصيل الشهر" value={ctx.serverProfit ? money(ctx.serverProfit.dashboard.collected) : dash} note={ctx.serverProfit ? `المتبقي ${money(ctx.serverProfit.dashboard.balance)}` : ctx.profitState.error ? 'تعذر تحميل المبلغ' : 'جارٍ التحميل…'}/>}
           </section>
           {ctx.has('finance.read')&&<section className="dashboard-profit glass">
@@ -97,7 +97,7 @@ export default function DashboardPage({ ctx }: Props) {
 <strong className="warn-text">{money(ctx.dashboardProfit.balance)}</strong>
 </div>
 <div className="profit-detail-item">
-<span>أجور المعلمات المستحقة</span>
+<span>أجور المعلمين المستحقة</span>
 <strong>{money(ctx.dashboardProfit.teacherPay)}</strong>
 </div>
 <div className="profit-detail-item">
@@ -112,12 +112,12 @@ export default function DashboardPage({ ctx }: Props) {
 </div>
               {(ctx.dashboardProfit.withoutChargeCount>0||ctx.dashboardProfit.unmarkedPastSessions>0)&&<div className="profit-data-warnings">{ctx.dashboardProfit.withoutChargeCount>0&&<p>
 <AlertCircle size={15}/> يوجد {ctx.dashboardProfit.withoutChargeCount} التحاق نشط لم يُسجّل له استحقاق في هذا الشهر؛ النتيجة لا تتضمن رسومه حتى تُسجّل.</p>}{ctx.dashboardProfit.unmarkedPastSessions>0&&<p>
-<AlertCircle size={15}/> توجد {ctx.dashboardProfit.unmarkedPastSessions} حصة مضى موعدها دون تسجيل الحضور؛ أجور المعلمات والنتيجة قد تكون أقل من الواقع.</p>}</div>}
+<AlertCircle size={15}/> توجد {ctx.dashboardProfit.unmarkedPastSessions} حصة مضى موعدها دون تسجيل الحضور؛ أجور المعلمين والنتيجة قد تكون أقل من الواقع.</p>}</div>}
               <div className="profit-circle-breakdown">
 <div className="profit-circle-heading">
 <div>
 <h3>مساهمة كل حلقة</h3>
-<p>الاستحقاق المسجل ناقص أجر المعلمة والإعلانات والمصروفات المرتبطة بهذه الحلقة. المصروفات العامة غير موزعة هنا.</p>
+<p>الاستحقاق المسجل ناقص أجر المعلم والإعلانات والمصروفات المرتبطة بهذه الحلقة. المصروفات العامة غير موزعة هنا.</p>
 </div>
 </div>
 <ResponsiveTable cardsBelow="laptop"
@@ -132,22 +132,22 @@ export default function DashboardPage({ ctx }: Props) {
               <div className="profit-circle-breakdown">
 <div className="profit-circle-heading">
 <div>
-<h3>تفصيل أجور المعلمات</h3>
+<h3>تفصيل أجور المعلمين</h3>
 <p>مستحقات الحصص التي تم تأكيد حضورها في الشهر المختار، مع حفظ أجر الساعة وقت تسجيل الحضور.</p>
 </div>
 </div>
 <ResponsiveTable cardsBelow="laptop"
-                  caption="تفصيل أجور المعلمات"
+                  caption="تفصيل أجور المعلمين"
                   tableClassName="students-table wide-table profit-circle-table"
                   rows={ctx.teacherPaySummary}
                   columns={teacherColumns}
                   rowKey={(row) => row.teacherId}
-                  empty={<Empty icon={<GraduationCap size={19}/>} title="لا توجد حصص حضور مؤكدة" text="سجّل حضور المعلمات في جدول المواعيد ليظهر التفصيل هنا."/>}
+                  empty={<Empty icon={<GraduationCap size={19}/>} title="لا توجد حصص حضور مؤكدة" text="سجّل حضور المعلمين في جدول المواعيد ليظهر التفصيل هنا."/>}
                 />
 </div>
               <p className="profit-footnote">الحساب يعتمد على استحقاقات التحصيل التي سجلتها، والحضور المؤكد، والإعلانات والمصروفات المسجلة لهذا الشهر. المحصل الفعلي معروض منفصلًا؛ هذه ليست سيولة نقدية متاحة وليست حسابًا محاسبيًا نهائيًا.</p>
             </>}</LoadState>:<div className="profit-permission-note">
-<ShieldCheck size={18}/> لا يمكن حساب صافي التشغيل الكامل لحسابك قبل منحه صلاحية قراءة حضور المعلمات وأجورهن.</div>}
+<ShieldCheck size={18}/> لا يمكن حساب صافي التشغيل الكامل لحسابك قبل منحه صلاحية قراءة حضور المعلمين وأجورهم.</div>}
           </section>}
           <section className="bottom-grid">
 {ctx.has('finance.read')&&<article className="panel glass">
@@ -178,7 +178,7 @@ export default function DashboardPage({ ctx }: Props) {
 <div className="panel-heading">
 <div>
 <span className="eyebrow">توزيع الحلقات</span>
-<h3>الحلقات المسندة للمعلمات</h3>
+<h3>الحلقات المسندة للمعلمين</h3>
 </div>
 <span className="step-number">
 <GraduationCap size={17}/>
@@ -188,7 +188,7 @@ export default function DashboardPage({ ctx }: Props) {
 <div className="assigned-teacher-row" key={t.id}>
 <strong>{t.fullName}</strong>
 <div>{t.circleNames.split('، ').map((name,index)=>{const circle=findTeacherCircleByName(ctx.circles,t.id,name);return <span className="teacher-circle-item" key={`${t.id}-${index}`}>{ctx.has('circles.read')&&circle?<button className="text-link" onClick={()=>void ctx.openCircleDetails(circle)}>{name}</button>:name}{index<t.circleNames.split('، ').length-1?'، ':''}</span>})}</div>
-</div>)}{ctx.teachers.filter(t=>t.circleCount>0).length===0&&<p className="muted-text">لم تُسند حلقات لأي معلمة حتى الآن.</p>}</div>{ctx.has('teachers.create')&&<button className="secondary-button" onClick={()=>ctx.changePage('teachers')}>إدارة المعلمات <ArrowLeft size={15}/>
+</div>)}{ctx.teachers.filter(t=>t.circleCount>0).length===0&&<p className="muted-text">لم تُسند حلقات لأي معلم حتى الآن.</p>}</div>{ctx.has('teachers.create')&&<button className="secondary-button" onClick={()=>ctx.changePage('teachers')}>إدارة المعلمين <ArrowLeft size={15}/>
 </button>}</article>}{(ctx.has('schedule.read')||ctx.has('schedule.edit'))&&<article className="panel glass dashboard-schedule-panel">
 <div className="panel-heading">
 <div>
