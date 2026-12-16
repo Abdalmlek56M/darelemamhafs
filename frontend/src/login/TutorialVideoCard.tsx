@@ -41,7 +41,7 @@ export default function TutorialVideoCard({ variant }: Props) {
           aria-label={title}
         >
           <span className="login-tutorial-thumb">
-            <img src={thumbSrc} onError={() => setThumbSrc(YOUTUBE_THUMB_FALLBACK)} alt="" loading="eager" />
+            {thumbSrc && <img src={thumbSrc} onError={() => setThumbSrc(thumbSrc === YOUTUBE_THUMB_HD ? YOUTUBE_THUMB_FALLBACK : '')} alt="" loading="eager" />}
             <span className="login-tutorial-scrim" aria-hidden="true" />
             <span className="login-tutorial-play" aria-hidden="true">
               <Play size={26} fill="currentColor" />
@@ -61,14 +61,13 @@ export default function TutorialVideoCard({ variant }: Props) {
           aria-label={title}
         >
           <span className="login-tutorial-pill-thumb">
-            <img src={thumbSrc} onError={() => setThumbSrc(YOUTUBE_THUMB_FALLBACK)} alt="" loading="eager" />
+            {thumbSrc && <img src={thumbSrc} onError={() => setThumbSrc(thumbSrc === YOUTUBE_THUMB_HD ? YOUTUBE_THUMB_FALLBACK : '')} alt="" loading="eager" />}
             <span className="login-tutorial-pill-play" aria-hidden="true">
               <Play size={14} fill="currentColor" />
             </span>
           </span>
           <span className="login-tutorial-pill-copy">
-            <strong><PlayCircle size={14} aria-hidden="true" /> {tr('شاهد شرح إنشاء الحساب في دقيقة', 'Watch 1-min Sign-Up Video')}</strong>
-            <small>{tr('اضغط هنا لمشاهدة خطوات التسجيل بالفيديو', 'Tap to watch the quick step-by-step video')}</small>
+            <strong><PlayCircle size={14} aria-hidden="true" /> {tr('شرح إنشاء الحساب · دقيقة واحدة', 'Watch 1-min Sign-Up Video')}</strong>
           </span>
         </button>
       )}

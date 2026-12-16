@@ -4,7 +4,7 @@ namespace Dar.Modules.Academic.Contracts;
 public sealed record AdminCircle(
     Guid Id, string CircleCode, string Name, Guid? TeacherId, string TeacherName, decimal? MonthlyFee,
     string? ScheduleText, bool IsActive, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, long ActiveStudentCount,
-    DateOnly StartsOn, string CircleType, bool IsChildren);
+    DateOnly StartsOn, string CircleType, bool IsChildren, string? AudienceGender = null);
 
 /// <summary>One enrollment of a circle with this month's charge (GET /api/circles/{id}/students).</summary>
 public sealed record CircleStudent(

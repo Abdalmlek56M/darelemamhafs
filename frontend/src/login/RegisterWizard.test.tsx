@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import RegisterWizard, { type RegisterFormState } from './RegisterWizard'
-import { emptyProfileDraft } from './profileOptions'
+import { emptyProfileDraft, validateProfileStep } from './profileOptions'
 
 afterEach(() => cleanup())
 
@@ -49,6 +49,8 @@ describe('RegisterWizard (2-step registration + 6-char password)', () => {
     fireEvent.change(screen.getByPlaceholderText('اختر أو اكتب البلد'), { target: { value: 'مصر' } })
     fireEvent.change(screen.getByPlaceholderText('اختر أو اكتب الجنسية'), { target: { value: 'مصري / مصرية' } })
     fireEvent.change(screen.getByLabelText('السنة'), { target: { value: '2001' } })
+    expect((screen.getByLabelText('الشهر') as HTMLSelectElement).value).toBe('')
+    expect((screen.getByLabelText('اليوم') as HTMLSelectElement).value).toBe('')
     fireEvent.change(screen.getByLabelText('الشهر'), { target: { value: '04' } })
     fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: '10' } })
     fireEvent.change(screen.getByPlaceholderText('+201012345678'), { target: { value: '+201012345678' } })
@@ -63,4 +65,11 @@ describe('RegisterWizard (2-step registration + 6-char password)', () => {
     fireEvent.click(screen.getByRole('button', { name: /إنشاء الحساب والدخول/ }))
     expect(submitted).toHaveBeenCalledTimes(1)
   })
+})
+
+it('accepts Arabic phone digits but rejects future or invalid dates', () => {
+  const draft = { ...emptyProfileDraft(), dateOfBirth: '2001-04-10', phone: '+١٢٠٢٥٥٥٠١١١', country: 'مصر', nationality: 'مصرية' }
+  expect(validateProfileStep(draft)).toBeNull()
+  expect(validateProfileStep({...draft, dateOfBirth: '2099-01-01'})).not.toBeNull()
+  expect(validateProfileStep({...draft, dateOfBirth: '2001-02-30'})).not.toBeNull()
 })

@@ -1,3 +1,4 @@
+import ReviewPassage from './ReviewPassage'
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import { Award, BookMarked, Plus, Printer, Trash2, X } from 'lucide-react'
 import { request } from '../services/apiClient'
@@ -14,6 +15,7 @@ export type HifzLogItem = {
   juzNumber: number | null
   grade: 'excellent' | 'very_good' | 'good' | 'needs_review' | string
   tajweedNotes: string | null
+  circleId?: string | null
   circleName: string | null
   recordedBy: string | null
 }
@@ -123,6 +125,8 @@ function StudentRecord({
 
   const submitLog = async (e: FormEvent) => {
     e.preventDefault()
+    if (!grade || saving) return
+    if (ayahTo && (!ayahFrom || Number(ayahTo) < Number(ayahFrom))) { setError('راجع بداية نطاق الآيات ونهايته.'); return }
     if (surahName.trim().length < 2) { setError('اكتب اسم السورة.'); return }
     setSaving(true); setError(''); setNotice('')
     try {
@@ -222,6 +226,19 @@ function StudentRecord({
       {error && <p className="hifz-error" role="alert">{error}</p>}
       {notice && <p className="hifz-ok" role="status">{notice}</p>}
 
+      {!showLogForm && !showCertForm && <ReviewPassage logs={data.logs} circleId={canWrite ? circleId : undefined}
+        onAssess={canWrite && !demo ? log => {
+          setEntryType('murajaah')
+          setSurahName(log.surahName)
+          setAyahFrom(String(log.ayahFrom ?? ''))
+          setAyahTo(String(log.ayahTo ?? ''))
+          setJuzNumber(String(log.juzNumber ?? ''))
+          setGrade('')
+          setTajweedNotes('')
+          setNotice('')
+          setError('')
+          setShowLogForm(true)
+        } : undefined} />}
       <div className="hifz-kpis">
         <div className="hifz-kpi is-accent"><span>{tr('إجمالي التسميع', 'Total Logs')}</span><strong>{summary.totalLogs}</strong></div>
         <div className="hifz-kpi"><span>{tr('تقدير ممتاز', 'Excellent')}</span><strong>{summary.excellentCount}</strong></div>

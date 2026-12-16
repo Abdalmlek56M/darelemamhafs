@@ -1,3 +1,4 @@
+using Dar.Common.Domain;
 using Dar.Common.Persistence;
 using Dar.Modules.Academic.Contracts;
 using Dar.Modules.Academic.Domain;
@@ -8,9 +9,9 @@ namespace Dar.Modules.Academic.Persistence;
 /// <summary>The circle statements of the admin screens, moved from the legacy endpoints unchanged. Each call runs on the caller's connection and transaction.</summary>
 public sealed class CircleWriteRepository
 {
-    private const string InsertSql = "INSERT INTO circles(circle_code,name,teacher_id,monthly_fee,schedule_text,is_active,starts_on,circle_type,is_children) VALUES(@code,@name,@teacher,@fee,@schedule,@active,@starts,@circleType,@isChildren) RETURNING id;";
+    private const string InsertSql = "INSERT INTO circles(circle_code,name,teacher_id,monthly_fee,schedule_text,is_active,starts_on,circle_type,is_children,audience_gender) VALUES(@code,@name,@teacher,@fee,@schedule,@active,@starts,@circleType,@isChildren,@audienceGender) RETURNING id;";
 
-    private const string UpdateSql = "UPDATE circles SET circle_code=COALESCE(NULLIF(@code,''),circle_code),name=@name,teacher_id=@teacher,monthly_fee=COALESCE(@fee,monthly_fee),schedule_text=@schedule,is_active=@active,starts_on=@starts,circle_type=@circleType,is_children=@isChildren,updated_at=now() WHERE id=@id AND is_trashed=FALSE;";
+    private const string UpdateSql = "UPDATE circles SET circle_code=COALESCE(NULLIF(@code,''),circle_code),name=@name,teacher_id=@teacher,monthly_fee=COALESCE(@fee,monthly_fee),schedule_text=@schedule,is_active=@active,starts_on=@starts,circle_type=@circleType,is_children=@isChildren,audience_gender=@audienceGender,updated_at=now() WHERE id=@id AND is_trashed=FALSE;";
 
     public async Task<Guid> InsertAsync(NpgsqlConnection conn, NpgsqlTransaction? tx, CircleWriteRequest r, string code, decimal fee, CancellationToken ct)
     {
@@ -57,5 +58,6 @@ public sealed class CircleWriteRepository
         command.Parameters.AddWithValue("starts", r.StartsOn);
         command.Parameters.AddWithValue("circleType", CircleRules.NormalizeCircleType(r.CircleType));
         command.Parameters.AddWithValue("isChildren", r.IsChildren);
+        command.AddNullableText("audienceGender", MemberGender.NormalizeOrNull(r.AudienceGender));
     }
 }

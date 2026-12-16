@@ -1,3 +1,4 @@
+import ProfileReminder from '../portal/ProfileReminder'
 import TourLauncher from '../tour/TourLauncher'
 import { supervisorTour } from '../tour/data/supervisor'
 import { lazy, useEffect, useMemo, useState } from 'react'
@@ -52,18 +53,6 @@ type Props = {
   onNotificationsRefresh?: () => void
 }
 
-const sectionTitles: Record<Section, string> = {
-  overview: 'نظرة عامة',
-  students: 'الطلاب والطالبات',
-  circles: 'الحلقات',
-  teachers: 'المعلمون والمعلمات',
-  notes: 'ملاحظات المعلمين',
-  requests: 'طلبات المعلمين',
-  attendance: 'الحضور',
-  absences: 'الغياب',
-  unpaid: 'المتأخرات',
-}
-
 export default function SupervisorWorkspace(props: Props) {
   const { dir, tr, t } = useLocale()
   const {
@@ -77,7 +66,7 @@ export default function SupervisorWorkspace(props: Props) {
     circles: tr('الحلقات', 'Circles'),
     teachers: tr('المعلمون والمعلمات', 'Teachers'),
     notes: tr('ملاحظات المعلمين', 'Teacher Notes'),
-    requests: tr('طلبات المعلمين', 'Requests'),
+    requests: tr('الطلبات والموافقات', 'Requests & Approvals'),
     attendance: tr('الحضور', 'Attendance'),
     absences: tr('الغياب', 'Absences'),
     unpaid: tr('المتأخرات', 'Overdue Payments'),
@@ -181,7 +170,8 @@ export default function SupervisorWorkspace(props: Props) {
     if (section === 'overview') {
       return <SupervisorOverview demo={demo} canLive={canLive} canStudents={canStudents} canCircles={canCircles} canTeachers={canTeachers} canAbsences={canAbsences} canUnpaid={canUnpaid} canRequests={canRequests} canFinance={canFinance} canCorrect={canCorrect} onNavigate={go} onDemo={demoAvailable ? toggleDemo : undefined} />
     }
-    if (section === 'students') return <SupervisorStudents demo={demo} canNote={canStudentsNotes} onOpenCircle={openCircle} canCommunicate={canCommunicate} />
+    if (section === 'students') return <SupervisorStudents demo={demo}
+      canIssueCertificate={session.permissionCodes.some((code) => ['users.manage', 'students.edit', 'supervisor.students.edit'].includes(code))} canNote={canStudentsNotes} onOpenCircle={canCircles ? openCircle : undefined} canCommunicate={canCommunicate} />
     if (section === 'circles') return <SupervisorCircles demo={demo} onOpenTeacher={openTeacher} focusId={focus?.section === 'circles' ? focus.id : undefined} onFocusConsumed={() => setFocus(null)} canAddStudents={canAddStudents} />
     if (section === 'teachers') return <SupervisorTeachers demo={demo} canNote={canTeacherNotes} onOpenCircle={openCircle} focusId={focus?.section === 'teachers' ? focus.id : undefined} onFocusConsumed={() => setFocus(null)} canCommunicate={canCommunicate} />
     if (section === 'notes') return <SupervisorTeacherNotes demo={demo} />
@@ -195,7 +185,7 @@ export default function SupervisorWorkspace(props: Props) {
     <div className="supervisor-app" dir={dir}>
       <aside className="sup-sidebar">
         <div className="sup-brand">
-          <span className="sup-brand-mark"><Sparkles size={20} /></span>
+          <span className="sup-brand-mark"><BookOpen size={20} /></span>
           <div><strong>{tr('دار الإمام حفص', 'Dar Al-Imam Hafs')}</strong><small>{tr('مساحة الإشراف', 'Supervisor Workspace')}</small></div>
         </div>
         <nav className="sup-side-nav" aria-label={tr('أقسام الإشراف', 'Supervisor sections')}>
@@ -229,7 +219,7 @@ export default function SupervisorWorkspace(props: Props) {
 
       <div className="sup-main">
         <header className="sup-topbar">
-          <div className="sup-mobile-brand"><span className="sup-brand-mark"><Sparkles size={18} /></span><div><strong>{tr('دار الإمام حفص', 'Dar Al-Imam Hafs')}</strong><small>{tr('مساحة الإشراف', 'Supervisor Workspace')}</small></div></div>
+          <div className="sup-mobile-brand"><span className="sup-brand-mark"><BookOpen size={18} /></span><div><strong>{tr('دار الإمام حفص', 'Dar Al-Imam Hafs')}</strong><small>{tr('مساحة الإشراف', 'Supervisor Workspace')}</small></div></div>
           <div className="sup-top-title"><span>{tr('مساحة الإشراف', 'Supervisor Workspace')}</span><h1>{localizedSectionTitles[section]}</h1></div>
           <div className="sup-top-actions">
             {demo && <button className="sup-demo-chip" onClick={toggleDemo}><Sparkles size={13} /> {tr('بيانات تجريبية', 'Demo Data')}</button>}
@@ -250,6 +240,7 @@ export default function SupervisorWorkspace(props: Props) {
         )}
 
         <main className="sup-content">
+          <ProfileReminder key={session.id} userId={session.id} />
           <LazyBoundary key={section} page={localizedSectionTitles[section]} onHome={() => go('overview')}>
             {ZZErrorBomb && <ZZErrorBomb scope="page" />}
             {renderSection()}

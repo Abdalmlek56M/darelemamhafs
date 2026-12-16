@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { BookOpen, LogIn, Menu, MessageCircle, UserPlus, X } from 'lucide-react'
 import SocialLinks from '../components/common/SocialLinks'
 import ThemeToggle from '../components/common/ThemeToggle'
@@ -23,6 +23,7 @@ const fallback: Branding = { brandName: 'دار الإمام حفص للقرآن
 export default function HomePage() {
   const { dir, t, tr } = useLocale()
   const [branding, setBranding] = useState<Branding>(fallback)
+  const menuButton = useRef<HTMLButtonElement>(null)
   const [menuOpen, setMenuOpen] = useState(false)
 
   useEffect(() => {
@@ -39,24 +40,18 @@ export default function HomePage() {
   const enrol = branding.whatsappUrl
   return (
     <div className="home-page" dir={dir}>
-      <header className={`home-nav${menuOpen ? ' is-open' : ''}`}>
+      <header onKeyDown={(event) => {
+        if (menuOpen && event.key === 'Escape') { setMenuOpen(false); menuButton.current?.focus() }
+      }} className={`home-nav${menuOpen ? ' is-open' : ''}`}>
         <a className="home-brand" href="/">
           <span className="home-logo">{branding.logoDataUrl ? <img src={branding.logoDataUrl} alt="" /> : <BookOpen size={22} />}</span>
           <span><strong>{branding.brandName}</strong><small>{t('login.brandTag')}</small></span>
         </a>
-        <nav className="home-nav-links" aria-label={t('home.nav.about')}>
-          <a href="#about" onClick={() => setMenuOpen(false)}>{t('home.nav.about')}</a>
-          <a href="#programs" onClick={() => setMenuOpen(false)}>{t('home.nav.programs')}</a>
-          <a href="#levels" onClick={() => setMenuOpen(false)}>{t('home.nav.levels')}</a>
-          <a href="#portals" onClick={() => setMenuOpen(false)}>{t('home.nav.portals')}</a>
-          <a href="#start" onClick={() => setMenuOpen(false)}>{t('home.nav.start')}</a>
-          <a href="#contact" onClick={() => setMenuOpen(false)}>{t('home.nav.contact')}</a>
-        </nav>
         <div className="home-nav-actions">
           <a className="home-login-link" href="/login"><LogIn size={15} aria-hidden="true" /> <span>{t('home.nav.login')}</span></a>
-          <LanguageToggle compact />
-          <ThemeToggle />
           <button
+            ref={menuButton}
+            aria-controls="home-navigation"
             type="button"
             className="home-menu-btn"
             aria-label={menuOpen ? tr('إغلاق القائمة', 'Close menu') : tr('فتح القائمة', 'Open menu')}
@@ -66,6 +61,15 @@ export default function HomePage() {
             {menuOpen ? <X size={20} /> : <Menu size={20} />}
           </button>
         </div>
+        <nav id="home-navigation" className="home-nav-links" aria-label={tr('القائمة الرئيسية', 'Main navigation')}>
+          <a href="#about" onClick={() => setMenuOpen(false)}>{t('home.nav.about')}</a>
+          <a href="#programs" onClick={() => setMenuOpen(false)}>{t('home.nav.programs')}</a>
+          <a href="#levels" onClick={() => setMenuOpen(false)}>{t('home.nav.levels')}</a>
+          <a href="#portals" onClick={() => setMenuOpen(false)}>{t('home.nav.portals')}</a>
+          <a href="#start" onClick={() => setMenuOpen(false)}>{t('home.nav.start')}</a>
+          <a href="#contact" onClick={() => setMenuOpen(false)}>{t('home.nav.contact')}</a>
+          <div className="home-preferences"><LanguageToggle compact /><ThemeToggle /></div>
+        </nav>
       </header>
 
       <main className="home-main">

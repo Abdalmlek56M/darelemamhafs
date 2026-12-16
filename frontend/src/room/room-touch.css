@@ -18,15 +18,88 @@
   .room-board-group button.room-board-color[aria-pressed='true'], .room-wb-color.active { outline: 2px solid #10b981; outline-offset: -8px; border-radius: 50%; }
 }
 
+/* Keep recording state and the class name separate from the controls. */
+.room-title-group { flex-wrap: wrap; gap: .35rem .65rem; }
+.room-title-group h1 { border-inline-start: 3px solid var(--room-gold); padding-inline-start: .65rem; }
+.room-top-actions .compact-button, .room-top-actions .dar-lang-toggle, .room-top-actions .room-end-btn { min-height: 44px; }
+.room-shell .room-top-actions .dar-lang-toggle { position: static; }
+.room-controls .room-ctrl-btn { min-width: 0; font-family: inherit; }
+.room-controls .room-ctrl-btn:disabled { color: #c1d4ce; background: #142725; opacity: 1; border-style: dashed; }
+.room-controls .room-ctrl-btn.primary-button, .room-more-sheet .primary-button {
+  background: #55dfb1;
+  color: #032219;
+  box-shadow: none;
+}
+.room-ctrl-btn[data-tour="room.mic"][aria-pressed="false"] svg,
+.room-ctrl-btn[data-tour="room.camera"][aria-pressed="false"] svg { color: #f3ca84; }
+.room-more-sheet.glass { background: #0b201f; }
+.room-sheet-head { position: sticky; top: -.75rem; background: #0b201f; z-index: 1; }
+.room-more-grid button { min-width: 0; white-space: normal; padding-inline: 8px; line-height: 1.6; }
+.room-more-grid button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.room-more-grid svg { flex-shrink: 0; }
+.room-more-reactions { justify-content: space-around; }
+.room-more-reactions .room-reaction-btn { min-width: 44px; padding: 4px; }
+.room-more-sheet .room-toggle-row { min-height: 44px; }
+.room-side-panel .room-side-tabs button { min-height: 44px; }
+.room-stage {
+  grid-auto-rows: minmax(155px, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(290px, 100%), 1fr));
+  padding: 4px;
+}
+.room-stage > .room-tile.is-grid {
+  min-height: 0;
+  max-height: none;
+  aspect-ratio: auto;
+  height: 100%;
+  background: radial-gradient(ellipse at center, #183f3a 0%, #102927 73%);
+  box-shadow: none;
+}
+.room-stage > .room-tile.is-speaking { box-shadow: 0 0 0 2px var(--room-accent); }
+.room-stage > .room-tile > video { position: absolute; inset: 0; }
+.room-tile.is-grid .room-tile-avatar { background: #24514b; color: #f8e1ae; border: 1px solid #9a8d62; box-shadow: 0 0 0 6px #ffffff08; }
+.room-stage:has(> :only-child) .room-tile-avatar { width: 84px; height: 84px; font-size: 1.9rem; }
+.room-shell .room-tile-roompin { min-width: 44px; min-height: 44px; justify-content: center; }
+@media (min-width: 769px) {
+  .room-stage:has(> :nth-child(4):last-child) { grid-template-columns: 1fr 1fr; }
+  .room-stage:has(> :nth-child(5)):not(:has(> :nth-child(7))) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 1199px) {
+  .room-controls .room-desktop-only { display: none !important; }
+  .room-controls .room-mobile-only { display: flex; }
+  .room-controls .room-ctrl-btn { flex: 1 1 0; max-width: 155px; }
+}
+
 /* Phones: microphone, camera, hand, chat, more. People, board and screen sharing live under "المزيد". */
 @media (max-width: 768px) {
+  .room-stage { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: minmax(145px, 1fr); }
+  .room-stage:has(> :nth-child(2):last-child) { grid-template-columns: 1fr; }
+  .room-stage:has(> :nth-child(3):last-child) .room-tile:first-child { grid-column: 1 / -1; }
   .room-controls { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .room-ctrl-btn { font-size: 0.75rem; line-height: 1.2; text-align: center; }
 }
 
+@media (max-width: 575px) {
+  .room-topbar { flex-wrap: wrap; padding-block: 6px; }
+  .room-topbar:has(.room-end-btn, .room-rec-pill, .status-pill) .room-title-group { flex-basis: 100%; }
+  .room-title-group h1 { flex: 1; min-width: 72px; }
+  .room-top-actions { margin-inline-start: auto; max-width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+  .room-top-actions .dar-lang-toggle.is-compact { padding-inline: 6px; }
+  .room-top-actions .dar-lang-toggle svg { display: none; }
+  .room-top-actions .room-top-divider { margin-inline: 0; }
+  .room-top-actions .room-end-btn { padding-inline: 7px; }
+  .room-title-group .status-pill { padding-inline: .25rem; }
+  .room-title-group { gap: 6px; }
+  .room-top-actions .compact-button { min-height: 44px; }
+  .room-top-actions .dar-lang-toggle { min-width: 44px; }
+  .room-controls .room-ctrl-btn[data-tour] > span:not([class]) { white-space: normal; overflow-wrap: anywhere; }
+  .room-controls .room-ctrl-btn span:not([class]) { font-size: .74rem; }
+}
 /* Phone held sideways (about 844x390): one slim row, the side panel opens as a column, not over the whole screen. */
 @media (max-height: 480px) and (orientation: landscape) {
   .room-topbar { padding-block: 0.2rem; }
+  .room-stage { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); grid-auto-rows: minmax(130px, 1fr); }
+  .room-stage:has(> :nth-child(2):last-child) { grid-template-columns: 1fr 1fr; }
+  .room-stage:has(> :nth-child(3):last-child) .room-tile:first-child { grid-column: auto; }
   .room-body { padding: 0.3rem; gap: 0.3rem; }
   .room-tile { min-height: 110px; max-height: calc(var(--room-vvh, 100dvh) - 112px); }
   .room-controls { display: flex; flex-wrap: nowrap; justify-content: center; gap: 0.4rem; padding: 0.25rem 0.5rem; }

@@ -81,6 +81,8 @@ export default function CircleJoinPage({ code }: { code: string }) {
                 <h1>{invite.circleName}</h1>
                 <div className="ch-meta-pills">
                   <span className="ch-pill is-gold">{typeLabel}</span>
+                  {invite.audienceGender === 'female' && <span className="ch-pill">{tr('للنساء', 'Women only')}</span>}
+                  {invite.audienceGender === 'male' && <span className="ch-pill">{tr('للرجال', 'Men only')}</span>}
                   {invite.isChildren && <span className="ch-pill">{tr('أطفال', 'Children')}</span>}
                   {invite.teacherName && <span className="ch-pill"><GraduationCap size={15} /> {tr('أ.', 'T.')} {invite.teacherName}</span>}
                   {invite.scheduleText && <span className="ch-pill"><CalendarDays size={15} /> {invite.scheduleText}</span>}
@@ -110,7 +112,7 @@ export default function CircleJoinPage({ code }: { code: string }) {
                 <div className="ch-actions-stack">
                   <div className="ch-status-banner">
                     <strong>{tr('خطوة واحدة للانضمام', 'One step away from joining')}</strong>
-                    <span>{tr('أنشئ حسابك الجديد (في خطوتين سريعتين) أو سجّل الدخول، ثم أرسل طلب الانضمام للحلقة مباشرة.', 'Create your account (in 2 quick steps) or sign in, then submit your join request right away.')}</span>
+                    <span>{tr('أنشئ حساب طالب أو سجّل الدخول بحساب الطالب لطلب الانضمام. يتابع ولي الأمر من بوابته بعد الربط.', 'Create a student account or sign in as a student. Guardians can follow progress after linking.')}</span>
                   </div>
                   <a className="ch-btn ch-btn-primary" href={`/login?mode=register&next=${nextUrl}`}>
                     <UserPlus size={18} /> {tr('إنشاء حساب جديد والانضمام', 'Create Account & Join')}
@@ -119,15 +121,35 @@ export default function CircleJoinPage({ code }: { code: string }) {
                     <LogIn size={18} /> {tr('لديّ حساب بالفعل — تسجيل الدخول', 'I already have an account — Sign In')}
                   </a>
                 </div>
+              ) : !invite.studentAccount ? (
+                <div className="ch-actions-stack">
+                  <div className="ch-status-banner">
+                    <strong>{tr('الدعوة مخصّصة لحساب الطالب', 'This invitation is for student accounts')}</strong>
+                    <span>{tr('يقدّم الطالب الطلب من حسابه. يتابع ولي الأمر تقدّم الأبناء بعد ربط حسابه بهم من الإدارة.', 'Students apply from their accounts. Guardians follow their children once the academy links their accounts.')}</span>
+                  </div>
+                  <a className="ch-btn ch-btn-ghost" href="/portal">{tr('العودة إلى بوابتي', 'Return to my portal')}</a>
+                </div>
               ) : !invite.profileCompleted ? (
                 <div className="ch-actions-stack">
                   <div className="ch-status-banner is-warn">
                     <strong>{tr('أكمل بيانات ملفك الشخصي أولًا', 'Complete your profile first')}</strong>
                     <span>{tr('نحتاج استكمال بياناتك الأساسية ورقم الواتساب قبل قبول طلب الانضمام للحلقة.', 'Please complete your personal details and WhatsApp number before joining.')}</span>
                   </div>
-                  <a className="ch-btn ch-btn-primary" href="/portal">
+                  <a className="ch-btn ch-btn-primary" href={`/portal?next=${nextUrl}`}>
                     {tr('استكمال البيانات الآن', 'Complete Profile Now')} <ArrowIcon size={16} />
                   </a>
+                </div>
+              ) : invite.genderMismatch ? (
+                <div className="ch-actions-stack">
+                  <div className="ch-status-banner is-bad">
+                    <strong>
+                      {invite.audienceGender === 'female'
+                        ? tr('هذه الحلقة مخصّصة للنساء فقط', 'This circle is for women only')
+                        : tr('هذه الحلقة مخصّصة للرجال فقط', 'This circle is for men only')}
+                    </strong>
+                    <span>{tr('لا يمكن إرسال طلب انضمام لهذه الحلقة لأن فئة الحلقة لا تطابق نوع حسابك.', 'You cannot apply to this circle because its section does not match your account gender.')}</span>
+                  </div>
+                  <a className="ch-btn ch-btn-ghost" href="/portal">{tr('العودة إلى بوابتك', 'Return to Your Portal')}</a>
                 </div>
               ) : invite.membershipStatus === 'member' ? (
                 <div className="ch-actions-stack">

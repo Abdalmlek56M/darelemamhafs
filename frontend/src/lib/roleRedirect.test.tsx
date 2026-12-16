@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { resolvePortalPath, resolvePostLoginPath } from './roleRedirect'
 import HomePage from '../home/HomePage'
+
+afterEach(cleanup)
 
 describe('resolvePortalPath', () => {
   it('routes admin users to /management', () => {
@@ -46,6 +48,17 @@ describe('HomePage', () => {
     expect(loginLinks.length).toBeGreaterThan(0)
     expect(loginLinks[0].getAttribute('href')).toBe('/login')
     expect(screen.queryByText(/Google/i)).toBeNull()
+  })
+
+  it('offers the same signup path in the steps as in the hero and closes the menu with Escape', () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false })))
+    const { container } = render(<HomePage />)
+    const menu = screen.getByRole('button', { name: 'فتح القائمة' })
+    fireEvent.click(menu)
+    fireEvent.keyDown(menu, { key: 'Escape' })
+    expect(menu.getAttribute('aria-expanded')).toBe('false')
+    expect(container.querySelector('#start a[href="/login?mode=register"]')).toBeTruthy()
+    expect(container.textContent).not.toContain('الإدارة تنشئ لك حسابًا')
   })
 
   it('offers a door for every kind of member, including adult students', () => {

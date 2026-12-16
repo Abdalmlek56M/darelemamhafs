@@ -16,7 +16,8 @@ public sealed record UserProfileInput(
     string? WhatsappPhone,
     string? TelegramHandle,
     string? NativeLanguage,
-    string? MaritalStatus);
+    string? MaritalStatus,
+    string? Gender);
 
 public sealed record ValidatedUserProfile(
     string FirstName,
@@ -31,7 +32,8 @@ public sealed record ValidatedUserProfile(
     string WhatsappPhone,
     string? TelegramHandle,
     string NativeLanguage,
-    string MaritalStatus);
+    string MaritalStatus,
+    string Gender);
 
 /// <summary>
 /// Single source of truth for structured user profile validation (shared by 2-step registration and Google onboarding).
@@ -114,6 +116,9 @@ public static class UserProfileValidator
         if (!AllowedMaritalStatuses.Contains(maritalStatus))
             throw AppException.Validation("maritalStatus", "اختر الحالة الاجتماعية.");
 
+        if (!MemberGender.TryNormalize(input.Gender, out var gender) || string.IsNullOrEmpty(gender))
+            throw AppException.Validation("gender", "اختر النوع (ذكر أو أنثى).");
+
         var displayName = BuildDisplayName(first, middle, last);
 
         return new ValidatedUserProfile(
@@ -129,7 +134,8 @@ public static class UserProfileValidator
             whatsappPhone,
             telegram,
             nativeLanguage,
-            maritalStatus);
+            maritalStatus,
+            gender);
     }
 
     public static string BuildDisplayName(string first, string middle, string last)

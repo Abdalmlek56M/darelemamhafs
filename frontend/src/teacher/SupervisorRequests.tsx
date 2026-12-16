@@ -37,7 +37,6 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
   const { tr } = useLocale()
   const [reqTab, setReqTab] = useState<'teacher' | 'join'>('teacher')
   const [status, setStatus] = useState<Status>('pending')
-  const [appliedStatus, setAppliedStatus] = useState<Status>('pending')
   const [busy, setBusy] = useState<string | null>(null)
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [actionError, setActionError] = useState<string | null>(null)
@@ -46,24 +45,19 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
 
   const fetchRequests = useCallback(async (page: number, pageSize: number) => {
     if (demo) {
-      const rows = appliedStatus === 'all'
+      const rows = status === 'all'
         ? demoRequests
-        : demoRequests.filter((item) => item.status === appliedStatus)
+        : demoRequests.filter((item) => item.status === status)
       const meta = defaultMeta(rows.length, 1, pageSize)
-      if (appliedStatus === 'pending') setPendingTotal(meta.total)
+      if (status === 'pending') setPendingTotal(meta.total)
       return { items: rows, meta }
     }
-    const response = await teacherApi.supervisorRequestsPage({ status: appliedStatus, page, pageSize })
-    if (appliedStatus === 'pending') setPendingTotal(response.meta.total)
+    const response = await teacherApi.supervisorRequestsPage({ status: status, page, pageSize })
+    if (status === 'pending') setPendingTotal(response.meta.total)
     return { items: response.data.requests, meta: response.meta }
-  }, [demo, appliedStatus])
-  const requestsPage = usePagedResource<SupervisorAttendanceRequest>({ fetcher: fetchRequests, deps: [demo, appliedStatus] })
+  }, [demo, status])
+  const requestsPage = usePagedResource<SupervisorAttendanceRequest>({ fetcher: fetchRequests, deps: [demo, status] })
   const requests = requestsPage.items
-
-  const changeStatus = (next: Status) => {
-    setStatus(next)
-    setAppliedStatus(next)
-  }
 
   const review = async (request: SupervisorAttendanceRequest, approve: boolean) => {
     if (demo) { setActionError('الوضع التجريبي للعرض فقط — المراجعة معطلة.'); return }
@@ -88,8 +82,8 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
 
   return (
     <div className="sup-page">
-      <div className="sup-page-head">
-        <div><span className="sup-eyebrow">{tr('متابعة الطلبات', 'Request Queue')}</span><h1>{tr('الطلبات والموافقات', 'Requests & Approvals')}</h1><p>{tr('طلبات المعلمين والمعلمات، وطلبات انضمام الطلاب الجدد للحلقات في مكان واحد.', 'Teacher attendance requests and new student circle join requests in one place.')}</p></div>
+      <div className="sup-page-head sup-request-head">
+        <p>{tr('راجع طلبات الحضور وطلبات انضمام الطلاب للحلقات.', 'Review attendance and circle join requests.')}</p>
         {reqTab === 'teacher' && <button className="sup-icon-button" onClick={requestsPage.reload} disabled={requestsPage.loading} aria-label={tr('تحديث', 'Refresh')}><RefreshCw size={18} /></button>}
       </div>
 
@@ -109,11 +103,11 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
         <CircleJoinRequestsPanel onChanged={onReviewed} />
       ) : (
         <>
-          <div className="sup-segment">
-            <button className={status === 'pending' ? 'active' : ''} onClick={() => changeStatus('pending')}>{tr('قيد المراجعة', 'Pending')}{pendingTotal === null ? '' : ` (${pendingTotal})`}</button>
-            <button className={status === 'approved' ? 'active' : ''} onClick={() => changeStatus('approved')}>{tr('المعتمدة', 'Approved')}</button>
-            <button className={status === 'rejected' ? 'active' : ''} onClick={() => changeStatus('rejected')}>{tr('المرفوضة', 'Rejected')}</button>
-            <button className={status === 'all' ? 'active' : ''} onClick={() => changeStatus('all')}>{tr('الكل', 'All')}</button>
+          <div className="sup-segment sup-request-filters" role="group" aria-label={tr('حالة الطلب', 'Request status')}>
+            <button aria-pressed={status === 'pending'} className={status === 'pending' ? 'active' : ''} onClick={() => setStatus('pending')}>{tr('قيد المراجعة', 'Pending')}{pendingTotal === null ? '' : ` (${pendingTotal})`}</button>
+            <button aria-pressed={status === 'approved'} className={status === 'approved' ? 'active' : ''} onClick={() => setStatus('approved')}>{tr('المعتمدة', 'Approved')}</button>
+            <button aria-pressed={status === 'rejected'} className={status === 'rejected' ? 'active' : ''} onClick={() => setStatus('rejected')}>{tr('المرفوضة', 'Rejected')}</button>
+            <button aria-pressed={status === 'all'} className={status === 'all' ? 'active' : ''} onClick={() => setStatus('all')}>{tr('الكل', 'All')}</button>
           </div>
 
       {actionError && <div className="t-error-card"><p>{actionError}</p></div>}
@@ -142,13 +136,15 @@ export default function SupervisorRequests({ demo, onReviewed }: Props) {
               {request.reviewNote && <p className="sup-muted">ملاحظة المراجعة: {request.reviewNote}</p>}
               {request.status === 'pending' && (
                 <div className="sup-request-review-box">
+                  <label className="t-label" htmlFor={`review-${request.id}`}>ملاحظة المراجعة (اختيارية)</label>
                   <input
+                    id={`review-${request.id}`}
                     className="t-input"
                     type="text"
                     maxLength={400}
                     value={notes[request.id] ?? ''}
                     onChange={(event) => setNotes((cur) => ({ ...cur, [request.id]: event.target.value }))}
-                    placeholder="ملاحظة اختيارية للإدارة أو سبب الرفض…"
+                    placeholder="اكتب ملاحظتك أو سبب الرفض…"
                     aria-label="ملاحظة المراجعة"
                   />
                   <div className="sup-request-actions">

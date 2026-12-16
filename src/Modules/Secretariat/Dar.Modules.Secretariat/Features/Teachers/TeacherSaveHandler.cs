@@ -39,7 +39,7 @@ public sealed class TeacherSaveHandler(NpgsqlDataSource db, TeacherWriteReposito
             var id = await teachers.InsertAsync(conn, tx, request, code, rate, ct);
             if (wantsAccount)
                 await LinkedAccounts.CreateAsync(conn, tx, request.Username!, request.FullName.Trim(), request.Password!,
-                    TeacherRules.AccountPermissions, teacherId: id, gender: MemberGender.NormalizeOrNull(request.Gender), ct: ct);
+                    TeacherRules.AccountPermissions, teacherId: id, gender: MemberGender.NormalizeOrNull(request.Gender), roleCode: SystemRoles.Teacher, ct: ct);
             await tx.CommitAsync(ct);
             return Results.Created($"/api/teachers/{id}", await reads.FindAsync(id, FinanceAccess.CanRead(principal), ct));
         }
@@ -70,6 +70,7 @@ public sealed class TeacherSaveHandler(NpgsqlDataSource db, TeacherWriteReposito
         {
             await using var conn = await db.OpenConnectionAsync(ct);
             if (await teachers.UpdateAsync(conn, id, request, rate, ct) == 0) return Results.NotFound();
+            await SyncLinkedTeacherUsersAsync(conn, id, request, ct);
             return Results.Ok(await reads.FindAsync(id, FinanceAccess.CanRead(principal), ct));
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")
@@ -96,6 +97,25 @@ public sealed class TeacherSaveHandler(NpgsqlDataSource db, TeacherWriteReposito
             return Results.Json(new { message = "لا يمكنك إنشاء حساب بصلاحيات لا تملكها: " + string.Join("، ", notHeld) }, statusCode: StatusCodes.Status403Forbidden);
         var accountErrors = LinkedAccounts.ValidateCredentials(request.Username, request.Password);
         return accountErrors is null ? null : Results.ValidationProblem(accountErrors);
+    }
+
+    private static async Task SyncLinkedTeacherUsersAsync(NpgsqlConnection conn, Guid teacherId, TeacherWriteRequest r, CancellationToken ct)
+    {
+        var gender = MemberGender.NormalizeOrNull(r.Gender);
+        var phone = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim();
+        await using var cmd = new NpgsqlCommand("""
+            UPDATE app_users
+            SET display_name = @name,
+                phone = COALESCE(@phone, phone),
+                gender = COALESCE(@gender, gender),
+                updated_at = now()
+            WHERE teacher_id = @tid;
+            """, conn);
+        cmd.Parameters.AddWithValue("name", r.FullName.Trim());
+        cmd.Parameters.AddWithValue("phone", (object?)phone ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("gender", (object?)gender ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("tid", teacherId);
+        await cmd.ExecuteNonQueryAsync(ct);
     }
 
     private static IResult Problem(string message) =>

@@ -85,6 +85,7 @@ public static class CircleRoomEndpoints
             var userId = LiveKitRoomEndpoints.ReadCaller(principal).UserId;
             var rights = await hosts.LoadAsync(principal, ct);
             var signedIn = principal.Identity?.IsAuthenticated == true;
+            var userGender = signedIn ? await circles.GetUserGenderAsync(userId, ct) : null;
             var list = new List<object>();
             foreach (var room in await circles.ListLiveAsync(null, ct, listedOnly: !signedIn))
             {
@@ -95,6 +96,10 @@ public static class CircleRoomEndpoints
                     var isMember = !isHost && await rooms.IsCircleMemberAsync(userId, room.CircleId, ct);
                     var isPublicListed = room.ListedOnHome && !room.IsChildren;
                     if (!isHost && !isMember && !isPublicListed) continue;
+                    // Enforce circle gender segregation: women's circles never appear to men and vice versa (hosts bypass).
+                    if (!isHost && !isMember && !string.IsNullOrEmpty(room.AudienceGender) && !string.IsNullOrEmpty(userGender)
+                        && !string.Equals(room.AudienceGender, userGender, StringComparison.OrdinalIgnoreCase))
+                        continue;
                     mayEnter = isHost || isMember || room.AccessMode == "public";
                 }
                 else
@@ -107,6 +112,7 @@ public static class CircleRoomEndpoints
                     title = room.Title,
                     circleName = room.CircleName,
                     participants = room.Connected,
+                    audienceGender = room.AudienceGender,
                     canEnter = mayEnter,
                     joinPath = mayEnter ? $"/room/{room.InviteCode}" : null,
                 });

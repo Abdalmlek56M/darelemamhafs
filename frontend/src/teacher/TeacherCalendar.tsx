@@ -9,7 +9,9 @@ import type { TeacherCalendarResponse, TeacherCalendarSession } from './teacherC
 type Props = {
   onBack: () => void
   onOpenLive: (sessionId: string) => void
-  onOpenRoster: (sessionId: string) => void
+  onOpenRoster: (sessionId: string, session: TeacherCalendarSession) => void
+  canAttend?: boolean
+  canRoster?: boolean
 }
 
 const weekDays = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت']
@@ -34,7 +36,7 @@ function statusTone(session: TeacherCalendarSession) {
   return 't-badge'
 }
 
-export default function TeacherCalendar({ onBack, onOpenLive, onOpenRoster }: Props) {
+export default function TeacherCalendar({ onBack, onOpenLive, onOpenRoster, canAttend = true, canRoster = true }: Props) {
   const [from, setFrom] = useState<string | undefined>(undefined)
   const [data, setData] = useState<TeacherCalendarResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -55,10 +57,18 @@ export default function TeacherCalendar({ onBack, onOpenLive, onOpenRoster }: Pr
 
   useEffect(() => { void load(from) }, [from, load])
 
+  const actionLabel = (session: TeacherCalendarSession) => {
+    if (!session.sessionId) return null
+    if (session.sessionStatus === 'in_progress' && canAttend) return 'فتح الحلقة'
+    if (session.sessionStatus === 'awaiting_attendance' && canRoster) return canAttend ? 'إكمال الحضور' : 'عرض الحضور'
+    if (session.sessionStatus === 'completed' && canRoster) return 'عرض الحضور'
+    return null
+  }
+
   const openSession = (session: TeacherCalendarSession) => {
     if (!session.sessionId) return
     if (session.sessionStatus === 'in_progress') onOpenLive(session.sessionId)
-    else if (session.sessionStatus === 'awaiting_attendance' || session.sessionStatus === 'completed') onOpenRoster(session.sessionId)
+    else if (session.sessionStatus === 'awaiting_attendance' || session.sessionStatus === 'completed') onOpenRoster(session.sessionId, session)
   }
 
   return (
@@ -71,7 +81,7 @@ export default function TeacherCalendar({ onBack, onOpenLive, onOpenRoster }: Pr
 
       <div className="t-calendar-toolbar">
         <button className="t-secondary" onClick={() => setFrom(shiftDate(data?.from ?? today, -7))} disabled={loading}><ChevronRight size={16} /> الأسبوع السابق</button>
-        <button className="t-secondary" onClick={() => { setFrom(undefined); void load(undefined) }} disabled={loading}><CalendarDays size={16} /> هذا الأسبوع</button>
+        <button className="t-secondary" onClick={() => { if (from) setFrom(undefined); else void load(undefined) }} disabled={loading}><CalendarDays size={16} /> هذا الأسبوع</button>
         <button className="t-secondary" onClick={() => setFrom(shiftDate(data?.from ?? today, 7))} disabled={loading}>الأسبوع التالي <ChevronLeft size={16} /></button>
       </div>
 
@@ -93,14 +103,14 @@ export default function TeacherCalendar({ onBack, onOpenLive, onOpenRoster }: Pr
                   type="button"
                   className="t-calendar-session"
                   onClick={() => openSession(session)}
-                  disabled={!session.sessionId || session.sessionStatus === 'cancelled'}
+                  disabled={!actionLabel(session)}
                 >
                   <div className="t-calendar-session-head">
                     <strong>{session.circleName}</strong>
                     <span className={statusTone(session)}>{statusLabel(session)}</span>
                   </div>
-                  <small>{formatTime12(session.startsAt)} · {session.durationMinutes} دقيقة · {session.studentCount} طالبة</small>
-                  {session.sessionId && <b>{session.sessionStatus === 'in_progress' ? 'فتح الحلقة' : session.sessionStatus === 'awaiting_attendance' ? 'إكمال الحضور' : 'عرض الحلقة'}</b>}
+                  <small>{formatTime12(session.startsAt)} · {session.durationMinutes} دقيقة · {session.studentCount} من الطلاب</small>
+                  {actionLabel(session) && <b>{actionLabel(session)}</b>}
                 </button>
               ))}
             </article>

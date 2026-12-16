@@ -56,7 +56,7 @@ export default function CalendarEventsPanel(props: Props) {
       </div>
       <label className="meet-search">
         <Search size={15} />
-        <input type="search" placeholder="ابحث في عنوان الحدث" value={search} onChange={(event) => onSearch(event.target.value)} />
+        <input type="search" aria-label="البحث في الأحداث" placeholder="ابحث في عنوان الحدث" value={search} onChange={(event) => onSearch(event.target.value)} />
       </label>
       <label className="meet-checkbox">
         <input type="checkbox" checked={showAll} onChange={(event) => onShowAll(event.target.checked)} />
@@ -70,7 +70,7 @@ export default function CalendarEventsPanel(props: Props) {
       caption="أحداث تقويم Google"
       loading={loading}
       tableClassName="students-table wide-table"
-      empty={<Empty icon={<CalendarDays size={24} />} title="لا توجد أحداث في هذا النطاق" text="وسّع مدى التاريخ أو شغّل مزامنة كاملة، أو تأكد أن الأحداث في تقويم حساب الدار." />}
+      empty={<Empty icon={<CalendarDays size={24} />} title="لا توجد أحداث في هذا النطاق" text="جرّب تغيير التواريخ أو إظهار الأحداث التي ليس لها رابط Meet." />}
       columns={[
         {
           key: 'summary',
@@ -150,12 +150,12 @@ export default function CalendarEventsPanel(props: Props) {
       </> : undefined}
     />
 
-    <div className="meet-pagination">
+    {(total > 0 || page > 1) && <div className="meet-pagination">
       <span className="meet-muted">{total} حدث · صفحة {page} من {pageCount}</span>
       <div className="meet-pagination-buttons">
         <button type="button" className="secondary-button" disabled={page <= 1 || loading} onClick={() => onPage(page - 1)}>السابق</button>
         <button type="button" className="secondary-button" disabled={page >= pageCount || loading} onClick={() => onPage(page + 1)}>التالي</button>
       </div>
-    </div>
+    </div>}
   </section>
 }

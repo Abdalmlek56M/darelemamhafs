@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { money } from '../../lib/formatters'
 import TodayPanel from './TodayPanel'
 
 const props = { name: 'منى', has: () => true, pendingRequests: 2, unreadNotifications: 0, runningSessions: 0, balance: 0 }
@@ -23,4 +24,17 @@ describe('TodayPanel', () => {
     expect(onAdd).toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'الحلقات' })).toBeTruthy()
   })
+})
+
+it('never claims all clear when summaries could not be verified', () => {
+  render(<TodayPanel {...props} pendingRequests={0} status="unavailable" onOpen={vi.fn()} />)
+  expect(screen.queryByText(/كل شيء مضبوط|لا توجد طلبات معلقة/)).toBeNull()
+  expect(screen.getByRole('status').textContent).toContain('التحديث')
+})
+
+it('shows the amount due only to finance readers', () => {
+  const { container, rerender } = render(<TodayPanel {...props} balance={12345} onOpen={vi.fn()} />)
+  expect(container.textContent).toContain(money(12345))
+  rerender(<TodayPanel {...props} balance={12345} has={() => false} onOpen={vi.fn()} />)
+  expect(container.textContent).not.toContain(money(12345))
 })

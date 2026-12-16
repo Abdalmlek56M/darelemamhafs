@@ -1,8 +1,9 @@
+import ProfileReminder from '../portal/ProfileReminder'
 import { useEffect, useRef, useState } from 'react'
 import { BookOpen, Bot, KeyRound, LogOut, UserRound, X } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { apiGet } from '../services/typedApi'
-import { resolvePortalPath } from '../lib/roleRedirect'
+import { resolvePortalPath, safeInvitePath } from '../lib/roleRedirect'
 import PortalLive from '../portal/PortalLive'
 import PortalOverview from '../portal/PortalOverview'
 import PortalPassword from '../portal/PortalPassword'
@@ -61,8 +62,13 @@ export default function MemberPortalComingSoonPage() {
   if (checking) return <div className="portal-page portal-center" dir={dir}><p role="status">{tr('جارٍ التحقق من الجلسة…', 'Verifying session…')}</p></div>
   if (!profileCompleted) {
     return (
-      <CompleteProfileGate
-        onCompleted={(nextName) => { setDisplayName(nextName); setProfileCompleted(true) }}
+      <CompleteProfileGate userId={userKey}
+        onCompleted={(nextName) => {
+          const invite = safeInvitePath(new URLSearchParams(window.location.search).get('next'))
+          if (invite && !isGuardian) { window.location.replace(invite); return }
+          setDisplayName(nextName)
+          setProfileCompleted(true)
+        }}
         onLogout={() => void logout()}
       />
     )
@@ -90,6 +96,7 @@ export default function MemberPortalComingSoonPage() {
         <UserRound size={19} /><span>{tr('حسابي', 'My account')}</span>
       </button>
     </header>
+    <ProfileReminder key={userKey} userId={userKey} onSaved={setDisplayName} />
     <main className={'portal-main' + (isGuardian ? ' family-space' : ' student-space')}>
       <PortalOverview guardian={isGuardian} />
       <PortalLive />

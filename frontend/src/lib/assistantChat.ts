@@ -19,7 +19,7 @@ export type Tier = 'public' | 'member' | 'teacher' | 'supervisor' | 'admin'
 export function surfaceFromPath(path: string): Surface | null {
   if (path === '/' || path === '/home') return 'home'
   if (path === '/login' || path.startsWith('/login/')) return 'login'
-  if (path === '/portal' || path.startsWith('/portal/')) return 'portal'
+  if (path.startsWith('/join/') || path.startsWith('/circle/') || path === '/portal' || path.startsWith('/portal/')) return 'portal'
   if (path === '/teacher' || path.startsWith('/teacher/')) return 'teacher'
   if (path === '/supervisor' || path.startsWith('/supervisor/')) return 'supervisor'
   if (path === '/room' || path.startsWith('/room/')) return null
@@ -39,7 +39,7 @@ const STAFF: Record<'teacher' | 'supervisor' | 'admin', readonly string[]> = {
   teacher: ['اشرحلي أسجّل الحضور إزاي', 'اكتبلي رسالة تشجيع لولي أمر طالب', 'إزاي أقدّم طلب غياب أو تصحيح؟', 'مين غاب من طلابي الشهر ده؟'],
 }
 const LOGIN = ['نسيت كلمة المرور، أعمل إيه؟', 'أدخل منين: طالب ولا معلم ولا إدارة؟', 'مش عارف أدخل، أتواصل مع مين؟', 'إزاي أسجّل في الدار؟'] as const
-const MEMBER = ['إيه برامج الدار وحلقاتها؟', 'إيه مواعيد الحلقات؟', 'إزاي أتواصل مع الإدارة؟', 'إزاي أطلب إجازة للطالب؟'] as const
+const MEMBER = ['إيه موعد حلقتي الجاية؟', 'فين سجل الحفظ والمراجعة؟', 'إزاي أتابع حضور ابني؟', 'إزاي أتواصل مع الإدارة؟'] as const
 
 /** Starter questions: what a person on this page, with this role, most likely wants to ask. */
 export function suggestionsFor(surface: Surface | null, tier: Tier | null): readonly string[] {

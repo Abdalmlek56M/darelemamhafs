@@ -84,3 +84,9 @@ describe('draft and shortcuts', () => {
     expect(shortcutFor({ key: 'Enter' }, true, false)).toBeNull()
   })
 })
+
+it('routes academic invite and hub pages to member help and never admin prompts', () => {
+  expect(surfaceFromPath('/circle/example')).toBe('portal')
+  expect(surfaceFromPath('/join/example')).toBe('portal')
+  expect(suggestionsFor('portal', null).join(' ')).toContain('الحفظ')
+})

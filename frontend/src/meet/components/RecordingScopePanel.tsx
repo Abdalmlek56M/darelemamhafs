@@ -55,7 +55,7 @@ export default function RecordingScopePanel({ circles, scoped, canManage, busyId
       rowKey={(circle) => circle.circleId}
       caption="نطاق تسجيل الحلقات"
       tableClassName="students-table"
-      empty={<Empty icon={<Link2 size={24} />} title="لا توجد حلقات ظاهرة" text="أنشئ حلقات أولًا من صفحة الحلقات، ثم اختَر ما يُسجَّل منها." />}
+      empty={<Empty icon={<Link2 size={24} />} title="لا توجد حلقات ظاهرة" text="ستظهر هنا الحلقات المتاحة لحسابك. تواصل مع الإدارة إذا كانت إحدى الحلقات غير ظاهرة." />}
       columns={[
         {
           key: 'name',
@@ -95,8 +95,7 @@ export default function RecordingScopePanel({ circles, scoped, canManage, busyId
     />
 
     <p className="meet-scope-note">
-      لا يُحذف أي ملف تسجيل تلقائيًا. بعد انتهاء الحلقة يُرفَع ملف MP4 إلى Google Drive (مقيّد لحساب الدار)، وتبقى مشاهدة الملف من النظام؛
-      والحذف يحتاج ضغطتين يدويتين من صفحة التسجيلات.
+      يمكنك تغيير قاعدة تسجيل حصة واحدة من «أحداث التقويم» دون تغيير إعداد الحلقة بالكامل.
     </p>
   </section>
 }

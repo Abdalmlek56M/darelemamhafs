@@ -47,3 +47,29 @@ it('keeps the selected child visible and labels the schedule in Cairo time', asy
   await screen.findByText('حلقة النور')
   expect(screen.getByText(/4:00 م/)).toBeTruthy()
 })
+
+const passage = { id:'recitation', logDate:'2026-12-16', entryType:'hifz', grade:'needs_review', circleId:'c',
+  circleName:'حلقة النور', surahName:'البقرة', ayahFrom:1, ayahTo:5, juzNumber:1, tajweedNotes:'مراجعة المدود' }
+
+it('shows a recent review passage and starts a fresh evaluation without copying the old grade', async () => {
+  api.mockResolvedValue({ ...first, logs: [passage] })
+  render(<StudentHifzPanel studentId="one" studentName="سارة" circleId="c" canWrite />)
+  fireEvent.click(await screen.findByRole('button', { name: 'تقييم المراجعة' }))
+  expect(screen.getByDisplayValue('البقرة')).toBeTruthy()
+  expect(screen.getByDisplayValue('اختر التقدير')).toBeTruthy()
+  expect(screen.getByDisplayValue('مراجعة')).toBeTruthy()
+})
+
+it('only proposes a review for the latest assessment of the same passage in the same circle', async () => {
+  api.mockResolvedValue({ ...first, logs: [{...passage,id:'new',grade:'good'},passage] })
+  render(<StudentHifzPanel studentId="one" studentName="سارة" circleId="c" />)
+  await screen.findByText('عرض وطباعة')
+  expect(screen.queryByText('موضع يحتاج مراجعة')).toBeNull()
+})
+
+it('does not reassign another circle’s review to the current teacher', async () => {
+  api.mockResolvedValue({ ...first, logs: [passage] })
+  render(<StudentHifzPanel studentId="one" studentName="سارة" circleId="other" canWrite />)
+  await screen.findByText('عرض وطباعة')
+  expect(screen.queryByText('تقييم المراجعة')).toBeNull()
+})

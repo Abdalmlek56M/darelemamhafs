@@ -17,6 +17,8 @@ import { emptyProfileDraft } from '../login/profileOptions'
 import ThemeToggle from '../components/common/ThemeToggle'
 import LanguageToggle from '../components/common/LanguageToggle'
 import '../login/login.css'
+import '../login/entry.css'
+import AssistantButton from '../components/assistant/AssistantButton'
 import { MIN_PASSWORD_LENGTH, MIN_SETUP_PASSWORD_LENGTH, passwordTooShort } from '../lib/passwordRules'
 
 type V1Session = {
@@ -287,6 +289,7 @@ export default function UnifiedLoginPage() {
           <div className="login-topbar">
             <a href="/" className="login-home-link">{tr('الرئيسية', 'Home')}</a>
             <div className="login-topbar-actions">
+              <AssistantButton />
               <LanguageToggle compact />
               <ThemeToggle />
             </div>

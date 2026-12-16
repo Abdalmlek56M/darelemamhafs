@@ -30,7 +30,7 @@ export type TeacherHistoryCircle = { id: string; circleCode: string; name: strin
 export type TeacherHistoryScheduleSlot = { id: string; circleId: string; circleName: string; dayOfWeek: number; startsAt: string; durationMinutes: number; isActive: boolean }
 export type TeacherHistoryAttendance = { id: string; scheduleSlotId: string | null; sessionDate: string; circleName: string; startsAt: string; durationMinutes: number; status: 'present' | 'absent' | 'cancelled'; hourlyRateSnapshot: number | null; payableAmount: number | null; note: string | null; markedAt: string; presentStudentsCount: number }
 export type TeacherHistoryData = { teacher: Teacher; circles: TeacherHistoryCircle[]; scheduleSlots: TeacherHistoryScheduleSlot[]; attendance: TeacherHistoryAttendance[]; notes: { id: string; noteText: string; createdAt: string; createdBy: string }[]; attendanceVisible: boolean; circlesVisible: boolean; financeVisible: boolean; attendanceLimit: number; totals: { presentSessions: number; totalHours: number; payableTotal: number | null } | null }
-export type Circle = { id: string; circleCode: string; name: string; teacherId: string | null; teacherName: string; monthlyFee: number | null; scheduleText: string | null; isActive: boolean; activeStudentCount: number; startsOn: string; circleType?: CircleType; isChildren?: boolean }
+export type Circle = { id: string; circleCode: string; name: string; teacherId: string | null; teacherName: string; monthlyFee: number | null; scheduleText: string | null; isActive: boolean; activeStudentCount: number; startsOn: string; circleType?: CircleType; isChildren?: boolean; audienceGender?: Gender | null }
 export type CollectionRow = { enrollmentId: string; chargeId: string | null; studentId: string; studentCode: string; studentName: string; circleId: string; circleName: string; teacherName: string; agreedMonthlyFee: number; amountDue: number; paidAmount: number; balance: number; note: string | null; paymentStatus: 'not-set' | 'unpaid' | 'partial' | 'paid'; billingMonth: string; enrollmentStartsOn: string; enrollmentEndsOn: string | null; circleStartsOn: string }
 export type Permission = { code: string; nameAr: string }
 export type RoleCode = 'admin' | 'supervisor' | 'teacher' | 'student' | 'guardian'
@@ -41,7 +41,7 @@ export type AdminUser = {
   email?: string | null; googleLinked?: boolean; studentId?: string | null; guardianStudentIds?: string[]; registrationSource?: string;
   country?: string | null; nationality?: string | null; dateOfBirth?: string | null; phone?: string | null;
   isWhatsappConfirmed?: boolean; whatsappPhone?: string | null; telegramHandle?: string | null;
-  nativeLanguage?: string | null; maritalStatus?: string | null; profileCompleted?: boolean;
+  nativeLanguage?: string | null; maritalStatus?: string | null; profileCompleted?: boolean; reviewRequestedAt?: string | null;
 }
 export type SavedReport = { id: string; title: string; billingMonth: string; createdAt: string }
 export type HistoryPayment = { id: string; amount: number; paidAt: string; method: string | null; reference: string | null; note: string | null; hasReceipt?: boolean; voidedAt?: string | null; voidReason?: string | null; voidBlockedReason?: string | null }
@@ -58,7 +58,7 @@ export type VoidTarget = { kind: VoidTargetKind; id: string; label: string; stud
 export type Notice = { tone: 'success' | 'error' | 'info'; text: string }
 export type StudentForm = { studentCode: string; fullName: string; ageYears: string; phone: string; guardianName: string; guardianPhone: string; joinedOn: string; status: StudentStatus; notes: string; gender: '' | Gender; guardianGender: '' | Gender; accountUsername?: string; accountPassword?: string }
 export type TeacherForm = { teacherCode: string; fullName: string; phone: string; hourlyRate: string; status: TeacherStatus; notes: string; gender: '' | Gender; username?: string; password?: string }
-export type CircleForm = { circleCode: string; name: string; teacherId: string; monthlyFee: string; scheduleText: string; isActive: boolean; startsOn: string; circleType: CircleType; isChildren: boolean }
+export type CircleForm = { circleCode: string; name: string; teacherId: string; monthlyFee: string; scheduleText: string; isActive: boolean; startsOn: string; circleType: CircleType; isChildren: boolean; audienceGender: '' | Gender }
 export type CircleScheduleDraft = { dayOfWeek: string; startsAt: string; durationMinutes: string }
 export type EnrollmentForm = { studentId: string; circleId: string; startsOn: string; agreedMonthlyFee: string; allowClosedCircle: boolean }
 export type ChargeForm = { enrollmentId: string; billingMonth: string; amountDue: string; note: string }

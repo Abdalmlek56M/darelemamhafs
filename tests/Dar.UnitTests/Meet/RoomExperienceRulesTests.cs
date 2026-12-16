@@ -54,16 +54,37 @@ public sealed class RoomExperienceRulesTests
     }
 
     [Fact]
-    public void ScreenShareAndFilesStayClosedForGuestsAndChildrenCircles()
+    public void PersonalGuestShareNeverEnablesFilesOrOverridesChildrenRestrictions()
     {
         var state = Apply(new RoomState(), new RoomStateChange(Grant: new GrantChange(Person, "share", true)));
         state = Apply(state, new RoomStateChange(Grant: new GrantChange(Person, "files", true)));
 
         Assert.True(Student(state).Share);
-        Assert.False(Student(state, guest: true).Share || Student(state, guest: true).Files);
+        Assert.True(Student(state, guest: true).Share);
+        Assert.False(Student(state, guest: true).Files);
+        var childGuest = Student(state, guest: true, children: true, roomShare: true);
+        Assert.False(childGuest.Share || childGuest.Files);
+        var revoked = Apply(state, new RoomStateChange(Grant: new GrantChange(Person, "share", false)));
+        Assert.False(Student(revoked, guest: true, roomShare: true).Share);
         Assert.False(Student(state, children: true).Share || Student(state, children: true).Files);
         Assert.DoesNotContain("screen_share", LiveKitRoomPolicy.ResolvePublishSources(
             false, isChildrenCircle: true, true, false, true, false, shareGrant: true));
+    }
+
+    [Theory]
+    [InlineData(true, null, false, false)]
+    [InlineData(false, true, false, true)]
+    [InlineData(true, false, false, false)]
+    [InlineData(true, true, true, false)]
+    public void GuestPublishingMatchesThePersonalGrant(bool roomShare, bool? grant, bool children, bool expected)
+    {
+        var state = new RoomState();
+        if (grant.HasValue)
+            state = Apply(state, new RoomStateChange(Grant: new GrantChange(Person, "share", grant.Value)));
+        Assert.Equal(expected, Student(state, guest: true, children, roomShare).Share);
+        var sources = LiveKitRoomPolicy.ResolvePublishSources(false, children, roomShare, false, true, isGuest: true, shareGrant: grant);
+        Assert.Equal(expected, sources.Contains("screen_share"));
+        Assert.Equal(expected, sources.Contains("screen_share_audio"));
     }
 
     [Fact]

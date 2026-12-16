@@ -33,7 +33,7 @@ public sealed record IssueCertificateRequest(
 /// Quran Hifz / Muraja'ah progress tracking and verifiable Academy completion certificates.
 /// Strictly enforces RBAC + AccessScope (or teacher circle ownership / explicit student-guardian link).
 /// </summary>
-public static class HifzEndpoints
+public static partial class HifzEndpoints
 {
     private static readonly HashSet<string> ValidTypes = new(StringComparer.Ordinal) { "hifz", "murajaah", "tilawah", "tajweed" };
     private static readonly HashSet<string> ValidGrades = new(StringComparer.Ordinal) { "excellent", "very_good", "good", "needs_review" };
@@ -118,7 +118,7 @@ public static class HifzEndpoints
         await using (var cmd = new NpgsqlCommand("""
             SELECT l.id, to_char(l.log_date, 'YYYY-MM-DD'), l.entry_type, l.surah_name,
                    l.ayah_from, l.ayah_to, l.juz_number, l.grade, l.tajweed_notes,
-                   c.name AS circle_name, u.display_name AS recorded_by_name
+                   c.name AS circle_name, u.display_name AS recorded_by_name, l.circle_id
             FROM student_hifz_logs l
             LEFT JOIN circles c ON c.id = l.circle_id
             LEFT JOIN app_users u ON u.id = l.recorded_by
@@ -144,6 +144,7 @@ public static class HifzEndpoints
                     tajweedNotes = r.IsDBNull(8) ? null : r.GetString(8),
                     circleName = r.IsDBNull(9) ? null : r.GetString(9),
                     recordedBy = r.IsDBNull(10) ? null : r.GetString(10),
+                    circleId = r.IsDBNull(11) ? (Guid?)null : r.GetGuid(11),
                 });
             }
         }
@@ -209,10 +210,10 @@ public static class HifzEndpoints
         var surah = (req.SurahName ?? "").Trim();
         if (surah.Length < 2 || surah.Length > 80)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["surahName"] = ["اكتب اسم السورة (2 إلى 80 حرفًا)."] });
-        var grade = string.IsNullOrWhiteSpace(req.Grade) ? "very_good" : req.Grade.Trim().ToLowerInvariant();
+        var grade = (req.Grade ?? "").Trim().ToLowerInvariant();
         if (!ValidGrades.Contains(grade))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["grade"] = ["التقدير غير صحيح."] });
-        if (req.AyahFrom is <= 0 || (req.AyahTo is not null && (req.AyahFrom is null || req.AyahTo < req.AyahFrom)))
+        if (!ValidRange(req.AyahFrom, req.AyahTo))
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["ayahFrom"] = ["نطاق الآيات غير صحيح."] });
         if (req.JuzNumber is < 1 or > 30)
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["juzNumber"] = ["رقم الجزء يجب أن يكون بين 1 و30."] });
@@ -221,7 +222,8 @@ public static class HifzEndpoints
         var notes = string.IsNullOrWhiteSpace(req.TajweedNotes) ? null : req.TajweedNotes.Trim()[..Math.Min(req.TajweedNotes.Trim().Length, 600)];
 
         await using var conn = await db.OpenConnectionAsync(ct);
-        if (!await CanWriteStudentAsync(conn, user, req.StudentId, ct))
+        if (!await CanWriteStudentAsync(conn, user, req.StudentId, ct) ||
+            !await MatchesEnrollmentAsync(conn, user, req.StudentId, req.CircleId, ct))
             return Results.Forbid();
 
         var actorId = AuditActor.IdOf(user);
@@ -258,14 +260,17 @@ public static class HifzEndpoints
     {
         await using var conn = await db.OpenConnectionAsync(ct);
         Guid studentId;
-        await using (var find = new NpgsqlCommand("SELECT student_id FROM student_hifz_logs WHERE id = @id AND is_trashed = FALSE;", conn))
+        Guid? circleId;
+        await using (var find = new NpgsqlCommand("SELECT student_id, circle_id FROM student_hifz_logs WHERE id = @id AND is_trashed = FALSE;", conn))
         {
             find.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
-            var raw = await find.ExecuteScalarAsync(ct);
-            if (raw is not Guid sid) return Results.NotFound();
-            studentId = sid;
+            await using var row = await find.ExecuteReaderAsync(ct);
+            if (!await row.ReadAsync(ct)) return Results.NotFound();
+            studentId = row.GetGuid(0);
+            circleId = row.IsDBNull(1) ? null : row.GetGuid(1);
         }
-        if (!await CanWriteStudentAsync(conn, user, studentId, ct)) return Results.Forbid();
+        if (!await CanWriteStudentAsync(conn, user, studentId, ct) ||
+            !await MatchesEnrollmentAsync(conn, user, studentId, circleId, ct)) return Results.Forbid();
 
         await using var tx = await conn.BeginTransactionAsync(ct);
         await using (var del = new NpgsqlCommand("UPDATE student_hifz_logs SET is_trashed = TRUE WHERE id = @id;", conn, tx))
@@ -289,7 +294,8 @@ public static class HifzEndpoints
             return Results.ValidationProblem(new Dictionary<string, string[]> { ["title"] = ["أدخل عنوان الشهادة وتفاصيل الإنجاز بشكل واضح."] });
 
         await using var conn = await db.OpenConnectionAsync(ct);
-        if (!await CanViewStudentAsync(conn, user, req.StudentId, ct)) return Results.Forbid();
+        if (!await CanViewStudentAsync(conn, user, req.StudentId, ct) ||
+            !await MatchesEnrollmentAsync(conn, user, req.StudentId, req.CircleId, ct)) return Results.Forbid();
 
         var issuedOn = DateOnly.TryParse(req.IssuedOn, out var parsed) ? parsed : CairoTime.Today();
         var code = $"HAFS-{issuedOn.Year}-{Convert.ToHexString(RandomNumberGenerator.GetBytes(3))}";
@@ -350,76 +356,5 @@ public static class HifzEndpoints
             studentName = r.GetString(4),
             circleName = r.IsDBNull(5) ? null : r.GetString(5),
         });
-    }
-
-    private static async Task<IResult> ServiceReadHifzAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
-    {
-        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/hifz-read", ct);
-        if (!ok) return err!;
-        if (!Guid.TryParse(AssistantServiceAuth.Str(body, "studentId"), out var studentId)) return Results.BadRequest(new { message = "معرّف الطالب غير صالح." });
-        await using var conn = await db.OpenConnectionAsync(ct);
-        var logs = new List<object>();
-        await using (var cmd = new NpgsqlCommand("""
-            SELECT id, to_char(log_date, 'YYYY-MM-DD'), entry_type, surah_name, ayah_from, ayah_to, juz_number, grade, tajweed_notes
-            FROM student_hifz_logs
-            WHERE student_id = @sid AND is_trashed = FALSE
-            ORDER BY log_date DESC, created_at DESC
-            LIMIT 25;
-            """, conn))
-        {
-            cmd.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
-            await using var r = await cmd.ExecuteReaderAsync(ct);
-            while (await r.ReadAsync(ct))
-                logs.Add(new { id = r.GetGuid(0), logDate = r.GetString(1), entryType = r.GetString(2), surahName = r.GetString(3), ayahFrom = r.IsDBNull(4) ? (int?)null : r.GetInt32(4), ayahTo = r.IsDBNull(5) ? (int?)null : r.GetInt32(5), juzNumber = r.IsDBNull(6) ? (short?)null : r.GetInt16(6), grade = r.GetString(7), tajweedNotes = r.IsDBNull(8) ? null : r.GetString(8) });
-        }
-        return Results.Ok(new { studentId, items = logs });
-    }
-
-    private static async Task<IResult> ServiceCreateHifzLogAsync(HttpContext http, IConfiguration config, NpgsqlDataSource db, CancellationToken ct)
-    {
-        var (ok, body, err) = await AssistantServiceAuth.VerifySignedAsync(http, config, "/api/v1/assistant/service/hifz-log", ct);
-        if (!ok) return err!;
-        if (!Guid.TryParse(AssistantServiceAuth.Str(body, "studentId"), out var studentId)) return Results.BadRequest(new { message = "معرّف الطالب غير صالح." });
-        var type = (AssistantServiceAuth.Str(body, "entryType") ?? "hifz").Trim().ToLowerInvariant();
-        if (!ValidTypes.Contains(type)) return Results.BadRequest(new { message = "نوع التسميع غير صحيح." });
-        var surah = (AssistantServiceAuth.Str(body, "surahName") ?? "").Trim();
-        if (surah.Length < 2 || surah.Length > 80) return Results.BadRequest(new { message = "اسم السورة مطلوب." });
-        var grade = (AssistantServiceAuth.Str(body, "grade") ?? "very_good").Trim().ToLowerInvariant();
-        if (!ValidGrades.Contains(grade)) grade = "very_good";
-        var logDate = DateOnly.TryParse(AssistantServiceAuth.Str(body, "logDate"), out var dt) ? dt : CairoTime.Today();
-        int? ayahFrom = body.TryGetProperty("ayahFrom", out var af) && af.ValueKind == JsonValueKind.Number && af.TryGetInt32(out var afv) && afv > 0 ? afv : null;
-        int? ayahTo = body.TryGetProperty("ayahTo", out var at) && at.ValueKind == JsonValueKind.Number && at.TryGetInt32(out var atv) && atv > 0 ? atv : null;
-        if (ayahTo is not null && (ayahFrom is null || ayahTo < ayahFrom)) return Results.BadRequest(new { message = "نطاق الآيات غير صحيح." });
-        short? juz = body.TryGetProperty("juzNumber", out var jz) && jz.ValueKind == JsonValueKind.Number && jz.TryGetInt16(out var jv) && jv is >= 1 and <= 30 ? jv : null;
-        var notes = AssistantServiceAuth.Str(body, "tajweedNotes");
-        if (notes is { Length: > 600 }) notes = notes[..600];
-        Guid? circleId = Guid.TryParse(AssistantServiceAuth.Str(body, "circleId"), out var cid) ? cid : null;
-
-        var id = Guid.NewGuid();
-        await using var conn = await db.OpenConnectionAsync(ct);
-        await using var tx = await conn.BeginTransactionAsync(ct);
-        await using (var cmd = new NpgsqlCommand("""
-            INSERT INTO student_hifz_logs (id, student_id, circle_id, log_date, entry_type, surah_name, ayah_from, ayah_to, juz_number, grade, tajweed_notes)
-            VALUES (@id, @sid, @cid, @dt, @type, @surah, @af, @at, @juz, @grade, @notes);
-            """, conn, tx))
-        {
-            cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
-            cmd.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
-            cmd.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = circleId.HasValue ? circleId.Value : DBNull.Value;
-            cmd.Parameters.Add("dt", NpgsqlDbType.Date).Value = logDate;
-            cmd.Parameters.Add("type", NpgsqlDbType.Varchar).Value = type;
-            cmd.Parameters.Add("surah", NpgsqlDbType.Varchar).Value = surah;
-            cmd.Parameters.Add("af", NpgsqlDbType.Integer).Value = ayahFrom.HasValue ? ayahFrom.Value : DBNull.Value;
-            cmd.Parameters.Add("at", NpgsqlDbType.Integer).Value = ayahTo.HasValue ? ayahTo.Value : DBNull.Value;
-            cmd.Parameters.Add("juz", NpgsqlDbType.Smallint).Value = juz.HasValue ? juz.Value : DBNull.Value;
-            cmd.Parameters.Add("grade", NpgsqlDbType.Varchar).Value = grade;
-            cmd.Parameters.Add("notes", NpgsqlDbType.Text).Value = (object?)notes ?? DBNull.Value;
-            await cmd.ExecuteNonQueryAsync(ct);
-        }
-        await AuditLogWriter.WriteAsync(conn, tx, null, "مساعد الدار", "hifz.log.create", "student_hifz_log", id,
-            afterJson: JsonSerializer.Serialize(new { studentId, logDate = logDate.ToString("yyyy-MM-dd"), type, surah, juz, grade }),
-            requestPath: "/api/v1/assistant/service/hifz-log", httpMethod: "POST", canRestore: false, cancellationToken: ct);
-        await tx.CommitAsync(ct);
-        return Results.Ok(new { ok = true, id, studentId, logDate = logDate.ToString("yyyy-MM-dd"), entryType = type, surahName = surah, grade });
     }
 }

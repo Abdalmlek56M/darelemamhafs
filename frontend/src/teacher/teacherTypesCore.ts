@@ -83,6 +83,9 @@ export type RosterStudent = {
 }
 
 export type RosterResponse = {
+  sessionStatus?: SessionStatus | null
+  circleId?: string
+  circleName?: string
   sessionId: string
   date: string
   slotId: string

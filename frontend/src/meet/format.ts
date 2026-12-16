@@ -61,3 +61,19 @@ export function recordingLabel(event: MeetEvent): string {
   if (event.recordingMode === 'force') return 'إلزامي (بانتظار الربط)'
   return event.circleId ? 'الحلقة غير مختارة' : 'بانتظار الربط'
 }
+
+export function durationLabel(seconds: number | null) {
+  if (!seconds || seconds <= 0) return '—'
+  const hours = Math.floor(seconds / 3600)
+  const minutes = Math.floor((seconds % 3600) / 60)
+  const rest = seconds % 60
+  if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
+  return `${minutes}:${String(rest).padStart(2, '0')}`
+}
+
+export function sizeLabel(bytes: number | null) {
+  if (!bytes || bytes <= 0) return '—'
+  const mb = bytes / (1024 * 1024)
+  if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`
+  return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`
+}

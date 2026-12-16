@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
+import TutorialVideoCard from '../login/TutorialVideoCard'
 import UnifiedLoginPage, { loginDescription } from './UnifiedLoginPage'
 
 const requestMock = vi.fn()
@@ -13,6 +14,8 @@ vi.mock('../security/TurnstileWidget', () => ({
   default: () => null,
 }))
 
+afterEach(cleanup)
+
 describe('UnifiedLoginPage F1 session compatibility', () => {
   const replaceMock = vi.fn()
 
@@ -23,6 +26,31 @@ describe('UnifiedLoginPage F1 session compatibility', () => {
       value: { replace: replaceMock, pathname: '/login' },
       writable: true,
     })
+  })
+
+  it('keeps the five optional portal shortcuts behind a disclosure', async () => {
+    requestMock.mockImplementation(async (url: string) => {
+      if (url === '/api/v1/auth/me') throw new Error('401')
+      return { needsInitialAdmin: false }
+    })
+    const { container } = render(<UnifiedLoginPage />)
+    await screen.findByLabelText(/اسم المستخدم/)
+    const show = vi.fn()
+    window.addEventListener('dar:assistant-open', show, { once: true })
+    fireEvent.click(screen.getByRole('button', { name: 'اسأل مساعد الدار' }))
+    expect(show).toHaveBeenCalledOnce()
+    const disclosure = container.querySelector('[role="radiogroup"]')?.closest('details')
+    expect(disclosure?.open).toBe(false)
+    fireEvent.click(disclosure!.querySelector('summary')!)
+    expect(screen.getAllByRole('radio')).toHaveLength(5)
+  })
+
+  it.each(['pill', 'card'] as const)('keeps the %s tutorial usable when both thumbnails fail', (variant) => {
+    const { container } = render(<TutorialVideoCard variant={variant} />)
+    fireEvent.error(container.querySelector('img')!)
+    fireEvent.error(container.querySelector('img')!)
+    expect(container.querySelector('img')).toBeNull()
+    expect(container.querySelector('button')).toBeTruthy()
   })
 
   it('signs in teachers via /api/v1/auth/password so dar_session and teacherId are issued, then redirects to /teacher', async () => {

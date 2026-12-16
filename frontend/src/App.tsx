@@ -1,3 +1,5 @@
+import ProfileReminder from './portal/ProfileReminder'
+import AssistantButton from './components/assistant/AssistantButton'
 import TourLauncher from './tour/TourLauncher'
 import { adminTour } from './tour/data/admin'
 import { lazy, useEffect, useMemo, useState, type FormEvent } from 'react'
@@ -123,6 +125,7 @@ function AdminShell() {
         <div className="welcome"><span className="eyebrow">{tr('مساحة إدارية خاصة', 'Private Admin Workspace')}</span><h1>{localizedTitle}</h1><p>{branding.brandName}</p></div>
         <div className="top-actions">
           <QuickSearch items={searchItems} />
+          <AssistantButton />
           <LanguageToggle compact />
           <button className="icon-button refresh-button" data-tour="admin.topbar.refresh" title={busy ? tr('جارٍ تحديث القوائم', 'Refreshing lists') : tr('تحديث كل القوائم', 'Refresh all lists')} aria-label={tr('تحديث كل القوائم', 'Refresh all lists')} aria-busy={busy} disabled={busy} onClick={() => { void refreshAll(); window.dispatchEvent(new Event('dar:refresh-system')) }}><RefreshCw size={17} /></button>
           <TourLauncher tour={adminTour} userId={session.id} auto />
@@ -131,6 +134,7 @@ function AdminShell() {
           <button className="icon-button theme-toggle desktop-shell-action" aria-label={tr('تغيير المظهر', 'Toggle Theme')} title={theme === 'dark' ? t('common.themeLight') : t('common.themeDark')} onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>{theme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}</button>
         </div>
       </header>
+      <ProfileReminder key={session.id} userId={session.id} management />
       <LazyBoundary key={page} label={t('common.loading')} page={localizedTitle || tr('لوحة الإدارة', 'Admin Console')} onHome={() => navigate('dashboard')}>
       {ZZErrorBomb && <ZZErrorBomb scope="page" />}
       <AnimatePresence mode="wait">

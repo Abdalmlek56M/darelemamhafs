@@ -13,9 +13,12 @@ public sealed record PublicCircleInviteResponse(
     bool IsActive,
     bool Authenticated,
     bool ProfileCompleted,
+    bool StudentAccount,
     string MembershipStatus, // "none" | "member" | "pending" | "rejected"
     Guid? PendingRequestId,
-    string? ReviewNote);
+    string? ReviewNote,
+    string? AudienceGender = null,
+    bool GenderMismatch = false);
 
 public sealed record SubmitJoinRequestBody(string? Note = null);
 

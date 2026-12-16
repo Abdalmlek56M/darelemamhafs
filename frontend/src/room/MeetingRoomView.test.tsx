@@ -77,6 +77,12 @@ describe('MeetingRoomView', () => {
     expect(onToggleHand).toHaveBeenCalledTimes(1)
 
     fireEvent.click(screen.getByRole('button', { name: /المزيد/ }))
+    const close = screen.getByRole('button', { name: 'إغلاق القائمة' })
+    expect(document.activeElement).toBe(close)
+    fireEvent.keyDown(close, { key: 'Escape' })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /المزيد/ }))
+    fireEvent.click(screen.getByRole('button', { name: /المزيد/ }))
     fireEvent.click(screen.getByRole('button', { name: '👍' }))
     expect(onSendReaction).toHaveBeenCalledWith('👍')
 

@@ -13,9 +13,12 @@ export type PublicCircleInvite = {
   isActive: boolean
   authenticated: boolean
   profileCompleted: boolean
+  studentAccount: boolean
   membershipStatus: 'none' | 'member' | 'pending' | 'rejected'
   pendingRequestId: string | null
   reviewNote: string | null
+  audienceGender?: 'female' | 'male' | null
+  genderMismatch?: boolean
 }
 
 export type CircleInviteSettings = {

@@ -50,8 +50,8 @@ export default function SupervisorAttendance({ demo = false, onOpenTeacher, onOp
       <div className="sup-toolbar">
         <label className="sup-date"><CalendarDays size={16} /><input type="date" value={date} max={todayCairo()} onChange={(event) => setDate(event.target.value || todayCairo())} aria-label="تاريخ الحضور" /></label>
         <div className="sup-segment">
-          <button className={tab === 'teachers' ? 'active' : ''} onClick={() => setTab('teachers')}>المعلمون ({teachersPage.meta.total})</button>
-          <button className={tab === 'students' ? 'active' : ''} onClick={() => setTab('students')}>الطلاب ({studentsPage.meta.total})</button>
+          <button aria-pressed={tab === 'teachers'} className={tab === 'teachers' ? 'active' : ''} onClick={() => setTab('teachers')}>المعلمون ({teachersPage.meta.total})</button>
+          <button aria-pressed={tab === 'students'} className={tab === 'students' ? 'active' : ''} onClick={() => setTab('students')}>الطلاب ({studentsPage.meta.total})</button>
         </div>
       </div>
 
@@ -71,8 +71,8 @@ export default function SupervisorAttendance({ demo = false, onOpenTeacher, onOp
               <tbody>
                 {teachers.map((row) => (
                   <tr key={row.scheduleSlotId}>
-                    <td><button className="sup-link" onClick={() => onOpenTeacher?.(row.teacherId)}>{row.teacherName}</button></td>
-                    <td><button className="sup-link" onClick={() => onOpenCircle?.(row.circleId)}>{row.circleName}</button></td>
+                    <td>{onOpenTeacher ? <button className="sup-link" onClick={() => onOpenTeacher(row.teacherId)}>{row.teacherName}</button> : row.teacherName}</td>
+                    <td>{onOpenCircle ? <button className="sup-link" onClick={() => onOpenCircle(row.circleId)}>{row.circleName}</button> : row.circleName}</td>
                     <td>{formatTime12(row.startsAt)}</td>
                     <td>{row.durationMinutes} د</td>
                     <td><span className={statusTone(row.status)}>{statusLabel(row.status)}</span></td>
@@ -117,7 +117,7 @@ export default function SupervisorAttendance({ demo = false, onOpenTeacher, onOp
                   <tr key={row.attendanceId}>
                     <td><span className="sup-person"><span className="sup-person-avatar">{row.studentName.slice(0, 1)}</span><strong>{row.studentName}</strong></span></td>
                     <td dir="ltr">{row.studentCode}</td>
-                    <td><button className="sup-link" onClick={() => onOpenCircle?.(row.circleId)}>{row.circleName}</button></td>
+                    <td>{onOpenCircle ? <button className="sup-link" onClick={() => onOpenCircle(row.circleId)}>{row.circleName}</button> : row.circleName}</td>
                     <td>{formatTime12(row.startsAt)}</td>
                     <td><span className={statusTone(row.status)}>{statusLabel(row.status)}</span></td>
                     <td>{row.note ?? '—'}</td>

@@ -1,5 +1,7 @@
 # Current State — Dar El-Emam Hafs Platform
 
+قاعدة البيانات المحلية تضم 60 migration في المستودع (001→059). يضيف 058 طلب مراجعة البيانات، ويضيف 059 فئة الحلقة (رجال/نساء) وإلزامية النوع ومزامنة البيانات القديمة. هذا وصف للملفات وليس لحالة النشر.
+
 > Updated: 2026-12-15 · Production URL: `https://dar-elemam-hafs.rigxhardware.com`
 
 ## 1. Live Architecture (Single-Host Mode)

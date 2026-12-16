@@ -145,6 +145,17 @@ export const emptyProfileDraft = (locale: Locale = getLocale()): ProfileDraft =>
   maritalStatus: 'single',
 })
 
+export function birthDateRange(now = new Date()) {
+  const iso = (years: number) => {
+    const y = now.getUTCFullYear() - years, m = now.getUTCMonth()
+    const d = Math.min(now.getUTCDate(), new Date(Date.UTC(y, m + 1, 0)).getUTCDate())
+    return new Date(Date.UTC(y, m, d)).toISOString().slice(0, 10)
+  }
+  return { min: iso(110), max: iso(4) }
+}
+
+const phoneDigits = (value: string) => value.replace(/[^0-9٠-٩]/g, '')
+
 export function validateProfileStep(draft: ProfileDraft, locale: Locale = getLocale()): { text: string; hint: string } | null {
   const en = locale === 'en'
   if (draft.country.trim().length < 2)
@@ -159,17 +170,24 @@ export function validateProfileStep(draft: ProfileDraft, locale: Locale = getLoc
     return en
       ? { text: 'Date of birth is required.', hint: 'Please choose your valid date of birth.' }
       : { text: 'تاريخ الميلاد مطلوب.', hint: 'اختر تاريخ ميلادك الصحيح.' }
+  const birth = new Date(draft.dateOfBirth)
+  const range = birthDateRange()
+  if (!Number.isFinite(birth.getTime()) || birth.toISOString().slice(0, 10) !== draft.dateOfBirth ||
+      draft.dateOfBirth < range.min || draft.dateOfBirth > range.max)
+    return en
+      ? { text: 'Check the date of birth.', hint: 'Choose a valid date for ages 4–110.' }
+      : { text: 'راجع تاريخ الميلاد.', hint: 'أدخل تاريخًا صحيحًا لعمر بين ٤ و١١٠ سنوات.' }
   if (draft.nativeLanguage.trim().length < 2)
     return en
       ? { text: 'Native language is required.', hint: 'Select or enter your native language.' }
       : { text: 'اللغة الأم مطلوبة.', hint: 'اختر أو اكتب لغتك الأم.' }
-  const digits = draft.phone.replace(/[^\d]/g, '')
+  const digits = phoneDigits(draft.phone)
   if (digits.length < 7 || digits.length > 18)
     return en
       ? { text: 'Mobile number is incomplete.', hint: 'Enter a valid mobile number with country code (e.g. +201012345678).' }
       : { text: 'رقم الموبايل غير مكتمل.', hint: 'أدخل رقم موبايل صحيح مع كود الدولة (مثال: +201012345678).' }
   if (!draft.isWhatsappConfirmed) {
-    const waDigits = draft.whatsappPhone.replace(/[^\d]/g, '')
+    const waDigits = phoneDigits(draft.whatsappPhone)
     if (waDigits.length < 7 || waDigits.length > 18)
       return en
         ? { text: 'WhatsApp number is required.', hint: 'Confirm your mobile number has WhatsApp or provide an alternate WhatsApp number.' }

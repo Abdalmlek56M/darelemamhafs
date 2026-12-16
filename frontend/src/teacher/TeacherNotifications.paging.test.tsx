@@ -16,6 +16,7 @@ describe('TeacherNotifications (UI-09)', () => {
     render(<TeacherNotifications {...props} />)
     await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ category: 'all', page: 1 })))
     fireEvent.click(screen.getByRole('button', { name: 'المدفوعات' }))
+    expect(screen.getByRole('button', { name: 'المدفوعات', pressed: true })).toBeTruthy()
     await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ category: 'payment', page: 1 })))
   })
   it('a failed request shows the retry card, not "no notifications"', async () => {

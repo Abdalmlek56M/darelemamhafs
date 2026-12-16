@@ -28,12 +28,13 @@ public sealed record RegisterRequest(
     string NativeLanguage = "العربية",
     string MaritalStatus = "single",
     string? AccountType = "student",
-    string? TurnstileToken = null);
+    string? TurnstileToken = null,
+    string? Gender = null);
 
 /// <summary>
 /// Public self-registration for students and guardians.
-/// Strictly enforces roleCode in {"student", "guardian"} with ZERO staff permissions and ZERO automatic student links
-/// (prevents privilege escalation and account takeover). Admins later link the account or assign a staff role.
+/// Student registration provisions a new personal record. Guardians require an explicit link
+/// from administration. Neither registration path grants staff permissions.
 /// </summary>
 public sealed class RegisterHandler(
     NpgsqlDataSource db,
@@ -68,7 +69,8 @@ public sealed class RegisterHandler(
             request.WhatsappPhone,
             request.TelegramHandle,
             request.NativeLanguage,
-            request.MaritalStatus));
+            request.MaritalStatus,
+            request.Gender));
 
         if (turnstile is not null)
         {
@@ -97,17 +99,18 @@ public sealed class RegisterHandler(
                     id, username, display_name, email, password_hash, role_code, registration_source,
                     first_name, middle_name, last_name, country, nationality, date_of_birth,
                     phone, is_whatsapp_confirmed, whatsapp_phone, telegram_handle, native_language, marital_status,
-                    profile_completed, is_active, is_locked
+                    profile_completed, is_active, is_locked, gender
                 )
                 VALUES (
                     @id, @username, @display, @email, @hash, @role, 'self_password',
                     @firstName, @middleName, @lastName, @country, @nationality, @dob,
                     @phone, @isWa, @waPhone, @telegram, @nativeLang, @maritalStatus,
-                    TRUE, TRUE, FALSE
+                    TRUE, TRUE, FALSE, @gender
                 );
                 """, conn, tx))
             {
                 ins.Parameters.AddWithValue("id", userId);
+                ins.Parameters.AddWithValue("gender", profile.Gender);
                 ins.Parameters.AddWithValue("username", username);
                 ins.Parameters.AddWithValue("display", profile.DisplayName);
                 ins.Parameters.AddWithValue("email", email);

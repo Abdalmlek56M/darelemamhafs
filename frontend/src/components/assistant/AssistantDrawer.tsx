@@ -50,7 +50,7 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
   useEffect(() => { endRef.current?.scrollIntoView?.({ block: 'end', behavior: 'smooth' }) }, [turns, busy, open, expanded])
   useEffect(() => { const openIt = () => setOpen(true); window.addEventListener('dar:assistant-open', openIt); return () => window.removeEventListener('dar:assistant-open', openIt) }, [])
   const wasOpen = useRef(false)
-  useEffect(() => { if (open) boxRef.current?.focus(); else if (wasOpen.current) fabRef.current?.focus(); wasOpen.current = open }, [open])
+  useEffect(() => { if (open) boxRef.current?.focus(); else if (wasOpen.current) (document.querySelector<HTMLButtonElement>('[data-member-assistant]') ?? fabRef.current)?.focus(); wasOpen.current = open }, [open])
   useEffect(() => {
     const box = boxRef.current
     if (box) { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 140) + 'px'; box.style.overflowY = box.scrollHeight > 140 ? 'auto' : 'hidden' }
@@ -150,7 +150,7 @@ export default function AssistantDrawer({ surface }: { surface: Surface }) {
         <div className="assistant-log" role="log" aria-live="polite" aria-busy={busy}>
           {turns.length === 0 && <div className="assistant-welcome">
             <h2>{visitor ? tr('أهلًا بيك في دار الإمام حفص 👋', 'Welcome to Dar Al-Imam Hafs 👋') : tr('أهلًا بيك 👋', 'Welcome 👋')}</h2>
-            <p>{visitor ? tr('اسألني عن برامج الدار والتسجيل والتواصل. تقدر تكتب أو تتكلم بالمايك.', 'Ask me about academy programs, enrollment, or contact info. Type or speak with the mic.') : tr('اسألني عن الغياب والمتأخرات والحلقات، أو خليني أجهّز لك رسالة. تقدر تكتب أو تتكلم بالمايك.', 'Ask me about attendance, overdue dues, circles, or drafting messages. Type or speak with the mic.')}</p>
+            <p>{visitor ? tr('اسألني عن برامج الدار والتسجيل والتواصل. تقدر تكتب أو تتكلم بالمايك.', 'Ask me about academy programs, enrollment, or contact info. Type or speak with the mic.') : surface === 'portal' ? tr('اسألني عن مواعيد الحلقة أو خطوات متابعة الحفظ والحضور. لو بتتابع أكتر من ابن، حدّد اسمه في السؤال.', 'Ask about classes, progress or attendance. Include the child’s name if you follow several students.') : tr('اسألني عن الغياب والمتأخرات والحلقات، أو خليني أجهّز لك رسالة. تقدر تكتب أو تتكلم بالمايك.', 'Ask me about attendance, overdue dues, circles, or drafting messages. Type or speak with the mic.')}</p>
             <div className="assistant-chips">{suggestionsFor(surface, tier).map((q) => <button key={q} type="button" onClick={() => void ask(q)}>{q}</button>)}</div>
           </div>}
           {turns.map((turn, i) => <div key={i} className={'assistant-turn ' + turn.from}>

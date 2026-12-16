@@ -1,3 +1,4 @@
+using Dar.Modules.Identity.Features.Profile;
 using System.Security.Claims;
 using Dar.Common.Domain;
 using Dar.Common.Security;
@@ -22,6 +23,12 @@ public static class LegacyAuthEndpoints
 
         session.MapGet("/me", (ClaimsPrincipal user) => Results.Ok(LegacySessionCookie.ToSession(user)))
             .Produces<LegacySession>(StatusCodes.Status200OK).Produces(StatusCodes.Status401Unauthorized).WithName("LegacyMe");
+        session.MapGet("/my-profile", (ClaimsPrincipal user, UserProfileHandler handler, CancellationToken ct) =>
+                handler.GetAsync(user, ct))
+            .WithName("GetManagementProfile");
+        session.MapPut("/my-profile", (UpdateUserProfileRequest request, ClaimsPrincipal user, UserProfileHandler handler, HttpContext http, CancellationToken ct) =>
+                handler.UpdateAsync(request, user, http, ct))
+            .ProducesProblem(409).WithName("UpdateManagementProfile");
         session.MapPost("/logout", LogoutAsync)
             .Produces<LoggedOut>(StatusCodes.Status200OK).Produces(StatusCodes.Status401Unauthorized).WithName("LegacyLogout");
         session.MapPost("/change-password", (LegacyChangePasswordRequest request, ClaimsPrincipal user, LegacyPasswordChangeHandler handler, CancellationToken ct) =>

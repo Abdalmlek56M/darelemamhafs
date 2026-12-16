@@ -1,4 +1,5 @@
 using System.Globalization;
+using Dar.Common.Domain;
 using Dar.Modules.Academic.Contracts;
 
 namespace Dar.Modules.Academic.Domain;
@@ -23,6 +24,8 @@ public static class CircleRules
         if (r.StartsOn == default) errors["startsOn"] = ["حدد تاريخ بدء الحلقة الفعلي."];
         if (!new[] { "individual", "group" }.Contains(NormalizeCircleType(r.CircleType), StringComparer.Ordinal))
             errors["circleType"] = ["اختر نوع الحلقة (فردية أو جماعية)."];
+        if (MemberGender.IsInvalid(r.AudienceGender))
+            errors["audienceGender"] = ["اختر فئة الحلقة بشكل صحيح (للنساء أو للرجال)."];
         return errors.Count == 0 ? null : errors;
     }
 

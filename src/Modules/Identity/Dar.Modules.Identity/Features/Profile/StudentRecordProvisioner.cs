@@ -1,3 +1,4 @@
+using Dar.Common.Domain;
 using System.Security.Cryptography;
 using Npgsql;
 
@@ -19,14 +20,16 @@ public static class StudentRecordProvisioner
         CancellationToken ct)
     {
         string? roleCode = null;
+        string? gender;
         Guid? existingStudentId = null;
         await using (var sel = new NpgsqlCommand(
-            "SELECT role_code, student_id FROM app_users WHERE id = @uid FOR UPDATE;", conn, tx))
+            "SELECT role_code, student_id, gender FROM app_users WHERE id = @uid FOR UPDATE;", conn, tx))
         {
             sel.Parameters.AddWithValue("uid", userId);
             await using var r = await sel.ExecuteReaderAsync(ct);
             if (!await r.ReadAsync(ct)) return null;
             roleCode = r.IsDBNull(0) ? null : r.GetString(0);
+            gender = r.IsDBNull(2) ? null : r.GetString(2);
             existingStudentId = r.IsDBNull(1) ? null : r.GetGuid(1);
         }
 
@@ -34,7 +37,9 @@ public static class StudentRecordProvisioner
             return existingStudentId;
 
         var bestPhone = !string.IsNullOrWhiteSpace(profile.WhatsappPhone) ? profile.WhatsappPhone : profile.Phone;
-        int? ageYears = Math.Clamp(DateOnly.FromDateTime(DateTime.UtcNow).Year - profile.DateOfBirth.Year, 4, 110);
+        int? ageYears = MemberAge.On(profile.DateOfBirth, DateOnly.FromDateTime(DateTime.UtcNow));
+
+        var effectiveGender = !string.IsNullOrWhiteSpace(profile.Gender) ? profile.Gender : gender;
 
         if (existingStudentId is { } sid)
         {
@@ -43,12 +48,14 @@ public static class StudentRecordProvisioner
                 SET full_name = @name,
                     phone = COALESCE(@phone, phone),
                     age_years = COALESCE(@age, age_years),
+                    gender = COALESCE(@gender, gender),
                     updated_at = now()
                 WHERE id = @sid;
                 """, conn, tx);
             upd.Parameters.AddWithValue("name", profile.DisplayName);
             upd.Parameters.AddWithValue("phone", (object?)bestPhone ?? DBNull.Value);
             upd.Parameters.AddWithValue("age", (object?)ageYears ?? DBNull.Value);
+            upd.Parameters.AddWithValue("gender", (object?)effectiveGender ?? DBNull.Value);
             upd.Parameters.AddWithValue("sid", sid);
             await upd.ExecuteNonQueryAsync(ct);
             return sid;
@@ -62,13 +69,14 @@ public static class StudentRecordProvisioner
         if (!string.IsNullOrWhiteSpace(profile.TelegramHandle)) notesParts.Add($"تليجرام: {profile.TelegramHandle}");
 
         await using (var ins = new NpgsqlCommand("""
-            INSERT INTO students (id, student_code, full_name, age_years, phone, joined_on, status, notes)
-            VALUES (@id, @code, @name, @age, @phone, CURRENT_DATE, 'active', @notes);
+            INSERT INTO students (id, student_code, full_name, age_years, phone, joined_on, status, notes, gender)
+            VALUES (@id, @code, @name, @age, @phone, CURRENT_DATE, 'active', @notes, @gender);
             """, conn, tx))
         {
             ins.Parameters.AddWithValue("id", studentId);
             ins.Parameters.AddWithValue("code", studentCode);
             ins.Parameters.AddWithValue("name", profile.DisplayName);
+            ins.Parameters.AddWithValue("gender", (object?)effectiveGender ?? DBNull.Value);
             ins.Parameters.AddWithValue("age", (object?)ageYears ?? DBNull.Value);
             ins.Parameters.AddWithValue("phone", (object?)bestPhone ?? DBNull.Value);
             ins.Parameters.AddWithValue("notes", string.Join(" · ", notesParts));

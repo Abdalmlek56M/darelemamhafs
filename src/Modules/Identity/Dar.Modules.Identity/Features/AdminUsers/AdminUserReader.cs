@@ -31,14 +31,20 @@ public sealed class AdminUserReader(NpgsqlDataSource db)
                telegram_handle,
                native_language,
                marital_status,
-               profile_completed
+               dar_profile_complete(app_users), profile_review_requested_at
         FROM app_users
+        WHERE (@search = '' OR strpos(lower(concat_ws(' ', display_name, username, email, phone, whatsapp_phone, country)), lower(@search)) > 0)
+          AND (@role = '' OR role_code = @role OR
+            (@role = 'unlinked' AND role_code IN ('student','guardian') AND student_id IS NULL
+             AND NOT EXISTS (SELECT 1 FROM guardian_students gs WHERE gs.user_id = app_users.id)))
         ORDER BY created_at DESC, username, id
         """;
 
-    public async Task<(List<AdminUserResponse> Rows, long Total)> ListAsync(PageRequest paging, bool paged, CancellationToken ct)
+    public async Task<(List<AdminUserResponse> Rows, long Total)> ListAsync(PageRequest paging, bool paged, CancellationToken ct, string? search = null, string? role = null)
     {
         await using var cmd = db.CreateCommand(paged ? ListSql + " LIMIT @take OFFSET @skip" : ListSql);
+        cmd.Parameters.AddWithValue("search", search?.Trim() ?? "");
+        cmd.Parameters.AddWithValue("role", role?.Trim() ?? "");
         if (paged)
         {
             cmd.Parameters.AddWithValue("take", paging.PageSize);
@@ -77,7 +83,8 @@ public sealed class AdminUserReader(NpgsqlDataSource db)
             r.IsDBNull(25) ? null : r.GetString(25),
             r.IsDBNull(26) ? null : r.GetString(26),
             r.IsDBNull(27) ? null : r.GetString(27),
-            r.IsDBNull(28) || r.GetBoolean(28));
+            r.GetBoolean(28),
+            r.IsDBNull(29) ? null : r.GetFieldValue<DateTimeOffset>(29));
     }
 
     public async Task<string[]> PermissionsOfAsync(Guid id, CancellationToken ct)

@@ -1,17 +1,17 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { CalendarDays, ChevronDown, Film, Plus, RefreshCw, Video } from 'lucide-react'
+import { ChevronDown, Plus, RefreshCw } from 'lucide-react'
 import { confirmAction } from '../components/common/confirmService'
 import type { DarApplicationContext } from '../application/useDarApplication'
 import { meetApi } from './meetApi'
 import CalendarStatusCard from './components/CalendarStatusCard'
 import CalendarEventsPanel from './components/CalendarEventsPanel'
 import RecordingScopePanel from './components/RecordingScopePanel'
+import MeetTabs, { type Tab } from './components/MeetTabs'
 import RecordingsPanel from './components/RecordingsPanel'
 import BotControlCard from './components/BotControlCard'
 import LinkEventDialog from './components/LinkEventDialog'
 import CreateEventDialog, { type CreateEventInput } from './components/CreateEventDialog'
-import { cairoDayKey } from './format'
 import { addCairoDays, cairoToday } from '../lib/cairoDate'
 import type {
   MeetCalendarStatus,
@@ -24,7 +24,6 @@ import type {
 import './meet.css'
 
 type Props = { ctx: DarApplicationContext }
-type Tab = 'events' | 'recordings' | 'scope'
 
 const pageSize = 25
 const callbackMessages: Record<string, string> = {
@@ -50,7 +49,8 @@ export default function MeetPage({ ctx }: Props) {
   const [to, setTo] = useState(() => addCairoDays(cairoToday(), 45))
   const [showAll, setShowAll] = useState(false)
   const meetOnly = !showAll
-  const [tab, setTab] = useState<Tab>('recordings')
+  const canViewMedia = ctx.has('meet.media.view')
+  const [tab, setTab] = useState<Tab>(canViewMedia ? 'recordings' : 'events')
   const [loading, setLoading] = useState(true)
   const [busy, setBusy] = useState<string | null>(null)
   const [busyId, setBusyId] = useState<string | null>(null)
@@ -280,36 +280,34 @@ export default function MeetPage({ ctx }: Props) {
     <div className="page-toolbar">
       <div className="toolbar-copy">
         <h2>التسجيل والمحاضرات</h2>
-        <p>تشغيل وتحميل تسجيلات الحلقات المباشرة، وإدارة نطاق التسجيل التلقائي وربط التقويم.</p>
       </div>
       <div className="toolbar-actions">
         {canManage && <button type="button" className="primary-button" onClick={() => setCreateOpen(true)}>
           <Plus size={16} /> إنشاء حصة
         </button>}
-        <button type="button" className="secondary-button" onClick={() => { void loadStatus(); void loadEvents(); void loadCircles() }}>
+        {tab !== 'recordings' && <button type="button" className="secondary-button" onClick={() => {
+          void Promise.all([loadStatus(), loadEvents(), loadCircles()]).catch(() => ctx.setToast({ tone: 'error', text: 'تعذّر تحديث بيانات التقويم.' }))
+        }}>
           <RefreshCw size={16} /> تحديث
-        </button>
+        </button>}
       </div>
     </div>
 
-    <details className="panel glass" style={{ padding: '10px 16px', marginBottom: 14 }}>
-      <summary style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, cursor: 'pointer', listStyle: 'none', fontWeight: 600 }}>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
-          <ChevronDown size={16} />
-          إعدادات تقويم Google وبوت التسجيل التلقائي
-        </span>
-        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
-          <span className={`status-pill ${status?.connected ? 'status-active' : 'status-archived'}`}>
-            {status?.connected ? 'التقويم متصل' : 'التقويم غير مربوط'}
-          </span>
-          {settings && (
-            <span className={`status-pill ${settings.recordingEnabled ? 'status-active' : 'status-archived'}`}>
-              {settings.recordingEnabled ? 'البوت مفعّل' : 'البوت متوقف'}
-            </span>
-          )}
+    <MeetTabs tab={tab} choose={setTab} scopeCount={circles.filter((circle) => circle.autoRecord).length} />
+
+    <details className="panel glass meet-configuration">
+      <summary>
+        <span><ChevronDown size={16} /> إعدادات التقويم والتسجيل التلقائي</span>
+        <span>
+          {status && <span className={`status-pill ${status.connected ? 'status-active' : 'status-archived'}`}>
+            {status.connected ? 'التقويم متصل' : 'التقويم غير مربوط'}
+          </span>}
+          {settings && <span className={`status-pill ${settings.recordingEnabled ? 'status-active' : 'status-archived'}`}>
+            {settings.recordingEnabled ? 'البوت مفعّل' : 'البوت متوقف'}
+          </span>}
         </span>
       </summary>
-      <div style={{ marginTop: 14, display: 'grid', gap: 12 }}>
+      <div className="meet-configuration-body">
         <CalendarStatusCard
           status={status}
           settings={settings}
@@ -328,66 +326,44 @@ export default function MeetPage({ ctx }: Props) {
       </div>
     </details>
 
-    <div className="meet-tabs" role="tablist" aria-label="أقسام التسجيل">
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === 'events'}
-        className={'meet-tab' + (tab === 'events' ? ' is-active' : '')}
-        onClick={() => setTab('events')}
-      ><CalendarDays size={16} /> أحداث التقويم</button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === 'recordings'}
-        className={'meet-tab' + (tab === 'recordings' ? ' is-active' : '')}
-        onClick={() => setTab('recordings')}
-      ><Film size={16} /> التسجيلات</button>
-      <button
-        type="button"
-        role="tab"
-        aria-selected={tab === 'scope'}
-        className={'meet-tab' + (tab === 'scope' ? ' is-active' : '')}
-        onClick={() => setTab('scope')}
-      ><Video size={16} /> نطاق التسجيل ({circles.filter((circle) => circle.autoRecord).length})</button>
+    <div role="tabpanel" id="meet-content" aria-labelledby={`meet-tab-${tab}`}>
+      {error && <p className="meet-page-error" role="alert">{error}</p>}
+
+      {tab === 'events' && <CalendarEventsPanel
+          events={events}
+          total={total}
+          page={page}
+          pageSize={pageSize}
+          filter={filter}
+          search={searchInput}
+          from={from}
+          to={to}
+          loading={loading}
+          canManage={canManage}
+          busyId={busyId}
+          onFilter={(next) => { setFilter(next); setPage(1) }}
+          onSearch={setSearchInput}
+          onFrom={(next) => { setFrom(next); setPage(1) }}
+          onTo={(next) => { setTo(next); setPage(1) }}
+          onPage={setPage}
+          onLink={setLinkTarget}
+          onUnlink={(event) => void unlink(event)}
+          onMode={(event, mode) => void changeMode(event, mode)}
+          showAll={showAll}
+          onShowAll={(value) => { setShowAll(value); setPage(1) }}
+          onAccess={(event, access) => void changeAccess(event, access)}
+        />}
+
+      {tab === 'recordings' && <RecordingsPanel canView={canViewMedia} canDelete={ctx.has('meet.media.delete')} />}
+
+      {tab === 'scope' && <RecordingScopePanel
+          circles={circles}
+          scoped={scoped}
+          canManage={canManage}
+          busyId={busyId}
+          onToggle={(circle, autoRecord, autoLink) => void toggleCircle(circle, autoRecord, autoLink)}
+        />}
     </div>
-
-    {error && <p className="meet-page-error" role="alert">{error}</p>}
-
-    {tab === 'events' && <CalendarEventsPanel
-        events={events}
-        total={total}
-        page={page}
-        pageSize={pageSize}
-        filter={filter}
-        search={searchInput}
-        from={from}
-        to={to}
-        loading={loading}
-        canManage={canManage}
-        busyId={busyId}
-        onFilter={(next) => { setFilter(next); setPage(1) }}
-        onSearch={setSearchInput}
-        onFrom={(next) => { setFrom(next); setPage(1) }}
-        onTo={(next) => { setTo(next); setPage(1) }}
-        onPage={setPage}
-        onLink={setLinkTarget}
-        onUnlink={(event) => void unlink(event)}
-        onMode={(event, mode) => void changeMode(event, mode)}
-        showAll={showAll}
-        onShowAll={(value) => { setShowAll(value); setPage(1) }}
-        onAccess={(event, access) => void changeAccess(event, access)}
-      />}
-
-    {tab === 'recordings' && <RecordingsPanel canView={ctx.has('meet.media.view')} canDelete={ctx.has('meet.media.delete')} />}
-
-    {tab === 'scope' && <RecordingScopePanel
-        circles={circles}
-        scoped={scoped}
-        canManage={canManage}
-        busyId={busyId}
-        onToggle={(circle, autoRecord, autoLink) => void toggleCircle(circle, autoRecord, autoLink)}
-      />}
 
     {linkTarget && <LinkEventDialog
       event={linkTarget}

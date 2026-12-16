@@ -66,3 +66,13 @@
   .hifz-cert-sheet, .hifz-cert-sheet * { visibility: visible !important; }
   .hifz-cert-sheet { position: fixed !important; inset: 12mm !important; box-shadow: none !important; }
 }
+
+.review-passage {
+  display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap;
+  gap: 12px; padding: 16px; border-radius: 16px; border-inline-start: 4px solid var(--accent-2);
+  background: color-mix(in srgb, var(--accent-2) 10%, var(--surface-strong));
+}
+.review-passage > div { display: grid; gap: 4px; overflow-wrap: anywhere; }
+.review-passage small { color: var(--muted); font-size: 13px; }
+.review-passage strong { font-size: 17px; }
+.review-passage p { margin: 0; font-size: 14px; line-height: 1.7; }

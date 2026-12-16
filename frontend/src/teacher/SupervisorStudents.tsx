@@ -11,12 +11,12 @@ import { demoStudentDetail, demoStudents } from './supervisorDemo'
 import WhatsAppButton from './WhatsAppButton'
 import StudentHifzPanel from '../portal/StudentHifzPanel'
 
-type Props = { canNote: boolean; demo?: boolean; onOpenCircle?: (id: string) => void; canCommunicate?: boolean }
+type Props = { canNote: boolean; canIssueCertificate?: boolean; demo?: boolean; onOpenCircle?: (id: string) => void; canCommunicate?: boolean }
 
 const subscriptionLabels: Record<string, string> = { paid: 'مسدد', partial: 'جزئي', unpaid: 'متأخر', 'not-set': 'لم يحدد' }
 const subscriptionTones: Record<string, string> = { paid: 't-badge-ok', partial: 't-badge-gold', unpaid: 't-badge-bad', 'not-set': 't-badge-muted' }
 
-export default function SupervisorStudents({ canNote, demo = false, onOpenCircle, canCommunicate = false }: Props) {
+export default function SupervisorStudents({ canNote, canIssueCertificate = false, demo = false, onOpenCircle, canCommunicate = false }: Props) {
   const [search, setSearch] = useState('')
   const [appliedSearch, setAppliedSearch] = useState('')
   const [selected, setSelected] = useState<SupervisorStudent | null>(null)
@@ -42,7 +42,7 @@ export default function SupervisorStudents({ canNote, demo = false, onOpenCircle
   }
 
   if (selected) {
-    return <StudentDetail student={selected} canNote={canNote} demo={demo} onOpenCircle={onOpenCircle} canCommunicate={canCommunicate} onBack={() => setSelected(null)} />
+    return <StudentDetail student={selected} canIssueCertificate={canIssueCertificate} canNote={canNote} demo={demo} onOpenCircle={onOpenCircle} canCommunicate={canCommunicate} onBack={() => setSelected(null)} />
   }
 
   return (
@@ -110,10 +110,11 @@ export default function SupervisorStudents({ canNote, demo = false, onOpenCircle
   )
 }
 
-function StudentDetail({ student, canNote, demo, onOpenCircle, canCommunicate, onBack }: { student: SupervisorStudent; canNote: boolean; demo: boolean; onOpenCircle?: (id: string) => void; canCommunicate: boolean; onBack: () => void }) {
+function StudentDetail({ student, canNote, canIssueCertificate, demo, onOpenCircle, canCommunicate, onBack }: { student: SupervisorStudent; canNote: boolean; canIssueCertificate: boolean; demo: boolean; onOpenCircle?: (id: string) => void; canCommunicate: boolean; onBack: () => void }) {
   const [detail, setDetail] = useState<SupervisorStudentDetailResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+  const [circleChoice, setCircleChoice] = useState('')
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
   const [noteError, setNoteError] = useState<string | null>(null)
@@ -132,6 +133,10 @@ function StudentDetail({ student, canNote, demo, onOpenCircle, canCommunicate, o
   }, [student.id, demo])
 
   useEffect(() => { void load() }, [load])
+
+  const circles = detail?.student.circles ?? []
+  const selectedCircle = circles.length === 1 ? circles[0] : circles.find((circle) => circle.id === circleChoice)
+  const needsCircle = circles.length > 1 && !selectedCircle
 
   const addNote = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
@@ -174,7 +179,7 @@ function StudentDetail({ student, canNote, demo, onOpenCircle, canCommunicate, o
               <div><span>الانضمام</span><strong>{dateLabel(detail.student.joinedOn)}</strong></div>
               <div><span>الحلقات</span><strong>{detail.student.circles.map((circle) => circle.name).join('، ') || '—'}</strong></div>
             </div>
-            {detail.student.circles.length > 0 && (
+            {onOpenCircle && detail.student.circles.length > 0 && (
               <div className="sup-context-bar">
                 {detail.student.circles.map((circle) => (
                   <button className="sup-context-chip" key={circle.id} onClick={() => onOpenCircle?.(circle.id)}>{circle.name}</button>
@@ -195,12 +200,21 @@ function StudentDetail({ student, canNote, demo, onOpenCircle, canCommunicate, o
           </div>
 
           <div className="t-supervisor-card">
+            {circles.length > 1 && (canNote || canIssueCertificate) && !demo && (
+              <label className="t-label">حلقة المتابعة
+                <select className="t-input" aria-label="حلقة المتابعة" value={selectedCircle?.id ?? ''} onChange={(event) => setCircleChoice(event.target.value)}>
+                  <option value="">اختر الحلقة قبل إضافة سجل أو شهادة</option>
+                  {circles.map((circle) => <option key={circle.id} value={circle.id}>{circle.name}</option>)}
+                </select>
+              </label>
+            )}
             <StudentHifzPanel
+              key={selectedCircle?.id ?? 'overview'}
               studentId={student.id}
               studentName={student.fullName}
-              circleId={detail.student.circles[0]?.id ?? null}
-              canWrite={canNote}
-              canIssueCertificate={canNote}
+              circleId={selectedCircle?.id ?? null}
+              canWrite={canNote && !needsCircle}
+              canIssueCertificate={canIssueCertificate && !needsCircle}
               demo={demo}
             />
           </div>

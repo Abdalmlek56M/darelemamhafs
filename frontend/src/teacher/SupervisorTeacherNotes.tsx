@@ -39,7 +39,7 @@ export default function SupervisorTeacherNotes({ demo }: Props) {
 
       <div className="sup-segment">
         {(['all', 'session', 'student'] as const).map((value) => (
-          <button key={value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>
+          <button key={value} aria-pressed={filter === value} className={filter === value ? 'active' : ''} onClick={() => setFilter(value)}>
             {value === 'all' ? 'الكل' : value === 'session' ? 'ملاحظات الحصص' : 'ملاحظات الطلاب'}
           </button>
         ))}

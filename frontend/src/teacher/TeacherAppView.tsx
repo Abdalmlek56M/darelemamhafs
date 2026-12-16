@@ -1,3 +1,4 @@
+import ProfileReminder from '../portal/ProfileReminder'
 import { lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { CloudUpload, LogOut, WifiOff } from 'lucide-react'
 import { teacherApi, TeacherApiError } from './teacherApi'
@@ -28,6 +29,7 @@ import { loginErrorMessage } from '../lib/userMessages'
 import { useTeacherOutbox } from './useTeacherOutbox'
 import './teacher.css'
 import './calendar-history.css'
+import './staff-layout.css'
 
 type Props = { mode: 'teacher' | 'supervisor' }
 
@@ -86,6 +88,15 @@ export default function TeacherAppView(props: TeacherAppState) {
     )
   }
 
+  const canCalendar = canTeacher && has(session, 'teacher.calendar')
+  const canHistory = canTeacher && has(session, 'teacher.history.self')
+  const canRoster = canTeacher && has(session, 'teacher.students.read')
+  const canAttend = canTeacher && has(session, 'teacher.attendance')
+  const activeStatus = (roster?.sessionId === activeSessionId && roster?.sessionStatus) || liveSlot?.sessionStatus
+  const restricted = (page === 'calendar' && !canCalendar) || (page === 'history' && !canHistory)
+    || (page === 'requests' && !canTeacherRequests) || (page === 'subscriptions' && !canSubscriptions)
+    || (page === 'roster' && !canRoster) || (page === 'live' && !canAttend)
+
   if (page === 'supervisor' && canSupervisor) {
     return (
       <LazyBoundary key="supervisor" label="جارٍ تحميل مساحة الإشراف…" page="مساحة الإشراف" onHome={() => setPage(canTeacher ? 'home' : 'supervisor')}>
@@ -133,8 +144,10 @@ export default function TeacherAppView(props: TeacherAppState) {
         </div>
       )}
       <main className="teacher-main">
+          <ProfileReminder key={session.id} userId={session.id} />
         <LazyBoundary key={page} label="جارٍ تحميل الصفحة…" page={PAGE_TITLES[page] || 'بوابة المعلمين'} onHome={() => setPage('home')}>
         {ZZErrorBomb && <ZZErrorBomb scope="page" />}
+        {restricted && <div className="t-empty">لا يملك هذا الحساب صلاحية فتح هذه الصفحة.</div>}
         {page === 'home' && canTeacher && (
           <TeacherHome
             today={today}
@@ -147,8 +160,11 @@ export default function TeacherAppView(props: TeacherAppState) {
             onOpenRoster={(id) => void openRoster(id)}
             onNotifications={() => setPage('notifications')}
             onSubscriptions={() => setPage('subscriptions')}
-            onCalendar={() => setPage('calendar')}
-            onHistory={() => setPage('history')}
+            busy={busy}
+            canAttend={canAttend}
+            canRoster={canRoster}
+            onCalendar={canCalendar ? () => setPage('calendar') : undefined}
+            onHistory={canHistory ? () => setPage('history') : undefined}
             onRequests={canTeacherRequests ? () => setPage('requests') : undefined}
             onLogout={() => void logout()}
             canSubscriptions={canSubscriptions}
@@ -157,8 +173,8 @@ export default function TeacherAppView(props: TeacherAppState) {
             tourUserId={session.id}
           />
         )}
-        {page === 'live' && !activeSessionId && <div className="t-empty">لا توجد حلقة جارية.</div>}
-        {page === 'live' && activeSessionId && (
+        {page === 'live' && canAttend && !activeSessionId && <div className="t-empty">لا توجد حلقة جارية.</div>}
+        {page === 'live' && canAttend && activeSessionId && (
           <TeacherLive
             slot={liveSlot}
             sessionId={activeSessionId}
@@ -172,10 +188,13 @@ export default function TeacherAppView(props: TeacherAppState) {
             onEnd={end}
           />
         )}
-        {page === 'roster' && !activeSessionId && <div className="t-empty">لا توجد حلقة جارية.</div>}
-        {page === 'roster' && activeSessionId && (
+        {page === 'roster' && canRoster && !activeSessionId && <div className="t-empty">لا توجد حلقة جارية.</div>}
+        {page === 'roster' && canRoster && activeSessionId && (
           <TeacherRoster
-            roster={roster}
+            key={activeSessionId}
+            canAttend={canAttend}
+            canWriteHifz={canAttend || has(session, 'teacher.notes.write')}
+            roster={roster?.sessionId === activeSessionId ? roster : null}
             slot={liveSlot}
             endResult={endResult}
             hourlyRate={today?.teacher.hourlyRate ?? 0}
@@ -219,9 +238,9 @@ export default function TeacherAppView(props: TeacherAppState) {
             onLogout={() => void logout()}
           />
         )}
-        {page === 'requests' && canTeacherRequests && <TeacherRequests today={today} />}
-        {page === 'calendar' && <TeacherCalendar onBack={() => setPage('home')} onOpenLive={(id) => void openLive(id)} onOpenRoster={(id) => void openRoster(id)} />}
-        {page === 'history' && <TeacherHistory onBack={() => setPage('home')} />}
+        {page === 'requests' && canTeacherRequests && <TeacherRequests today={today} canCalendar={canCalendar} />}
+        {page === 'calendar' && canCalendar && <TeacherCalendar canAttend={canAttend} canRoster={canRoster} onBack={() => setPage('home')} onOpenLive={(id) => void openLive(id)} onOpenRoster={(id, item) => void openRoster(id, item)} />}
+        {page === 'history' && canHistory && <TeacherHistory onBack={() => setPage('home')} />}
         </LazyBoundary>
       </main>
 
@@ -230,6 +249,12 @@ export default function TeacherAppView(props: TeacherAppState) {
         unread={unread}
         canTeacher={canTeacher}
         canRequests={canTeacherRequests}
+        canCalendar={canCalendar}
+        canHistory={canHistory}
+        canSupervisor={canSupervisor}
+        canSubscriptions={canSubscriptions}
+        canOpenLive={canAttend && activeStatus === 'in_progress'}
+        canRoster={canRoster && (activeStatus === 'in_progress' || activeStatus === 'awaiting_attendance')}
         activeSessionId={activeSessionId}
         onNavigate={setPage}
         onOpenRoster={(sessionId) => void openRoster(sessionId)}

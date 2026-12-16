@@ -4,6 +4,7 @@ import type {
   EarningsResponse, EndResponse, Page, RosterResponse, Slot, SubscriptionsResponse, TeacherSession, TodayResponse,
   NotificationsResponse,
 } from './teacherTypes'
+import type { TeacherCalendarSession } from './teacherCalendarTypes'
 import { loginErrorMessage } from '../lib/userMessages'
 import { useTeacherOutbox } from './useTeacherOutbox'
 import { roomApi } from '../room/roomApi'
@@ -244,25 +245,30 @@ export function useTeacherAppState(mode: 'teacher' | 'supervisor') {
     setPage('live')
   }
 
-  const loadRoster = async (sessionId: string) => {
+  const rosterVersion = useRef(0)
+  const loadRoster = async (sessionId: string, calendar?: TeacherCalendarSession) => {
+    const version = ++rosterVersion.current
+    setRoster(null)
     setRosterLoading(true)
     setRosterError(null)
     try {
-      setRoster(await teacherApi.roster(sessionId))
+      const data = await teacherApi.roster(sessionId)
+      if (version !== rosterVersion.current) return
+      setRoster({ ...data, circleName: calendar?.circleName, sessionStatus: data.sessionStatus ?? calendar?.sessionStatus })
     } catch (err) {
-      setRosterError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل الطالبات.')
+      if (version === rosterVersion.current) setRosterError(err instanceof TeacherApiError ? err.message : 'تعذر تحميل الطلاب.')
     } finally {
-      setRosterLoading(false)
+      if (version === rosterVersion.current) setRosterLoading(false)
     }
   }
 
-  const openRoster = async (sessionId: string) => {
+  const openRoster = async (sessionId: string, calendar?: TeacherCalendarSession) => {
     setActiveSessionId(sessionId)
-    const slot = today?.slots.find((item) => item.sessionId === sessionId) ?? activeSlot
-    setActiveSlot(slot ?? null)
+    const slot = today?.slots.find((item) => item.sessionId === sessionId) ?? (activeSlot?.sessionId === sessionId ? activeSlot : null)
+    setActiveSlot(slot)
     setEndResult(null)
     setPage('roster')
-    await loadRoster(sessionId)
+    await loadRoster(sessionId, calendar)
   }
 
   const end = async (note: string) => {
@@ -283,7 +289,8 @@ export function useTeacherAppState(mode: 'teacher' | 'supervisor') {
   }
 
   const submit = async (marks: { enrollmentId: string; status: 'present' | 'excused' | 'absent' }[]) => {
-    if (!activeSessionId) throw new Error('لا توجد حلقة.')
+    if (!activeSessionId || roster?.sessionId !== activeSessionId || (roster.sessionStatus ?? liveSlot?.sessionStatus) !== 'awaiting_attendance')
+      throw new Error('الحصة غير متاحة لتسجيل الحضور.')
     const counts = { present: marks.filter((mark) => mark.status === 'present').length, excused: marks.filter((mark) => mark.status === 'excused').length, absent: marks.filter((mark) => mark.status === 'absent').length, total: marks.length }
     setBusy(true)
     setError(null)
@@ -349,11 +356,7 @@ export function useTeacherAppState(mode: 'teacher' | 'supervisor') {
       if (id) void openRoster(id)
       return
     }
-    if (url.startsWith('/supervisor')) {
-      setPage('supervisor')
-      return
-    }
-    setPage('home')
+    setPage(url.startsWith('/supervisor') ? 'supervisor' : 'home')
   }
 
   useUrlTabSync<Page>({ key: 'view', value: page, restorable: restorablePages, fallback: mode === 'supervisor' ? 'supervisor' : 'home', onChange: setPage, enabled: Boolean(session) })
@@ -364,7 +367,7 @@ export function useTeacherAppState(mode: 'teacher' | 'supervisor') {
     if (page === 'supervisor' && !canSupervisor && canTeacher) setPage('home')
   }, [session, page, canTeacher, canSupervisor])
 
-  const liveSlot = useMemo(() => activeSlot ?? today?.slots.find((item) => item.sessionId === activeSessionId) ?? null, [activeSlot, today, activeSessionId])
+  const liveSlot = useMemo(() => today?.slots.find((item) => !!activeSessionId && item.sessionId === activeSessionId) ?? activeSlot, [activeSlot, today, activeSessionId])
 
   return {
     session, setSession, checking, setChecking,

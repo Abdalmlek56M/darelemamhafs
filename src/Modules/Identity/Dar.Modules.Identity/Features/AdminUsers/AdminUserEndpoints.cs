@@ -38,6 +38,9 @@ public static class AdminUserEndpoints
             .Produces<UpdatedUserAccess>(StatusCodes.Status200OK).WithName("UpdateAdminUserAccess")
             .ProducesValidationProblem().Produces<ApiMessage>(StatusCodes.Status403Forbidden)
             .Produces(StatusCodes.Status404NotFound).Produces<ApiMessage>(StatusCodes.Status409Conflict);
+        users.MapPost("/{id:guid}/profile-review", RequestProfileReview.HandleAsync)
+            .Produces<ProfileReviewReceipt>().Produces(StatusCodes.Status404NotFound)
+            .Produces<ApiMessage>(403).Produces<ApiMessage>(409).WithName("RequestUserProfileReview");
         users.MapDelete("/{id:guid}", (Guid id, ClaimsPrincipal principal, AdminUserHandler handler, CancellationToken ct) =>
                 handler.DeactivateAsync(id, principal, ct))
             .Produces<DeactivatedAdminUser>(StatusCodes.Status200OK).WithName("DeactivateAdminUser")
@@ -46,11 +49,11 @@ public static class AdminUserEndpoints
         return app;
     }
 
-    private static async Task<IResult> ListAsync(int? page, int? pageSize, HttpContext http, AdminUserReader reader, CancellationToken ct)
+    private static async Task<IResult> ListAsync(int? page, int? pageSize, string? search, string? role, HttpContext http, AdminUserReader reader, CancellationToken ct)
     {
         var paging = new PageRequest(page, pageSize);
         var paged = page is not null || pageSize is not null;
-        var (rows, total) = await reader.ListAsync(paging, paged, ct);
+        var (rows, total) = await reader.ListAsync(paging, paged, ct, search, role);
         PaginationHeaderWriter.Write(http.Response, total, paging, rows.Count, paged);
         return Results.Ok(rows);
     }

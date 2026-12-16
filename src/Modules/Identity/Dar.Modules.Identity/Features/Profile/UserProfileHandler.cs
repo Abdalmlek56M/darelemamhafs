@@ -25,7 +25,10 @@ public sealed record UserProfileResponse(
     string? TelegramHandle,
     string? NativeLanguage,
     string? MaritalStatus,
-    bool ProfileCompleted);
+    bool ProfileCompleted,
+    Guid Revision,
+    DateTimeOffset? ReviewRequestedAt,
+    string? Gender = null);
 
 public sealed record UpdateUserProfileRequest(
     string FirstName,
@@ -39,7 +42,9 @@ public sealed record UpdateUserProfileRequest(
     string? WhatsappPhone,
     string? TelegramHandle,
     string NativeLanguage,
-    string MaritalStatus);
+    string MaritalStatus,
+    Guid Revision,
+    string? Gender = null);
 
 public sealed class UserProfileHandler(
     NpgsqlDataSource db,
@@ -55,7 +60,8 @@ public sealed class UserProfileHandler(
                    country, nationality, date_of_birth,
                    phone, is_whatsapp_confirmed, whatsapp_phone,
                    telegram_handle, native_language, marital_status,
-                   profile_completed
+                   dar_profile_complete(app_users), COALESCE(profile_revision, id), profile_review_requested_at,
+                   gender
             FROM app_users
             WHERE id = @id AND is_active = TRUE AND is_locked = FALSE
             LIMIT 1;
@@ -83,7 +89,9 @@ public sealed class UserProfileHandler(
             r.IsDBNull(13) ? null : r.GetString(13),
             r.IsDBNull(14) ? null : r.GetString(14),
             r.IsDBNull(15) ? null : r.GetString(15),
-            !r.IsDBNull(16) && r.GetBoolean(16));
+            r.GetBoolean(16), r.GetGuid(17),
+            r.IsDBNull(18) ? null : r.GetFieldValue<DateTimeOffset>(18),
+            r.IsDBNull(19) ? null : r.GetString(19));
     }
 
     public async Task<UserSessionResponse> UpdateAsync(
@@ -105,7 +113,8 @@ public sealed class UserProfileHandler(
             request.WhatsappPhone,
             request.TelegramHandle,
             request.NativeLanguage,
-            request.MaritalStatus));
+            request.MaritalStatus,
+            request.Gender));
 
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
@@ -125,9 +134,13 @@ public sealed class UserProfileHandler(
                 telegram_handle = @telegram,
                 native_language = @nativeLang,
                 marital_status = @maritalStatus,
+                gender = @gender,
                 profile_completed = TRUE,
+                profile_revision = gen_random_uuid(),
+                profile_review_requested_at = NULL,
                 updated_at = now()
-            WHERE id = @id AND is_active = TRUE AND is_locked = FALSE;
+            WHERE id = @id AND is_active = TRUE AND is_locked = FALSE
+              AND COALESCE(profile_revision, id) = @revision;
             """, conn, tx))
         {
             upd.Parameters.AddWithValue("firstName", profile.FirstName);
@@ -143,10 +156,12 @@ public sealed class UserProfileHandler(
             upd.Parameters.AddWithValue("telegram", (object?)profile.TelegramHandle ?? DBNull.Value);
             upd.Parameters.AddWithValue("nativeLang", profile.NativeLanguage);
             upd.Parameters.AddWithValue("maritalStatus", profile.MaritalStatus);
+            upd.Parameters.AddWithValue("gender", profile.Gender);
             upd.Parameters.AddWithValue("id", userId);
+            upd.Parameters.AddWithValue("revision", request.Revision);
             var affected = await upd.ExecuteNonQueryAsync(ct);
             if (affected == 0)
-                throw AppException.Unauthorized("انتهت الجلسة. سجّل الدخول مرة أخرى.");
+                throw AppException.Conflict("تغيّرت بيانات الحساب أو وصل طلب جديد. أعد تحميل البيانات وراجعها قبل الحفظ.");
         }
 
         await StudentRecordProvisioner.EnsureForStudentUserAsync(
@@ -155,23 +170,14 @@ public sealed class UserProfileHandler(
         await AuditLogWriter.WriteAsync(
             conn, tx, userId, profile.DisplayName,
             "user.profile.update", "app_user", userId,
-            afterJson: JsonSerializer.Serialize(new
-            {
-                profile.Country,
-                profile.Nationality,
-                profile.NativeLanguage,
-                profile.MaritalStatus,
-                hasWhatsapp = !string.IsNullOrWhiteSpace(profile.WhatsappPhone),
-                hasTelegram = !string.IsNullOrWhiteSpace(profile.TelegramHandle),
-                profileCompleted = true
-            }),
-            requestPath: "/api/v1/auth/me/profile", httpMethod: "PUT", canRestore: false, cancellationToken: ct);
+            afterJson: JsonSerializer.Serialize(new { profileCompleted = true }),
+            requestPath: httpContext.Request.Path.Value, httpMethod: "PUT", canRestore: false, cancellationToken: ct);
 
         await tx.CommitAsync(ct);
 
         var updated = await repository.FindByIdAsync(userId, ct)
                       ?? throw AppException.Unauthorized("تعذّر تحديث الجلسة.");
-        await AuthSession.SignInAsync(httpContext, updated, persistent: true, ct);
+        // Keep the original cookie lifetime and account. The session validator refreshes claims on the next request.
         return AuthSession.FromUser(updated);
     }
 
@@ -208,8 +214,9 @@ public static class UserProfileEndpoints
                 Results.Ok(await handler.UpdateAsync(request, principal, httpContext, ct)))
             .RequireAuthorization()
             .Produces<UserSessionResponse>(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status422UnprocessableEntity)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict)
             .WithName("UpdateCurrentUserProfile")
             .WithTags("identity");
 

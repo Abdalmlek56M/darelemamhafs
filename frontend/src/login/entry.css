@@ -1,0 +1,7 @@
+.login-portal-choice { text-align: center; color: var(--text); font-size: 14px; }
+.login-portal-choice summary { cursor: pointer; min-height: 44px; line-height: 1.6; padding: 10px 0; font-weight: 600; }
+.login-portal-choice[open] summary { color: var(--accent); }
+@media (max-width: 720px) {
+  .login-main .login-tutorial-pill { grid-template-columns: 64px minmax(0, 1fr); padding: 6px 10px; }
+  .login-main .login-tutorial-pill-copy strong { font-size: 13px; }
+}

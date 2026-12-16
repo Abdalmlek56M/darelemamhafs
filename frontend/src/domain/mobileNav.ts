@@ -11,11 +11,11 @@ export const mobileNavLabels: Record<string, string> = {
   payments: 'التحصيل',
   notifications: 'الإشعارات',
   requests: 'الطلبات',
-  members: 'الأعضاء',
+  members: 'دليل الأعضاء',
   teachers: 'المعلمات',
   'teacher-notes': 'ملاحظات المعلمات',
   circles: 'الحلقات',
-  meet: 'التسجيل',
+  meet: 'تسجيلات الحلقات',
   users: 'الحسابات',
   system: 'النظام',
 }

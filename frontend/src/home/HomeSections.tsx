@@ -59,7 +59,10 @@ export function StepsSection({ contactUrl }: { contactUrl: string | null }) {
   return <section className="home-steps" id="start" aria-labelledby="home-steps-title">
     <div className="home-section-head"><h2 id="home-steps-title">{t('home.start.title')}</h2></div>
     <ol>{steps().map((step, i) => <li key={step.title}><b aria-hidden="true">{i + 1}</b><div><strong>{step.title}</strong><p>{step.text}</p></div></li>)}</ol>
-    {contactUrl && <a className="home-primary home-steps-cta" href={contactUrl} target="_blank" rel="noopener noreferrer">{t('home.start.cta')}</a>}
+    <div className="home-actions home-steps-cta">
+      <a className="home-primary" href="/login?mode=register">{t('home.hero.cta')}</a>
+      {contactUrl && <a className="home-secondary" href={contactUrl} target="_blank" rel="noopener noreferrer">{t('home.start.cta')}</a>}
+    </div>
   </section>
 }
 

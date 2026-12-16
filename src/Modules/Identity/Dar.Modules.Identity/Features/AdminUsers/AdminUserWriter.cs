@@ -1,7 +1,9 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Dar.Common.Accounts;
 using Dar.Common.Audit;
+using Dar.Common.Domain;
 using Dar.Common.Security;
 using Npgsql;
 
@@ -63,6 +65,63 @@ public static class AdminUserWriter
         update.Parameters.AddWithValue("bump", !request.IsActive || withPassword);
         if (withPassword) update.Parameters.AddWithValue("hash", PasswordHash.Hash(request.Password!));
         return await update.ExecuteNonQueryAsync(ct) > 0;
+    }
+
+    public static async Task<Guid?> EnsureStudentForAdminUserAsync(
+        NpgsqlConnection connection, NpgsqlTransaction tx, Guid userId, string displayName, string? gender, string roleCode, Guid? studentId, CancellationToken ct)
+    {
+        if (studentId.HasValue || !string.Equals(roleCode, SystemRoles.Student, StringComparison.OrdinalIgnoreCase))
+            return studentId;
+        var newStudentId = Guid.NewGuid();
+        var studentCode = "STU-" + Convert.ToHexString(RandomNumberGenerator.GetBytes(3));
+        await using (var ins = new NpgsqlCommand("""
+            INSERT INTO students (id, student_code, full_name, joined_on, status, notes, gender)
+            VALUES (@id, @code, @name, CURRENT_DATE, 'active', 'أُنشئ تلقائيًا مع حساب الطالب من الإدارة', @gender);
+            """, connection, tx))
+        {
+            ins.Parameters.AddWithValue("id", newStudentId);
+            ins.Parameters.AddWithValue("code", studentCode);
+            ins.Parameters.AddWithValue("name", displayName.Trim());
+            ins.Parameters.AddWithValue("gender", Db(gender));
+            await ins.ExecuteNonQueryAsync(ct);
+        }
+        await using (var link = new NpgsqlCommand("UPDATE app_users SET student_id = @sid, updated_at = now() WHERE id = @uid;", connection, tx))
+        {
+            link.Parameters.AddWithValue("sid", newStudentId);
+            link.Parameters.AddWithValue("uid", userId);
+            await link.ExecuteNonQueryAsync(ct);
+        }
+        return newStudentId;
+    }
+
+    public static async Task SyncLinkedPersonAsync(
+        NpgsqlConnection connection, NpgsqlTransaction tx, Guid? studentId, Guid? teacherId, string displayName, string? gender, CancellationToken ct)
+    {
+        var name = displayName.Trim();
+        if (studentId is { } sid)
+        {
+            await using var cmd = new NpgsqlCommand("""
+                UPDATE students
+                SET full_name = @name, gender = COALESCE(@gender, gender), updated_at = now()
+                WHERE id = @sid AND is_trashed = FALSE;
+                """, connection, tx);
+            cmd.Parameters.AddWithValue("name", name);
+            cmd.Parameters.AddWithValue("gender", Db(gender));
+            cmd.Parameters.AddWithValue("sid", sid);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
+        if (teacherId is { } tid)
+        {
+            await using var cmd = new NpgsqlCommand("""
+                UPDATE teachers
+                SET full_name = @name, gender = COALESCE(@gender, gender), updated_at = now()
+                WHERE id = @tid AND is_trashed = FALSE;
+                """, connection, tx);
+            cmd.Parameters.AddWithValue("name", name);
+            cmd.Parameters.AddWithValue("gender", Db(gender));
+            cmd.Parameters.AddWithValue("tid", tid);
+            await cmd.ExecuteNonQueryAsync(ct);
+        }
     }
 
     public static async Task ReplaceGuardianStudentsAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid userId, Guid[]? studentIds, CancellationToken ct)

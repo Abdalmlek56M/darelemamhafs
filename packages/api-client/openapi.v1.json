@@ -5713,8 +5713,8 @@
               }
             }
           },
-          "400": {
-            "description": "Bad Request",
+          "401": {
+            "description": "Unauthorized",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5723,8 +5723,18 @@
               }
             }
           },
-          "401": {
-            "description": "Unauthorized",
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5778,6 +5788,64 @@
           },
           "401": {
             "description": "Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/auth/my-profile": {
+      "get": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "GetManagementProfile",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserProfileResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "UpdateManagementProfile",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateUserProfileRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserSessionResponse"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           }
         }
       }
@@ -5890,6 +5958,20 @@
                 "string"
               ],
               "format": "int32"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "schema": {
+              "type": "string"
             }
           }
         ],
@@ -6138,6 +6220,60 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/HttpValidationProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiMessage"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found"
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiMessage"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/users/{id}/profile-review": {
+      "post": {
+        "tags": [
+          "identity"
+        ],
+        "operationId": "RequestUserProfileReview",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileReviewReceipt"
                 }
               }
             }
@@ -11737,6 +11873,13 @@
           "profileCompleted": {
             "type": "boolean",
             "default": true
+          },
+          "reviewRequestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
@@ -16418,6 +16561,18 @@
           }
         }
       },
+      "ProfileReviewReceipt": {
+        "required": [
+          "reviewRequestedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "reviewRequestedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "ProfitCircleLine": {
         "required": [
           "circleId",
@@ -16680,6 +16835,7 @@
           "isActive",
           "authenticated",
           "profileCompleted",
+          "studentAccount",
           "membershipStatus",
           "pendingRequestId",
           "reviewNote"
@@ -16733,6 +16889,9 @@
             "type": "boolean"
           },
           "profileCompleted": {
+            "type": "boolean"
+          },
+          "studentAccount": {
             "type": "boolean"
           },
           "membershipStatus": {
@@ -16878,6 +17037,12 @@
             "default": "student"
           },
           "turnstileToken": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gender": {
             "type": [
               "null",
               "string"
@@ -19372,7 +19537,8 @@
           "whatsappPhone",
           "telegramHandle",
           "nativeLanguage",
-          "maritalStatus"
+          "maritalStatus",
+          "revision"
         ],
         "type": "object",
         "properties": {
@@ -19417,6 +19583,10 @@
           },
           "maritalStatus": {
             "type": "string"
+          },
+          "revision": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -19438,7 +19608,9 @@
           "telegramHandle",
           "nativeLanguage",
           "maritalStatus",
-          "profileCompleted"
+          "profileCompleted",
+          "revision",
+          "reviewRequestedAt"
         ],
         "type": "object",
         "properties": {
@@ -19529,6 +19701,17 @@
           },
           "profileCompleted": {
             "type": "boolean"
+          },
+          "revision": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewRequestedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },

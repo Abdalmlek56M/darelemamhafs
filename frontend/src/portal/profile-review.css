@@ -1,0 +1,47 @@
+.review-banner {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+  padding: 14px; margin: 0 auto 16px; color: var(--text);
+  border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line)); border-radius: 17px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--surface-strong));
+  font-size: 14px; line-height: 1.7;
+}
+.portal-page > .review-banner { max-width: 1032px; margin: 14px auto 0; }
+.review-banner > div { flex: 1 1 210px; min-width: 0; }
+.review-banner > svg { color: var(--accent); }
+.review-banner > div small, .review-cell small { display: block; color: var(--muted); font-size: 13px; }
+.review-banner > button, .review-request button, .review-close, .profile-editor .login-error button {
+  border: 1px solid var(--line); border-radius: 11px; background: var(--surface-strong);
+  min-height: 44px; font: inherit; font-size: 14px; font-weight: 700;
+  color: var(--text); cursor: pointer; padding: 7px 13px; white-space: normal;
+}
+.review-banner > .review-primary, .review-request button:first-of-type { color: white; background: #116557; }
+.review-cell, .review-request { display: grid; gap: 5px; min-width: 115px; white-space: normal; overflow-wrap: anywhere; }
+.review-request button { padding-inline: 8px; font-size: 13px; }
+.review-cell .review-pending { color: var(--accent); font-weight: 700; }
+.review-dialog {
+  width: min(716px, calc(100% - 20px)); padding: 0; max-width: none; max-height: 92dvh; margin: auto;
+  border: 0; border-radius: 22px; background: var(--bg); color: var(--text); overscroll-behavior: contain;
+}
+.review-dialog::backdrop { background: #031f1daf; }
+body:has(.review-dialog[open]) { overflow: hidden; }
+.review-dialog .profile-editor { min-height: auto; padding-bottom: 8px; }
+.profile-editor .portal-main { display: block; width: 100%; max-width: 740px; padding: 10px; }
+.profile-editor .complete-profile-card { width: 100%; }
+.profile-editor .portal-top { gap: 8px; padding: 10px 14px; }
+.profile-editor .portal-top > div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.profile-editor .complete-profile-intro { overflow-wrap: anywhere; }
+.profile-editor .form-field, .profile-editor input, .profile-editor select { min-width: 0; max-width: 100%; }
+.profile-editor .form-field :is(input, select):required:invalid { border-color: color-mix(in srgb, var(--accent-2) 64%, var(--line)); }
+@media (max-width: 740px) {
+  .portal-page > .review-banner { margin-inline: 14px; }
+  .review-banner { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .review-banner > svg { display: none; }
+  .review-banner > div { grid-column: 1 / -1; }
+  .review-banner > .review-primary { min-width: 0; }
+  .profile-editor .portal-top .portal-mark, .profile-editor .portal-top small { display: none; }
+  .profile-editor .portal-top h1 { font-size: 16px; white-space: normal; }
+  .profile-editor .complete-profile-card { padding: 16px; }
+  .profile-editor .reg-grid-3, .profile-editor .reg-grid-2 { grid-template-columns: minmax(0,1fr); }
+}
+
+body:has(.profile-editor) .assistant-fab { display: none; }

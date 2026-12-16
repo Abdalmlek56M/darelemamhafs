@@ -22,6 +22,7 @@ const BASE_INVITE: PublicCircleInvite = {
   isActive: true,
   authenticated: false,
   profileCompleted: true,
+  studentAccount: true,
   membershipStatus: 'none',
   pendingRequestId: null,
   reviewNote: null,
@@ -62,4 +63,17 @@ describe('CircleJoinPage', () => {
     await waitFor(() => expect(screen.getByText(/طلبك قيد المراجعة/)).toBeTruthy())
     expect(getSpy).toHaveBeenCalledTimes(2)
   })
+})
+
+it('directs a guardian to linked children without offering a join request', async () => {
+  vi.spyOn(circleHubApi, 'getPublicInvite').mockResolvedValue({ ...BASE_INVITE, authenticated: true, studentAccount: false })
+  render(<CircleJoinPage code="abc12345" />)
+  expect(await screen.findByText('الدعوة مخصّصة لحساب الطالب')).toBeTruthy()
+  expect(screen.queryByRole('button', { name: /إرسال طلب الانضمام/ })).toBeNull()
+})
+
+it('preserves the invitation while completing a student profile', async () => {
+  vi.spyOn(circleHubApi, 'getPublicInvite').mockResolvedValue({ ...BASE_INVITE, authenticated: true, profileCompleted: false })
+  render(<CircleJoinPage code="abc12345" />)
+  expect((await screen.findByRole('link', { name: /استكمال البيانات/ })).getAttribute('href')).toBe('/portal?next=%2Fjoin%2Fabc12345')
 })

@@ -45,9 +45,15 @@ export function canAccessPortal(permissionCodes: readonly string[], portal: stri
   return null
 }
 
+export function safeInvitePath(next: string | null | undefined) {
+  const candidate = next?.trim() ?? ''
+  return /^\/join\/[A-Za-z0-9_-]{4,32}\/?$/.test(candidate) ? candidate : null
+}
+
 /** Validates an optional ?next= redirect path and honors an explicit ?portal= choice when the user has access to it. */
 export function resolvePostLoginPath(permissionCodes: readonly string[], nextParam?: string | null, requestedPortal?: string | null): string {
   const candidate = nextParam?.trim() ?? ''
+  if (safeInvitePath(candidate)) return candidate
   if (candidate.startsWith('/room/') && !candidate.startsWith('//') && !candidate.includes('\\')) {
     return candidate
   }

@@ -133,7 +133,7 @@ html body.modal-open, html body.admin-overlay-open { overflow: hidden !important
   .app-shell .admin-mobile-nav button span.admin-nav-icon { position: relative; display: inline-grid; overflow: visible; }
   .admin-nav-badge { position: absolute; top: -6px; inset-inline-start: 55%; min-width: 18px; height: 18px; padding: 0 4px; display: grid; place-items: center; border-radius: 9px; background: var(--danger, #e5484d); color: #fff; font-size: 12px; font-weight: 800; line-height: 1; }
   .admin-more-grid button.active { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 28%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, transparent); }
-  .admin-more-grid button span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .admin-more-grid button span { max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.6; }
   .admin-more-empty { grid-column: 1 / -1; margin: 0; padding: 12px; border: 1px dashed var(--line); border-radius: 12px; color: var(--muted); font-size: 12px; line-height: 1.8; }
   .admin-more-account { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 
@@ -160,4 +160,11 @@ html body.modal-open, html body.admin-overlay-open { overflow: hidden !important
 @media (max-width: 380px) {
   .admin-more-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .app-shell .admin-mobile-nav button { font-size: 12px; }
+}
+
+@media (max-width: 635px) {
+  .app-shell .main-content .topbar { flex-direction: column; gap: 4px; align-items: stretch; }
+  .app-shell .topbar .welcome .eyebrow { display: none; }
+  .app-shell .topbar .welcome h1 { white-space: normal; line-height: 1.5; }
+  .app-shell .topbar .top-actions { gap: 2px; justify-content: space-between; flex-wrap: wrap; }
 }

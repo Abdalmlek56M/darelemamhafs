@@ -28,7 +28,7 @@ export default function SupervisorAbsences({ demo, onOpenTeacher, onOpenCircle, 
       <div className="sup-page-head">
         <div><span className="sup-eyebrow">متابعة يومية</span><h1>الغياب</h1><p>المعلمون الذين لم يُسجّلوا الحضور والطلاب الغائبون في يوم واحد.</p></div>
         <div className="sup-head-actions">
-          <label className="sup-date"><CalendarDays size={16} /><input type="date" value={date} max={todayCairo()} onChange={(event) => setDate(event.target.value || todayCairo())} /></label>
+          <label className="sup-date"><CalendarDays size={16} /><input type="date" aria-label="تاريخ الغياب" value={date} max={todayCairo()} onChange={(event) => setDate(event.target.value || todayCairo())} /></label>
           <button className="sup-icon-button" onClick={absencesPage.reload} disabled={absencesPage.loading} aria-label="تحديث"><RefreshCw size={18} /></button>
         </div>
       </div>
@@ -49,7 +49,7 @@ export default function SupervisorAbsences({ demo, onOpenTeacher, onOpenCircle, 
           {teachers.map((item) => (
             <div className="sup-row" key={`${item.scheduleSlotId}-${formatTime12(item.startsAt)}`}>
               <span className="sup-kpi-icon is-warn"><Users size={16} /></span>
-              <div className="sup-row-copy"><strong><button className="sup-link" onClick={() => onOpenTeacher?.(item.teacherId)}>{item.teacherName}</button></strong><small><button className="sup-link" onClick={() => onOpenCircle?.(item.circleId)}>{item.circleName}</button> · {formatTime12(item.startsAt)} · {item.durationMinutes} دقيقة</small></div>
+              <div className="sup-row-copy"><strong>{onOpenTeacher ? <button className="sup-link" onClick={() => onOpenTeacher(item.teacherId)}>{item.teacherName}</button> : item.teacherName}</strong><small>{onOpenCircle ? <button className="sup-link" onClick={() => onOpenCircle(item.circleId)}>{item.circleName}</button> : item.circleName} · {formatTime12(item.startsAt)} · {item.durationMinutes} دقيقة</small></div>
               {item.phone && <span className="sup-phone" dir="ltr"><Phone size={12} /> {item.phone}</span>}
               <WhatsAppButton recipientType="teacher" recipientId={item.teacherId} templateKey="absence" canCommunicate={canCommunicate} demo={demo} />
               <span className="t-badge t-badge-bad">لم يُسجَّل</span>

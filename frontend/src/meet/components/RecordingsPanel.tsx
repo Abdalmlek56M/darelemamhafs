@@ -3,8 +3,9 @@ import { CalendarClock, Download, Film, Headphones, MonitorPlay, Play, RefreshCw
 import Modal from '../../components/common/Modal'
 import Empty from '../../components/common/EmptyState'
 import { meetApi } from '../meetApi'
-import { cairoDateTime } from '../format'
-import type { LiveKitRecordingDetail, LiveKitRecordingFile, LiveKitRecordingItem, MeetSession } from '../types'
+import { cairoDateTime, durationLabel, sizeLabel } from '../format'
+import RecordingPlayer from './RecordingPlayer'
+import type { LiveKitRecordingDetail, LiveKitRecordingItem, MeetSession } from '../types'
 
 type Props = { canView: boolean; canDelete?: boolean }
 
@@ -33,22 +34,6 @@ function statusClass(status: string) {
   return 'status-pill pay-partial'
 }
 
-function durationLabel(seconds: number | null) {
-  if (!seconds || seconds <= 0) return '—'
-  const hours = Math.floor(seconds / 3600)
-  const minutes = Math.floor((seconds % 3600) / 60)
-  const rest = seconds % 60
-  if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${String(rest).padStart(2, '0')}`
-  return `${minutes}:${String(rest).padStart(2, '0')}`
-}
-
-function sizeLabel(bytes: number | null) {
-  if (!bytes || bytes <= 0) return '—'
-  const mb = bytes / (1024 * 1024)
-  if (mb < 1) return `${Math.max(1, Math.round(bytes / 1024))} KB`
-  return mb >= 1024 ? `${(mb / 1024).toFixed(2)} GB` : `${mb.toFixed(1)} MB`
-}
-
 function retentionLabel(iso: string | null) {
   if (!iso) return null
   const ms = Date.parse(iso) - Date.now()
@@ -66,7 +51,6 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
   const [error, setError] = useState<string | null>(null)
   const [openingId, setOpeningId] = useState<string | null>(null)
   const [detail, setDetail] = useState<LiveKitRecordingDetail | null>(null)
-  const [activeFile, setActiveFile] = useState<LiveKitRecordingFile | null>(null)
   const [playingLegacy, setPlayingLegacy] = useState<MeetSession | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<LiveKitRecordingItem | null>(null)
   const [deleteReason, setDeleteReason] = useState('')
@@ -114,19 +98,19 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => { if (canView) void load() }, [load, canView])
 
   const hasPendingRecordings = recordings.some(
     (r) => r.status === 'recording' || r.status === 'stopped' || r.status === 'merging',
   )
 
   useEffect(() => {
-    if (!hasPendingRecordings) return
+    if (!canView || !hasPendingRecordings) return
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') void load(true)
     }, 8000)
     return () => window.clearInterval(id)
-  }, [hasPendingRecordings, load])
+  }, [canView, hasPendingRecordings, load])
 
   const openRecording = async (item: LiveKitRecordingItem, autoDownload = false) => {
     setOpeningId(item.id)
@@ -139,7 +123,6 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
         return
       }
       setDetail(loaded)
-      setActiveFile(streamable[0] ?? loaded.files[0] ?? null)
     } catch (exception) {
       setError(exception instanceof Error ? exception.message : 'تعذّر فتح ملفات التسجيل.')
     } finally {
@@ -174,7 +157,7 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
         <Empty
           icon={<Video size={24} />}
           title="لا تملك صلاحية المشاهدة"
-          text="صلاحية meet.media.view مطلوبة لمشاهدة تسجيلات الحلقات وتحميلها."
+          text="اطلب من إدارة الدار تفعيل مشاهدة التسجيلات لحسابك."
         />
       </section>
     )
@@ -184,16 +167,16 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
 
   return (
     <section className="panel glass meet-events-panel">
-      <div className="meet-filters">
-        <div className="toolbar-copy">
-          <h2 style={{ fontSize: 15, margin: 0 }}>تسجيلات الحلقات المباشرة</h2>
-          <p style={{ margin: 0 }}>
-            استماع مباشر وتحميل فوري لتسجيلات غرف الدار — تُحفظ مؤقتًا على الخادم لمدة 30 يومًا مع إمكانية التحميل في أي وقت.
+      <div className="meet-library-head">
+        <div className="meet-library-copy">
+          <h2>تسجيلات الحلقات المباشرة</h2>
+          <p>
+            يمكنك تشغيل التسجيل أو تحميله قبل انتهاء مدة الاحتفاظ به.
           </p>
         </div>
-        <div className="toolbar-actions">
+        <div className="meet-library-refresh">
           <button type="button" className="secondary-button" onClick={() => void load()} disabled={loading}>
-            <RefreshCw size={15} /> تحديث
+            <RefreshCw size={15} /> تحديث التسجيلات
           </button>
         </div>
       </div>
@@ -202,23 +185,24 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
 
       {loading && !hasAny && <p className="meet-muted">جارٍ تحميل التسجيلات…</p>}
 
-      {!loading && !hasAny && (
+      {!error && !loading && !hasAny && (
         <Empty
           icon={<Film size={24} />}
           title="لا توجد تسجيلات بعد"
-          text="عند تشغيل التسجيل داخل غرفة الحصة سيظهر التسجيل هنا جاهزًا للاستماع والتحميل."
+          text="تظهر الحصة هنا عندما يبدأ المضيف تسجيلها. يمكنك تشغيلها بعد اكتمال المعالجة."
         />
       )}
 
       {recordings.length > 0 && (
-        <div className="student-filters" style={{ margin: '0 0 12px', padding: '8px 12px' }}>
-          <label className="search-field">
+        <div className="meet-library-filters">
+          <label className="meet-search">
             <Search size={15} />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="ابحث بعنوان التسجيل أو الحلقة…"
+              aria-label="البحث في التسجيلات"
+              placeholder="عنوان التسجيل أو الحلقة"
             />
           </label>
           {circleOptions.length > 1 && (
@@ -226,7 +210,6 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
               aria-label="تصفية حسب الحلقة"
               value={circleFilter}
               onChange={(e) => setCircleFilter(e.target.value)}
-              style={{ minWidth: 160 }}
             >
               <option value="all">كل الحلقات</option>
               {circleOptions.map((name) => <option key={name} value={name}>{name}</option>)}
@@ -239,7 +222,8 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
         <Empty
           icon={<Search size={22} />}
           title="لا توجد تسجيلات مطابقة"
-          text="جرّب مسح البحث أو اختيار حلقة أخرى."
+          text="جرّب عنوانًا مختلفًا أو اختر حلقة أخرى."
+          action={<button type="button" className="secondary-button" onClick={() => { setSearch(''); setCircleFilter('all') }}>مسح البحث والتصفية</button>}
         />
       )}
 
@@ -352,76 +336,7 @@ export default function RecordingsPanel({ canView, canDelete = false }: Props) {
         </div>
       )}
 
-      {detail && (
-        <Modal
-          title={detail.recording.title || 'تسجيل الحصة'}
-          subtitle={`${detail.recording.circleName ?? 'بدون حلقة'} · ${cairoDateTime(detail.recording.startedAt)}`}
-          wide
-          close={() => { setDetail(null); setActiveFile(null) }}
-        >
-          <div className="meet-recording-modal">
-            {detail.files.length > 1 && (
-              <div className="meet-file-tabs" role="tablist" aria-label="ملفات التسجيل">
-                {detail.files.map((file) => (
-                  <button
-                    key={file.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={activeFile?.id === file.id}
-                    className={`meet-tab${activeFile?.id === file.id ? ' is-active' : ''}`}
-                    onClick={() => setActiveFile(file)}
-                  >
-                    {file.kind === 'screen' ? <MonitorPlay size={15} /> : <Headphones size={15} />}
-                    {file.label || (file.kind === 'screen' ? 'مشاركة الشاشة' : 'الصوت المدمج')}
-                    <span className="meet-muted">({sizeLabel(file.sizeBytes)})</span>
-                  </button>
-                ))}
-              </div>
-            )}
-
-            {activeFile?.stream ? (
-              <div className="meet-player-box">
-                {activeFile.kind === 'screen' ? (
-                  <video
-                    key={activeFile.id}
-                    className="meet-player"
-                    src={activeFile.stream}
-                    controls
-                    autoPlay
-                    playsInline
-                  />
-                ) : (
-                  <div className="meet-audio-stage">
-                    <div className="meet-audio-icon"><Headphones size={34} /></div>
-                    <strong>{activeFile.label || 'الصوت المدمج للحصة'}</strong>
-                    <span className="meet-muted">
-                      المدة {durationLabel(activeFile.durationSeconds ?? detail.recording.durationSeconds)} · {sizeLabel(activeFile.sizeBytes)}
-                    </span>
-                    <audio
-                      key={activeFile.id}
-                      className="meet-audio-player"
-                      src={activeFile.stream}
-                      controls
-                      autoPlay
-                    />
-                  </div>
-                )}
-
-                <div className="meet-player-bar">
-                  <span className="meet-muted">
-                    {activeFile.label} · {sizeLabel(activeFile.sizeBytes)}
-                  </span>
-                  <a className="primary-button" href={`${activeFile.stream}?download=true`}>
-                    <Download size={15} /> تحميل الملف
-                  </a>
-                </div>
-              </div>
-            ) : (
-              <p className="meet-muted">الملف غير متاح للتشغيل المباشر حاليًا.</p>
-            )}
-          </div>
-        </Modal>
-      )}
+      {detail && <RecordingPlayer key={detail.recording.id} detail={detail} close={() => setDetail(null)} />}
 
       {playingLegacy && playingLegacy.streamUrl && (
         <Modal

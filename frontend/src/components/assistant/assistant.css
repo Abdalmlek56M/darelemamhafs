@@ -109,3 +109,7 @@
 }
 @keyframes assistant-sheet { from { transform: translateY(40px); opacity: .6; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .assistant-window, .assistant-fab, .assistant-scrim, .assistant-typing i, .assistant-mic.on, .assistant-spin { animation: none; transition: none; } .assistant-log { scroll-behavior: auto; } }
+
+body:has([data-member-assistant]) .assistant-fab { display: none; }
+.assistant-trigger { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; color: #fff; background: #096758; border-radius: 13px; border: 1px solid #ffffff30; cursor: pointer; }
+.assistant-trigger:hover { color: white; background: #074e44; }

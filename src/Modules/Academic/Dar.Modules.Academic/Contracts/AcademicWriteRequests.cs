@@ -3,7 +3,7 @@ namespace Dar.Modules.Academic.Contracts;
 /// <summary>Body of POST /api/circles and PUT /api/circles/{id}. Same JSON names and defaults as the legacy API.</summary>
 public sealed record CircleWriteRequest(
     string? CircleCode, string Name, Guid? TeacherId, decimal? MonthlyFee, string? ScheduleText, bool IsActive,
-    DateOnly StartsOn, string CircleType = "group", bool IsChildren = false);
+    DateOnly StartsOn, string CircleType = "group", bool IsChildren = false, string? AudienceGender = null);
 
 /// <summary>One weekly slot inside a circle save.</summary>
 public sealed record ScheduleSlotDraft(int DayOfWeek, string StartsAt, int DurationMinutes);
@@ -11,10 +11,11 @@ public sealed record ScheduleSlotDraft(int DayOfWeek, string StartsAt, int Durat
 /// <summary>Body of POST /api/circles/with-schedule and PUT /api/circles/{id}/with-schedule.</summary>
 public sealed record CircleWithScheduleRequest(
     string? CircleCode, string Name, Guid? TeacherId, decimal? MonthlyFee, string? ScheduleText, bool IsActive,
-    DateOnly StartsOn, IReadOnlyList<ScheduleSlotDraft>? Slots, string CircleType = "group", bool IsChildren = false)
+    DateOnly StartsOn, IReadOnlyList<ScheduleSlotDraft>? Slots, string CircleType = "group", bool IsChildren = false,
+    string? AudienceGender = null)
 {
     public CircleWriteRequest AsCircle() =>
-        new(CircleCode, Name, TeacherId, MonthlyFee, ScheduleText, IsActive, StartsOn, CircleType, IsChildren);
+        new(CircleCode, Name, TeacherId, MonthlyFee, ScheduleText, IsActive, StartsOn, CircleType, IsChildren, AudienceGender);
 }
 
 /// <summary>Body of POST /api/schedule-slots.</summary>

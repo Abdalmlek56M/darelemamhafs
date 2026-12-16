@@ -6,6 +6,13 @@ namespace Dar.UnitTests.Identity;
 
 public sealed class UserProfileValidatorTests
 {
+    [Theory]
+    [InlineData(3, 9, 19)]
+    [InlineData(3, 10, 20)]
+    [InlineData(12, 31, 20)]
+    public void AgeCountsOnlyCompletedBirthdays(int month, int day, int expected) =>
+        Assert.Equal(expected, MemberAge.On(new DateOnly(2006, 3, 10), new DateOnly(2026, month, day)));
+
     private static UserProfileInput ValidInput() => new(
         FirstName: "أحمد",
         MiddleName: "محمود",
@@ -18,7 +25,8 @@ public sealed class UserProfileValidatorTests
         WhatsappPhone: null,
         TelegramHandle: "ahmed_hafs",
         NativeLanguage: "العربية",
-        MaritalStatus: "single");
+        MaritalStatus: "single",
+        Gender: "male");
 
     [Fact]
     public void Validate_AcceptsCompleteProfile_AndNormalizesPhoneAndTelegram()
@@ -31,6 +39,7 @@ public sealed class UserProfileValidatorTests
         Assert.True(result.IsWhatsappConfirmed);
         Assert.Equal("@ahmed_hafs", result.TelegramHandle);
         Assert.Equal("single", result.MaritalStatus);
+        Assert.Equal("male", result.Gender);
     }
 
     [Fact]
@@ -77,6 +86,17 @@ public sealed class UserProfileValidatorTests
     public void Validate_RejectsInvalidTelegramHandle()
     {
         var input = ValidInput() with { TelegramHandle = "not valid handle !!" };
+        Assert.Throws<AppException>(() => UserProfileValidator.Validate(input));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("other")]
+    public void Validate_RequiresValidGender(string? badGender)
+    {
+        var input = ValidInput() with { Gender = badGender };
         Assert.Throws<AppException>(() => UserProfileValidator.Validate(input));
     }
 }

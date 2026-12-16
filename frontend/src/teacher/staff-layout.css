@@ -1,0 +1,143 @@
+/* Shared teacher and supervisor controls. Keep focus visible in both color schemes. */
+:is(.teacher-shell, .supervisor-app, .t-nav-sheet, .sup-sheet-grid) :is(button, a, summary, [tabindex]):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.teacher-shell .t-live-card :focus-visible { outline-color: white; }
+:is(.teacher-shell, .supervisor-app) :is(.t-search, .sup-date):focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+:is(.teacher-shell, .supervisor-app) :is(.t-text-button, .t-input, .t-filter, .sup-date, .sup-primary, .sup-danger, .sup-segment button, .sup-context-chip, .sub-tabs button, .sup-side-nav button, .tour-help, .dar-lang-toggle.is-compact) {
+  min-height: 44px;
+}
+:is(.teacher-shell, .supervisor-app) :is(.tour-help, .dar-lang-toggle.is-compact) { min-width: 44px; }
+:is(.teacher-shell, .supervisor-app) :is(.t-page, .sup-page, .t-row-copy, .t-stat, .t-mini-grid > div, .sup-row-copy, .t-search input, .sup-user > div, .t-input) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+:is(.teacher-shell, .supervisor-app) :is(h1, h2, .sup-eyebrow) { letter-spacing: normal; text-wrap: balance; }
+:is(.teacher-shell, .supervisor-app) :is(.t-input, .t-textarea) { max-width: 100%; }
+:is(.teacher-shell, .supervisor-app) .t-search { padding-block: 5px; min-height: 48px; }
+:is(.teacher-shell, .supervisor-app) .t-search .t-text-button { flex-shrink: 0; }
+:is(.teacher-shell, .supervisor-app) :is(.t-section-title, .sup-panel-head, .sup-head-actions, .t-calendar-session-head, .t-live-head) { flex-wrap: wrap; }
+:is(.teacher-shell, .supervisor-app) :is(.t-filter-row, .sup-segment) { flex-wrap: wrap; gap: 5px; }
+:is(.teacher-shell, .supervisor-app) :is(.t-filter, .sup-segment button) { padding: 6px 12px; }
+:is(.teacher-shell, .supervisor-app) :is(.t-stat, .t-progress, .t-row, .sup-kpi, .sup-panel, .sup-card) {
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--text) 4%, transparent);
+}
+
+/* Teacher lesson, list, schedule and roster */
+.teacher-shell .t-header { align-items: center; }
+.teacher-shell .t-page { gap: 14px; }
+.teacher-shell .t-lesson-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.teacher-shell .t-lesson-actions > * { margin-top: 0; }
+.teacher-shell .t-live-card .t-chip-row:empty { display: none; }
+.teacher-shell .t-live-card .t-muted { margin: 0 0 6px; font-size: 14px; }
+.teacher-shell .t-live-card h2 { margin: 0; }
+.teacher-shell .t-home-rest-list .t-row { flex-wrap: wrap; gap: 6px 12px; }
+.teacher-shell .t-home-rest-list .t-row-copy { flex-basis: 12rem; }
+.teacher-shell .t-home-rest-list .t-text-button { justify-content: center; padding-inline: 6px; }
+.teacher-shell .t-quick-grid > button:only-child { grid-column: 1 / -1; }
+.teacher-shell .t-calendar-session:disabled { opacity: 1; }
+.teacher-shell .t-calendar-session-head { width: 100%; }
+.teacher-shell .t-calendar-toolbar .t-secondary { min-height: 44px; }
+.teacher-shell .t-student-copy strong { white-space: normal; }
+.teacher-shell .t-status-toggle { flex-basis: 100%; }
+.teacher-shell .t-status-toggle button { min-height: 44px; flex: 1; }
+.teacher-shell .t-bulk { flex-wrap: wrap; }
+.teacher-shell .t-bulk button { min-height: 44px; flex: 1 0 28%; padding-inline: 4px; }
+.teacher-shell .t-bulk button:disabled { opacity: .55; cursor: default; }
+.teacher-shell .t-recorded-mark { width: 100%; padding-top: 8px; border-top: 1px solid var(--line); font-size: 14px; }
+.teacher-shell .t-recorded-mark p { color: var(--muted); margin: 4px 0 0; }
+.teacher-shell .t-student-note-input { margin-top: 0; }
+.teacher-shell .teacher-nav { overflow-y: auto; }
+.teacher-shell .teacher-nav button { min-width: 0; overflow-wrap: anywhere; }
+.t-nav-sheet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.t-nav-sheet button {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  min-height: 56px; background: var(--surface-strong); color: var(--text);
+  border: 1px solid var(--line); border-radius: 14px;
+  font: inherit; font-weight: 700; font-size: 14px;
+}
+.t-nav-sheet button.active { color: var(--accent); border-color: var(--accent); }
+
+/* Supervisor: space for the title is independent of the number of actions. */
+.supervisor-app .sup-nav-group-label { opacity: 1; }
+.supervisor-app .sup-top-title h1 { line-height: 1.5; }
+.supervisor-app .sup-top-actions { flex: none; }
+.supervisor-app .sup-request-head { flex-direction: row; align-items: center; }
+.supervisor-app .sup-request-head .sup-icon-button { flex-shrink: 0; }
+.supervisor-app .sup-request-head p { margin: 0; }
+.supervisor-app .sup-request-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; margin: 0; }
+.supervisor-app .sup-request-review-box { gap: 6px; }
+.supervisor-app .sup-request-filters { align-self: start; }
+.supervisor-app .sup-segment button { white-space: normal; }
+.supervisor-app .sup-page .sub-tabs { width: 100%; margin: 0; }
+.supervisor-app .sup-page .sub-tabs [role="tablist"] {
+  display: flex; width: 100%; padding: 4px; gap: 4px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--surface-strong);
+}
+.supervisor-app .sup-page .sub-tabs [role="tab"] {
+  flex: 1; min-width: 0; padding: 6px 8px; border-radius: 10px;
+  border: none; font: inherit; font-size: 14px; font-weight: 700;
+  color: var(--muted); background: transparent; white-space: normal;
+}
+.supervisor-app .sup-page .sub-tabs [aria-selected="true"] { color: var(--on-accent); background: var(--accent); }
+.supervisor-app .t-supervisor-card > .t-label { display: grid; gap: 6px; margin-bottom: 12px; }
+
+@media (min-width: 1024px) {
+  .teacher-shell .teacher-nav-items { align-items: stretch; }
+  .teacher-shell .teacher-nav button.t-nav-more { display: none; }
+  .teacher-app.teacher-shell .t-calendar-week { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+  .teacher-shell .teacher-nav button.active, .supervisor-app .sup-side-nav button.active {
+    box-shadow: inset -3px 0 var(--accent);
+  }
+  .supervisor-app .sup-sidebar { gap: 12px; padding-block: 16px; }
+  .supervisor-app .sup-side-nav { gap: 10px; }
+}
+@media (max-width: 1023px) {
+  .teacher-shell .teacher-nav button.t-nav-extra { display: none; }
+  .teacher-shell .teacher-nav button.active, .supervisor-app .sup-mobile-nav button.active {
+    background: color-mix(in srgb, var(--accent) 8%, transparent);
+    box-shadow: inset 0 3px var(--accent);
+  }
+  .supervisor-app .sup-top-title { text-align: start; }
+  .supervisor-app .sup-topbar { gap: 10px; }
+  .supervisor-app .sup-top-actions { gap: 5px; }
+  .supervisor-app .sup-top-actions .sup-avatar { display: none; }
+  .supervisor-app .sup-request-filters { align-self: stretch; }
+  .supervisor-app .sup-request-actions button { flex: 1; }
+  .supervisor-app .sup-content { scroll-padding-bottom: 82px; }
+  .teacher-shell .teacher-main { padding-block: 14px 20px; }
+  .teacher-shell .t-home-rail, .teacher-shell .t-home-primary { gap: 12px; }
+}
+@media (max-width: 600px) {
+  .supervisor-app .sup-topbar { padding: 7px 12px; gap: 7px; }
+  .supervisor-app .sup-topbar .sup-mobile-brand { display: none; }
+  .supervisor-app .sup-top-title h1 { font-size: 16px; }
+  .supervisor-app .sup-top-actions .tour-help-label, .teacher-shell .t-header-actions .tour-help-label { display: none; }
+  :is(.teacher-shell, .supervisor-app) :is(.tour-help, .dar-lang-toggle.is-compact) { width: 44px; padding: 0; justify-content: center; }
+  :is(.teacher-shell, .supervisor-app) .dar-lang-toggle.is-compact svg { display: none; }
+  .supervisor-app .sup-request-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .supervisor-app .sup-page .sub-tabs [role="tab"] { font-size: 13px; }
+  .teacher-shell .t-header { gap: 8px; }
+  .teacher-shell .t-header-actions { width: 100%; justify-content: space-between; gap: 4px; }
+  .teacher-shell .t-lesson-actions > * { flex: 1 1 auto; padding-inline: 10px; }
+  .teacher-shell .t-live-card { padding: 17px; border-radius: 18px; }
+  .teacher-shell .t-live-card h2 { font-size: 22px; }
+  .teacher-shell .t-progress { padding: 12px; gap: 8px; }
+  .teacher-shell .t-home-rest-list .t-row-copy { flex-basis: calc(100% - 32px); }
+  .teacher-shell .t-calendar-toolbar { align-items: stretch; gap: 5px; }
+  .teacher-shell .t-calendar-toolbar .t-secondary { flex: 1; padding-inline: 4px; gap: 3px; }
+  .teacher-shell .t-calendar-toolbar .t-secondary svg { flex-shrink: 0; }
+  .teacher-shell.has-connectivity .t-connectivity-banner { position: static; }
+  .teacher-shell.has-connectivity .teacher-main { padding-top: 12px; }
+}
+@media (max-width: 380px) {
+  .supervisor-app .sup-topbar { padding-inline: 8px; }
+  .supervisor-app .sup-top-actions { gap: 2px; }
+  .supervisor-app .sup-top-title h1 { font-size: 15px; }
+  .sup-sheet-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .teacher-shell .teacher-nav button, .supervisor-app .sup-mobile-nav button { font-size: 12px; }
+}

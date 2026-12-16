@@ -8,7 +8,8 @@ public sealed record AdminUserResponse(
     Guid[]? GuardianStudentIds = null, string RegistrationSource = "admin",
     string? Country = null, string? Nationality = null, string? DateOfBirth = null, string? Phone = null,
     bool IsWhatsappConfirmed = false, string? WhatsappPhone = null, string? TelegramHandle = null,
-    string? NativeLanguage = null, string? MaritalStatus = null, bool ProfileCompleted = true);
+    string? NativeLanguage = null, string? MaritalStatus = null, bool ProfileCompleted = true,
+    DateTimeOffset? ReviewRequestedAt = null);
 
 /// <summary>Body of POST and PUT /api/admin/users. RoleCode selects a canonical role; PermissionCodes can still override.</summary>
 public sealed record AdminUserWriteRequest(

@@ -5,7 +5,7 @@ import { join, relative } from 'node:path';
 // FINAL 0.10: the public repo must not carry live hostnames/IPs, the production DB name,
 // a hardcoded superuser password, or the deployment SSH target. Deployment-specific values
 // live in the untracked deploy/.env; guards read DAR_FORBIDDEN_*.
-const ROOTS = ['backend', 'src', 'frontend/src', 'tests', 'deploy', 'services', 'packages', 'database'];
+const ROOTS = ['src', 'frontend/src', 'tests', 'deploy', 'services', 'packages', 'database'];
 const SKIP_DIRS = new Set(['.git', 'bin', 'obj', 'node_modules', 'dist', 'coverage']);
 const SKIP_FILES = new Set(['package-lock.json', 'pnpm-lock.yaml']);
 const TEXT_EXTENSIONS = ['.cs', '.ts', '.tsx', '.js', '.mjs', '.json', '.sh', '.sql', '.md', '.conf', '.yml', '.yaml', '.example'];

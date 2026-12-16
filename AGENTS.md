@@ -59,6 +59,16 @@ short; the linked docs are the detailed sources of truth.
   (see `docs/08-testing.md`); CI alone is not a substitute for the full harness.
 - **No blind rewrite / no unrelated refactor.** One roadmap step at a time. If a business
   decision is missing, stop and ask the owner — do not invent it.
+- **Real verification only — zero shortcuts or bluffing.** Never rely on chat summaries, memory,
+  or docs alone to claim code is working or synchronized; always read the actual implementation
+  and verify with real checks/tests. Report contradictions, gaps, and failures honestly without
+  sugarcoating or taking the lazy path.
+- **Mandatory cross-entity & old-vs-new sync.** Whenever adding or changing any field, role,
+  status, or rule on `app_users`, `students`, `teachers`, `guardian_students`, `circles`,
+  `circle_enrollments`, `circle_join_requests`, or live rooms, audit and synchronize **every**
+  connected entry point (self-registration, Google onboarding, profile update/review, Admin Users
+  CRUD, Students/Teachers CRUD, invite approval, and existing rows). Never ship a new feature
+  while leaving legacy paths or linked tables out of sync.
 - **Any architectural change gets an ADR** (`docs/adr/`), and the docs listed in §5 are updated
   in the same change.
 - **No secrets/PII in logs.** No stack traces or DB details to clients. Use ProblemDetails.

@@ -24,6 +24,12 @@ const byKey = Object.fromEntries(found.routes.map((r) => [`${r.method} ${r.path}
 expect(byKey['GET /api/v1/demo/{id:guid}']?.auth.permissions.join() === 'demo.edit', 'fixture: constant permission was not resolved');
 expect(byKey['POST /api/v1/demo']?.auth.anonymous === true, 'fixture: AllowAnonymous was not read');
 
+const nested = newHostRoutes([
+  { path: 'Upper.cs', text: 'var svc = app.MapGroup("/service"); svc.MapOperations();' },
+  { path: 'Lower.cs', text: 'internal static RouteGroupBuilder MapOperations(this RouteGroupBuilder group) { group.MapPost("/record", Record); return group; }' },
+]);
+expect(nested.routes[0]?.path === '/service/record', 'internal extension must retain its group prefix');
+
 // 2. A route registered in a form the reader cannot parse is counted, not silently ignored.
 expect(newHostRoutes([{ path: 'X.cs', text: 'app.MapGet(PathConst, H);' }]).unparsed === 1, 'fixture: unparsed registration not counted');
 
@@ -54,7 +60,11 @@ const diff = diffRouteKeys(committed, current);
 for (const key of diff.missing) fail(`route in code but not in docs/route-catalog.json: ${key} (run node tests/parity/extract-routes.mjs)`);
 for (const key of diff.extra) fail(`route in docs/route-catalog.json but not in code: ${key} (run node tests/parity/extract-routes.mjs)`);
 expect(current.unparsed === 0, `${current.unparsed} Map* registrations were not understood by the reader`);
-expect(current.counts.legacy >= 100 && current.counts.new >= 100, `reader looks broken: ${JSON.stringify(current.counts)}`);
+// The former host was retired. Check its historical catalog separately and guard the active routes.
+const archived = JSON.parse(readFileSync(join(root, 'docs', 'archive', 'route-catalog.json'), 'utf8'));
+expect(archived.routes.filter(r => r.host === 'legacy').length >= 100, 'legacy archive is incomplete');
+expect(!existsSync(join(root, 'backend', 'DarEltahfeez.Api')), 'legacy host has returned and needs coverage');
+expect(current.counts.legacy === 0 && current.counts.new >= 299, `reader looks broken: ${JSON.stringify(current.counts)}`);
 const keys = current.routes.map(routeKey);
 expect(new Set(keys).size === keys.length, 'duplicate route rows');
 for (const r of current.routes) {

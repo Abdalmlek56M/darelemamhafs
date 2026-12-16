@@ -1,10 +1,11 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { m as motion } from 'framer-motion'
 import { LockKeyhole, Pencil, Plus, Search, ShieldCheck } from 'lucide-react'
 import { inferRoleCode, roleNameAr } from '../domain/permissions'
 import { maritalStatusLabel } from '../login/profileOptions'
 import { formatDate } from '../lib/formatters'
 import type { AdminUser, RoleCode } from '../domain/types'
+import ReviewButton from '../components/accounts/ReviewButton'
 import Empty from '../components/common/EmptyState'
 import Pager from '../components/common/Pager'
 import LoadState from '../components/common/LoadState'
@@ -26,30 +27,22 @@ export default function UsersPage({ ctx }: Props) {
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [search, setSearch] = useState('')
 
+  const [query, setQuery] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => setQuery(search.trim()), 250)
+    return () => window.clearTimeout(timer)
+  }, [search])
+
   const fetchUsers = useCallback(async (page: number, pageSize: number) => {
-    const response = await requestPage<AdminUser[]>(`/api/admin/users${buildListQuery({ page, pageSize })}`, undefined, ADMIN_PAGE_SIZE)
+    const params = new URLSearchParams(buildListQuery({ page, pageSize, search: query }))
+    if (roleFilter !== 'all') params.set('role', roleFilter)
+    const response = await requestPage<AdminUser[]>(`/api/admin/users?${params}`, undefined, ADMIN_PAGE_SIZE)
     return { items: response.data, meta: response.meta }
-  }, [])
-  const usersPage = usePagedResource<AdminUser>({ fetcher: fetchUsers, deps: [], pageSize: ADMIN_PAGE_SIZE })
+  }, [query, roleFilter])
+  const usersPage = usePagedResource<AdminUser>({ fetcher: fetchUsers, deps: [query, roleFilter], pageSize: ADMIN_PAGE_SIZE })
   useReloadOnChange(ctx.listVersions.users, usersPage.reload)
 
-  const rows = useMemo(() => {
-    const q = search.trim().toLowerCase()
-    return usersPage.items.filter((user) => {
-      const role = inferRoleCode(user.permissionCodes, user.roleCode)
-      if (roleFilter === 'unlinked') {
-        const isMember = role === 'student' || role === 'guardian'
-        const hasLink = Boolean(user.studentId) || (user.guardianStudentIds?.length ?? 0) > 0
-        if (!(isMember && !hasLink)) return false
-      } else if (roleFilter !== 'all' && role !== roleFilter) {
-        return false
-      }
-      if (!q) return true
-      return [user.displayName, user.username, user.email, user.phone, user.whatsappPhone, user.country]
-        .filter(Boolean)
-        .some((v) => String(v).toLowerCase().includes(q))
-    })
-  }, [usersPage.items, roleFilter, search])
+  const rows = usersPage.items
 
   const columns: ResponsiveColumn<AdminUser>[] = [
     {
@@ -91,6 +84,13 @@ export default function UsersPage({ ctx }: Props) {
           </div>
         )
       },
+    },
+    {
+      key: 'review', header: 'بيانات الحساب',
+      render: (user) => <div className="review-cell">
+        <small>{user.profileCompleted === false ? 'بيانات ناقصة' : 'بيانات مكتملة'}</small>
+        {user.id !== session.id && <ReviewButton key={user.id} user={user} onSent={usersPage.reload} />}
+      </div>,
     },
     { key: 'status', header: 'الحالة', render: (user) => <span className={`status-pill ${user.isActive && !user.isLocked ? 'status-active' : 'status-archived'}`}>{!user.isActive ? 'معطّل' : user.isLocked ? 'مقفول' : 'نشط'}</span> },
     {

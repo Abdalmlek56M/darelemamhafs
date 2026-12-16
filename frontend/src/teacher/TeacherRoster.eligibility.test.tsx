@@ -127,10 +127,10 @@ describe('TeacherRoster B12 eligibility filtering', () => {
     expect(screen.getByRole('group', { name: 'حالة فاطمة المؤهلة' })).toBeTruthy()
     expect(screen.getByRole('group', { name: 'حالة مريم المؤهلة' })).toBeTruthy()
 
-    // Bulk action applies only to eligible rows.
-    fireEvent.click(screen.getByRole('button', { name: 'الكل غائب' }))
-    expect(screen.getByText('0 حاضر')).toBeTruthy()
-    expect(screen.getByText('2 غائب')).toBeTruthy()
+    // Keep the saved mark even for an eligible student. Only the unmarked eligible row changes.
+    fireEvent.click(screen.getByRole('button', { name: 'تحديد (1) غائب' }))
+    expect(screen.getByText('1 حاضر')).toBeTruthy()
+    expect(screen.getByText('1 غائب')).toBeTruthy()
     expect(screen.getByText('الإجمالي 2')).toBeTruthy()
 
     // Submit sends only eligible enrollmentIds.
@@ -138,13 +138,13 @@ describe('TeacherRoster B12 eligibility filtering', () => {
     fireEvent.click(submitBtn)
     expect(onSubmit).toHaveBeenCalledTimes(1)
     expect(onSubmit).toHaveBeenCalledWith([
-      { enrollmentId: 'enr-eligible-1', status: 'absent' },
+      { enrollmentId: 'enr-eligible-1', status: 'present' },
       { enrollmentId: 'enr-eligible-2', status: 'absent' },
     ])
 
     // Confirm sheet renders cleanly after submit.
     const sheet = await screen.findByText('تم تسجيل الحلقة')
-    expect(within(sheet.closest('[role="dialog"]') as HTMLElement).getByText('2')).toBeTruthy()
+    expect(within(sheet.closest('[role="dialog"]') as HTMLElement).getAllByText('1')).toHaveLength(2)
   })
 
   it('disables submit when all roster rows are ineligible', () => {

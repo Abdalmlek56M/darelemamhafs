@@ -29,12 +29,17 @@ public static class LinkedAccounts
     public static async Task<Guid> CreateAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, string username, string displayName, string password,
         string[] permissionCodes, Guid? teacherId = null, Guid? studentId = null, string? guardianName = null,
-        string? guardianPhone = null, string? gender = null, CancellationToken ct = default)
+        string? guardianPhone = null, string? gender = null, string? roleCode = null, CancellationToken ct = default)
     {
         var userId = Guid.NewGuid();
+        var effectiveRole = !string.IsNullOrWhiteSpace(roleCode)
+            ? roleCode.Trim().ToLowerInvariant()
+            : teacherId.HasValue ? "teacher"
+            : studentId.HasValue ? "student"
+            : "student";
         await using (var insert = new NpgsqlCommand("""
-            INSERT INTO app_users(id, username, display_name, password_hash, is_active, is_locked, teacher_id, student_id, guardian_name, guardian_phone, gender)
-            VALUES (@id, @username, @display, @hash, TRUE, FALSE, @teacher, @student, @guardianName, @guardianPhone, @gender);
+            INSERT INTO app_users(id, username, display_name, password_hash, is_active, is_locked, teacher_id, student_id, guardian_name, guardian_phone, gender, role_code, registration_source)
+            VALUES (@id, @username, @display, @hash, TRUE, FALSE, @teacher, @student, @guardianName, @guardianPhone, @gender, @roleCode, 'admin');
             """, connection, transaction))
         {
             insert.Parameters.AddWithValue("id", userId);
@@ -46,6 +51,7 @@ public static class LinkedAccounts
             insert.Parameters.AddWithValue("guardianName", BlankToNull(guardianName, false));
             insert.Parameters.AddWithValue("guardianPhone", BlankToNull(guardianPhone, false));
             insert.Parameters.AddWithValue("gender", BlankToNull(gender, true));
+            insert.Parameters.AddWithValue("roleCode", effectiveRole);
             await insert.ExecuteNonQueryAsync(ct);
         }
         await UserPermissions.ReplaceAsync(connection, transaction, userId, permissionCodes, ct);

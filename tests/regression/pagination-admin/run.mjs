@@ -185,6 +185,8 @@ assert.equal(teacherRoster.status, 200, 'teacher roster status');
 assert.equal(teacherRoster.headers.get('X-Total-Count'), '1');
 assert.equal(teacherRoster.body.students.length, 1);
 assert.equal(teacherRoster.body.total, 1);
+assert.equal(teacherRoster.body.sessionStatus, 'completed');
+assert.equal(teacherRoster.body.circleId, c.circleId);
 const earnings = await getNew('/api/v1/teacher/earnings?month=2026-10&page=1&pageSize=2', teacherAuth);
 assert.equal(earnings.status, 200, 'teacher earnings status');
 assert.equal(earnings.headers.get('X-Total-Count'), '7');

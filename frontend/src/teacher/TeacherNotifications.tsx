@@ -62,12 +62,12 @@ export default function TeacherNotifications({ loading, error, canResolve, busy,
 
       <div className="t-filter-row">
         {categories.map((item) => (
-          <button key={item.id} className={`t-filter ${category === item.id ? 'active' : ''}`} onClick={() => setCategory(item.id)}>{item.label}</button>
+          <button key={item.id} aria-pressed={category === item.id} className={`t-filter ${category === item.id ? 'active' : ''}`} onClick={() => setCategory(item.id)}>{item.label}</button>
         ))}
       </div>
       <div className="t-filter-row">
         {(['open', 'resolved', 'all'] as const).map((value) => (
-          <button key={value} className={`t-filter ${status === value ? 'active' : ''}`} onClick={() => setStatus(value)}>
+          <button key={value} aria-pressed={status === value} className={`t-filter ${status === value ? 'active' : ''}`} onClick={() => setStatus(value)}>
             {value === 'open' ? 'مفتوح' : value === 'resolved' ? 'تم الحل' : 'الكل'}
           </button>
         ))}

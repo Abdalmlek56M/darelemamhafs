@@ -57,6 +57,7 @@ public sealed class StudentSaveHandler(NpgsqlDataSource db, StudentWriteReposito
         try
         {
             if (await students.UpdateAsync(conn, id, request, ct) == 0) return Results.NotFound();
+            await SyncLinkedStudentUsersAsync(conn, id, request, ct);
             return Results.Ok(await reads.FindAsync(id, FinanceAccess.CanRead(principal), ct));
         }
         catch (PostgresException ex) when (ex.SqlState == "23505")
@@ -80,10 +81,31 @@ public sealed class StudentSaveHandler(NpgsqlDataSource db, StudentWriteReposito
 
     internal static Guid ActorOf(ClaimsPrincipal user) => AuditActor.IdOrEmpty(user);
 
+    private static async Task SyncLinkedStudentUsersAsync(NpgsqlConnection conn, Guid studentId, StudentWriteRequest r, CancellationToken ct)
+    {
+        var gender = MemberGender.NormalizeOrNull(r.Gender);
+        var phone = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim();
+        await using var cmd = new NpgsqlCommand("""
+            UPDATE app_users
+            SET display_name = @name,
+                phone = COALESCE(@phone, phone),
+                gender = COALESCE(@gender, gender),
+                updated_at = now()
+            WHERE student_id = @sid AND COALESCE(role_code, 'student') = 'student';
+            """, conn);
+        cmd.Parameters.AddWithValue("name", r.FullName.Trim());
+        cmd.Parameters.AddWithValue("phone", (object?)phone ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("gender", (object?)gender ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("sid", studentId);
+        await cmd.ExecuteNonQueryAsync(ct);
+    }
+
     private static Task CreateGuardianAccountAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid studentId, StudentWriteRequest r, CancellationToken ct)
     {
-        var displayName = string.IsNullOrWhiteSpace(r.GuardianName) ? r.FullName.Trim() : r.GuardianName.Trim();
+        var isGuardian = !string.IsNullOrWhiteSpace(r.GuardianName);
+        var displayName = isGuardian ? r.GuardianName!.Trim() : r.FullName.Trim();
+        var gender = MemberGender.NormalizeOrNull(isGuardian ? r.GuardianGender : r.Gender);
         return LinkedAccounts.CreateAsync(conn, tx, r.AccountUsername!, displayName, r.AccountPassword!, LinkedAccounts.StudentPermissions,
-            studentId: studentId, guardianName: r.GuardianName, guardianPhone: r.GuardianPhone, gender: MemberGender.NormalizeOrNull(r.GuardianGender), ct: ct);
+            studentId: studentId, guardianName: r.GuardianName, guardianPhone: r.GuardianPhone, gender: gender, roleCode: SystemRoles.Student, ct: ct);
     }
 }

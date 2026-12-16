@@ -6,7 +6,6 @@
 .member-dialog { width: min(440px, calc(100% - 24px)); margin: auto; border: 0; padding: 0; background: transparent; color: var(--text); }
 .member-dialog::backdrop { background: #021f1ac2; backdrop-filter: blur(6px); }
 .member-dialog .portal-modal-card { background: var(--surface-strong); overflow-wrap: anywhere; }
-body:has(.portal-page .portal-top) .assistant-fab { display: none; }
 .portal-main { gap: 16px; grid-template-columns: minmax(0, 1fr); }
 .portal-main > * { min-width: 0; overflow-wrap: anywhere; }
 .portal-main .portal-overview { grid-column: auto; align-content: start; scroll-margin-top: 90px; gap: 15px; }

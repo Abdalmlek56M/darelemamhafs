@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
-import { ArrowRight, Check, Search } from 'lucide-react'
+import { ArrowRight, BookOpen, Check, Search } from 'lucide-react'
+import StudentHifzPanel from '../portal/StudentHifzPanel'
 import Modal from '../components/common/Modal'
 import type { EndResponse, RosterResponse, RosterStudent, Slot } from './teacherTypes'
 import { enrollmentStatusLabel, money } from './teacherFormat'
@@ -15,6 +16,8 @@ type Props = {
   busy: boolean
   error: string | null
   canEarnings: boolean
+  canWriteHifz?: boolean
+  canAttend?: boolean
   onBack: () => void
   onSubmit: (marks: { enrollmentId: string; status: Status; note?: string }[]) => Promise<{ present: number; excused: number; absent: number; total: number; queued?: boolean }>
   onDone: () => void
@@ -34,7 +37,13 @@ function ineligibilityReasonLabel(student: RosterStudent): string {
   return 'الالتحاق لم يكن نشطًا في هذا التاريخ'
 }
 
-export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loading, busy, error, canEarnings, onBack, onSubmit, onDone }: Props) {
+export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loading, busy, error, canEarnings, canWriteHifz = false, canAttend = true, onBack, onSubmit, onDone }: Props) {
+  const sessionStatus = roster?.sessionStatus ?? slot?.sessionStatus
+  const editable = canAttend && sessionStatus === 'awaiting_attendance'
+  const circleId = roster?.circleId ?? slot?.circleId
+  const circleName = roster?.circleName ?? slot?.circleName
+  const [selectedStudent, selectStudent] = useState<RosterStudent | null>(null)
+  const [individual, setIndividual] = useState<Record<string, Status>>({})
   const [marks, setMarks] = useState<Record<string, Status>>({})
   const [notes, setNotes] = useState<Record<string, string>>({})
   const [query, setQuery] = useState('')
@@ -43,7 +52,7 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
 
   useEffect(() => {
     const sid = roster?.sessionId
-    if (!sid) { setSuggestions(new Map()); return }
+    if (!sid || !editable) { setSuggestions(new Map()); return }
     let active = true
     void roomApi.sessionSuggestedAttendance(sid)
       .then((res) => {
@@ -54,7 +63,7 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
       })
       .catch(() => { if (active) setSuggestions(new Map()) })
     return () => { active = false }
-  }, [roster?.sessionId])
+  }, [roster?.sessionId, editable])
 
   const students = roster?.students ?? []
   const eligibleStudents = useMemo(() => students.filter((student) => student.eligibleForDate), [students])
@@ -62,15 +71,12 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
 
   useEffect(() => {
     if (!roster) return
-    const next: Record<string, Status> = {}
     const nextNotes: Record<string, string> = {}
     for (const student of roster.students) {
-      if (student.eligibleForDate) {
-        next[student.enrollmentId] = student.status ?? 'present'
-        if (student.note) nextNotes[student.enrollmentId] = student.note
-      }
+      if (student.note) nextNotes[student.enrollmentId] = student.note
     }
-    setMarks(next)
+    setMarks({})
+    setIndividual({})
     setNotes(nextNotes)
   }, [roster])
 
@@ -86,44 +92,35 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
     return ineligibleStudents.filter((student) => student.studentName.includes(value) || student.studentCode.includes(value))
   }, [ineligibleStudents, query])
 
-  const counts = useMemo(() => {
-    let present = 0, excused = 0, absent = 0
-    for (const student of eligibleStudents) {
-      const status = marks[student.enrollmentId] ?? 'present'
-      if (status === 'present') present++
-      else if (status === 'excused') excused++
-      else absent++
-    }
-    return { present, excused, absent, total: eligibleStudents.length }
-  }, [marks, eligibleStudents])
+  function statusOf(student: RosterStudent) {
+    if (!editable) return student.status
+    return individual[student.enrollmentId] ?? student.status ?? marks[student.enrollmentId] ?? 'present'
+  }
 
-  const setStudent = (student: RosterStudent, status: Status) => {
-    if (!student.eligibleForDate) return
-    setMarks((current) => ({ ...current, [student.enrollmentId]: status }))
-  }
-  const setAll = (status: Status) => {
-    const next: Record<string, Status> = {}
-    for (const student of eligibleStudents) next[student.enrollmentId] = status
-    setMarks(next)
-  }
-  const applySuggestions = () => {
+  const counts = { present: 0, excused: 0, absent: 0, unmarked: 0, total: eligibleStudents.length }
+  for (const student of eligibleStudents) counts[statusOf(student) ?? 'unmarked']++
+  const bulkTargets = filtered.filter((student) => !student.status && !individual[student.enrollmentId])
+  const hasSuggestions = bulkTargets.some((student) => suggestions.has(student.studentId))
+  const applyBulk = (status?: Status) => {
+    if (!editable || busy) return
     setMarks((current) => {
       const next = { ...current }
-      for (const student of eligibleStudents) {
-        const s = suggestions.get(student.studentId)
-        if (s) next[student.enrollmentId] = s.suggestedStatus
+      for (const student of bulkTargets) {
+        const value = status ?? suggestions.get(student.studentId)?.suggestedStatus
+        if (value) next[student.enrollmentId] = value
       }
       return next
     })
   }
 
   const submit = async () => {
+    if (!editable || busy || loading || success) return
     try {
       const payload = eligibleStudents.map((student) => {
         const trimmed = (notes[student.enrollmentId] ?? '').trim()
         return {
           enrollmentId: student.enrollmentId,
-          status: marks[student.enrollmentId] ?? 'present' as Status,
+          status: statusOf(student)!,
           ...(trimmed ? { note: trimmed } : {}),
         }
       })
@@ -143,30 +140,39 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
     <div className="t-page">
       <header className="t-subheader">
         <button className="t-icon-button" aria-label="رجوع" onClick={onBack}><ArrowRight size={20} /></button>
-        <div><span className="t-eyebrow">{slot?.circleName ?? 'الحلقة'}</span><h1>حضور الطلاب</h1></div>
+        <div><span className="t-eyebrow">{circleName ?? 'الحلقة'} · <bdi>{roster.date}</bdi></span><h1>حضور الطلاب</h1></div>
       </header>
 
-      <div className="t-summary-row">
+      {!editable && <p className="t-hint">{sessionStatus === 'completed'
+        ? 'تم تسليم الحضور. السجل للعرض فقط.'
+        : sessionStatus === 'in_progress' ? 'الحلقة جارية. يمكنك تسجيل الحضور بعد إنهائها.' : 'سجل الحضور للعرض فقط.'}</p>}
+      <div className="t-summary-row" aria-live="polite">
         <span className="t-pill t-pill-ok">{counts.present} حاضر</span>
         <span className="t-pill t-pill-gold">{counts.excused} بعذر</span>
         <span className="t-pill t-pill-bad">{counts.absent} غائب</span>
+        {counts.unmarked > 0 && <span className="t-pill">{counts.unmarked} بلا تسجيل</span>}
         <span className="t-pill">الإجمالي {counts.total}</span>
       </div>
 
       <div className="t-search">
         <Search size={17} />
-        <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث باسم الطالب أو الكود" />
+        <input type="search" aria-label="بحث الطلاب" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="ابحث باسم الطالب أو الكود" />
       </div>
-      <div className="t-bulk">
-        <button onClick={() => setAll('present')} disabled={counts.total === 0}>الكل حاضر</button>
-        <button onClick={() => setAll('excused')} disabled={counts.total === 0}>الكل بعذر</button>
-        <button onClick={() => setAll('absent')} disabled={counts.total === 0}>الكل غائب</button>
-        {suggestions.size > 0 && <button type="button" onClick={applySuggestions}>تطبيق اقتراحات الغرفة</button>}
-      </div>
+      {editable && <>
+        <div className="t-bulk" role="group" aria-label="تحديد الحضور للطلاب الظاهرين">
+          {(['present', 'excused', 'absent'] as Status[]).map((status) => (
+            <button key={status} onClick={() => applyBulk(status)} disabled={busy || !bulkTargets.length}>
+              {bulkTargets.length === counts.total ? 'الكل' : `تحديد (${bulkTargets.length})`} {statusLabel[status]}
+            </button>
+          ))}
+          {suggestions.size > 0 && <button type="button" disabled={busy || !hasSuggestions} onClick={() => applyBulk()}>تطبيق اقتراحات الغرفة</button>}
+        </div>
+        <p className="t-muted">التحديد الجماعي يشمل النتائج الظاهرة فقط ويحافظ على الحالات المحفوظة واختياراتك الفردية.</p>
+      </>}
 
       <div className="t-roster">
         {filtered.map((student) => {
-          const status = marks[student.enrollmentId] ?? 'present'
+          const status = statusOf(student)
           const suggestion = suggestions.get(student.studentId)
           return (
             <div className="t-student" key={student.enrollmentId}>
@@ -178,9 +184,13 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
                   {suggestion && ` · ${suggestion.attendedMinutes} د في الغرفة`}
                 </small>
               </div>
+              {circleId && <button className="t-text-button" aria-label={`متابعة الحفظ – ${student.studentName}`} onClick={() => selectStudent(student)}>
+                <BookOpen size={16} /> متابعة الحفظ
+              </button>}
+              {editable ? <>
               <div className="t-status-toggle" role="group" aria-label={`حالة ${student.studentName}`}>
                 {(['present', 'excused', 'absent'] as Status[]).map((value) => (
-                  <button key={value} className={`${value} ${status === value ? 'selected' : ''}`} onClick={() => setStudent(student, value)} aria-pressed={status === value}>
+                  <button key={value} className={`${value} ${status === value ? 'selected' : ''}`} disabled={busy} onClick={() => setIndividual((previous) => ({ ...previous, [student.enrollmentId]: value }))} aria-pressed={status === value}>
                     {statusLabel[value]}
                   </button>
                 ))}
@@ -188,12 +198,13 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
               <input
                 className="t-input t-student-note-input"
                 type="text"
-                maxLength={240}
+                disabled={busy} maxLength={240}
                 value={notes[student.enrollmentId] ?? ''}
                 onChange={(event) => setNotes((cur) => ({ ...cur, [student.enrollmentId]: event.target.value }))}
-                placeholder="ملاحظة الحفظ أو التلاوة (اختياري)…"
+                placeholder="ملاحظة الحضور (اختياري)…"
                 aria-label={`ملاحظة ${student.studentName}`}
               />
+              </> : <div className="t-recorded-mark"><strong>{status ? statusLabel[status] : 'بلا تسجيل'}</strong>{student.note && <p>{student.note}</p>}</div>}
             </div>
           )
         })}
@@ -218,11 +229,18 @@ export default function TeacherRoster({ roster, slot, endResult, hourlyRate, loa
       {filtered.length === 0 && ineligibleFiltered.length === 0 && <div className="t-empty">لا توجد نتائج.</div>}
       {error && <p className="t-error">{error}</p>}
 
-      <div className="t-sticky">
-        <button className="t-primary" onClick={() => void submit()} disabled={busy || counts.total === 0}>
-          <Check size={18} /> {busy ? 'جارٍ التسليم…' : `تسجيل الحضور (${counts.present} · ${counts.excused} · ${counts.absent})`}
+      {editable && <div className="t-sticky">
+        <button className="t-primary" onClick={() => void submit()} disabled={busy || loading || !!success || counts.total === 0}>
+          <Check size={18} /> {busy ? 'جارٍ التسليم…' : `تسجيل الحضور للقائمة كاملة (${counts.total})`}
         </button>
-      </div>
+      </div>}
+
+      {selectedStudent && circleId && (
+        <Modal wide title={selectedStudent.studentName} subtitle={circleName} close={() => selectStudent(null)}>
+          <StudentHifzPanel studentId={selectedStudent.studentId} studentName={selectedStudent.studentName}
+            circleId={circleId} canWrite={canWriteHifz} />
+        </Modal>
+      )}
 
       {success && (
         <Modal title={success.queued ? 'تم حفظ الحضور على الجهاز' : 'تم تسجيل الحلقة'} subtitle={success.queued ? 'لا يوجد اتصال الآن؛ سيُرسل الحضور تلقائيًا عند عودة الشبكة.' : `${slot?.circleName ?? 'الحلقة'} · تم حفظ الحضور والأجر.`} close={onDone}>

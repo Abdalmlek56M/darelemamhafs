@@ -118,7 +118,8 @@ public static class RosterEndpoints
 
         total = await PaginationRules.EnsureTotalAsync(command, total, paged, ct);
         PaginationHeaderWriter.Write(http.Response, total, paging, rows.Count, paged);
-        return Results.Ok(new { sessionId = id, date = session.Date, slotId = session.SlotId, students = rows, total });
+        return Results.Ok(new { sessionId = id, date = session.Date, slotId = session.SlotId,
+            sessionStatus = session.Status, circleId = session.CircleId, students = rows, total });
     }
 
     public static async Task<IResult> Submit(

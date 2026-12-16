@@ -82,7 +82,6 @@ html:has(.home-page) { scroll-behavior: smooth; }
   .home-brand small { display: none; }
   .home-brand strong { font-size: 13px; max-width: 100%; }
   .home-nav-actions { gap: 4px; flex-shrink: 0; }
-  .home-nav-actions .theme-toggle, .home-nav-actions .lang-toggle { min-width: 34px; height: 36px; padding: 0 7px; font-size: 12px; }
   .home-login-link { min-height: 36px; padding: 4px 8px; font-size: 12px; }
   .home-main { gap: 28px; }
   .home-feature-grid li, .home-portal-card, .home-steps li { padding: 15px; }

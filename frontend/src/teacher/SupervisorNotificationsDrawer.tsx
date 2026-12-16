@@ -78,7 +78,7 @@ export default function SupervisorNotificationsDrawer({ open, canResolve, unread
 
   return (
     <div className="sup-drawer-backdrop" onClick={onClose}>
-      <aside className="sup-drawer" onClick={(event) => event.stopPropagation()} aria-label="مركز التنبيهات">
+      <aside role="dialog" className="sup-drawer" onClick={(event) => event.stopPropagation()} aria-label="مركز التنبيهات">
         <header className="sup-drawer-head">
           <div><span className="sup-eyebrow">مركز التنبيهات</span><h2>التنبيهات <small>{unread} غير مقروء</small></h2></div>
           <div>
@@ -88,11 +88,11 @@ export default function SupervisorNotificationsDrawer({ open, canResolve, unread
         </header>
 
         <div className="sup-drawer-filters">
-          {categories.map((item) => <button key={item.id} className={category === item.id ? 'active' : ''} onClick={() => setCategory(item.id)}>{item.label}</button>)}
+          {categories.map((item) => <button key={item.id} aria-pressed={category === item.id} className={category === item.id ? 'active' : ''} onClick={() => setCategory(item.id)}>{item.label}</button>)}
         </div>
         <div className="sup-drawer-filters">
           {(['open', 'resolved', 'all'] as const).map((value) => (
-            <button key={value} className={status === value ? 'active' : ''} onClick={() => setStatus(value)}>{value === 'open' ? 'مفتوح' : value === 'resolved' ? 'تم الحل' : 'الكل'}</button>
+            <button key={value} aria-pressed={status === value} className={status === value ? 'active' : ''} onClick={() => setStatus(value)}>{value === 'open' ? 'مفتوح' : value === 'resolved' ? 'تم الحل' : 'الكل'}</button>
           ))}
           <button onClick={() => void markAll()} disabled={busy}>تحديد الكل كمقروء</button>
         </div>

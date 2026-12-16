@@ -12,14 +12,17 @@ export const readRole = (search: string): LoginRole | '' => {
 
 /** "Who are you?" The choice only changes the wording and the address (?portal=); the server still decides which portal an account opens. */
 export default function RoleSwitch({ value, onChange }: { value: LoginRole | ''; onChange: (role: LoginRole) => void }) {
-  const { t } = useLocale()
-  return <div className="login-roles" role="radiogroup" aria-label={t('login.pickRole')}>
-    {LOGIN_ROLES.map((role) => {
-      const Icon = ICON[role]
-      const on = value === role
-      return <button key={role} type="button" role="radio" aria-checked={on} className={on ? 'is-on' : ''} onClick={() => onChange(role)}>
-        <Icon size={20} aria-hidden="true" /><span>{t(`login.role.${role}` as MessageKey)}</span>
-      </button>
-    })}
-  </div>
+  const { t, tr } = useLocale()
+  return <details className="login-portal-choice">
+    <summary>{value ? t(`login.role.${value}` as MessageKey) : tr('اختيار البوابة (اختياري)', 'Choose portal (optional)')}</summary>
+    <div className="login-roles" role="radiogroup" aria-label={t('login.pickRole')}>
+      {LOGIN_ROLES.map((role) => {
+        const Icon = ICON[role]
+        const on = value === role
+        return <button key={role} type="button" role="radio" aria-checked={on} className={on ? 'is-on' : ''} onClick={() => onChange(role)}>
+          <Icon size={20} aria-hidden="true" /><span>{t(`login.role.${role}` as MessageKey)}</span>
+        </button>
+      })}
+    </div>
+  </details>
 }

@@ -6,8 +6,8 @@ public sealed record SeatPermissions(bool Draw, bool Annotate, bool Share, bool 
     public static readonly SeatPermissions Host = new(true, true, true, true);
 
     /// <summary>
-    /// Guests join in "everyone" mode only when the host names them, never share their screen and
-    /// never add files. In a children circle students never share their screen or add files.
+    /// Guests need individual grants to draw in "everyone" mode or share a screen, and cannot add files.
+    /// In children circles only the host may share a screen or add files.
     /// </summary>
     public static SeatPermissions Resolve(
         RoomState state, string identity, bool isHost, bool isGuest, bool isChildren, bool roomAllowsShare)

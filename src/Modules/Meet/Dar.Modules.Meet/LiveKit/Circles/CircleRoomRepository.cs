@@ -13,7 +13,8 @@ public sealed record CircleRoomSettings(string RoomMode, bool ListedOnHome)
 /// <summary>An open room with someone connected, as shown in the live lists.</summary>
 public sealed record LiveRoomSummary(
     string InviteCode, string Title, Guid CircleId, string CircleName, Guid? TeacherId,
-    string AccessMode, bool GuestAccess, int Connected, bool ListedOnHome = false, bool IsChildren = false);
+    string AccessMode, bool GuestAccess, int Connected, bool ListedOnHome = false, bool IsChildren = false,
+    string? AudienceGender = null);
 
 /// <summary>Per-circle room rules, and which rooms are live now.</summary>
 public sealed class CircleRoomRepository(NpgsqlDataSource db)
@@ -77,7 +78,7 @@ public sealed class CircleRoomRepository(NpgsqlDataSource db)
         var one = roomId is null ? string.Empty : "AND r.id = @rid";
         await using var cmd = db.CreateCommand($"""
             SELECT r.invite_code, r.title, c.id, c.name, c.teacher_id, r.access_mode, r.guest_access, count(*)::int,
-                   COALESCE(cs.listed_on_home, FALSE), c.is_children
+                   COALESCE(cs.listed_on_home, FALSE), c.is_children, c.audience_gender
             FROM livekit_rooms r
             JOIN circles c ON c.id = r.circle_id AND NOT c.is_trashed
             {listed}
@@ -98,8 +99,17 @@ public sealed class CircleRoomRepository(NpgsqlDataSource db)
             list.Add(new LiveRoomSummary(
                 reader.GetString(0), reader.GetString(1), reader.GetGuid(2), reader.GetString(3),
                 reader.IsDBNull(4) ? null : reader.GetGuid(4), reader.GetString(5), reader.GetBoolean(6),
-                reader.GetInt32(7), reader.GetBoolean(8), reader.GetBoolean(9)));
+                reader.GetInt32(7), reader.GetBoolean(8), reader.GetBoolean(9),
+                reader.IsDBNull(10) ? null : reader.GetString(10)));
         }
         return list;
+    }
+
+    public async Task<string?> GetUserGenderAsync(Guid userId, CancellationToken ct)
+    {
+        if (userId == Guid.Empty) return null;
+        await using var cmd = db.CreateCommand("SELECT gender FROM app_users WHERE id = @uid LIMIT 1;");
+        cmd.Parameters.AddWithValue("uid", userId);
+        return await cmd.ExecuteScalarAsync(ct) as string;
     }
 }

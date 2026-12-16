@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { m as motion } from 'framer-motion'
 import { AlertCircle, ArrowLeft, BookOpen, CalendarDays, Download, GraduationCap, ShieldCheck, Users, Wallet, CircleDollarSign, CalendarClock, BellRing } from 'lucide-react'
 import Stat from '../components/common/Stat'
@@ -20,7 +21,9 @@ type Props = { ctx: DarApplicationContext }
 
 export default function DashboardPage({ ctx }: Props) {
   const counts = useDashboardCounts(ctx.has('students.read'))
-  const badge = useAdminBadge(ctx.has, true, 'dashboard')
+  const [retry, setRetry] = useState(0)
+  const badge = useAdminBadge(ctx.has, true, 'dashboard-' + retry + '-' + ctx.busy)
+  const status = ctx.health === 'down' ? 'unavailable' : ctx.health === 'checking' ? 'checking' : badge.status
   const teachersLoaded = ctx.loadStatus.teachers.loadedOnce
   const circlesLoaded = ctx.loadStatus.circles.loadedOnce
   const dash = '—' // shown instead of a zero while a number is loading or failed
@@ -41,14 +44,14 @@ export default function DashboardPage({ ctx }: Props) {
     { key: 'payable', header: 'المستحق', render: (row) => <strong>{money(row.payable)}</strong> },
   ]
   return <motion.div key="dashboard" initial={{opacity:0,y:8}} animate={{opacity:1,y:0}} exit={{opacity:0,y:-5}} transition={{duration:.2}}>
-          <TodayPanel name={ctx.session?.displayName ?? ''} has={ctx.has} pendingRequests={badge.requests} unreadNotifications={badge.notifications} runningSessions={ctx.nextSessions.filter((slot) => slot.isRunning).length} balance={ctx.has('finance.read') ? ctx.currentMonthTotals.balance : null} onOpen={ctx.changePage} onAddStudent={ctx.openStudentCreate} />
+          <TodayPanel status={status} onRetry={() => { setRetry(n => n + 1); void ctx.refreshAll() }} name={ctx.session?.displayName ?? ''} has={ctx.has} pendingRequests={badge.requests} unreadNotifications={badge.notifications} runningSessions={ctx.nextSessions.filter((slot) => slot.isRunning).length} balance={ctx.has('finance.read') ? ctx.serverProfit?.dashboard.balance ?? null : null} onOpen={ctx.changePage} onAddStudent={ctx.openStudentCreate} />
           <AssistantApprovalsPanel enabled={ctx.has('users.manage') || ctx.has('students.create')} />
           <section className="section-heading">
 <div>
 <span className="eyebrow">ملخص فعلي</span>
 <h2>نظرة عامة</h2>
 </div>
-<span className={`data-note ${ctx.health==='connected'?'text-success':''}`}>{ctx.health==='connected'?'البيانات متصلة بقاعدة البيانات':'الاتصال غير متاح'}</span>
+<span className={`data-note ${ctx.health==='connected'?'text-success':''}`}>{ctx.health==='connected'?'البيانات متصلة بقاعدة البيانات':ctx.health==='checking'?'جارٍ التحقق من الاتصال…':'الاتصال غير متاح'}</span>
 </section>
           <section className="stats-grid">
             {ctx.has('students.read')&&<Stat icon={<Users size={20}/>} label="الطلاب" value={counts.total === null ? dash : String(counts.total)} note={counts.error ? 'تعذر تحميل العدد' : 'إجمالي السجلات المسجلة'}/>}

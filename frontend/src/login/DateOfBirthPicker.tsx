@@ -22,20 +22,17 @@ function daysInMonth(year: number, month: number): number {
 
 export default function DateOfBirthPicker({ value, onChange }: Props) {
   const { isEn, tr } = useLocale()
-  const parts = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value || '')
-  const year = parts ? parts[1] : ''
-  const month = parts ? parts[2] : ''
-  const day = parts ? parts[3] : ''
-
-  const currentYear = new Date().getFullYear()
+  // Preserve partial choices without inventing a month, day or year.
+  const [year = '', month = '', day = ''] = value.split('-')
+  const currentYear = new Date().getUTCFullYear()
   const maxYear = currentYear - 4
-  const minYear = 1930
+  const minYear = currentYear - 110
 
   const years = useMemo(() => {
     const list: number[] = []
     for (let y = maxYear; y >= minYear; y--) list.push(y)
     return list
-  }, [maxYear])
+  }, [maxYear, minYear])
 
   const maxDay = daysInMonth(Number(year), Number(month))
   const days = useMemo(() => Array.from({ length: maxDay }, (_, i) => i + 1), [maxDay])
@@ -46,12 +43,9 @@ export default function DateOfBirthPicker({ value, onChange }: Props) {
       onChange('')
       return
     }
-    const y = nextY || String(maxYear - 16)
-    const m = nextM || '01'
-    const cap = daysInMonth(Number(y), Number(m))
-    const dNum = Math.min(Number(nextD || '01'), cap)
-    const d = String(dNum).padStart(2, '0')
-    onChange(`${y}-${m}-${d}`)
+    const cap = daysInMonth(Number(nextY), Number(nextM))
+    const validDay = Number(nextD) > cap ? '' : nextD
+    onChange([nextY, nextM, validDay].join('-'))
   }
 
   return (

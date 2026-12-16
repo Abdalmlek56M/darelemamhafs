@@ -31,7 +31,7 @@ export default function SupervisorMobileNav<Id extends string>({ items, barOrder
   const close = (action: () => void) => () => { setOpen(false); action() }
   const moreActive = open || more.some((item) => item.id === section)
   return <>
-    <nav className="sup-mobile-nav" aria-label={tr('تنقل الإشراف', 'Supervisor navigation')}>
+    <nav className="sup-mobile-nav" style={{ gridTemplateColumns: `repeat(${bar.length + 1}, minmax(0, 1fr))` }} aria-label={tr('تنقل الإشراف', 'Supervisor navigation')}>
       {bar.map((item) => {
         const Icon = item.icon
         return <button key={item.id} type="button" data-tour={'supervisor.bottomnav.' + item.id} className={section === item.id ? 'active' : ''} aria-current={section === item.id ? 'page' : undefined} onClick={() => onGo(item.id)}><Icon size={20} /><span>{item.label}</span></button>

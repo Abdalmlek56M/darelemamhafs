@@ -12,7 +12,7 @@ public sealed class CircleReadRepository(NpgsqlDataSource dataSource)
     // The per-row active-student COUNT is one LEFT JOIN LATERAL aggregate.
     private const string ListQuery = """
         SELECT c.id,c.circle_code,c.name,c.teacher_id,COALESCE(t.full_name,''),c.monthly_fee,c.schedule_text,c.is_active,c.created_at,c.updated_at,
-               active_students.student_count AS active_student_count,c.starts_on,c.circle_type,c.is_children,
+               active_students.student_count AS active_student_count,c.starts_on,c.circle_type,c.is_children,c.audience_gender,
                COUNT(*) OVER() AS total
         FROM circles c
         LEFT JOIN teachers t ON t.id=c.teacher_id
@@ -36,7 +36,7 @@ public sealed class CircleReadRepository(NpgsqlDataSource dataSource)
         ORDER BY CASE ce.status WHEN 'active' THEN 0 WHEN 'paused' THEN 1 ELSE 2 END,s.full_name,ce.id
         """;
 
-    private const string FindQuery = "SELECT c.id,c.circle_code,c.name,c.teacher_id,COALESCE(t.full_name,''),c.monthly_fee,c.schedule_text,c.is_active,c.created_at,c.updated_at,(SELECT COUNT(*) FROM circle_enrollments ce WHERE ce.circle_id=c.id AND ce.status='active' AND ce.is_trashed=FALSE),c.starts_on,c.circle_type,c.is_children FROM circles c LEFT JOIN teachers t ON t.id=c.teacher_id WHERE c.id=@id AND c.is_trashed=FALSE;";
+    private const string FindQuery = "SELECT c.id,c.circle_code,c.name,c.teacher_id,COALESCE(t.full_name,''),c.monthly_fee,c.schedule_text,c.is_active,c.created_at,c.updated_at,(SELECT COUNT(*) FROM circle_enrollments ce WHERE ce.circle_id=c.id AND ce.status='active' AND ce.is_trashed=FALSE),c.starts_on,c.circle_type,c.is_children,c.audience_gender FROM circles c LEFT JOIN teachers t ON t.id=c.teacher_id WHERE c.id=@id AND c.is_trashed=FALSE;";
 
     public async Task<(List<AdminCircle> Rows, long Total)> ListAsync(
         ClaimsPrincipal principal, string? search, PageRequest paging, bool paged, bool financeVisible, CancellationToken ct)
@@ -97,7 +97,8 @@ public sealed class CircleReadRepository(NpgsqlDataSource dataSource)
         r.GetGuid(0), r.GetString(1), r.GetString(2), r.IsDBNull(3) ? null : r.GetGuid(3), r.GetString(4),
         financeVisible ? r.GetDecimal(5) : null, r.IsDBNull(6) ? null : r.GetString(6), r.GetBoolean(7),
         r.GetFieldValue<DateTimeOffset>(8), r.GetFieldValue<DateTimeOffset>(9), r.GetInt64(10),
-        r.GetFieldValue<DateOnly>(11), r.GetString(12), r.GetBoolean(13));
+        r.GetFieldValue<DateOnly>(11), r.GetString(12), r.GetBoolean(13),
+        r.IsDBNull(14) ? null : r.GetString(14));
 
     private static void BindPage(NpgsqlCommand cmd, PageRequest paging)
     {

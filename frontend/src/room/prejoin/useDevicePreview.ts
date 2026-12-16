@@ -17,10 +17,11 @@ const problemText = (what: string, error: unknown) => {
  */
 function usePreviewStream(kind: 'audio' | 'video', wanted: boolean, deviceId: string) {
   const [stream, setStream] = useState<MediaStream | null>(null)
+  const [attempt, setAttempt] = useState(0)
   const [problem, setProblem] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!wanted) return
+    if (!wanted) { setProblem(null); return }
     let live = true
     let opened: MediaStream | null = null
     setProblem(null)
@@ -37,9 +38,9 @@ function usePreviewStream(kind: 'audio' | 'video', wanted: boolean, deviceId: st
       opened?.getTracks().forEach((track) => track.stop())
       setStream(null)
     }
-  }, [kind, wanted, deviceId])
+  }, [kind, wanted, deviceId, attempt])
 
-  return { stream, problem }
+  return { stream, problem, retry: () => setAttempt((n) => n + 1) }
 }
 
 export function useDevicePreview(micWanted: boolean, cameraWanted: boolean) {
