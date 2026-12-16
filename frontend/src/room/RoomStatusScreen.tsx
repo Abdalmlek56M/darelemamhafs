@@ -18,7 +18,7 @@ function describe(status: RoomStatus, tr: (ar: string, en: string) => string): C
     case 'ended':
       return { icon: PhoneOff, title: tr('انتهى الاجتماع', 'Session Ended'), message: status.message, leaveLabel: portal }
     case 'removed':
-      return { icon: UserMinus, title: tr('تمت إزالتك من الاجتماع', 'Removed from Session'), message: tr('لا يمكنك العودة إلا بموافقة المعلم أو المشرف.', 'You can only rejoin with approval from the teacher or supervisor.'), leaveLabel: portal }
+      return { icon: UserMinus, title: tr('تمت إزالتك من الاجتماع', 'Removed from Session'), message: tr('تم إخراجك من هذه الحلقة. لا يمكنك العودة إلا بموافقة المضيف.', 'You were removed from this session. You can only rejoin with the host’s approval.'), leaveLabel: portal }
     case 'banned':
       return { icon: Ban, title: tr('تم حظرك', 'Access Blocked'), message: tr('لا يمكنك دخول هذه الغرفة.', 'You cannot enter this room.'), leaveLabel: portal }
     case 'denied':
@@ -35,8 +35,8 @@ function describe(status: RoomStatus, tr: (ar: string, en: string) => string): C
         icon: Clock3,
         title: tr('غرفة الانتظار', 'Waiting Room'),
         message: status.removed
-          ? tr('تمت إزالتك من قبل. انتظر موافقة المعلم أو المشرف للعودة.', 'You were previously removed. Waiting for approval to return.')
-          : tr(`في انتظار موافقة المعلم أو المشرف للدخول إلى «${status.roomTitle}»…`, `Waiting for the teacher or supervisor to admit you into "${status.roomTitle}"…`),
+          ? tr('تم إخراجك من هذه الحلقة سابقًا. بانتظار موافقة المضيف للعودة إلى الغرفة.', 'You were previously removed from this session. Waiting for the host’s approval to return.')
+          : tr(`في انتظار موافقة المضيف للدخول إلى «${status.roomTitle}»…`, `Waiting for the host to admit you into "${status.roomTitle}"…`),
         leaveLabel: leave,
       }
   }

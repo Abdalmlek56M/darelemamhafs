@@ -33,9 +33,13 @@ export default function RoomViewSwitch({ stage, boardOpen }: { stage: RoomStageS
   const choices = stageChoices(stage, boardOpen)
   if (choices.length < 2) return null
   return (
-    <div className="room-view-switch" role="tablist" aria-label="عرض المحتوى">
+    <div className="room-view-switch is-multi" role="tablist" aria-label="عرض المحتوى">
+      <span className="room-view-switch-badge" aria-hidden="true">
+        مفتوح ({choices.length})
+      </span>
       {choices.map(({ key, label, icon: Icon, active, select }) => (
-        <button key={key} type="button" role="tab" aria-selected={active} className={active ? 'active' : ''} onClick={select}>
+        <button key={key} type="button" role="tab" aria-selected={active} className={active ? 'active' : 'has-other'} onClick={select}>
+          {!active && (key === 'board' || key.startsWith('screen-')) && <span className="room-view-live-dot" aria-hidden="true" />}
           <Icon size={15} /> <span>{label}</span>
         </button>
       ))}

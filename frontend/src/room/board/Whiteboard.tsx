@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react'
-import { Download, ImagePlus, Maximize, Settings2, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Crosshair, Download, ImagePlus, Maximize2, Minimize2, Settings2, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import RoomConfirmDialog from '../RoomConfirmDialog'
+import { useFullscreen } from '../useFullscreen'
 import type { RoomState, RoomStateChange } from '../live/roomState'
 import BoardSettings from './BoardSettings'
 import BoardSurface from './BoardSurface'
@@ -32,6 +33,8 @@ type Props = {
 }
 
 export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles, recordCanvas = false, room = null, onChange, onNotice, onClose }: Props) {
+  const cardRef = useRef<HTMLElement>(null)
+  const { fullscreen, toggleFullscreen } = useFullscreen(cardRef)
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const [tool, setTool] = useState<Tool>('pen')
   const [color, setColor] = useState<string | null>(null)
@@ -67,7 +70,7 @@ export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles,
   }, [canvas, viewport.move])
 
   return (
-    <section className="room-whiteboard-card" aria-label="السبورة المشتركة">
+    <section ref={cardRef} className={`room-whiteboard-card${fullscreen ? ' is-fullscreen' : ''}`} aria-label="السبورة المشتركة">
       <div className="room-whiteboard-head">
         <strong className="room-wb-title">السبورة المشتركة</strong>
         <div className="room-wb-tools">
@@ -77,6 +80,15 @@ export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles,
               <input type="file" accept="image/*,application/pdf" disabled={files.busy} onChange={files.onPick} />
             </label>
           )}
+          <button
+            type="button"
+            className="secondary-button compact-button"
+            aria-label={fullscreen ? 'خروج من ملء الشاشة' : 'ملء الشاشة'}
+            title={fullscreen ? 'خروج من ملء الشاشة' : 'ملء الشاشة'}
+            onClick={() => void toggleFullscreen()}
+          >
+            {fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+          </button>
           <button type="button" className="secondary-button compact-button" aria-label="حفظ كصورة" title="حفظ كصورة" onClick={() => void files.download(state.board.background)}>
             <Download size={15} />
           </button>
@@ -117,7 +129,7 @@ export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles,
           <button type="button" aria-label="تصغير" onClick={() => viewport.zoom(1 / ZOOM_STEP)}><ZoomOut size={17} /></button>
           <span className="room-wb-zoom">{Math.round(viewport.view.scale * 100)}%</span>
           <button type="button" aria-label="تكبير" onClick={() => viewport.zoom(ZOOM_STEP)}><ZoomIn size={17} /></button>
-          <button type="button" className="room-wb-reset" aria-label="إظهار الكل" onClick={viewport.reset}><Maximize size={16} /><span>إظهار الكل</span></button>
+          <button type="button" className="room-wb-reset" aria-label="توسيط السبورة" title="إعادة توسيط السبورة وتعديل التكبير" onClick={viewport.reset}><Crosshair size={16} /><span>توسيط</span></button>
         </div>
       </div>
       {confirmClear && (

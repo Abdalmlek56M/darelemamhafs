@@ -745,3 +745,39 @@
   background: rgba(16, 185, 129, 0.12);
   color: #a7f3d0;
 }
+
+/* Prominent multi-view switcher when both Screen Share & Whiteboard are open */
+.room-view-switch.is-multi {
+  align-items: center;
+  background: rgba(10, 32, 30, 0.92);
+  border: 1px solid rgba(212, 175, 55, 0.42);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+}
+.room-view-switch-badge {
+  flex: none;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(212, 175, 55, 0.18);
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  color: #fde68a;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.room-view-switch.is-multi button.has-other {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--room-text);
+  border: 1px solid rgba(167, 243, 208, 0.22);
+}
+.room-view-switch.is-multi button.has-other:hover {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.48);
+}
+.room-view-live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #10b981;
+  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.28);
+  flex: none;
+}
