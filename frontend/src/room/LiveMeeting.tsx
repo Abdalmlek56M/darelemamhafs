@@ -99,6 +99,7 @@ export default function LiveMeeting({ inviteCode, access, room, ready, attempt, 
       roomState={live.shared.loaded ? live.shared.state : undefined}
       onChangeState={isHost ? (change) => void live.shared.change(change) : undefined}
       recording={live.recording}
+      liveRoom={live.room}
       whiteboardOpen={sharedBoard.open}
       whiteboardHostActive={sharedBoard.openForAll}
       onToggleWhiteboard={sharedBoard.toggle}

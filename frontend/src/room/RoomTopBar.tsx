@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useBackGuard } from '../lib/urlTab'
-import { LogOut, Pause, PhoneOff, ShieldAlert } from 'lucide-react'
+import { LogOut, Pause, PhoneOff, ShieldAlert, Volume2 } from 'lucide-react'
 import type { LiveKitRoomInfo } from './roomTypes'
 import type { RecordingMode, RecordingStatus } from './live/roomState'
 import TourLauncher from '../tour/TourLauncher'
@@ -18,6 +18,8 @@ export type TopBarRecording = {
 type Props = {
   room: LiveKitRoomInfo
   recording?: TopBarRecording
+  onOpenAudioSettings?: () => void
+  audioBoosted?: boolean
   onLeave: () => void
   /** Present for the host only. */
   onEndRoom?: () => void
@@ -29,7 +31,7 @@ function formatTimer(seconds: number) {
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-export default function RoomTopBar({ room, recording, onLeave, onEndRoom }: Props) {
+export default function RoomTopBar({ room, recording, onOpenAudioSettings, audioBoosted = false, onLeave, onEndRoom }: Props) {
   const { tr } = useLocale()
   const [confirmEnd, setConfirmEnd] = useState(false)
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -71,6 +73,18 @@ export default function RoomTopBar({ room, recording, onLeave, onEndRoom }: Prop
           )}
         </div>
         <div className="room-top-actions">
+          {onOpenAudioSettings && (
+            <button
+              type="button"
+              className={`secondary-button compact-button${audioBoosted ? ' is-audio-boosted' : ''}`}
+              aria-label={tr('إعدادات الصوت والسماعة', 'Audio & Speaker Settings')}
+              title={tr('إعدادات الصوت والسماعة', 'Audio & Speaker Settings')}
+              onClick={onOpenAudioSettings}
+            >
+              <Volume2 size={16} />
+              <span className="room-desktop-only">{tr('الصوت', 'Audio')}</span>
+            </button>
+          )}
           <LanguageToggle compact />
           <TourLauncher tour={roomTour} userId="device" className="compact-button" />
           <button type="button" data-tour="room.leave" className="secondary-button compact-button" onClick={() => setConfirmLeave(true)}>

@@ -704,3 +704,44 @@
 @media (max-width: 480px) {
   .room-top-actions .tour-launcher-btn { display: none; }
 }
+
+/* ─── In-Room Audio, Speaker & Mic Switcher ───────────────────────────────── */
+.room-top-actions .is-audio-boosted {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.18);
+  color: #a7f3d0;
+}
+.room-device-settings {
+  display: grid;
+  gap: 14px;
+}
+.room-device-section {
+  display: grid;
+  gap: 8px;
+}
+.room-device-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--room-text);
+}
+.room-device-hint {
+  color: var(--room-muted);
+  font-size: 0.8rem;
+  line-height: 1.6;
+}
+.room-boost-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+.room-loudspeaker-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 42px;
+  border-color: rgba(16, 185, 129, 0.42);
+  background: rgba(16, 185, 129, 0.12);
+  color: #a7f3d0;
+}

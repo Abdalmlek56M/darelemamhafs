@@ -19,6 +19,9 @@ import { raisedHandQueue, waitingParticipants } from './roomHelpers'
 import RoomHandBanner from './RoomHandBanner'
 import ToastStack from './notices/ToastStack'
 import { useRoomToasts } from './notices/useRoomToasts'
+import type { Room } from 'livekit-client'
+import RoomDeviceSettings, { type AudioOutputState } from './RoomDeviceSettings'
+import { readDevices } from './prejoin/devicePrefs'
 import type { RoomLink } from './useRoomConnection'
 import type { RoomRecordingViewState } from './useRoomRecording'
 import './room.css'
@@ -73,6 +76,7 @@ type Props = {
   link?: RoomLink
   onRejoin?: () => void
   recording?: RoomRecordingViewState
+  liveRoom?: Room | null
 }
 
 export default function MeetingRoomView({
@@ -83,11 +87,16 @@ export default function MeetingRoomView({
   roomState, onChangeState,
   whiteboardOpen = false, whiteboardHostActive = false, onToggleWhiteboard, whiteboardSlot, screenOverlay, problem, onNotice,
   hostMuted = false, notice = null, audioBlocked = false, onStartAudio,
-  link = 'online', onRejoin = () => undefined, recording,
+  link = 'online', onRejoin = () => undefined, recording, liveRoom = null,
 }: Props) {
   const [panelTab, setPanelTab] = useState(() => readRoomPrefs(room.inviteCode).panelTab)
   useEffect(() => { saveRoomPrefs(room.inviteCode, { panelTab }) }, [room.inviteCode, panelTab])
   const [moreOpen, setMoreOpen] = useState(false)
+  const [audioOpen, setAudioOpen] = useState(false)
+  const [audioOutput, setAudioOutput] = useState<AudioOutputState>(() => ({
+    speakerId: readDevices().speakerId,
+    boost: 1,
+  }))
   const [copied, setCopied] = useState(false)
   const isHost = role === 'host'
   const state = roomState ?? INITIAL_ROOM_STATE
@@ -122,6 +131,8 @@ export default function MeetingRoomView({
       <RoomTopBar
         room={room}
         recording={recording ? { status: recording.status, mode: recording.mode, elapsedSeconds: recording.elapsedSeconds } : undefined}
+        onOpenAudioSettings={() => setAudioOpen(true)}
+        audioBoosted={audioOutput.boost > 1}
         onLeave={onLeave}
         onEndRoom={isHost ? onEndRoom : undefined}
       />
@@ -145,7 +156,7 @@ export default function MeetingRoomView({
         )}
       />
 
-      <RoomAudio tiles={tiles} />
+      <RoomAudio tiles={tiles} speakerId={audioOutput.speakerId} boost={audioOutput.boost} />
 
       <div className="room-body">
         <RoomStage
@@ -216,6 +227,18 @@ export default function MeetingRoomView({
         hostSettings={isHost && onChangeState ? { state, onChange: onChangeState } : undefined}
         recording={recording}
       />
+
+      {audioOpen && (
+        <RoomDeviceSettings
+          liveRoom={liveRoom}
+          canUseCamera={canUseCamera}
+          micOn={micOn}
+          audioOutput={audioOutput}
+          onChangeAudioOutput={setAudioOutput}
+          onNotice={onNotice}
+          onClose={() => setAudioOpen(false)}
+        />
+      )}
     </div>
   )
 }
