@@ -16,7 +16,7 @@ public static class BackupManifest
         await using var versionCommand = new NpgsqlCommand("SHOW server_version_num;", connection);
         var versionNumber = Convert.ToInt32(await versionCommand.ExecuteScalarAsync(ct), CultureInfo.InvariantCulture);
         var postgresMajor = versionNumber / 10000;
-        if (postgresMajor != 17) throw new InvalidOperationException("لا يمكن اعتماد Manifest لنسخة PostgreSQL خارج الإصدار 17.");
+        if (postgresMajor < 15 || postgresMajor > 18) throw new InvalidOperationException($"إصدار PostgreSQL ({postgresMajor}) غير مدعوم في اعتماد النسخة الاحتياطية.");
 
         var validationStart = new ProcessStartInfo
         {

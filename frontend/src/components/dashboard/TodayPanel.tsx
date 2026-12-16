@@ -22,7 +22,7 @@ export default function TodayPanel({ name, status = 'ready', onRetry, onOpen, on
     ...(has('schedule.read') ? [{ key: 'schedule', label: 'المواعيد والحضور', icon: CalendarClock, run: () => onOpen('schedule') }] : []),
     ...(has('finance.read') ? [{ key: 'payments', label: 'التحصيل', icon: Wallet, run: () => onOpen('payments') }] : []),
     ...(has('circles.read') ? [{ key: 'circles', label: 'الحلقات', icon: BookOpen, run: () => onOpen('circles') }] : []),
-    ...(has('meet.media.view') ? [{ key: 'meet', label: 'التسجيلات والمحاضرات', icon: Film, run: () => onOpen('meet') }] : []),
+    ...(has('meet.view') ? [{ key: 'meet', label: 'التسجيلات والمحاضرات', icon: Film, run: () => onOpen('meet') }] : []),
   ]
   return <section className="dar-today" aria-labelledby="dar-today-title" data-testid="dashboard-today">
     <div className="dar-today-head">

@@ -218,7 +218,7 @@ public sealed partial class CircleInviteHandler
             }
         }
 
-        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var today = Dar.Common.Domain.CairoTime.Today();
         if (existingEnrollmentId is null)
         {
             var newEnrollmentId = Guid.NewGuid();
@@ -240,6 +240,8 @@ public sealed partial class CircleInviteHandler
             await using var actEnr = new NpgsqlCommand("UPDATE circle_enrollments SET status = 'active' WHERE id = @id;", conn, tx);
             actEnr.Parameters.AddWithValue("id", existingEnrollmentId.Value);
             await actEnr.ExecuteNonQueryAsync(ct);
+
+            await EnrollmentStatusEvents.InsertAsync(conn, tx, existingEnrollmentId.Value, "enrollment.resume", "active", today, "استئناف تلقائي عبر رابط انضمام الحلقة.", actorId, ct);
         }
 
         var reviewNote = string.IsNullOrWhiteSpace(body.ReviewNote) ? null : body.ReviewNote.Trim();

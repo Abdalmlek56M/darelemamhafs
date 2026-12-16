@@ -27,7 +27,7 @@ export default function PaymentsExpensesPanel({ ctx }: { ctx: DarApplicationCont
         </div>
         <span className="step-number"><Wallet size={17}/></span>
       </div>
-      {ctx.has('finance.create') && <form onSubmit={ctx.saveOperatingExpense} className="form-grid ad-expense-form">
+      {(ctx.has('finance.create') || (ctx.has('finance.edit') && Boolean(ctx.editingOperatingExpenseId))) && <form onSubmit={ctx.saveOperatingExpense} className="form-grid ad-expense-form">
         <Field label="تاريخ المصروف *"><input type="date" required value={ctx.operatingExpenseForm.expenseDate} onChange={(event) => ctx.setOperatingExpenseForm((form) => ({ ...form, expenseDate: event.target.value }))}/></Field>
         <Field label="التصنيف *"><input required maxLength={100} value={ctx.operatingExpenseForm.category} onChange={(event) => ctx.setOperatingExpenseForm((form) => ({ ...form, category: event.target.value }))} placeholder="مثال: إنترنت، أدوات، طباعة"/></Field>
         <Field label="وصف المصروف *" wide><input required maxLength={240} value={ctx.operatingExpenseForm.description} onChange={(event) => ctx.setOperatingExpenseForm((form) => ({ ...form, description: event.target.value }))} placeholder="اكتب ما تم دفعه أو تسجيله"/></Field>

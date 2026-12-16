@@ -38,7 +38,15 @@ public static partial class HifzEndpoints
             if (circleId is { } id)
             {
                 var scope = await ScopeLoader.LoadAsync(conn, user, ct);
-                if (!scope.All && !scope.CircleIds.Contains(id)) return false;
+                if (!scope.All && !scope.CircleIds.Contains(id))
+                {
+                    if (scope.TeacherIds.Length == 0) return false;
+                    await using var tCmd = new NpgsqlCommand(
+                        "SELECT EXISTS(SELECT 1 FROM circles WHERE id = @cid AND is_trashed = FALSE AND teacher_id = ANY(@tids));", conn);
+                    tCmd.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = id;
+                    tCmd.Parameters.Add("tids", NpgsqlDbType.Array | NpgsqlDbType.Uuid).Value = scope.TeacherIds.ToArray();
+                    if (!(bool)(await tCmd.ExecuteScalarAsync(ct) ?? false)) return false;
+                }
             }
         }
         await using var cmd = new NpgsqlCommand("""

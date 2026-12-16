@@ -288,7 +288,7 @@ export function useTeacherAppState(mode: 'teacher' | 'supervisor') {
     }
   }
 
-  const submit = async (marks: { enrollmentId: string; status: 'present' | 'excused' | 'absent' }[]) => {
+  const submit = async (marks: { enrollmentId: string; status: 'present' | 'excused' | 'absent'; note?: string }[]) => {
     if (!activeSessionId || roster?.sessionId !== activeSessionId || (roster.sessionStatus ?? liveSlot?.sessionStatus) !== 'awaiting_attendance')
       throw new Error('الحصة غير متاحة لتسجيل الحضور.')
     const counts = { present: marks.filter((mark) => mark.status === 'present').length, excused: marks.filter((mark) => mark.status === 'excused').length, absent: marks.filter((mark) => mark.status === 'absent').length, total: marks.length }
@@ -303,7 +303,7 @@ export function useTeacherAppState(mode: 'teacher' | 'supervisor') {
       await Promise.all([loadToday(), loadNotifications()])
       return result
     } catch (err) {
-      if (!(err instanceof TeacherApiError)) {
+      if (!(err instanceof TeacherApiError) || err.status === 0) {
         try {
           await outbox.enqueue(activeSessionId, marks)
           return { ...counts, queued: true }

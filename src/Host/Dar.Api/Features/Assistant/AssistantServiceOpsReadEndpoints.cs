@@ -65,7 +65,7 @@ internal static class AssistantServiceOpsReadEndpoints
             FROM circle_schedule_slots s
             JOIN circles c ON c.id = s.circle_id AND c.is_active = TRUE AND c.is_trashed = FALSE
             LEFT JOIN teachers t ON t.id = c.teacher_id AND t.is_trashed = FALSE
-            WHERE s.is_active = TRUE
+            WHERE s.is_active = TRUE AND s.is_trashed = FALSE
               AND (@dow IS NULL OR s.day_of_week = @dow)
               AND (@cid IS NULL OR c.id = @cid)
             ORDER BY s.day_of_week, s.starts_at, c.name
@@ -100,7 +100,7 @@ internal static class AssistantServiceOpsReadEndpoints
             FROM attendance_requests ar
             JOIN teachers t ON t.id = ar.teacher_id
             JOIN circles c ON c.id = ar.circle_id
-            WHERE (@st = 'all' OR ar.status = @st)
+            WHERE ar.is_trashed = FALSE AND (@st = 'all' OR ar.status = @st)
             ORDER BY ar.created_at DESC
             LIMIT 60
             """, conn);
@@ -215,7 +215,7 @@ internal static class AssistantServiceOpsReadEndpoints
             FROM circle_schedule_slots s
             JOIN circles c ON c.id = s.circle_id AND c.is_active = TRUE AND c.is_trashed = FALSE
             LEFT JOIN teachers t ON t.id = c.teacher_id AND t.is_trashed = FALSE
-            WHERE s.is_active = TRUE AND s.day_of_week = @dow
+            WHERE s.is_active = TRUE AND s.is_trashed = FALSE AND s.day_of_week = @dow
             ORDER BY s.starts_at, c.name
             LIMIT 100
             """, conn);

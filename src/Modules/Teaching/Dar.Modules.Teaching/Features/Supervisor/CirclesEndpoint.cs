@@ -317,7 +317,8 @@ public static class CirclesEndpoint
             return Results.NotFound(new { message = "الحلقة غير موجودة داخل نطاقك." });
 
         await using var transaction = await connection.BeginTransactionAsync(ct);
-        var added = new List<Guid>();
+        var added = new List<(Guid EnrollmentId, Guid StudentId)>();
+        var today = CairoTime.Today();
         await using (var command = new NpgsqlCommand("""
             INSERT INTO circle_enrollments(student_id, circle_id, starts_on, agreed_monthly_fee, status)
             SELECT s.id, c.id, @today, c.monthly_fee, 'active'
@@ -325,6 +326,7 @@ public static class CirclesEndpoint
             CROSS JOIN circles c
             WHERE s.id = ANY(@students) AND s.is_trashed = FALSE AND s.status = 'active'
               AND c.id = @circle AND c.is_trashed = FALSE AND c.is_active = TRUE
+              AND (c.is_children = TRUE OR c.audience_gender IS NULL OR s.gender = c.audience_gender)
               AND (@scopeAll
                    OR NOT EXISTS (SELECT 1 FROM circle_enrollments live WHERE live.student_id = s.id AND live.is_trashed = FALSE)
                    OR EXISTS (SELECT 1 FROM circle_enrollments mine WHERE mine.student_id = s.id AND mine.is_trashed = FALSE
@@ -333,17 +335,25 @@ public static class CirclesEndpoint
                   SELECT 1 FROM circle_enrollments existing
                   WHERE existing.student_id = s.id AND existing.circle_id = c.id
                     AND existing.is_trashed = FALSE AND existing.status IN ('active', 'paused'))
-            ON CONFLICT (student_id, circle_id) WHERE status = 'active' DO NOTHING
-            RETURNING student_id;
+            ON CONFLICT (student_id, circle_id) WHERE status = 'active' AND is_trashed = FALSE DO NOTHING
+            RETURNING id, student_id;
             """, connection, transaction))
         {
             command.Parameters.AddWithValue("students", studentIds);
             command.Parameters.AddWithValue("circle", id);
-            command.Parameters.AddWithValue("today", CairoTime.Today());
+            command.Parameters.AddWithValue("today", today);
             command.Parameters.AddWithValue("scopeAll", scope.Inner.All);
             command.Parameters.AddWithValue("scopeCircles", scope.Inner.CircleIds);
             await using var reader = await command.ExecuteReaderAsync(ct);
-            while (await reader.ReadAsync(ct)) added.Add(reader.GetGuid(0));
+            while (await reader.ReadAsync(ct)) added.Add((reader.GetGuid(0), reader.GetGuid(1)));
+        }
+
+        var actorId = TeachingPrincipal.UserId(principal);
+        foreach (var (enrollmentId, _) in added)
+        {
+            await Dar.Common.Enrollments.EnrollmentStatusEvents.InsertAsync(
+                connection, transaction, enrollmentId, "enrollment.status.baseline", "active", today,
+                "إلحاق طالب عبر المشرفة.", actorId, ct);
         }
 
         await TeachingAudit.WriteAsync(connection, transaction, principal, "supervisor.students.enroll", "circle", id,

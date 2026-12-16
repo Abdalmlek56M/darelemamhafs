@@ -26,20 +26,32 @@ export default function CircleJoinRequestsPanel({ circleId, onChanged }: Props) 
     return s
   }
 
-  const load = useCallback(async () => {
-    setLoading(true)
+  const load = useCallback(async (silent = false) => {
+    if (!silent) setLoading(true)
     setError(null)
     try {
       const data = await circleHubApi.listJoinRequests({ status, circleId })
       setRows(data)
     } catch (e) {
-      setError(e instanceof Error && e.message ? e.message : tr('تعذّر تحميل طلبات الانضمام.', 'Could not load join requests.'))
+      if (!silent) setError(e instanceof Error && e.message ? e.message : tr('تعذّر تحميل طلبات الانضمام.', 'Could not load join requests.'))
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
-  }, [status, circleId])
+  }, [status, circleId, tr])
 
   useEffect(() => { void load() }, [load])
+
+  useEffect(() => {
+    const refresh = () => { if (document.visibilityState === 'visible') void load(true) }
+    const timer = window.setInterval(refresh, 20_000)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [load])
 
   const act = async (id: string, kind: 'approve' | 'reject') => {
     setBusyId(id)

@@ -41,6 +41,7 @@ public static class AttendanceEndpoints
             LEFT JOIN teacher_attendance ta ON ta.schedule_slot_id = ss.id
                  AND ta.session_date = @date AND ta.is_trashed = FALSE
             WHERE ss.is_active = TRUE AND ss.is_trashed = FALSE
+              AND @date >= c.starts_on
               AND ss.day_of_week = EXTRACT(DOW FROM @date::date)::int
               AND (@all OR c.id = ANY(@circles))
               AND (@circle::uuid IS NULL OR c.id = @circle)

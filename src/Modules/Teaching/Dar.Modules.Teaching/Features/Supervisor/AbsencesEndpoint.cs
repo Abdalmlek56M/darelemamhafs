@@ -34,7 +34,7 @@ public static class AbsencesEndpoint
                    c.name, COALESCE(t.full_name, ''), sa.status, sa.note, sa.marked_at, s.id,
                    COUNT(*) OVER() AS total
             FROM student_attendance sa
-            JOIN circle_enrollments ce ON ce.id = sa.enrollment_id
+            JOIN circle_enrollments ce ON ce.id = sa.enrollment_id AND ce.is_trashed = FALSE
             JOIN students s ON s.id = ce.student_id AND s.is_trashed = FALSE
             JOIN circles c ON c.id = ce.circle_id AND c.is_trashed = FALSE
             LEFT JOIN teachers t ON t.id = c.teacher_id
@@ -87,6 +87,7 @@ public static class AbsencesEndpoint
             JOIN circles c ON c.id = ss.circle_id AND c.is_trashed = FALSE AND c.is_active = TRUE
             JOIN teachers t ON t.id = c.teacher_id AND t.is_trashed = FALSE AND t.status = 'active'
             WHERE ss.is_active = TRUE AND ss.is_trashed = FALSE
+              AND @date >= c.starts_on
               AND ss.day_of_week = EXTRACT(DOW FROM @date::date)::int
               AND (@all OR c.id = ANY(@circles))
               AND @date <= @today

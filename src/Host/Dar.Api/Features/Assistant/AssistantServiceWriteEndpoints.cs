@@ -58,20 +58,29 @@ public static class AssistantServiceWriteEndpoints
         var name = AssistantServiceAuth.Str(body, "name");
         if (string.IsNullOrWhiteSpace(name) || name.Length > 160) return Results.BadRequest(new { message = "name required" });
         var fee = Math.Max(0m, AssistantServiceAuth.Dec(body, "monthlyFee") ?? 0m);
+        var rawGender = AssistantServiceAuth.Str(body, "audienceGender")?.ToLowerInvariant();
+        var audienceGender = rawGender is "male" or "female" ? rawGender : "female";
+        var isChildren = body.TryGetProperty("isChildren", out var chEl) && chEl.ValueKind == JsonValueKind.True;
+        var startsOn = Dar.Common.Domain.CairoTime.Today();
+        var inviteCode = Convert.ToHexString(global::System.Security.Cryptography.RandomNumberGenerator.GetBytes(8)).ToLowerInvariant();
 
         var id = Guid.NewGuid();
         var code = AssistantServiceAuth.Code("CR");
         var approver = AssistantServiceAuth.ApproverOf(body);
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var cmd = new NpgsqlCommand("""
-            INSERT INTO circles (id, circle_code, name, monthly_fee, is_active)
-            VALUES (@id, @code, @name, @fee, TRUE)
+            INSERT INTO circles (id, circle_code, name, monthly_fee, starts_on, is_active, is_children, audience_gender, invite_code)
+            VALUES (@id, @code, @name, @fee, @startsOn, TRUE, @isChildren, @audienceGender, @inviteCode)
             RETURNING id, circle_code, name
             """, conn);
         cmd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = id;
         cmd.Parameters.Add("code", NpgsqlDbType.Varchar).Value = code;
         cmd.Parameters.Add("name", NpgsqlDbType.Varchar).Value = name;
         cmd.Parameters.Add("fee", NpgsqlDbType.Numeric).Value = fee;
+        cmd.Parameters.Add("startsOn", NpgsqlDbType.Date).Value = startsOn;
+        cmd.Parameters.Add("isChildren", NpgsqlDbType.Boolean).Value = isChildren;
+        cmd.Parameters.Add("audienceGender", NpgsqlDbType.Varchar).Value = isChildren ? DBNull.Value : audienceGender;
+        cmd.Parameters.Add("inviteCode", NpgsqlDbType.Varchar).Value = inviteCode;
         await using var r = await cmd.ExecuteReaderAsync(ct);
         await r.ReadAsync(ct);
         var result = new { id = r.GetGuid(0), circleCode = r.GetString(1), name = r.GetString(2), isActive = true };
@@ -91,28 +100,59 @@ public static class AssistantServiceWriteEndpoints
 
         var approver = AssistantServiceAuth.ApproverOf(body);
         await using var conn = await db.OpenConnectionAsync(ct);
-        await using var check = new NpgsqlCommand("SELECT 1 FROM circle_enrollments WHERE student_id=@s AND circle_id=@c AND status='active'", conn);
-        check.Parameters.Add("s", NpgsqlDbType.Uuid).Value = studentId;
-        check.Parameters.Add("c", NpgsqlDbType.Uuid).Value = circleId;
-        if (await check.ExecuteScalarAsync(ct) is not null)
-            return Results.Ok(new { ok = true, alreadyEnrolled = true });
-
-        decimal fee;
-        await using (var feeCmd = new NpgsqlCommand("SELECT monthly_fee FROM circles WHERE id=@c", conn))
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        await using (var check = new NpgsqlCommand("SELECT 1 FROM circle_enrollments WHERE student_id=@s AND circle_id=@c AND is_trashed=FALSE AND status='active'", conn, tx))
         {
-            feeCmd.Parameters.Add("c", NpgsqlDbType.Uuid).Value = circleId;
-            var rawFee = await feeCmd.ExecuteScalarAsync(ct);
-            if (rawFee is null) return Results.NotFound(new { message = "circle not found" });
-            fee = Convert.ToDecimal(rawFee);
+            check.Parameters.Add("s", NpgsqlDbType.Uuid).Value = studentId;
+            check.Parameters.Add("c", NpgsqlDbType.Uuid).Value = circleId;
+            if (await check.ExecuteScalarAsync(ct) is not null)
+            {
+                await tx.RollbackAsync(ct);
+                return Results.Ok(new { ok = true, alreadyEnrolled = true });
+            }
         }
 
+        decimal fee;
+        bool isChildren;
+        string? audienceGender;
+        await using (var feeCmd = new NpgsqlCommand("SELECT monthly_fee, is_children, audience_gender FROM circles WHERE id=@c AND is_trashed=FALSE", conn, tx))
+        {
+            feeCmd.Parameters.Add("c", NpgsqlDbType.Uuid).Value = circleId;
+            await using var fr = await feeCmd.ExecuteReaderAsync(ct);
+            if (!await fr.ReadAsync(ct)) { await tx.RollbackAsync(ct); return Results.NotFound(new { message = "circle not found" }); }
+            fee = fr.GetDecimal(0);
+            isChildren = fr.GetBoolean(1);
+            audienceGender = fr.IsDBNull(2) ? null : fr.GetString(2);
+        }
+
+        string? studentGender;
+        await using (var stCmd = new NpgsqlCommand("SELECT gender FROM students WHERE id=@s AND is_trashed=FALSE", conn, tx))
+        {
+            stCmd.Parameters.Add("s", NpgsqlDbType.Uuid).Value = studentId;
+            await using var sr = await stCmd.ExecuteReaderAsync(ct);
+            if (!await sr.ReadAsync(ct)) { await tx.RollbackAsync(ct); return Results.NotFound(new { message = "student not found" }); }
+            studentGender = sr.IsDBNull(0) ? null : sr.GetString(0);
+        }
+
+        if (!isChildren && audienceGender is not null && !string.Equals(audienceGender, studentGender, StringComparison.OrdinalIgnoreCase))
+        {
+            await tx.RollbackAsync(ct);
+            return Results.Conflict(new { message = "نوع الطالب لا يتوافق مع فئة هذه الحلقة." });
+        }
+
+        var today = Dar.Common.Domain.CairoTime.Today();
         var enrollmentId = Guid.NewGuid();
-        await using var ins = new NpgsqlCommand("INSERT INTO circle_enrollments (id, student_id, circle_id, agreed_monthly_fee, status) VALUES (@id, @s, @c, @fee, 'active')", conn);
-        ins.Parameters.Add("id", NpgsqlDbType.Uuid).Value = enrollmentId;
-        ins.Parameters.Add("s", NpgsqlDbType.Uuid).Value = studentId;
-        ins.Parameters.Add("c", NpgsqlDbType.Uuid).Value = circleId;
-        ins.Parameters.Add("fee", NpgsqlDbType.Numeric).Value = fee;
-        await ins.ExecuteNonQueryAsync(ct);
+        await using (var ins = new NpgsqlCommand("INSERT INTO circle_enrollments (id, student_id, circle_id, starts_on, agreed_monthly_fee, status) VALUES (@id, @s, @c, @starts, @fee, 'active')", conn, tx))
+        {
+            ins.Parameters.Add("id", NpgsqlDbType.Uuid).Value = enrollmentId;
+            ins.Parameters.Add("s", NpgsqlDbType.Uuid).Value = studentId;
+            ins.Parameters.Add("c", NpgsqlDbType.Uuid).Value = circleId;
+            ins.Parameters.Add("starts", NpgsqlDbType.Date).Value = today;
+            ins.Parameters.Add("fee", NpgsqlDbType.Numeric).Value = fee;
+            await ins.ExecuteNonQueryAsync(ct);
+        }
+        await Dar.Common.Enrollments.EnrollmentStatusEvents.InsertAsync(conn, tx, enrollmentId, "enrollment.status.baseline", "active", today, "إلحاق عبر المساعد الذكي.", Guid.Empty, ct);
+        await tx.CommitAsync(ct);
         await AuditLogWriter.WriteAsync(db, null, approver, "assistant.enrollment.create", "circle_enrollments", enrollmentId,
             afterJson: JsonSerializer.Serialize(new { enrollmentId, studentId, circleId, fee }), requestPath: "/api/v1/assistant/service/enroll", httpMethod: "POST", canRestore: false, cancellationToken: ct);
         return Results.Ok(new { ok = true });

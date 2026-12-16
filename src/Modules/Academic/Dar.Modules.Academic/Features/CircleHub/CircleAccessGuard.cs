@@ -51,7 +51,7 @@ public sealed class CircleAccessGuard(NpgsqlDataSource db)
         principal.HasClaim("permission", code);
 
     public static bool IsAdmin(ClaimsPrincipal principal) =>
-        HasPerm(principal, "users.manage") || HasPerm(principal, "circles.edit") || HasPerm(principal, "dashboard.read");
+        HasPerm(principal, "users.manage");
 
     public static string ResolveRoleLabel(ClaimsPrincipal principal)
     {
@@ -112,18 +112,28 @@ public sealed class CircleAccessGuard(NpgsqlDataSource db)
         }
 
         var isSupervisorInScope = false;
-        if (HasPerm(principal, "supervisor.circles.read") || HasPerm(principal, "supervisor.portal") || HasPerm(principal, "circles.requests.approve"))
+        if (HasPerm(principal, "circles.edit")
+            || HasPerm(principal, "dashboard.read")
+            || HasPerm(principal, "supervisor.circles.read")
+            || HasPerm(principal, "supervisor.portal")
+            || HasPerm(principal, "circles.requests.approve"))
         {
             isSupervisorInScope = await IsCircleWithinUserScopeAsync(conn, userId, circleId, circleTeacherId, ct);
         }
 
         var canModerate = isTeacherOfCircle
-            || (isSupervisorInScope && (HasPerm(principal, "supervisor.circles.read") || HasPerm(principal, "supervisor.circles.edit") || HasPerm(principal, "circles.invites.manage")));
+            || (isSupervisorInScope && (
+                HasPerm(principal, "circles.edit")
+                || HasPerm(principal, "supervisor.circles.read")
+                || HasPerm(principal, "supervisor.circles.edit")
+                || HasPerm(principal, "circles.invites.manage")));
 
-        var canApprove = HasPerm(principal, "circles.requests.approve")
+        var canApprove = (HasPerm(principal, "circles.requests.approve") || HasPerm(principal, "circles.edit"))
             && (isSupervisorInScope || isTeacherOfCircle);
 
-        if (canModerate || canApprove)
+        var hasStaffView = isSupervisorInScope && HasPerm(principal, "dashboard.read");
+
+        if (canModerate || canApprove || hasStaffView)
         {
             return new CircleAccessContext(userId, displayName, roleLabel, false, true, canModerate, canApprove);
         }

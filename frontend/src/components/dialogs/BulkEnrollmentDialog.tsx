@@ -24,7 +24,12 @@ const money = (value: number) => value.toFixed(2)
 export default function BulkEnrollmentDialog({ ctx, circle, close }: Props) {
   const canEditFinancials = ctx.has('finance.edit')
   const existing = useMemo(() => new Set(ctx.circleRoster.filter(row => row.enrollmentStatus === 'active' || row.enrollmentStatus === 'paused').map(row => row.studentId)), [ctx.circleRoster])
-  const available = useMemo(() => ctx.students.filter(student => student.status === 'active' && !existing.has(student.id)), [ctx.students, existing])
+  const requiredGender = !circle.isChildren ? (circle.audienceGender ?? null) : null
+  const available = useMemo(() => ctx.students.filter(student =>
+    student.status === 'active'
+    && !existing.has(student.id)
+    && (!requiredGender || student.gender === requiredGender)
+  ), [ctx.students, existing, requiredGender])
   const defaultFee = circle.monthlyFee != null ? String(circle.monthlyFee) : ''
 
   const [search, setSearch] = useState('')

@@ -124,8 +124,15 @@ public static class AdminUserWriter
         }
     }
 
-    public static async Task ReplaceGuardianStudentsAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid userId, Guid[]? studentIds, CancellationToken ct)
+    public static async Task ReplaceGuardianStudentsAsync(NpgsqlConnection connection, NpgsqlTransaction tx, Guid userId, Guid[]? studentIds, CancellationToken ct, string? roleCode = null)
     {
+        if (roleCode is not null && !string.Equals(roleCode, "guardian", StringComparison.OrdinalIgnoreCase))
+        {
+            await using var clearOld = new NpgsqlCommand("DELETE FROM guardian_students WHERE user_id=@uid;", connection, tx);
+            clearOld.Parameters.AddWithValue("uid", userId);
+            await clearOld.ExecuteNonQueryAsync(ct);
+            return;
+        }
         if (studentIds is null) return;
         await using (var clear = new NpgsqlCommand("DELETE FROM guardian_students WHERE user_id=@uid;", connection, tx))
         {

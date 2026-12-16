@@ -20,6 +20,7 @@ public static class CollectionReportCreateEndpoint
     {
         app.MapPost("/api/collection-reports", CreateAsync)
             .RequireAuthorization("finance.create")
+            .RequireAuthorization("finance.read")
             .AddEndpointFilter<UnscopedOnlyEndpointFilter>()
             .Produces<CreatedCollectionReport>(StatusCodes.Status201Created)
             .ProducesValidationProblem()

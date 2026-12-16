@@ -45,6 +45,7 @@ public static class TeacherCalendarEndpoints
              AND ss.is_active=TRUE AND ss.is_trashed=FALSE
             JOIN circles c ON c.id=ss.circle_id AND c.teacher_id=@teacher
                  AND c.is_trashed=FALSE AND c.is_active=TRUE
+                 AND d.session_date >= c.starts_on
             LEFT JOIN teacher_sessions ts ON ts.schedule_slot_id=ss.id AND ts.session_date=d.session_date
             LEFT JOIN teacher_attendance ta ON ta.schedule_slot_id=ss.id AND ta.session_date=d.session_date AND ta.is_trashed=FALSE
             ORDER BY d.session_date, ss.starts_at;

@@ -45,7 +45,7 @@ public sealed class AdvertisingExpenseRepository(NpgsqlDataSource dataSource)
     {
         await using var command = dataSource.CreateCommand("""
             INSERT INTO advertising_expenses(circle_id,platform,start_date,days_count,daily_cost,note,recorded_by)
-            SELECT c.id,@platform,@date,@days,@daily,@note,@actor FROM circles c WHERE c.id=@circle
+            SELECT c.id,@platform,@date,@days,@daily,@note,@actor FROM circles c WHERE c.id=@circle AND c.is_trashed=FALSE
             RETURNING id,total_amount;
             """);
         command.Parameters.AddWithValue("circle", request.CircleId);

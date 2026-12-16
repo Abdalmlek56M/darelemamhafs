@@ -26,9 +26,30 @@ public static class MoneyEndpoints
         long total = 0;
         var paging = new PageRequest(page, pageSize);
         var paged = page is not null || pageSize is not null;
+        var totalSessions = 0;
         var totalMinutes = 0;
         var totalAmount = 0m;
         await using var connection = await dataSource.OpenConnectionAsync(ct);
+        await using (var totalsCmd = new NpgsqlCommand("""
+            SELECT COUNT(*) FILTER (WHERE ta.status = 'present'),
+                   COALESCE(SUM(ta.duration_minutes) FILTER (WHERE ta.status = 'present'), 0),
+                   COALESCE(SUM(ta.payable_amount) FILTER (WHERE ta.status = 'present'), 0)
+            FROM teacher_attendance ta
+            JOIN circles c ON c.id = ta.circle_id
+            WHERE ta.teacher_id=@teacher AND ta.session_date>=@from AND ta.session_date<@to AND ta.is_trashed=FALSE;
+            """, connection))
+        {
+            totalsCmd.Parameters.AddWithValue("teacher", teacherId);
+            totalsCmd.Parameters.AddWithValue("from", from);
+            totalsCmd.Parameters.AddWithValue("to", to);
+            await using var tr = await totalsCmd.ExecuteReaderAsync(ct);
+            if (await tr.ReadAsync(ct))
+            {
+                totalSessions = tr.GetInt32(0);
+                totalMinutes = tr.GetInt32(1);
+                totalAmount = tr.GetDecimal(2);
+            }
+        }
         await using var command = new NpgsqlCommand("""
             SELECT ta.id, ta.session_date, c.name, ta.duration_minutes, ta.actual_duration_minutes,
                    ta.hourly_rate_snapshot, ta.payable_amount, ta.pay_basis,
@@ -53,8 +74,6 @@ public static class MoneyEndpoints
                 total = reader.ReadTotal();
                 var minutes = reader.GetInt32(3);
                 var amount = reader.GetDecimal(6);
-                totalMinutes += minutes;
-                totalAmount += amount;
                 sessions.Add(new
                 {
                     attendanceId = reader.GetGuid(0),
@@ -81,7 +100,7 @@ public static class MoneyEndpoints
             month = from.ToString("yyyy-MM"),
             from,
             to,
-            totals = new { sessions = sessions.Count, minutes = totalMinutes, payable = totalAmount },
+            totals = new { sessions = totalSessions, minutes = totalMinutes, payable = totalAmount },
             sessions,
             total
         });

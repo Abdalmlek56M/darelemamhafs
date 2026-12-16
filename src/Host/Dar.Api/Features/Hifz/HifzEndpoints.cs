@@ -62,11 +62,14 @@ public static partial class HifzEndpoints
             await using var cmd = new NpgsqlCommand("""
                 SELECT EXISTS(
                     SELECT 1 FROM circle_enrollments ce
-                    WHERE ce.student_id = @sid AND ce.is_trashed = FALSE AND ce.circle_id = ANY(@cids)
+                    JOIN circles c ON c.id = ce.circle_id AND c.is_trashed = FALSE
+                    WHERE ce.student_id = @sid AND ce.is_trashed = FALSE
+                      AND (ce.circle_id = ANY(@cids) OR c.teacher_id = ANY(@tids))
                 );
                 """, conn);
             cmd.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
             cmd.Parameters.Add("cids", NpgsqlDbType.Array | NpgsqlDbType.Uuid).Value = scope.CircleIds.ToArray();
+            cmd.Parameters.Add("tids", NpgsqlDbType.Array | NpgsqlDbType.Uuid).Value = scope.TeacherIds.ToArray();
             return (bool)(await cmd.ExecuteScalarAsync(ct) ?? false);
         }
         if (Guid.TryParse(user.FindFirstValue("teacher_id"), out var teacherId))

@@ -50,19 +50,32 @@ export default function AdminRequestsPage({ ctx }: Props) {
   const [page, setPage] = useState(1)
   const [total, setTotal] = useState(0)
 
-  const load = useCallback(async (status: Filter, requestedPage = page) => {
-    setLoading(true)
+  const load = useCallback(async (status: Filter, requestedPage = page, silent = false) => {
+    if (!silent) setLoading(true)
     setError(null)
     try {
       const response = await requestPage<AdminRequestsResponse>(`/api/admin/requests?status=${status}&page=${requestedPage}&pageSize=${ADMIN_PAGE_SIZE}`, undefined, ADMIN_PAGE_SIZE)
       setData(response.data)
       setTotal(response.meta.total)
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'تعذر تحميل طلبات المعلمين.')
+      if (!silent) setError(err instanceof Error ? err.message : 'تعذر تحميل طلبات المعلمين.')
     } finally {
-      setLoading(false)
+      if (!silent) setLoading(false)
     }
   }, [page])
+
+  useEffect(() => {
+    if (section !== 'teacher') return
+    const refresh = () => { if (document.visibilityState === 'visible') void load(filter, page, true) }
+    const timer = window.setInterval(refresh, 20_000)
+    window.addEventListener('focus', refresh)
+    document.addEventListener('visibilitychange', refresh)
+    return () => {
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refresh)
+      document.removeEventListener('visibilitychange', refresh)
+    }
+  }, [section, filter, page, load])
 
   useEffect(() => { void load(filter, page) }, [filter, page, load])
 

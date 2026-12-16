@@ -156,6 +156,11 @@ export default function useDarAuth({
         } catch { /* Saved profile shortcuts are optional; never interrupt a successful login. */ }
       }
       setLogin(current => ({ ...current, password: '', rememberMe: credentials.rememberMe }))
+      const redirect = resolvePortalPath(signedIn.permissionCodes)
+      if (redirect) {
+        window.location.replace(redirect)
+        return true
+      }
       setSession(signedIn)
       activeSessionRef.current = true
       setFirstPage(signedIn)

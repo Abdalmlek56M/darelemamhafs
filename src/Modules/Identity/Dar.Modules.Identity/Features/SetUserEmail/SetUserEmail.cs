@@ -58,6 +58,7 @@ public static class SetUserEmailEndpoint
                 return Results.Ok(new { id, email = request.Email.Trim().ToLowerInvariant() });
             })
             .RequireAuthorization("users.manage")
+            .AddEndpointFilter<Dar.Common.Permissions.UnscopedOnlyEndpointFilter>()
             .Produces(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)

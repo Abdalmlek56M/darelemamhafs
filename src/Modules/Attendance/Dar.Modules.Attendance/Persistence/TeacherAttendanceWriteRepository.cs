@@ -39,7 +39,7 @@ public sealed class TeacherAttendanceWriteRepository
         NpgsqlConnection connection, NpgsqlTransaction transaction, Guid slotId, DateOnly date, CancellationToken ct)
     {
         await using var command = new NpgsqlCommand(
-            "SELECT teacher_id,hourly_rate_snapshot,duration_minutes FROM teacher_attendance WHERE schedule_slot_id=@slot AND session_date=@date FOR UPDATE;",
+            "SELECT teacher_id,hourly_rate_snapshot,duration_minutes FROM teacher_attendance WHERE schedule_slot_id=@slot AND session_date=@date AND is_trashed=FALSE FOR UPDATE;",
             connection, transaction);
         command.Parameters.AddWithValue("slot", slotId);
         command.Parameters.AddWithValue("date", date);

@@ -64,7 +64,7 @@ public static class PortalEndpoints
         var seenIds = new HashSet<Guid>();
         if (linkedStudentId is Guid sid)
         {
-            await using var cmd = new NpgsqlCommand("SELECT id, full_name, status FROM students WHERE id = @sid AND status <> 'archived'", conn);
+            await using var cmd = new NpgsqlCommand("SELECT id, full_name, status FROM students WHERE id = @sid AND is_trashed = FALSE AND status <> 'archived'", conn);
             cmd.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = sid;
             await using var r = await cmd.ExecuteReaderAsync(ct);
             while (await r.ReadAsync(ct))
@@ -75,7 +75,7 @@ public static class PortalEndpoints
             SELECT s.id, s.full_name, s.status
             FROM guardian_students gs
             JOIN students s ON s.id = gs.student_id
-            WHERE gs.user_id = @uid AND s.status <> 'archived'
+            WHERE gs.user_id = @uid AND s.is_trashed = FALSE AND s.status <> 'archived'
             ORDER BY s.full_name
             """, conn))
         {
@@ -98,6 +98,7 @@ public static class PortalEndpoints
                 WHERE COALESCE(guardian_phone, '') <> ''
                   AND length(regexp_replace(guardian_phone, '[^0-9]', '', 'g')) >= 7
                   AND regexp_replace(guardian_phone, '[^0-9]', '', 'g') = @digits
+                  AND is_trashed = FALSE
                   AND status <> 'archived'
                 ORDER BY full_name
                 """, conn);
@@ -128,7 +129,7 @@ public static class PortalEndpoints
             FROM circle_enrollments ce
             JOIN circles c ON c.id = ce.circle_id
             LEFT JOIN teachers t ON t.id = c.teacher_id
-            WHERE ce.student_id = @sid AND ce.status = 'active' AND c.is_active = TRUE
+            WHERE ce.student_id = @sid AND ce.is_trashed = FALSE AND ce.status = 'active' AND c.is_trashed = FALSE AND c.is_active = TRUE
             ORDER BY c.name
             """, conn);
         cmd.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
@@ -145,9 +146,9 @@ public static class PortalEndpoints
             SELECT s.day_of_week, to_char(s.starts_at, 'HH24:MI'), s.duration_minutes, c.name, t.full_name
             FROM circle_enrollments ce
             JOIN circles c ON c.id = ce.circle_id
-            JOIN circle_schedule_slots s ON s.circle_id = c.id AND s.is_active = TRUE
+            JOIN circle_schedule_slots s ON s.circle_id = c.id AND s.is_trashed = FALSE AND s.is_active = TRUE
             LEFT JOIN teachers t ON t.id = c.teacher_id
-            WHERE ce.student_id = @sid AND ce.status = 'active' AND c.is_active = TRUE
+            WHERE ce.student_id = @sid AND ce.is_trashed = FALSE AND ce.status = 'active' AND c.is_trashed = FALSE AND c.is_active = TRUE
             ORDER BY s.day_of_week, s.starts_at
             """, conn);
         cmd.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;

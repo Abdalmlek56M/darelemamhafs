@@ -177,6 +177,10 @@ export function validateProfileStep(draft: ProfileDraft, locale: Locale = getLoc
     return en
       ? { text: 'Check the date of birth.', hint: 'Choose a valid date for ages 4–110.' }
       : { text: 'راجع تاريخ الميلاد.', hint: 'أدخل تاريخًا صحيحًا لعمر بين ٤ و١١٠ سنوات.' }
+  if (draft.gender !== 'male' && draft.gender !== 'female')
+    return en
+      ? { text: 'Gender is required.', hint: 'Please select Male or Female to match the appropriate circles.' }
+      : { text: 'اختيار الجنس مطلوب.', hint: 'اختر ذكر أو أنثى لتخصيص الحلقات المناسبة لك.' }
   if (draft.nativeLanguage.trim().length < 2)
     return en
       ? { text: 'Native language is required.', hint: 'Select or enter your native language.' }

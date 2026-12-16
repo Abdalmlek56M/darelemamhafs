@@ -78,9 +78,13 @@ export async function requestPage<T>(path: string, init?: RequestInit, fallbackP
 }
 
 export async function requestForm<T>(path: string, form: FormData, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers)
+  if (typeof window !== 'undefined') {
+    for (const [name, value] of Object.entries(portalRequestHeaders(window.location.pathname))) headers.set(name, value)
+  }
   let response: Response
   try {
-    response = await fetch(api(path), { ...init, method: 'POST', body: form, credentials: 'include', cache: 'no-store' })
+    response = await fetch(api(path), { ...init, headers, method: 'POST', body: form, credentials: 'include', cache: 'no-store' })
   } catch (error) {
     throw new ApiError(normalizeUserMessage(error instanceof Error ? error.message : null, 0), 0, 'network')
   }

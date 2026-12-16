@@ -1,14 +1,18 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import {
-  ArrowLeft, ArrowRight, BookOpen, Check, Copy, Download, ExternalLink, FileText,
-  Link2, Lock, MessageSquare, Paperclip, Pin, Plus, RefreshCw, Send, Share2, Trash2, Unlock,
-  UserCheck, Video, X,
+  ArrowLeft, ArrowRight, BookOpen, Check, Copy,
+  Link2, Lock, MessageSquare, RefreshCw,
+  UserCheck, Video,
 } from 'lucide-react'
 import ThemeToggle from '../components/common/ThemeToggle'
 import LanguageToggle from '../components/common/LanguageToggle'
 import { useLocale } from '../i18n'
 import { roomApi } from '../room/roomApi'
 import CircleJoinRequestsPanel from './CircleJoinRequestsPanel'
+import CircleHubChatTab from './CircleHubChatTab'
+import CircleHubInviteTab from './CircleHubInviteTab'
+import CircleHubPostCard from './CircleHubPostCard'
+import CircleHubPostComposer from './CircleHubPostComposer'
 import {
   buildInviteUrl,
   circleHubApi,
@@ -338,75 +342,24 @@ export default function CircleHubPage({ circleId }: { circleId: string }) {
         {tab === 'content' && (
           <div className="ch-posts-list">
             {hub.canModerate && (
-              <section className="ch-card ch-composer-card">
-                <div className="ch-post-head">
-                  <h2>{tr('نشر محتوى للحلقة', 'Publish to Circle')}</h2>
-                  <button
-                    type="button"
-                    className={`ch-btn ch-btn-sm ${composerOpen ? 'ch-btn-ghost' : 'ch-btn-primary'}`}
-                    onClick={() => setComposerOpen((v) => !v)}
-                  >
-                    {composerOpen ? <><X size={15} /> {tr('إغلاق', 'Close')}</> : <><Plus size={15} /> {tr('منشور جديد', 'New Post')}</>}
-                  </button>
-                </div>
-                {composerOpen && (
-                <form className="ch-post-form" onSubmit={(e) => void submitPost(e)}>
-                  <div className="ch-post-grid">
-                    <select className="ch-select" value={postKind} onChange={(e) => setPostKind(e.target.value as CirclePostKind)}>
-                      <option value="lesson">{tr('درس / مقرر', 'Lesson / Curriculum')}</option>
-                      <option value="announcement">{tr('إعلان', 'Announcement')}</option>
-                      <option value="assignment">{tr('واجب', 'Assignment')}</option>
-                      <option value="resource">{tr('ملف / مرجع', 'Resource / File')}</option>
-                    </select>
-                    <input
-                      className="ch-input"
-                      required
-                      minLength={2}
-                      maxLength={200}
-                      placeholder={tr('عنوان المنشور (مثال: مقرر حفظ الأسبوع الثاني — سورة آل عمران)', 'Post title (e.g., Week 2 Memorization — Surah Aal-Imran)')}
-                      value={postTitle}
-                      onChange={(e) => setPostTitle(e.target.value)}
-                    />
-                  </div>
-                  <textarea
-                    className="ch-textarea"
-                    maxLength={6000}
-                    placeholder={tr('التفاصيل، التعليمات، أو نص الواجب…', 'Details, instructions, or assignment notes…')}
-                    value={postBody}
-                    onChange={(e) => setPostBody(e.target.value)}
-                  />
-                  <div className="ch-post-grid">
-                    <label className="ch-btn ch-btn-ghost ch-btn-sm" style={{ justifyContent: 'flex-start' }}>
-                      <Paperclip size={15} />
-                      <span>{postFile ? postFile.name : tr('إرفاق ملف (PDF / صورة / صوت)', 'Attach file (PDF / Image / Audio)')}</span>
-                      <input
-                        type="file"
-                        hidden
-                        accept=".pdf,.png,.jpg,.jpeg,.webp,.mp3,.m4a,.wav,.ogg,.webm,.doc,.docx,.txt"
-                        onChange={(e) => setPostFile(e.target.files?.[0] ?? null)}
-                      />
-                    </label>
-                    <input
-                      className="ch-input"
-                      type="url"
-                      dir="ltr"
-                      placeholder={tr('رابط خارجي اختياري (https://...)', 'Optional external link (https://...)')}
-                      value={postLink}
-                      onChange={(e) => setPostLink(e.target.value)}
-                    />
-                  </div>
-                  <div className="ch-post-head">
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: 8, cursor: 'pointer', fontSize: 13.5 }}>
-                      <input type="checkbox" checked={postPinned} onChange={(e) => setPostPinned(e.target.checked)} />
-                      <span>{tr('تثبيت في أعلى المحتوى', 'Pin to top')}</span>
-                    </label>
-                    <button type="submit" className="ch-btn ch-btn-primary ch-btn-sm" disabled={posting || !postTitle.trim()}>
-                      {posting ? <RefreshCw className="spin" size={15} /> : <Send size={15} />} {tr('نشر للحلقة', 'Publish to Circle')}
-                    </button>
-                  </div>
-                </form>
-                )}
-              </section>
+              <CircleHubPostComposer
+                open={composerOpen}
+                onToggleOpen={() => setComposerOpen((v) => !v)}
+                postKind={postKind}
+                setPostKind={setPostKind}
+                postTitle={postTitle}
+                setPostTitle={setPostTitle}
+                postBody={postBody}
+                setPostBody={setPostBody}
+                postLink={postLink}
+                setPostLink={setPostLink}
+                postFile={postFile}
+                setPostFile={setPostFile}
+                postPinned={postPinned}
+                setPostPinned={setPostPinned}
+                posting={posting}
+                onSubmit={(e) => void submitPost(e)}
+              />
             )}
 
             {hub.posts.length > 1 && (
@@ -429,135 +382,38 @@ export default function CircleHubPage({ circleId }: { circleId: string }) {
                 <p style={{ margin: 0 }}>{tr('لا يوجد محتوى مطابق في هذه الحلقة بعد.', 'No matching content posted in this circle yet.')}</p>
               </section>
             ) : (
-              hub.posts.filter((p) => postFilter === 'all' || p.kind === postFilter).map((post) => {
-                const isAudio = Boolean(post.attachmentMime?.startsWith('audio/'))
-                const isImage = Boolean(post.attachmentMime?.startsWith('image/'))
-                return (
-                  <article className={`ch-post-card${post.isPinned ? ' is-pinned' : ''}`} key={post.id}>
-                    <div className="ch-post-head">
-                      <div className="ch-meta-pills">
-                        <span className="ch-pill is-gold">{postKindLabel(post.kind)}</span>
-                        {post.isPinned && <span className="ch-pill"><Pin size={13} /> {tr('مثبّت', 'Pinned')}</span>}
-                        <span style={{ fontSize: 12.5, color: 'var(--muted)' }}>
-                          {post.authorName} ({roleLabel(post.authorRole)}) · {formatWhen(post.createdAt, isEn)}
-                        </span>
-                      </div>
-                      {hub.canModerate && (
-                        <button type="button" className="ch-btn ch-btn-sm ch-btn-danger" onClick={() => void removePost(post.id)} aria-label={tr('حذف المنشور', 'Delete post')}>
-                          <Trash2 size={14} />
-                        </button>
-                      )}
-                    </div>
-
-                    <h3 className="ch-post-title">{post.title}</h3>
-                    {post.body && <p className="ch-post-body">{post.body}</p>}
-
-                    {post.linkUrl && (
-                      <a className="ch-btn ch-btn-sm ch-btn-ghost" href={post.linkUrl} target="_blank" rel="noopener noreferrer" style={{ justifySelf: 'start' }}>
-                        <ExternalLink size={15} /> {tr('فتح الرابط المرفق', 'Open Attached Link')}
-                      </a>
-                    )}
-
-                    {post.hasAttachment && (
-                      <div className="ch-att-box">
-                        <div style={{ display: 'grid', gap: 6, flex: 1 }}>
-                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: 13.5 }}>
-                            <FileText size={16} /> {post.attachmentName} {post.attachmentSize ? `(${formatBytes(post.attachmentSize)})` : ''}
-                          </span>
-                          {isAudio && <audio controls preload="none" src={circleHubApi.postFileUrl(circleId, post.id)} style={{ width: '100%' }} />}
-                          {isImage && (
-                            <img
-                              src={circleHubApi.postFileUrl(circleId, post.id)}
-                              alt={post.attachmentName ?? post.title}
-                              style={{ maxWidth: '100%', maxHeight: 320, borderRadius: 10, objectFit: 'contain' }}
-                            />
-                          )}
-                        </div>
-                        <a className="ch-btn ch-btn-sm ch-btn-primary" href={circleHubApi.postFileUrl(circleId, post.id, true)}>
-                          <Download size={15} /> {tr('تحميل', 'Download')}
-                        </a>
-                      </div>
-                    )}
-                  </article>
-                )
-              })
+              hub.posts.filter((p) => postFilter === 'all' || p.kind === postFilter).map((post) => (
+                <CircleHubPostCard
+                  key={post.id}
+                  circleId={circleId}
+                  post={post}
+                  canModerate={hub.canModerate}
+                  postKindLabel={postKindLabel}
+                  roleLabel={roleLabel}
+                  formatWhen={formatWhen}
+                  formatBytes={formatBytes}
+                  onDelete={(id) => void removePost(id)}
+                />
+              ))
             )}
           </div>
         )}
 
         {tab === 'chat' && (
-          <section className="ch-chat-shell">
-            <div className="ch-chat-bar">
-              <div>
-                <strong>{tr('شات الحلقة', 'Circle Chat')}</strong>
-                <small style={{ display: 'block', color: 'var(--muted)' }}>
-                  {hub.chatLocked
-                    ? tr('الشات مقفول مؤقتًا (القراءة متاحة للجميع، والكتابة للمعلم والإشراف فقط).', 'Chat is temporarily locked (everyone can read; only teachers & supervisors can post).')
-                    : tr('متاح للتواصل بين المعلم والطلاب داخل الحلقة.', 'Open for communication between teachers and students in this circle.')}
-                </small>
-              </div>
-              {hub.canModerate && (
-                <button type="button" className="ch-btn ch-btn-sm ch-btn-ghost" disabled={lockingChat} onClick={() => void toggleChatLock()}>
-                  {hub.chatLocked ? <><Unlock size={15} /> {tr('فتح الشات للطلاب', 'Unlock Chat')}</> : <><Lock size={15} /> {tr('قفل الشات مؤقتًا', 'Lock Chat')}</>}
-                </button>
-              )}
-            </div>
-
-            <div className="ch-chat-log" role="log" aria-live="polite">
-              {hub.messages.length === 0 ? (
-                <p style={{ margin: 'auto', color: 'var(--muted)' }}>{tr('لا توجد رسائل بعد. ابدأ التحية مع أعضاء الحلقة!', 'No messages yet. Say salam to your circle!')}</p>
-              ) : (
-                hub.messages.map((msg) => {
-                  const isStaff = msg.authorRole === 'admin' || msg.authorRole === 'supervisor' || msg.authorRole === 'teacher'
-                  return (
-                    <div key={msg.id} className={`ch-msg${isStaff ? ' is-staff' : ''}${msg.isPinned ? ' is-pinned' : ''}`}>
-                      <div className="ch-msg-meta">
-                        <span>
-                          <strong>{msg.authorName}</strong>{' '}
-                          <span className="ch-pill" style={{ padding: '2px 8px', fontSize: 12 }}>{roleLabel(msg.authorRole)}</span>
-                          {msg.isPinned && <span style={{ marginInlineStart: 6 }}>📌</span>}
-                        </span>
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                          <small>{formatWhen(msg.createdAt, isEn)}</small>
-                          {hub.canModerate && (
-                            <button type="button" className="ch-btn ch-btn-sm ch-btn-ghost" style={{ minHeight: 32, padding: '4px 8px' }} onClick={() => void pinMessage(msg)} title={tr('تثبيت', 'Pin')}>
-                              <Pin size={13} />
-                            </button>
-                          )}
-                          {hub.canModerate && (
-                            <button type="button" className="ch-btn ch-btn-sm ch-btn-danger" style={{ minHeight: 32, padding: '4px 8px' }} onClick={() => void deleteMessage(msg.id)} title={tr('حذف', 'Delete')}>
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </span>
-                      </div>
-                      <p className="ch-msg-text">{msg.body}</p>
-                    </div>
-                  )
-                })
-              )}
-              <div ref={chatEndRef} />
-            </div>
-
-            {hub.canPostChat ? (
-              <form className="ch-chat-composer" onSubmit={(e) => void sendMessage(e)}>
-                <input
-                  className="ch-input"
-                  maxLength={2000}
-                  placeholder={tr('اكتب رسالتك في شات الحلقة…', 'Write a message to the circle…')}
-                  value={chatText}
-                  onChange={(e) => setChatText(e.target.value)}
-                />
-                <button type="submit" className="ch-btn ch-btn-primary" disabled={sendingChat || !chatText.trim()}>
-                  <Send size={16} /> {tr('إرسال', 'Send')}
-                </button>
-              </form>
-            ) : (
-              <div className="ch-chat-composer" style={{ justifyContent: 'center', color: 'var(--muted)', fontSize: 13.5 }}>
-                <Lock size={15} /> {tr('شات الحلقة مقفول مؤقتًا من المعلم أو الإشراف.', 'Circle chat is temporarily locked by the teacher or supervisor.')}
-              </div>
-            )}
-          </section>
+          <CircleHubChatTab
+            hub={hub}
+            chatText={chatText}
+            setChatText={setChatText}
+            sendingChat={sendingChat}
+            lockingChat={lockingChat}
+            chatEndRef={chatEndRef}
+            roleLabel={roleLabel}
+            formatWhen={formatWhen}
+            onToggleLock={() => void toggleChatLock()}
+            onPinMessage={(msg) => void pinMessage(msg)}
+            onDeleteMessage={(id) => void deleteMessage(id)}
+            onSendMessage={(e) => void sendMessage(e)}
+          />
         )}
 
         {tab === 'requests' && hub.canApproveRequests && (
@@ -565,66 +421,17 @@ export default function CircleHubPage({ circleId }: { circleId: string }) {
         )}
 
         {tab === 'invite' && hub.canModerate && (
-          <section className="ch-card">
-            <h2>{tr('رابط الدعوة والانضمام للحلقة', 'Circle Invite Link & Settings')}</h2>
-            <p style={{ margin: 0, color: 'var(--muted)', fontSize: 14 }}>
-              {tr(
-                'شارك هذا الرابط مع الطلاب الجدد؛ عند فتحه يُنشئ الطالب حسابه ويرسل طلب انضمام يظهر لك وللمشرفين لقبوله بضغطة واحدة.',
-                'Share this link with new students. Opening it lets them register and send a join request for one-click approval.',
-              )}
-            </p>
-            <div className="ch-invite-box">
-              <code>{inviteUrl}</code>
-              <button type="button" className="ch-btn ch-btn-sm ch-btn-primary" onClick={() => void copyInvite()}>
-                {copied ? <><Check size={14} /> {tr('تم النسخ', 'Copied')}</> : <><Copy size={14} /> {tr('نسخ الرابط', 'Copy Link')}</>}
-              </button>
-              {waShareUrl && (
-                <a className="ch-btn ch-btn-sm ch-btn-gold" href={waShareUrl} target="_blank" rel="noopener noreferrer">
-                  <Share2 size={14} /> {tr('مشاركة عبر واتساب', 'Share on WhatsApp')}
-                </a>
-              )}
-            </div>
-
-            <div className="ch-req-actions">
-              <button
-                type="button"
-                className="ch-btn ch-btn-sm ch-btn-ghost"
-                disabled={savingInvite}
-                onClick={() => void updateInvite({ inviteEnabled: !hub.inviteEnabled })}
-              >
-                {hub.inviteEnabled ? tr('إيقاف قبول الطلبات عبر الرابط', 'Pause Invite Link') : tr('تفعيل رابط الدعوة', 'Enable Invite Link')}
-              </button>
-              <button
-                type="button"
-                className="ch-btn ch-btn-sm ch-btn-danger"
-                disabled={savingInvite}
-                onClick={() => void updateInvite({ regenerateCode: true })}
-              >
-                <RefreshCw size={14} /> {tr('توليد رابط جديد (إلغاء القديم)', 'Regenerate Link (Revoke Old)')}
-              </button>
-            </div>
-
-            <label className="form-field">
-              <span>{tr('وصف الحلقة (يظهر للطلاب في صفحة الدعوة ومساحة الحلقة)', 'Circle Description (visible on the invite page & hub)')}</span>
-              <textarea
-                className="ch-textarea"
-                maxLength={1500}
-                placeholder={tr('اكتب نبذة عن منهج الحلقة، مستوى الحفظ المطلوب، أو القواعد العامة…', 'Describe the curriculum, level requirements, or general guidelines…')}
-                value={descDraft}
-                onChange={(e) => setDescDraft(e.target.value)}
-              />
-            </label>
-            <div>
-              <button
-                type="button"
-                className="ch-btn ch-btn-primary ch-btn-sm"
-                disabled={savingInvite}
-                onClick={() => void updateInvite({ description: descDraft })}
-              >
-                {tr('حفظ وصف الحلقة', 'Save Description')}
-              </button>
-            </div>
-          </section>
+          <CircleHubInviteTab
+            hub={hub}
+            inviteUrl={inviteUrl}
+            waShareUrl={waShareUrl}
+            copied={copied}
+            savingInvite={savingInvite}
+            descDraft={descDraft}
+            setDescDraft={setDescDraft}
+            onCopyInvite={() => void copyInvite()}
+            onUpdateInvite={(patch) => void updateInvite(patch)}
+          />
         )}
       </main>
     </div>

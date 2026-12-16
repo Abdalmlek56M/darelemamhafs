@@ -143,7 +143,7 @@ public static class TeacherRequestEndpoints
                    COUNT(*) OVER() AS total
             FROM attendance_requests r
             JOIN circles c ON c.id = r.circle_id
-            WHERE r.teacher_id = @teacher
+            WHERE r.teacher_id = @teacher AND r.is_trashed = FALSE
             ORDER BY r.created_at DESC, r.id
             LIMIT @take OFFSET @skip;
             """, connection);
@@ -191,7 +191,7 @@ public static class TeacherRequestEndpoints
         await using var command = new NpgsqlCommand("""
             UPDATE attendance_requests
             SET status='cancelled', updated_at=now()
-            WHERE id=@id AND teacher_id=@teacher AND status='pending'
+            WHERE id=@id AND teacher_id=@teacher AND status='pending' AND is_trashed=FALSE
             RETURNING id;
             """, connection, transaction);
         command.Parameters.AddWithValue("id", id);

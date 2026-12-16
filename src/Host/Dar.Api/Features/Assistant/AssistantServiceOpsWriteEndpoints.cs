@@ -214,13 +214,21 @@ internal static class AssistantServiceOpsWriteEndpoints
             if (await tc.ExecuteScalarAsync(ct) is null) return Results.NotFound(new { message = "المعلمة غير موجودة أو غير نشطة." });
         }
 
-        await using var upd = new NpgsqlCommand("UPDATE circles SET teacher_id=@tid, updated_at=now() WHERE id=@cid AND is_trashed=FALSE RETURNING id, name", conn);
-        upd.Parameters.Add("tid", NpgsqlDbType.Uuid).Value = teacherId.HasValue ? teacherId.Value : DBNull.Value;
-        upd.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = circleId;
-        await using var r = await upd.ExecuteReaderAsync(ct);
-        if (!await r.ReadAsync(ct)) return Results.NotFound(new { message = "الحلقة غير موجودة." });
-        var circleName = r.GetString(1);
-        await r.CloseAsync();
+        string circleName;
+        try
+        {
+            await using var upd = new NpgsqlCommand("UPDATE circles SET teacher_id=@tid, updated_at=now() WHERE id=@cid AND is_trashed=FALSE RETURNING id, name", conn);
+            upd.Parameters.Add("tid", NpgsqlDbType.Uuid).Value = teacherId.HasValue ? teacherId.Value : DBNull.Value;
+            upd.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = circleId;
+            await using var r = await upd.ExecuteReaderAsync(ct);
+            if (!await r.ReadAsync(ct)) return Results.NotFound(new { message = "الحلقة غير موجودة." });
+            circleName = r.GetString(1);
+            await r.CloseAsync();
+        }
+        catch (PostgresException ex) when (ex.SqlState == "23514")
+        {
+            return Results.Conflict(new { message = "يوجد تعارض في مواعيد المعلمة مع حلقة أخرى." });
+        }
 
         await AuditLogWriter.WriteAsync(db, null, approver, "assistant.circle.assign_teacher", "circles", circleId,
             afterJson: JsonSerializer.Serialize(new { circleId, circleName, teacherId }),
@@ -243,18 +251,28 @@ internal static class AssistantServiceOpsWriteEndpoints
         await using var conn = await db.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
 
+        var today = CairoTime.Today();
         if (fromCircleId.HasValue)
         {
-            await using var deact = new NpgsqlCommand("UPDATE circle_enrollments SET status='withdrawn', updated_at=now() WHERE student_id=@sid AND circle_id=@cid AND status='active'", conn, tx);
-            deact.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
-            deact.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = fromCircleId.Value;
-            await deact.ExecuteNonQueryAsync(ct);
+            var endedIds = new List<Guid>();
+            await using (var deact = new NpgsqlCommand("UPDATE circle_enrollments SET status='ended', ends_on=@today WHERE student_id=@sid AND circle_id=@cid AND is_trashed=FALSE AND status='active' RETURNING id", conn, tx))
+            {
+                deact.Parameters.Add("today", NpgsqlDbType.Date).Value = today;
+                deact.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
+                deact.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = fromCircleId.Value;
+                await using var dr = await deact.ExecuteReaderAsync(ct);
+                while (await dr.ReadAsync(ct)) endedIds.Add(dr.GetGuid(0));
+            }
+            foreach (var eid in endedIds)
+            {
+                await Dar.Common.Enrollments.EnrollmentStatusEvents.InsertAsync(conn, tx, eid, "enrollment.end", "ended", today, "نقل الطالب إلى حلقة أخرى عبر المساعد.", Guid.Empty, ct);
+            }
         }
 
         Guid? newEnrollmentId = null;
         if (toCircleId.HasValue)
         {
-            await using var exists = new NpgsqlCommand("SELECT id FROM circle_enrollments WHERE student_id=@sid AND circle_id=@cid AND status='active' LIMIT 1", conn, tx);
+            await using var exists = new NpgsqlCommand("SELECT id FROM circle_enrollments WHERE student_id=@sid AND circle_id=@cid AND is_trashed=FALSE AND status='active' LIMIT 1", conn, tx);
             exists.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
             exists.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = toCircleId.Value;
             var existing = await exists.ExecuteScalarAsync(ct);
@@ -264,15 +282,38 @@ internal static class AssistantServiceOpsWriteEndpoints
             }
             else
             {
-                await using var feeCmd = new NpgsqlCommand("SELECT monthly_fee FROM circles WHERE id=@cid AND is_trashed=FALSE", conn, tx);
-                feeCmd.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = toCircleId.Value;
-                var rawFee = await feeCmd.ExecuteScalarAsync(ct);
-                if (rawFee is null) { await tx.RollbackAsync(ct); return Results.NotFound(new { message = "الحلقة الهدف غير موجودة." }); }
+                decimal rawFeeVal;
+                bool isChildren;
+                string? audienceGender;
+                await using (var feeCmd = new NpgsqlCommand("SELECT monthly_fee, is_children, audience_gender FROM circles WHERE id=@cid AND is_trashed=FALSE", conn, tx))
+                {
+                    feeCmd.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = toCircleId.Value;
+                    await using var fr = await feeCmd.ExecuteReaderAsync(ct);
+                    if (!await fr.ReadAsync(ct)) { await tx.RollbackAsync(ct); return Results.NotFound(new { message = "الحلقة الهدف غير موجودة." }); }
+                    rawFeeVal = fr.GetDecimal(0);
+                    isChildren = fr.GetBoolean(1);
+                    audienceGender = fr.IsDBNull(2) ? null : fr.GetString(2);
+                }
+                string? studentGender;
+                await using (var stCmd = new NpgsqlCommand("SELECT gender FROM students WHERE id=@sid AND is_trashed=FALSE", conn, tx))
+                {
+                    stCmd.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
+                    await using var sr = await stCmd.ExecuteReaderAsync(ct);
+                    if (!await sr.ReadAsync(ct)) { await tx.RollbackAsync(ct); return Results.NotFound(new { message = "الطالب غير موجود." }); }
+                    studentGender = sr.IsDBNull(0) ? null : sr.GetString(0);
+                }
+                if (!isChildren && audienceGender is not null && !string.Equals(audienceGender, studentGender, StringComparison.OrdinalIgnoreCase))
+                {
+                    await tx.RollbackAsync(ct);
+                    return Results.Conflict(new { message = "نوع الطالب لا يتوافق مع فئة الحلقة الهدف." });
+                }
+                var rawFee = (object)rawFeeVal;
                 newEnrollmentId = Guid.NewGuid();
-                await using var ins = new NpgsqlCommand("INSERT INTO circle_enrollments (id, student_id, circle_id, agreed_monthly_fee, status) VALUES (@id, @sid, @cid, @fee, 'active')", conn, tx);
+                await using var ins = new NpgsqlCommand("INSERT INTO circle_enrollments (id, student_id, circle_id, starts_on, agreed_monthly_fee, status) VALUES (@id, @sid, @cid, @starts, @fee, 'active')", conn, tx);
                 ins.Parameters.Add("id", NpgsqlDbType.Uuid).Value = newEnrollmentId.Value;
                 ins.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
                 ins.Parameters.Add("cid", NpgsqlDbType.Uuid).Value = toCircleId.Value;
+                ins.Parameters.Add("starts", NpgsqlDbType.Date).Value = today;
                 ins.Parameters.Add("fee", NpgsqlDbType.Numeric).Value = Convert.ToDecimal(rawFee);
                 await ins.ExecuteNonQueryAsync(ct);
             }

@@ -53,6 +53,7 @@ describe('RegisterWizard (2-step registration + 6-char password)', () => {
     expect((screen.getByLabelText('اليوم') as HTMLSelectElement).value).toBe('')
     fireEvent.change(screen.getByLabelText('الشهر'), { target: { value: '04' } })
     fireEvent.change(screen.getByLabelText('اليوم'), { target: { value: '10' } })
+    fireEvent.click(screen.getByRole('radio', { name: 'ذكر' }))
     fireEvent.change(screen.getByPlaceholderText('+201012345678'), { target: { value: '+201012345678' } })
 
     // Unchecking WhatsApp confirmation reveals alternate WhatsApp field
@@ -67,9 +68,10 @@ describe('RegisterWizard (2-step registration + 6-char password)', () => {
   })
 })
 
-it('accepts Arabic phone digits but rejects future or invalid dates', () => {
-  const draft = { ...emptyProfileDraft(), dateOfBirth: '2001-04-10', phone: '+١٢٠٢٥٥٥٠١١١', country: 'مصر', nationality: 'مصرية' }
+it('accepts Arabic phone digits, requires gender, and rejects future or invalid dates', () => {
+  const draft = { ...emptyProfileDraft(), gender: 'female' as const, dateOfBirth: '2001-04-10', phone: '+١٢٠٢٥٥٥٠١١١', country: 'مصر', nationality: 'مصرية' }
   expect(validateProfileStep(draft)).toBeNull()
+  expect(validateProfileStep({ ...draft, gender: '' })).not.toBeNull()
   expect(validateProfileStep({...draft, dateOfBirth: '2099-01-01'})).not.toBeNull()
   expect(validateProfileStep({...draft, dateOfBirth: '2001-02-30'})).not.toBeNull()
 })

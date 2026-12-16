@@ -44,7 +44,7 @@ public sealed class EnrollmentWriteRepository
     /// <summary>Inserts one enrollment (the circle fee when none is given); null when the student or circle does not qualify.</summary>
     public async Task<Guid?> InsertAsync(NpgsqlConnection conn, NpgsqlTransaction tx, Guid studentId, Guid circleId, DateOnly startsOn, decimal? fee, bool allowClosed, CancellationToken ct)
     {
-        await using var cmd = new NpgsqlCommand("INSERT INTO circle_enrollments(student_id,circle_id,starts_on,agreed_monthly_fee,status) SELECT s.id,c.id,@starts,COALESCE(@fee,c.monthly_fee),'active' FROM students s CROSS JOIN circles c WHERE s.id=@student AND s.is_trashed=FALSE AND s.status='active' AND c.id=@circle AND c.is_trashed=FALSE AND (c.is_active=TRUE OR @allowClosed=TRUE) RETURNING id;", conn, tx);
+        await using var cmd = new NpgsqlCommand("INSERT INTO circle_enrollments(student_id,circle_id,starts_on,agreed_monthly_fee,status) SELECT s.id,c.id,@starts,COALESCE(@fee,c.monthly_fee),'active' FROM students s CROSS JOIN circles c WHERE s.id=@student AND s.is_trashed=FALSE AND s.status='active' AND c.id=@circle AND c.is_trashed=FALSE AND (c.is_active=TRUE OR @allowClosed=TRUE) AND (c.is_children=TRUE OR c.audience_gender IS NULL OR s.gender=c.audience_gender) RETURNING id;", conn, tx);
         cmd.Parameters.AddWithValue("student", studentId);
         cmd.Parameters.AddWithValue("circle", circleId);
         cmd.Parameters.AddWithValue("starts", startsOn);
@@ -71,11 +71,12 @@ public sealed class EnrollmentWriteRepository
             JOIN students s ON s.id=rec.student_id AND s.is_trashed=FALSE AND s.status='active'
             CROSS JOIN circles c
             WHERE c.id=@circle AND c.is_trashed=FALSE
+              AND (c.is_children=TRUE OR c.audience_gender IS NULL OR s.gender=c.audience_gender)
               AND NOT EXISTS (
                   SELECT 1 FROM circle_enrollments existing
                   WHERE existing.student_id=s.id AND existing.circle_id=c.id
                     AND existing.is_trashed=FALSE AND existing.status IN ('active','paused'))
-            ON CONFLICT (student_id,circle_id) WHERE status='active' DO NOTHING
+            ON CONFLICT (student_id,circle_id) WHERE status='active' AND is_trashed=FALSE DO NOTHING
             RETURNING id,student_id;
             """, conn, tx);
         cmd.Parameters.AddWithValue("students", studentsJson);

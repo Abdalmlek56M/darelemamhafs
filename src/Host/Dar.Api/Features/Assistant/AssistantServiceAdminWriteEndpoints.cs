@@ -30,8 +30,9 @@ internal static class AssistantServiceAdminWriteEndpoints
         var guardianPhone = AssistantServiceAuth.Str(body, "guardianPhone");
         var notes = AssistantServiceAuth.Str(body, "notes");
         var status = AssistantServiceAuth.Str(body, "status")?.ToLowerInvariant();
-        if (status is not null && status is not ("active" or "inactive"))
-            return Results.BadRequest(new { message = "status must be active or inactive" });
+        if (status == "inactive") status = "paused";
+        if (status is not null && status is not ("active" or "paused" or "withdrawn" or "archived"))
+            return Results.BadRequest(new { message = "status must be active, paused, withdrawn, or archived" });
 
         var approver = AssistantServiceAuth.ApproverOf(body);
         await using var conn = await db.OpenConnectionAsync(ct);
@@ -43,7 +44,7 @@ internal static class AssistantServiceAdminWriteEndpoints
                 notes = COALESCE(@notes, notes),
                 status = COALESCE(@status, status),
                 updated_at = now()
-            WHERE id = @id AND status <> 'archived'
+            WHERE id = @id AND is_trashed = FALSE AND status <> 'archived'
             RETURNING id, full_name
             """, conn);
         upd.Parameters.Add("id", NpgsqlDbType.Uuid).Value = studentId;
@@ -56,6 +57,14 @@ internal static class AssistantServiceAdminWriteEndpoints
         if (!await r.ReadAsync(ct)) return Results.NotFound(new { message = "الطالبة غير موجودة." });
         var fullName = r.GetString(1);
         await r.CloseAsync();
+
+        if (!string.IsNullOrWhiteSpace(phone))
+        {
+            await using var syncUser = new NpgsqlCommand("UPDATE app_users SET phone = @phone, updated_at = now() WHERE student_id = @sid;", conn);
+            syncUser.Parameters.Add("phone", NpgsqlDbType.Varchar).Value = phone;
+            syncUser.Parameters.Add("sid", NpgsqlDbType.Uuid).Value = studentId;
+            await syncUser.ExecuteNonQueryAsync(ct);
+        }
 
         await AuditLogWriter.WriteAsync(db, null, approver, "assistant.student.update", "students", studentId,
             afterJson: JsonSerializer.Serialize(new { studentId, fullName, phone, guardianName, guardianPhone, status }),
@@ -202,7 +211,13 @@ internal static class AssistantServiceAdminWriteEndpoints
             await insPerm.ExecuteNonQueryAsync(ct);
         }
 
-        if (roleCode == SystemRoles.Guardian && guardianStudentIds.Count > 0)
+        if (roleCode != SystemRoles.Guardian)
+        {
+            await using var delGs = new NpgsqlCommand("DELETE FROM guardian_students WHERE user_id=@id", conn, tx);
+            delGs.Parameters.Add("id", NpgsqlDbType.Uuid).Value = userId;
+            await delGs.ExecuteNonQueryAsync(ct);
+        }
+        else if (guardianStudentIds.Count > 0)
         {
             await using (var delGs = new NpgsqlCommand("DELETE FROM guardian_students WHERE user_id=@id", conn, tx))
             { delGs.Parameters.Add("id", NpgsqlDbType.Uuid).Value = userId; await delGs.ExecuteNonQueryAsync(ct); }

@@ -122,6 +122,8 @@ public static class LiveKitRoomEndpoints
             var isHost = await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct);
             if (!isHost && room.AccessMode == "private" && !await repo.IsCircleMemberAsync(userId, room.CircleId, ct))
                 return Results.Json(new { message = "هذه الغرفة خاصة بأعضاء الحلقة المسجلين فقط." }, statusCode: StatusCodes.Status403Forbidden);
+            if (!isHost && room.AccessMode == "public" && !await repo.IsAudienceGenderCompatibleAsync(userId, room.CircleId, ct))
+                return Results.Json(new { message = "هذه الحلقة مخصصة لفئة أخرى ولا يمكن الانضمام إليها." }, statusCode: StatusCodes.Status403Forbidden);
 
             var participant = await participants.GetParticipantAsync(room.Id, userId, ct);
             return Results.Ok(new
@@ -162,6 +164,8 @@ public static class LiveKitRoomEndpoints
             var isHost = await hosts.IsHostAsync(principal, room.CircleId, room.CircleTeacherId, ct);
             if (!isHost && room.AccessMode == "private" && !await repo.IsCircleMemberAsync(userId, room.CircleId, ct))
                 return Results.Json(new { message = "هذه الغرفة خاصة بأعضاء الحلقة المسجلين فقط." }, statusCode: StatusCodes.Status403Forbidden);
+            if (!isHost && room.AccessMode == "public" && !await repo.IsAudienceGenderCompatibleAsync(userId, room.CircleId, ct))
+                return Results.Json(new { message = "هذه الحلقة مخصصة لفئة أخرى ولا يمكن الانضمام إليها." }, statusCode: StatusCodes.Status403Forbidden);
 
             // "Scheduled only" limits starting a meeting; one that is running can still be joined.
             if (await circles.CountConnectedAsync(room.Id, ct) == 0 && !await circles.MayStartNowAsync(room.CircleId, ct))

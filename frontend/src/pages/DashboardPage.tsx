@@ -39,7 +39,7 @@ export default function DashboardPage({ ctx }: Props) {
   const teacherColumns: ResponsiveColumn<(typeof ctx.teacherPaySummary)[number]>[] = [
     { key: 'teacher', header: 'المعلم/ة', primary: true, render: (row) => <strong>{row.teacherName}</strong> },
     { key: 'sessions', header: 'الحصص الحاضرة', render: (row) => row.sessions },
-    { key: 'hours', header: 'إجمالي الساعات', render: (row) => money(row.hours) },
+    { key: 'hours', header: 'إجمالي الساعات', render: (row) => `${Number(row.hours ?? 0).toFixed(1)} س` },
     { key: 'avg', header: 'متوسط الأجر الفعلي/ساعة', render: (row) => money(row.avgHourlyRate) },
     { key: 'payable', header: 'المستحق', render: (row) => <strong>{money(row.payable)}</strong> },
   ]

@@ -22,8 +22,6 @@ type RoleFilter = 'all' | RoleCode | 'unlinked'
 
 export default function UsersPage({ ctx }: Props) {
   const session = ctx.session
-  if (!session) return null
-
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [search, setSearch] = useState('')
 
@@ -39,9 +37,10 @@ export default function UsersPage({ ctx }: Props) {
     const response = await requestPage<AdminUser[]>(`/api/admin/users?${params}`, undefined, ADMIN_PAGE_SIZE)
     return { items: response.data, meta: response.meta }
   }, [query, roleFilter])
-  const usersPage = usePagedResource<AdminUser>({ fetcher: fetchUsers, deps: [query, roleFilter], pageSize: ADMIN_PAGE_SIZE })
+  const usersPage = usePagedResource<AdminUser>({ fetcher: fetchUsers, deps: [query, roleFilter], pageSize: ADMIN_PAGE_SIZE, enabled: Boolean(session) })
   useReloadOnChange(ctx.listVersions.users, usersPage.reload)
 
+  if (!session) return null
   const rows = usersPage.items
 
   const columns: ResponsiveColumn<AdminUser>[] = [

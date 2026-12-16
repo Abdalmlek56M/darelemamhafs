@@ -191,7 +191,7 @@ export function useDarActionsA(state: DarApplicationState) {
     setSaving(true)
     const canEditFinancials = has('finance.read') && has('finance.edit')
     const parsedFee = parseMoneyInput(enrollmentForm.agreedMonthlyFee, { allowZero: true })
-    if (canEditFinancials && !parsedFee.ok) { setToast({ tone: 'error', text: parsedFee.error }); return }
+    if (canEditFinancials && !parsedFee.ok) { setSaving(false); setToast({ tone: 'error', text: parsedFee.error }); return }
     const payload = { studentId: enrollmentForm.studentId, circleId: enrollmentForm.circleId, startsOn: enrollmentForm.startsOn, ...(canEditFinancials && parsedFee.ok ? { agreedMonthlyFee: parsedFee.value } : {}), allowClosedCircle: Boolean(enrollmentForm.allowClosedCircle) }
     try {
       await request('/api/enrollments', { method: 'POST', body: JSON.stringify(payload) })

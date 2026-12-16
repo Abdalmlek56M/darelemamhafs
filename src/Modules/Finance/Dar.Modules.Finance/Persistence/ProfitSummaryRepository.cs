@@ -35,6 +35,7 @@ public sealed class ProfitSummaryRepository(NpgsqlDataSource dataSource)
             SELECT o.circle_id, c.name, SUM(o.amount) FROM operating_expenses o
             LEFT JOIN circles c ON c.id=o.circle_id
             WHERE o.expense_date>=@from AND o.expense_date<@to AND o.is_trashed=FALSE
+              AND (o.circle_id IS NULL OR c.is_trashed=FALSE)
             GROUP BY o.circle_id, c.name;
             """);
         Bind(cmd, from, to);
@@ -54,6 +55,7 @@ public sealed class ProfitSummaryRepository(NpgsqlDataSource dataSource)
             JOIN circles c ON c.id = ss.circle_id AND c.is_trashed = FALSE AND c.is_active = TRUE
             CROSS JOIN LATERAL generate_series(@from::date, LEAST(@to::date - 1, (now() AT TIME ZONE 'Africa/Cairo')::date), interval '1 day') AS day
             WHERE ss.is_trashed = FALSE AND ss.is_active = TRUE
+              AND day::date >= c.starts_on
               AND EXTRACT(DOW FROM day)::int = ss.day_of_week
               AND (day::timestamp + ss.starts_at) AT TIME ZONE 'Africa/Cairo' <= now()
               AND NOT EXISTS (

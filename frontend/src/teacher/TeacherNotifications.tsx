@@ -71,7 +71,7 @@ export default function TeacherNotifications({ loading, error, canResolve, busy,
             {value === 'open' ? 'مفتوح' : value === 'resolved' ? 'تم الحل' : 'الكل'}
           </button>
         ))}
-        <button className="t-filter" onClick={() => { onReadAll(); refresh() }} disabled={busy}>تحديد الكل كمقروء</button>
+        <button className="t-filter" onClick={() => { void Promise.resolve(onReadAll()).then(refresh) }} disabled={busy}>تحديد الكل كمقروء</button>
       </div>
 
       <LoadState what="التنبيهات" loading={displayLoading} error={displayError} hasData={items.length > 0} onRetry={refresh}>
@@ -88,7 +88,7 @@ export default function TeacherNotifications({ loading, error, canResolve, busy,
             {item.resolutionNote && <p className="t-note">الإغلاق: {item.resolutionNote}</p>}
             <div className="t-notification-actions">
               {item.actionUrl && <button className="t-text-button" onClick={() => { onRead(item.id); onAction(item.actionUrl!) }}>فتح</button>}
-              {!item.readAt && <button className="t-text-button" onClick={() => { onRead(item.id); refresh() }}>تحديد كمقروء</button>}
+              {!item.readAt && <button className="t-text-button" onClick={() => { void Promise.resolve(onRead(item.id)).then(refresh) }}>تحديد كمقروء</button>}
               {canResolve && item.status === 'open' && item.category !== 'payment' && (
                 <button className="t-text-button" onClick={() => setResolving(resolving === item.id ? null : item.id)}>إغلاق المشكلة</button>
               )}

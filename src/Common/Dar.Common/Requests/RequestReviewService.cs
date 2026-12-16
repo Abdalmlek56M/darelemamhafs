@@ -54,7 +54,7 @@ public static class RequestReviewService
         await using (var read = new NpgsqlCommand("""
             SELECT request_type,status,reason,teacher_id,circle_id,schedule_slot_id,
                    attendance_id,request_date,COALESCE(requested_payload::text,'{}')
-            FROM attendance_requests WHERE id=@id FOR UPDATE;
+            FROM attendance_requests WHERE id=@id AND is_trashed=FALSE FOR UPDATE;
             """, connection, transaction))
         {
             read.Parameters.AddWithValue("id", requestId);

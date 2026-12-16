@@ -233,6 +233,14 @@ public sealed class CircleHubHandler(NpgsqlDataSource db, CircleAccessGuard guar
             if (!CircleAccessGuard.AllowedExtensions.Contains(ext))
                 throw AppException.Validation("file", "نوع الملف غير مدعوم. الأنواع المسموحة: PDF، صور، صوتيات، وملفات نصية/Word.");
 
+            await using (var peek = attachment.OpenReadStream())
+            {
+                var header = new byte[16];
+                var read = await peek.ReadAsync(header.AsMemory(0, header.Length), ct);
+                if (!MatchesMagicBytes(ext, header.AsSpan(0, read)))
+                    throw AppException.Validation("file", "محتوى الملف لا يتطابق مع امتداده. تأكد من رفع ملف سليم.");
+            }
+
             var dir = Path.Combine(AttachmentRoot, circleId.ToString("N"));
             Directory.CreateDirectory(dir);
             var storedName = $"{Guid.NewGuid():N}{ext}";
@@ -243,7 +251,7 @@ public sealed class CircleHubHandler(NpgsqlDataSource db, CircleAccessGuard guar
             }
 
             attName = safeName;
-            attMime = string.IsNullOrWhiteSpace(attachment.ContentType) ? "application/octet-stream" : attachment.ContentType;
+            attMime = MimeForExtension(ext);
             attSize = attachment.Length;
             attRelPath = Path.Combine(circleId.ToString("N"), storedName);
         }
@@ -327,11 +335,52 @@ public sealed class CircleHubHandler(NpgsqlDataSource db, CircleAccessGuard guar
         var mime = r.IsDBNull(2) ? "application/octet-stream" : r.GetString(2);
 
         var rootFull = Path.GetFullPath(AttachmentRoot);
+        var rootPrefix = rootFull.EndsWith(Path.DirectorySeparatorChar) ? rootFull : rootFull + Path.DirectorySeparatorChar;
         var fullPath = Path.GetFullPath(Path.Combine(rootFull, relPath));
-        if (!fullPath.StartsWith(rootFull, StringComparison.Ordinal) || !File.Exists(fullPath))
+        if (!fullPath.StartsWith(rootPrefix, StringComparison.Ordinal) || !File.Exists(fullPath))
             throw AppException.NotFound("الملف غير متاح على الخادم.");
 
-        return (fullPath, fileName, mime);
+        var safeMime = MimeForExtension(Path.GetExtension(fullPath).ToLowerInvariant());
+        return (fullPath, fileName, safeMime);
+    }
+
+    private static string MimeForExtension(string ext) => ext switch
+    {
+        ".pdf" => "application/pdf",
+        ".png" => "image/png",
+        ".jpg" or ".jpeg" => "image/jpeg",
+        ".webp" => "image/webp",
+        ".gif" => "image/gif",
+        ".mp3" => "audio/mpeg",
+        ".m4a" => "audio/mp4",
+        ".wav" => "audio/wav",
+        ".ogg" => "audio/ogg",
+        ".txt" => "text/plain; charset=utf-8",
+        ".doc" => "application/msword",
+        ".docx" => "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        _ => "application/octet-stream",
+    };
+
+    private static bool MatchesMagicBytes(string ext, ReadOnlySpan<byte> h)
+    {
+        if (h.Length < 4) return ext == ".txt";
+        return ext switch
+        {
+            ".pdf" => h[0] == 0x25 && h[1] == 0x50 && h[2] == 0x44 && h[3] == 0x46, // %PDF
+            ".png" => h.Length >= 8 && h[0] == 0x89 && h[1] == 0x50 && h[2] == 0x4E && h[3] == 0x47,
+            ".jpg" or ".jpeg" => h[0] == 0xFF && h[1] == 0xD8 && h[2] == 0xFF,
+            ".gif" => h[0] == 0x47 && h[1] == 0x49 && h[2] == 0x46 && h[3] == 0x38, // GIF8
+            ".webp" => h.Length >= 12 && h[0] == 0x52 && h[1] == 0x49 && h[2] == 0x46 && h[3] == 0x46 && h[8] == 0x57 && h[9] == 0x45 && h[10] == 0x42 && h[11] == 0x50,
+            ".mp3" => (h[0] == 0x49 && h[1] == 0x44 && h[2] == 0x33) || (h[0] == 0xFF && (h[1] & 0xE0) == 0xE0),
+            ".wav" => h.Length >= 12 && h[0] == 0x52 && h[1] == 0x49 && h[2] == 0x46 && h[3] == 0x46 && h[8] == 0x57 && h[9] == 0x41 && h[10] == 0x56 && h[11] == 0x45,
+            ".ogg" => h[0] == 0x4F && h[1] == 0x67 && h[2] == 0x67 && h[3] == 0x53, // OggS
+            ".m4a" => h.Length >= 8 && h[4] == 0x66 && h[5] == 0x74 && h[6] == 0x79 && h[7] == 0x70, // ftyp
+            ".webm" => h[0] == 0x1A && h[1] == 0x45 && h[2] == 0xDF && h[3] == 0xA3, // EBML
+            ".docx" => h[0] == 0x50 && h[1] == 0x4B && (h[2] == 0x03 || h[2] == 0x05 || h[2] == 0x07), // ZIP
+            ".doc" => h[0] == 0xD0 && h[1] == 0xCF && h[2] == 0x11 && h[3] == 0xE0, // OLE2
+            ".txt" => !h.Contains((byte)0x00), // Reject binary NUL bytes disguised as .txt
+            _ => false,
+        };
     }
 
     private static async Task<IReadOnlyList<CirclePostItem>> ReadPostsAsync(NpgsqlConnection conn, Guid circleId, CancellationToken ct)

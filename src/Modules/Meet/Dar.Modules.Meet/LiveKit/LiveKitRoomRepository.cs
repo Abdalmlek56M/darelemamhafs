@@ -125,24 +125,48 @@ public sealed class LiveKitRoomRepository(NpgsqlDataSource db)
             SELECT EXISTS(
                 SELECT 1
                 FROM app_users u
-                JOIN circle_enrollments ce ON ce.student_id = u.student_id
+                JOIN students s ON s.id = u.student_id AND s.is_trashed = FALSE
+                JOIN circle_enrollments ce ON ce.student_id = s.id
                 WHERE u.id = @uid
                   AND ce.circle_id = @cid
                   AND ce.is_trashed = FALSE
-                  AND ce.status IN ('active', 'paused')
+                  AND ce.status = 'active'
             ) OR EXISTS(
                 SELECT 1
                 FROM guardian_students gs
-                JOIN circle_enrollments ce ON ce.student_id = gs.student_id
+                JOIN students s ON s.id = gs.student_id AND s.is_trashed = FALSE
+                JOIN circle_enrollments ce ON ce.student_id = s.id
                 WHERE gs.user_id = @uid
                   AND ce.circle_id = @cid
                   AND ce.is_trashed = FALSE
-                  AND ce.status IN ('active', 'paused')
+                  AND ce.status = 'active'
             );
             """);
         cmd.Parameters.AddWithValue("uid", userId);
         cmd.Parameters.AddWithValue("cid", circleId);
         return (bool)(await cmd.ExecuteScalarAsync(ct) ?? false);
+    }
+
+    public async Task<bool> IsAudienceGenderCompatibleAsync(Guid userId, Guid circleId, CancellationToken ct)
+    {
+        await using var cmd = db.CreateCommand("""
+            SELECT
+                c.is_children,
+                c.audience_gender,
+                u.gender
+            FROM circles c
+            JOIN app_users u ON u.id = @uid
+            WHERE c.id = @cid AND c.is_trashed = FALSE;
+            """);
+        cmd.Parameters.AddWithValue("uid", userId);
+        cmd.Parameters.AddWithValue("cid", circleId);
+        await using var r = await cmd.ExecuteReaderAsync(ct);
+        if (!await r.ReadAsync(ct)) return false;
+        if (r.GetBoolean(0)) return true; // Children circles are mixed.
+        if (r.IsDBNull(1)) return true;   // Unspecified audience gender.
+        var required = r.GetString(1);
+        var userGender = r.IsDBNull(2) ? null : r.GetString(2);
+        return string.Equals(required, userGender, StringComparison.OrdinalIgnoreCase);
     }
 
     public async Task<LiveKitRoomRecord?> UpdateAccessSettingsAsync(

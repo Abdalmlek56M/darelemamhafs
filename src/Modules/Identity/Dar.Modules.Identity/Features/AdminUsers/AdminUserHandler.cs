@@ -92,7 +92,7 @@ public sealed class AdminUserHandler(NpgsqlDataSource db, AdminUserGuards guards
             var effectiveStudentId = await AdminUserWriter.EnsureStudentForAdminUserAsync(connection, tx, id, request.DisplayName, gender, roleCode, request.StudentId, ct);
             await AdminUserWriter.SyncLinkedPersonAsync(connection, tx, effectiveStudentId, request.TeacherId, request.DisplayName, gender, ct);
             await AdminUserWriter.ReplacePermissionsAsync(connection, tx, id, perms, ct);
-            await AdminUserWriter.ReplaceGuardianStudentsAsync(connection, tx, id, request.GuardianStudentIds, ct);
+            await AdminUserWriter.ReplaceGuardianStudentsAsync(connection, tx, id, request.GuardianStudentIds, ct, roleCode);
             var access = new AdminUserAccessRequest(request.TeacherId, request.IsLocked, request.LockReason);
             if (!await AdminUserWriter.ApplyAccessAsync(connection, tx, principal, id, access, scope, replaceScopes, ct)) return Results.NotFound();
             await tx.CommitAsync(ct);

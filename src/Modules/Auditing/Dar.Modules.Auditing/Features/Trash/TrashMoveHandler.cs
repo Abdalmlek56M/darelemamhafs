@@ -34,21 +34,91 @@ public sealed class TrashMoveHandler(NpgsqlDataSource db)
         var actorName = principal.FindFirstValue("display_name") ?? principal.Identity?.Name ?? AuditActor.UnknownName;
         await TrashStore.InsertAsync(connection, tx, trashId, type, request.EntityId, TrashRules.DisplayName(snapshot, table), snapshot, null, actor, actorName, retention, ct);
         await MoveChildrenAsync(connection, tx, type, request.EntityId, trashId, retention, actor, actorName, ct);
+        await CleanupRelatedRuntimeStateAsync(connection, tx, type, request.EntityId, ct);
         await AuditLogWriter.WriteAsync(connection, tx, actor, actorName, "trash.move", table, request.EntityId,
             beforeJson: snapshot, afterJson: after, requestPath: "/api/admin/trash", httpMethod: "POST", canRestore: false, cancellationToken: ct);
         await tx.CommitAsync(ct);
         return Results.Ok(new TrashMoved(trashId, request.EntityId, retention, "تم نقل السجل إلى سلة المهملات، ويمكن استعادته حتى تاريخ انتهاء الاحتفاظ."));
     }
 
-    /// <summary>A teacher cannot go to the trash while a live circle still names her; circles and charges carry their records along.</summary>
+    /// <summary>A teacher cannot go to the trash while a live circle still names her; records with active non-voided payments cannot be trashed (ADR-0005).</summary>
     private static async Task<string?> DependencyMessageAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string type, Guid id, CancellationToken ct)
     {
-        if (type != "teacher") return null;
-        await using var command = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM circles WHERE teacher_id=@id AND is_trashed=FALSE)", connection, tx);
-        command.Parameters.AddWithValue("id", id);
-        return (bool)(await command.ExecuteScalarAsync(ct) ?? false)
-            ? "لا يمكن نقل المعلمة إلى المهملات ما دامت مرتبطة بحلقة خارج المهملات. انقل الحلقة المرتبطة أولًا أو أعد إسنادها."
-            : null;
+        if (type == "teacher")
+        {
+            await using var command = new NpgsqlCommand("SELECT EXISTS(SELECT 1 FROM circles WHERE teacher_id=@id AND is_trashed=FALSE)", connection, tx);
+            command.Parameters.AddWithValue("id", id);
+            return (bool)(await command.ExecuteScalarAsync(ct) ?? false)
+                ? "لا يمكن نقل المعلمة إلى المهملات ما دامت مرتبطة بحلقة خارج المهملات. انقل الحلقة المرتبطة أولًا أو أعد إسنادها."
+                : null;
+        }
+        if (type == "student")
+        {
+            await using var cmd = new NpgsqlCommand("""
+                SELECT EXISTS(
+                    SELECT 1 FROM payments p
+                    JOIN monthly_charges mc ON mc.id = p.monthly_charge_id
+                    JOIN circle_enrollments ce ON ce.id = mc.enrollment_id
+                    WHERE ce.student_id = @id AND p.is_trashed = FALSE AND p.voided_at IS NULL
+                      AND mc.is_trashed = FALSE AND mc.voided_at IS NULL
+                );
+                """, connection, tx);
+            cmd.Parameters.AddWithValue("id", id);
+            return (bool)(await cmd.ExecuteScalarAsync(ct) ?? false)
+                ? "لا يمكن نقل الطالب إلى المهملات لوجود مدفوعات مالية نشطة مرتبطة به. استخدم الإيقاف أو الأرشفة بدل الحذف، أو ألغِ السجلات المالية (Void) أولًا."
+                : null;
+        }
+        if (type == "circle")
+        {
+            await using var cmd = new NpgsqlCommand("""
+                SELECT EXISTS(
+                    SELECT 1 FROM payments p
+                    JOIN monthly_charges mc ON mc.id = p.monthly_charge_id
+                    JOIN circle_enrollments ce ON ce.id = mc.enrollment_id
+                    WHERE ce.circle_id = @id AND p.is_trashed = FALSE AND p.voided_at IS NULL
+                      AND mc.is_trashed = FALSE AND mc.voided_at IS NULL
+                );
+                """, connection, tx);
+            cmd.Parameters.AddWithValue("id", id);
+            return (bool)(await cmd.ExecuteScalarAsync(ct) ?? false)
+                ? "لا يمكن نقل الحلقة إلى المهملات لوجود مدفوعات مالية نشطة مرتبطة بها. استخدم تعطيل الحلقة بدل الحذف، أو ألغِ السجلات المالية (Void) أولًا."
+                : null;
+        }
+        if (type == "enrollment")
+        {
+            await using var cmd = new NpgsqlCommand("""
+                SELECT EXISTS(
+                    SELECT 1 FROM payments p
+                    JOIN monthly_charges mc ON mc.id = p.monthly_charge_id
+                    WHERE mc.enrollment_id = @id AND p.is_trashed = FALSE AND p.voided_at IS NULL
+                      AND mc.is_trashed = FALSE AND mc.voided_at IS NULL
+                );
+                """, connection, tx);
+            cmd.Parameters.AddWithValue("id", id);
+            return (bool)(await cmd.ExecuteScalarAsync(ct) ?? false)
+                ? "لا يمكن نقل الالتحاق إلى المهملات لوجود مدفوعات مالية نشطة مرتبطة به. استخدم إنهاء الالتحاق بدل الحذف، أو ألغِ السجلات المالية (Void) أولًا."
+                : null;
+        }
+        return null;
+    }
+
+    private static async Task CleanupRelatedRuntimeStateAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string type, Guid id, CancellationToken ct)
+    {
+        if (type == "circle")
+        {
+            await using (var closeRooms = new NpgsqlCommand(
+                "UPDATE livekit_rooms SET status='ended', ended_at=now() WHERE circle_id=@id AND status='open';", connection, tx))
+            {
+                closeRooms.Parameters.AddWithValue("id", id);
+                await closeRooms.ExecuteNonQueryAsync(ct);
+            }
+            await using (var closeReqs = new NpgsqlCommand(
+                "UPDATE circle_join_requests SET status='rejected', review_note='تم نقل الحلقة إلى سلة المهملات', reviewed_at=now() WHERE circle_id=@id AND status='pending';", connection, tx))
+            {
+                closeReqs.Parameters.AddWithValue("id", id);
+                await closeReqs.ExecuteNonQueryAsync(ct);
+            }
+        }
     }
 
     private static async Task MoveChildrenAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string parentType, Guid parentId, Guid parentTrashId,

@@ -1,5 +1,5 @@
 /** Offline outbox for teacher attendance only. Never stores money or roster names. */
-export type QueuedAttendanceMark = { enrollmentId: string; status: 'present' | 'excused' | 'absent' }
+export type QueuedAttendanceMark = { enrollmentId: string; status: 'present' | 'excused' | 'absent'; note?: string }
 export type QueuedAttendance = {
   id: string
   userId: string

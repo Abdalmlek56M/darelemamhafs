@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Pencil, ShieldCheck, TriangleAlert } from 'lucide-react'
-import { api } from '../system/api'
 import { requestPage } from '../services/apiClient'
 import Pager from './common/Pager'
 import { ADMIN_PAGE_SIZE } from '../lib/pagination'
@@ -71,7 +70,9 @@ export default function ChargeAuditPanel({ ctx }: Props) {
       empty={<span className="muted-text">لا توجد صفوف تحتاج مراجعة.</span>}
       actions={(row) => row.balanceAfterCorrection < 0
         ? <small className="warn-text">المدفوع أكبر من المتفق عليه — يحتاج مراجعة يدوية.</small>
-        : <button className="secondary-button compact-button" onClick={() => openCorrection(row)}><Pencil size={13}/> فتح للتصحيح</button>}
+        : ctx.has('finance.edit')
+          ? <button className="secondary-button compact-button" onClick={() => openCorrection(row)}><Pencil size={13}/> فتح للتصحيح</button>
+          : <small className="sub-cell">للقراءة فقط</small>}
     />
     <Pager page={page} pageSize={ADMIN_PAGE_SIZE} total={total} onPageChange={setPage} label="صف" />
   </section>

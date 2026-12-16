@@ -30,7 +30,7 @@ export default function PaymentsPage({ ctx }: Props) {
   const canReadFinance = ctx.has('finance.read')
   const [view, setView] = useState<'collect' | 'ads' | 'expenses' | 'reports'>('collect')
   const [search, setSearch] = useState('')
-  const [payFilter, setPayFilter] = useState<'all' | 'unpaid' | 'partial' | 'paid' | 'not_set'>('all')
+  const [payFilter, setPayFilter] = useState<'all' | 'unpaid' | 'partial' | 'paid' | 'not-set'>('all')
   // Month totals come from the server calculation; a dash (never 0) while it loads or failed.
   const totals = ctx.serverProfit?.dashboard
   const totalOrDash = (value: number | undefined) => value === undefined ? '—' : money(value)
@@ -135,7 +135,7 @@ export default function PaymentsPage({ ctx }: Props) {
               ['unpaid', 'غير مسدد'],
               ['partial', 'جزئي'],
               ['paid', 'مسدد'],
-              ['not_set', 'غير محدد'],
+              ['not-set', 'غير محدد'],
             ] as const).map(([value, label]) => (
               <button
                 key={value}

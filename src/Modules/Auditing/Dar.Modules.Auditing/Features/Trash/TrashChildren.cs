@@ -14,22 +14,18 @@ public static class TrashChildren
         "student" => """
             SELECT 'student-note' AS type,'student_notes' AS table_name,id FROM student_notes WHERE student_id=@id AND is_trashed=FALSE
             UNION ALL SELECT 'student-attendance','student_attendance',sa.id FROM student_attendance sa JOIN circle_enrollments ce ON ce.id=sa.enrollment_id WHERE ce.student_id=@id AND sa.is_trashed=FALSE AND ce.is_trashed=FALSE
-            UNION ALL SELECT 'enrollment','circle_enrollments',id FROM circle_enrollments WHERE student_id=@id AND is_trashed=FALSE
-            UNION ALL SELECT 'monthly-charge','monthly_charges',mc.id FROM monthly_charges mc JOIN circle_enrollments ce ON ce.id=mc.enrollment_id WHERE ce.student_id=@id AND ce.is_trashed=FALSE AND mc.is_trashed=FALSE
-            UNION ALL SELECT 'payment','payments',p.id FROM payments p JOIN monthly_charges mc ON mc.id=p.monthly_charge_id JOIN circle_enrollments ce ON ce.id=mc.enrollment_id WHERE ce.student_id=@id AND ce.is_trashed=FALSE AND mc.is_trashed=FALSE AND p.is_trashed=FALSE;
+            UNION ALL SELECT 'enrollment','circle_enrollments',id FROM circle_enrollments WHERE student_id=@id AND is_trashed=FALSE;
             """,
         "circle" => """
             SELECT 'schedule-slot' AS type,'circle_schedule_slots' AS table_name,id FROM circle_schedule_slots WHERE circle_id=@id AND is_trashed=FALSE
             UNION ALL SELECT 'enrollment','circle_enrollments',id FROM circle_enrollments WHERE circle_id=@id AND is_trashed=FALSE
-            UNION ALL SELECT 'monthly-charge','monthly_charges',mc.id FROM monthly_charges mc JOIN circle_enrollments ce ON ce.id=mc.enrollment_id WHERE ce.circle_id=@id AND ce.is_trashed=FALSE AND mc.is_trashed=FALSE
-            UNION ALL SELECT 'payment','payments',p.id FROM payments p JOIN monthly_charges mc ON mc.id=p.monthly_charge_id JOIN circle_enrollments ce ON ce.id=mc.enrollment_id WHERE ce.circle_id=@id AND ce.is_trashed=FALSE AND mc.is_trashed=FALSE AND p.is_trashed=FALSE
             UNION ALL SELECT 'teacher-attendance','teacher_attendance',id FROM teacher_attendance WHERE circle_id=@id AND is_trashed=FALSE
             UNION ALL SELECT 'student-attendance','student_attendance',sa.id FROM student_attendance sa JOIN circle_enrollments ce ON ce.id=sa.enrollment_id WHERE ce.circle_id=@id AND sa.is_trashed=FALSE AND ce.is_trashed=FALSE
             UNION ALL SELECT 'advertising-expense','advertising_expenses',id FROM advertising_expenses WHERE circle_id=@id AND is_trashed=FALSE
             UNION ALL SELECT 'operating-expense','operating_expenses',id FROM operating_expenses WHERE circle_id=@id AND is_trashed=FALSE;
             """,
         "monthly-charge" => "SELECT 'payment' AS type,'payments' AS table_name,id FROM payments WHERE monthly_charge_id=@id AND is_trashed=FALSE;",
-        "enrollment" => "SELECT 'student-attendance' AS type,'student_attendance' AS table_name,id FROM student_attendance WHERE enrollment_id=@id AND is_trashed=FALSE UNION ALL SELECT 'monthly-charge','monthly_charges',id FROM monthly_charges WHERE enrollment_id=@id AND is_trashed=FALSE UNION ALL SELECT 'payment','payments',p.id FROM payments p JOIN monthly_charges mc ON mc.id=p.monthly_charge_id WHERE mc.enrollment_id=@id AND mc.is_trashed=FALSE AND p.is_trashed=FALSE;",
+        "enrollment" => "SELECT 'student-attendance' AS type,'student_attendance' AS table_name,id FROM student_attendance WHERE enrollment_id=@id AND is_trashed=FALSE;",
         "schedule-slot" => "SELECT 'teacher-attendance' AS type,'teacher_attendance' AS table_name,id FROM teacher_attendance WHERE schedule_slot_id=@id AND is_trashed=FALSE UNION ALL SELECT 'student-attendance','student_attendance',id FROM student_attendance WHERE schedule_slot_id=@id AND is_trashed=FALSE;",
         "teacher" => "SELECT 'teacher-note' AS type,'teacher_notes' AS table_name,id FROM teacher_notes WHERE teacher_id=@id AND is_trashed=FALSE UNION ALL SELECT 'teacher-attendance' AS type,'teacher_attendance' AS table_name,id FROM teacher_attendance WHERE teacher_id=@id AND is_trashed=FALSE;",
         _ => null

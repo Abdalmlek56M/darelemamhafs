@@ -48,9 +48,10 @@ public static class AssistantContext
             var dow = (short)cairoToday.DayOfWeek;
             var allowAll = tier == "supervisor" && scope.All;
             var circleIds = (tier == "supervisor" && !scope.All) ? scope.CircleIds.ToArray() : null;
+            var scopeTeacherIds = (tier == "supervisor" && !scope.All) ? scope.TeacherIds.ToArray() : null;
             var teacherId = Guid.TryParse(user.FindFirstValue("teacher_id"), out var tid) ? tid : (Guid?)null;
 
-            if (allowAll || (circleIds is { Length: > 0 }) || teacherId.HasValue)
+            if (allowAll || (circleIds is { Length: > 0 }) || (scopeTeacherIds is { Length: > 0 }) || teacherId.HasValue)
             {
                 var sched = new List<object>();
                 await using (var cmd = new NpgsqlCommand("""
@@ -58,9 +59,10 @@ public static class AssistantContext
                     FROM circle_schedule_slots s
                     JOIN circles c ON c.id = s.circle_id AND c.is_active = TRUE AND c.is_trashed = FALSE
                     LEFT JOIN teachers t ON t.id = c.teacher_id
-                    WHERE s.is_active = TRUE AND s.day_of_week = @dow
+                    WHERE s.is_active = TRUE AND s.is_trashed = FALSE AND s.day_of_week = @dow
                       AND (@all = TRUE
                            OR (@cids IS NOT NULL AND c.id = ANY(@cids))
+                           OR (@stids IS NOT NULL AND c.teacher_id = ANY(@stids))
                            OR (@tid IS NOT NULL AND c.teacher_id = @tid))
                     ORDER BY s.starts_at
                     LIMIT 25
@@ -69,6 +71,7 @@ public static class AssistantContext
                     cmd.Parameters.Add("dow", NpgsqlDbType.Smallint).Value = dow;
                     cmd.Parameters.Add("all", NpgsqlDbType.Boolean).Value = allowAll;
                     cmd.Parameters.Add("cids", NpgsqlDbType.Array | NpgsqlDbType.Uuid).Value = (object?)circleIds ?? DBNull.Value;
+                    cmd.Parameters.Add("stids", NpgsqlDbType.Array | NpgsqlDbType.Uuid).Value = (object?)scopeTeacherIds ?? DBNull.Value;
                     cmd.Parameters.Add("tid", NpgsqlDbType.Uuid).Value = teacherId.HasValue ? teacherId.Value : DBNull.Value;
                     await using var r = await cmd.ExecuteReaderAsync(ct);
                     while (await r.ReadAsync(ct))
@@ -84,13 +87,14 @@ public static class AssistantContext
                         FROM attendance_requests ar
                         JOIN teachers t ON t.id = ar.teacher_id
                         JOIN circles c ON c.id = ar.circle_id
-                        WHERE ar.status = 'pending'
-                          AND (@all = TRUE OR (@cids IS NOT NULL AND ar.circle_id = ANY(@cids)))
+                        WHERE ar.status = 'pending' AND ar.is_trashed = FALSE
+                          AND (@all = TRUE OR (@cids IS NOT NULL AND ar.circle_id = ANY(@cids)) OR (@stids IS NOT NULL AND ar.teacher_id = ANY(@stids)))
                         ORDER BY ar.created_at DESC
                         LIMIT 15
                         """, conn);
                     rcmd.Parameters.Add("all", NpgsqlDbType.Boolean).Value = scope.All;
                     rcmd.Parameters.Add("cids", NpgsqlDbType.Array | NpgsqlDbType.Uuid).Value = (object?)circleIds ?? DBNull.Value;
+                    rcmd.Parameters.Add("stids", NpgsqlDbType.Array | NpgsqlDbType.Uuid).Value = (object?)scopeTeacherIds ?? DBNull.Value;
                     await using var rr = await rcmd.ExecuteReaderAsync(ct);
                     while (await rr.ReadAsync(ct))
                         reqs.Add(new { id = rr.GetGuid(0), type = rr.GetString(1), teacher = rr.GetString(2), circle = rr.GetString(3), date = rr.IsDBNull(4) ? null : rr.GetString(4), reason = rr.GetString(5) });
@@ -129,7 +133,7 @@ public static class AssistantContext
         foreach (var sid in studentIds)
         {
             string? name = null;
-            await using (var sc = new NpgsqlCommand("SELECT full_name FROM students WHERE id=@id AND status <> 'archived'", conn))
+            await using (var sc = new NpgsqlCommand("SELECT full_name FROM students WHERE id=@id AND is_trashed = FALSE AND status <> 'archived'", conn))
             {
                 sc.Parameters.Add("id", NpgsqlDbType.Uuid).Value = sid;
                 name = await sc.ExecuteScalarAsync(ct) as string;
@@ -137,7 +141,7 @@ public static class AssistantContext
             if (name is null) continue;
 
             var circles = new List<string>();
-            await using (var cc = new NpgsqlCommand("SELECT c.name FROM circle_enrollments ce JOIN circles c ON c.id = ce.circle_id WHERE ce.student_id=@id AND ce.status='active'", conn))
+            await using (var cc = new NpgsqlCommand("SELECT c.name FROM circle_enrollments ce JOIN circles c ON c.id = ce.circle_id AND c.is_trashed = FALSE WHERE ce.student_id=@id AND ce.is_trashed = FALSE AND ce.status='active'", conn))
             {
                 cc.Parameters.Add("id", NpgsqlDbType.Uuid).Value = sid;
                 await using var cr = await cc.ExecuteReaderAsync(ct);

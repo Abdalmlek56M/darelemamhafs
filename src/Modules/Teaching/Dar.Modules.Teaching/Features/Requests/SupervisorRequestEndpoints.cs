@@ -37,13 +37,15 @@ public static class SupervisorRequestEndpoints
             JOIN teachers t ON t.id = r.teacher_id
             JOIN circles c ON c.id = r.circle_id
             LEFT JOIN teacher_attendance ta ON ta.id = r.attendance_id
-            WHERE (@all OR r.circle_id = ANY(@circles))
+            WHERE r.is_trashed = FALSE
+              AND (@all OR r.circle_id = ANY(@circles) OR r.teacher_id = ANY(@teachers))
               AND (@status = 'all' OR r.status = @status)
             ORDER BY (r.status = 'pending') DESC, r.created_at DESC, r.id
             LIMIT @take OFFSET @skip;
             """, connection);
         command.Parameters.AddWithValue("all", scope.All);
         command.Parameters.AddWithValue("circles", scope.CircleIds);
+        command.Parameters.AddWithValue("teachers", scope.Inner.TeacherIds);
         command.Parameters.AddWithValue("status", filter);
         command.Parameters.AddWithValue("take", paged ? paging.PageSize : 200);
         command.Parameters.AddWithValue("skip", paged ? paging.Offset : 0L);
