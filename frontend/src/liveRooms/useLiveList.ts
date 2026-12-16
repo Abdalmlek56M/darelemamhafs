@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 
-export const LIVE_POLL_MS = 15_000
+export const LIVE_POLL_MS = 8_000
 
 /**
  * A list of live rooms kept fresh while the page is visible. `rooms` is null until the first answer.
@@ -25,10 +25,12 @@ export function useLiveList<T>(load: () => Promise<{ rooms: T[] }>) {
     read()
     const timer = window.setInterval(read, LIVE_POLL_MS)
     document.addEventListener('visibilitychange', read)
+    window.addEventListener('focus', read)
     return () => {
       active = false
       window.clearInterval(timer)
       document.removeEventListener('visibilitychange', read)
+      window.removeEventListener('focus', read)
     }
   }, [load, attempt])
 

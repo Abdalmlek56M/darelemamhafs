@@ -290,6 +290,7 @@
 
 .room-spotlight-bar {
   position: absolute;
+  z-index: 7;
   inset-inline: 0.65rem;
   top: 0.65rem;
   display: flex;

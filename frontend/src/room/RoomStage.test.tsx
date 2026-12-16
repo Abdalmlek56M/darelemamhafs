@@ -81,9 +81,10 @@ describe('choosing a shared screen', () => {
     expect(shownScreen()).toBe('شاشة رنا')
   })
 
-  it('shows no picker for a single share', () => {
+  it('offers participants view alongside a single share', () => {
     render(<Harness tiles={[first]} />)
-    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.getByRole('tablist')).toBeTruthy()
+    expect(screen.getByRole('tab', { name: 'عرض المشاركين' })).toBeTruthy()
   })
 })
 

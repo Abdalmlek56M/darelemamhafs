@@ -21,8 +21,9 @@ function stageChoices(stage: RoomStageState, boardOpen: boolean): Choice[] {
   if (stage.pinnedTile) {
     choices.push({ key: 'pinned', label: `تركيزي: ${stage.pinnedTile.name}`, icon: Pin, active: stage.mode === 'pinned', select: () => stage.showView('pinned') })
   }
-  // The grid is worth offering whenever something else holds the stage.
-  if (stage.roomPinTile || stage.pinnedTile) {
+  // Keep "عرض المشاركين" available whenever any stage content (board, screen share, or pin) is active,
+  // so switching to Participants never hides the bar or makes the open Whiteboard/Screen disappear.
+  if (boardOpen || stage.screens.length > 0 || stage.roomPinTile || stage.pinnedTile) {
     choices.push({ key: 'grid', label: 'عرض المشاركين', icon: LayoutGrid, active: stage.mode === 'grid', select: () => stage.showView('grid') })
   }
   return choices
