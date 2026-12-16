@@ -41,6 +41,8 @@ public static class AdminUserEndpoints
         users.MapPost("/{id:guid}/profile-review", RequestProfileReview.HandleAsync)
             .Produces<ProfileReviewReceipt>().Produces(StatusCodes.Status404NotFound)
             .Produces<ApiMessage>(403).Produces<ApiMessage>(409).WithName("RequestUserProfileReview");
+        users.MapPost("/profile-review-all", RequestProfileReview.HandleAllAsync)
+            .Produces<BulkProfileReviewReceipt>().WithName("RequestAllUsersProfileReview");
         users.MapDelete("/{id:guid}", (Guid id, ClaimsPrincipal principal, AdminUserHandler handler, CancellationToken ct) =>
                 handler.DeactivateAsync(id, principal, ct))
             .Produces<DeactivatedAdminUser>(StatusCodes.Status200OK).WithName("DeactivateAdminUser")

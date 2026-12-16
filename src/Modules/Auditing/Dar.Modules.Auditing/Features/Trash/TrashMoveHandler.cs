@@ -26,7 +26,7 @@ public sealed class TrashMoveHandler(NpgsqlDataSource db)
         var snapshot = await AuditSnapshotReader.ReadAsync(connection, tx, table, request.EntityId, ct);
         if (snapshot is null) return Results.NotFound(new ApiMessage("السجل غير موجود أو موجود بالفعل في سلة المهملات."));
         if (await DependencyMessageAsync(connection, tx, type, request.EntityId, ct) is { } dependency) return Results.Conflict(new ApiMessage(dependency));
-        if (await TrashPayrollGuard.IsBlockedAsync(connection, tx, type, request.EntityId, ct)) return Results.Conflict(new ApiMessage(TrashRules.PayrollLockedMessage));
+        if (await TrashPayrollGuard.IsBlockedAsync(connection, tx, type, request.EntityId, ct, activeOnly: true)) return Results.Conflict(new ApiMessage(TrashRules.PayrollLockedMessage));
         if (!await TrashStore.SetTrashedAsync(connection, tx, table, request.EntityId, true, ct)) return Results.Conflict(new ApiMessage("السجل موجود بالفعل في سلة المهملات."));
         var after = await AuditSnapshotReader.ReadAsync(connection, tx, table, request.EntityId, ct) ?? snapshot;
         var trashId = Guid.NewGuid();

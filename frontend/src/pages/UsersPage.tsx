@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { m as motion } from 'framer-motion'
-import { LockKeyhole, Pencil, Plus, Search, ShieldCheck } from 'lucide-react'
+import { LockKeyhole, Pencil, Plus, RefreshCw, Search, ShieldCheck } from 'lucide-react'
 import { inferRoleCode, roleNameAr } from '../domain/permissions'
 import { maritalStatusLabel } from '../login/profileOptions'
 import { formatDate } from '../lib/formatters'
@@ -11,7 +11,8 @@ import Pager from '../components/common/Pager'
 import LoadState from '../components/common/LoadState'
 import { useReloadOnChange } from '../hooks/useReloadOnChange'
 import ResponsiveTable, { type ResponsiveColumn } from '../components/common/ResponsiveTable'
-import { requestPage } from '../services/apiClient'
+import { confirmAction } from '../components/common/ConfirmSheet'
+import { request, requestPage } from '../services/apiClient'
 import { usePagedResource } from '../hooks/usePagedResource'
 import { ADMIN_PAGE_SIZE } from '../lib/pagination'
 import { buildListQuery } from '../lib/listQuery'
@@ -24,6 +25,8 @@ export default function UsersPage({ ctx }: Props) {
   const session = ctx.session
   const [roleFilter, setRoleFilter] = useState<RoleFilter>('all')
   const [search, setSearch] = useState('')
+  const [bulkReviewing, setBulkReviewing] = useState(false)
+  const [bulkNotice, setBulkNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null)
 
   const [query, setQuery] = useState('')
   useEffect(() => {
@@ -99,14 +102,54 @@ export default function UsersPage({ ctx }: Props) {
     { key: 'created', header: 'تاريخ الإنشاء', render: (user) => formatDate(user.createdAt) },
   ]
 
+  const roleTargetLabel = roleFilter === 'all' || roleFilter === 'unlinked'
+    ? 'جميع الحسابات النشطة في المنصة'
+    : `جميع حسابات «${roleNameAr(roleFilter)}» النشطة`
+
+  async function requestReviewForAll() {
+    if (bulkReviewing) return
+    const ok = await confirmAction({
+      title: 'إرسال طلب تحديث البيانات للجميع',
+      message: `سيظهر إشعار مراجعة وتحديث البيانات عند دخول ${roleTargetLabel} (ما عدا حسابك الحالي والحسابات المعطّلة أو المقفولة). هل تريد المتابعة؟`,
+      confirmLabel: 'إرسال الطلب للجميع',
+      cancelLabel: 'إلغاء',
+    })
+    if (!ok) return
+    setBulkReviewing(true)
+    setBulkNotice(null)
+    try {
+      const payload = roleFilter === 'all' || roleFilter === 'unlinked' ? {} : { role: roleFilter }
+      const res = await request<{ updatedCount: number; alreadyPendingCount: number; message: string }>(
+        '/api/admin/users/profile-review-all',
+        { method: 'POST', body: JSON.stringify(payload) },
+      )
+      setBulkNotice({ tone: 'ok', text: res.message })
+      usersPage.reload()
+    } catch {
+      setBulkNotice({ tone: 'err', text: 'تعذّر إرسال طلب التحديث الجماعي. تحقّق من الصلاحيات وحاول مرة أخرى.' })
+    } finally {
+      setBulkReviewing(false)
+    }
+  }
+
   return <motion.section key="users" className="students-page" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -5 }}>
     <div className="page-toolbar">
       <div className="toolbar-copy">
         <h2>الحسابات والأدوار</h2>
         <p>عيّن لكل شخص دوره الثابت بضغطة واحدة (مدير، مشرف، معلم، طالب، ولي أمر) واربط الحسابات الجديدة بالطلاب.</p>
       </div>
-      <div className="toolbar-actions"><button className="primary-button" onClick={() => ctx.openUserCreate()}><Plus size={17} /> إنشاء حساب</button></div>
+      <div className="toolbar-actions">
+        <button type="button" className="secondary-button" disabled={bulkReviewing} onClick={() => void requestReviewForAll()}>
+          <RefreshCw size={16} /> {bulkReviewing ? 'جارٍ الإرسال…' : 'طلب تحديث للجميع'}
+        </button>
+        <button className="primary-button" onClick={() => ctx.openUserCreate()}><Plus size={17} /> إنشاء حساب</button>
+      </div>
     </div>
+    {bulkNotice && (
+      <div role="status" className={bulkNotice.tone === 'ok' ? 'notice-banner' : 'error-inline'} style={{ marginBottom: '0.75rem' }}>
+        {bulkNotice.text}
+      </div>
+    )}
     <div className="filters-row glass">
       <label className="search-field">
         <Search size={17} />

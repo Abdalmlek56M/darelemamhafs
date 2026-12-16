@@ -7,9 +7,79 @@ using Npgsql;
 namespace Dar.Modules.Identity.Features.AdminUsers;
 
 public sealed record ProfileReviewReceipt(DateTimeOffset ReviewRequestedAt);
+public sealed record BulkProfileReviewRequest(string? Role);
+public sealed record BulkProfileReviewReceipt(int UpdatedCount, int AlreadyPendingCount, string Message);
 
 public static class RequestProfileReview
 {
+    public static async Task<IResult> HandleAllAsync(BulkProfileReviewRequest? body, ClaimsPrincipal principal,
+        NpgsqlDataSource db, CancellationToken ct)
+    {
+        var actor = AuditActor.IdOf(principal);
+        if (actor is null) return Results.Unauthorized();
+        var callerPermissions = principal.FindAll("permission").Select(c => c.Value).ToArray();
+        var roleFilter = string.IsNullOrWhiteSpace(body?.Role) || body.Role.Equals("all", StringComparison.OrdinalIgnoreCase)
+            ? null
+            : body.Role.Trim().ToLowerInvariant();
+
+        await using var conn = await db.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+
+        var candidates = new List<(Guid Id, bool Pending, string[] Perms)>();
+        var sql = """
+            SELECT u.id,
+                   (u.profile_review_requested_at IS NOT NULL) AS is_pending,
+                   ARRAY(SELECT permission_code FROM user_permissions WHERE user_id = u.id) AS perms
+            FROM app_users u
+            WHERE u.id <> @actor
+              AND u.is_active = TRUE
+              AND u.is_locked = FALSE
+            """ + (roleFilter is null ? "" : " AND lower(coalesce(u.role_code, '')) = @role") + " FOR UPDATE OF u;";
+
+        await using (var find = new NpgsqlCommand(sql, conn, tx))
+        {
+            find.Parameters.AddWithValue("actor", actor.Value);
+            if (roleFilter is not null) find.Parameters.AddWithValue("role", roleFilter);
+            await using var r = await find.ExecuteReaderAsync(ct);
+            while (await r.ReadAsync(ct))
+                candidates.Add((r.GetGuid(0), r.GetBoolean(1), r.IsDBNull(2) ? [] : (string[])r.GetValue(2)));
+        }
+
+        var toUpdate = new List<Guid>();
+        var alreadyPending = 0;
+        foreach (var c in candidates)
+        {
+            if (!AccountAuthority.CanManage(callerPermissions, c.Perms)) continue;
+            if (c.Pending) { alreadyPending++; continue; }
+            toUpdate.Add(c.Id);
+        }
+
+        if (toUpdate.Count > 0)
+        {
+            await using var upd = new NpgsqlCommand("""
+                UPDATE app_users
+                SET profile_review_requested_at = clock_timestamp(),
+                    profile_revision = gen_random_uuid()
+                WHERE id = ANY(@ids);
+                """, conn, tx);
+            upd.Parameters.AddWithValue("ids", toUpdate.ToArray());
+            await upd.ExecuteNonQueryAsync(ct);
+
+            await AuditLogWriter.WriteAsync(conn, tx, actor, AuditActor.DisplayNameOf(principal),
+                "user.profile.request.bulk", "app_user", actor.Value,
+                afterJson: System.Text.Json.JsonSerializer.Serialize(new { role = roleFilter ?? "all", updatedCount = toUpdate.Count, alreadyPending }),
+                httpMethod: "POST", requestPath: "/api/admin/users/profile-review-all", cancellationToken: ct);
+        }
+
+        await tx.CommitAsync(ct);
+        var msg = toUpdate.Count > 0
+            ? $"تم إرسال طلب تحديث البيانات إلى {toUpdate.Count} حساب بنجاح."
+            : alreadyPending > 0
+                ? $"كل الحسابات المؤهلة ({alreadyPending}) لديها طلب تحديث قائم بالفعل."
+                : "لا توجد حسابات نشطة مؤهلة لإرسال الطلب.";
+        return Results.Ok(new BulkProfileReviewReceipt(toUpdate.Count, alreadyPending, msg));
+    }
+
     public static async Task<IResult> HandleAsync(Guid id, ClaimsPrincipal principal,
         NpgsqlDataSource db, CancellationToken ct)
     {

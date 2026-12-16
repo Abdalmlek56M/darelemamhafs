@@ -18,15 +18,17 @@ public static class TrashPayrollGuard
         _ => null,
     };
 
-    /// <summary>True when any attendance row tied to the entity sits in a locked payroll month.</summary>
-    public static async Task<bool> IsBlockedAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string type, Guid entityId, CancellationToken ct)
+    /// <summary>True when any attendance row tied to the entity sits in a locked payroll month.
+    /// Pass <paramref name="activeOnly"/> = true when moving to trash so already-trashed attendance rows do not block archiving an unused circle.</summary>
+    public static async Task<bool> IsBlockedAsync(NpgsqlConnection connection, NpgsqlTransaction tx, string type, Guid entityId, CancellationToken ct, bool activeOnly = false)
     {
         if (AttendanceFilter(type) is not { } filter) return false;
+        var activeClause = activeOnly ? " AND ta.is_trashed = FALSE" : "";
         await using var command = new NpgsqlCommand($"""
             SELECT EXISTS(
                 SELECT 1 FROM teacher_attendance ta
                 JOIN payroll_locks pl ON pl.billing_month = date_trunc('month', ta.session_date)::date AND pl.is_locked = TRUE
-                WHERE {filter});
+                WHERE {filter}{activeClause});
             """, connection, tx);
         command.Parameters.AddWithValue("id", entityId);
         return (bool)(await command.ExecuteScalarAsync(ct) ?? false);
