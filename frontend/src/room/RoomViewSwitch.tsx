@@ -23,7 +23,7 @@ function stageChoices(stage: RoomStageState, boardOpen: boolean): Choice[] {
   }
   // The grid is worth offering whenever something else holds the stage.
   if (stage.roomPinTile || stage.pinnedTile) {
-    choices.push({ key: 'grid', label: 'الشبكة', icon: LayoutGrid, active: stage.mode === 'grid', select: () => stage.showView('grid') })
+    choices.push({ key: 'grid', label: 'عرض المشاركين', icon: LayoutGrid, active: stage.mode === 'grid', select: () => stage.showView('grid') })
   }
   return choices
 }

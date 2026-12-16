@@ -27,6 +27,7 @@
 .room-annotate-tools { position: absolute; z-index: 6; inset-block-start: 6px; inset-inline: 6px; display: flex; gap: 6px; align-items: center; pointer-events: auto; padding: 0 6px; border-radius: 12px; background: rgba(8, 14, 25, 0.88); overflow: hidden; }
 .room-annotate-tools .room-board-toolbar { flex: 1 1 auto; min-width: 0; }
 .room-annotate-clear { flex-shrink: 0; white-space: nowrap; }
+.room-annotate-show-tools { position: absolute; z-index: 6; inset-block-start: 8px; inset-inline-start: 8px; pointer-events: auto; background: rgba(8, 14, 25, 0.88); }
 .room-annotate-actions { position: absolute; z-index: 6; inset-block-end: 8px; inset-inline-start: 8px; display: flex; align-items: center; gap: 6px; pointer-events: auto; }
 .room-annotate-toggle { pointer-events: auto; }
 .room-annotate .room-board-delete, .room-annotate .room-board-text { pointer-events: auto; }

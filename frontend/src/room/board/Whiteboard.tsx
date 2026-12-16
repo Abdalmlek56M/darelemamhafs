@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Crosshair, Download, ImagePlus, Maximize2, Minimize2, Settings2, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
+import { Crosshair, Download, EyeOff, ImagePlus, Maximize2, Minimize2, Settings2, SlidersHorizontal, Trash2, X, ZoomIn, ZoomOut } from 'lucide-react'
 import RoomConfirmDialog from '../RoomConfirmDialog'
 import { useFullscreen } from '../useFullscreen'
 import type { RoomState, RoomStateChange } from '../live/roomState'
@@ -40,6 +40,7 @@ export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles,
   const [color, setColor] = useState<string | null>(null)
   const [width, setWidth] = useState(4)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [toolbarOpen, setToolbarOpen] = useState(true)
   const [confirmClear, setConfirmClear] = useState(false)
   const items = board.layer(BOARD_LAYER)
   const viewport = useBoardViewport(canvas, items)
@@ -80,6 +81,18 @@ export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles,
               <input type="file" accept="image/*,application/pdf" disabled={files.busy} onChange={files.onPick} />
             </label>
           )}
+          {canDraw && (
+            <button
+              type="button"
+              className="secondary-button compact-button"
+              aria-label={toolbarOpen ? 'إخفاء أدوات الرسم' : 'إظهار أدوات الرسم'}
+              title={toolbarOpen ? 'إخفاء أدوات الرسم' : 'إظهار أدوات الرسم'}
+              aria-pressed={!toolbarOpen}
+              onClick={() => setToolbarOpen((v) => !v)}
+            >
+              {toolbarOpen ? <EyeOff size={15} /> : <SlidersHorizontal size={15} />}
+            </button>
+          )}
           <button
             type="button"
             className="secondary-button compact-button"
@@ -109,12 +122,14 @@ export default function Whiteboard({ board, state, isHost, canDraw, canAddFiles,
       </div>
       {isHost && settingsOpen && <BoardSettings state={state} onChange={onChange} />}
       {canDraw ? (
-        <BoardToolbar
-          tool={tool} style={style}
-          onTool={(next) => { setTool(next); if (next !== 'move') viewport.hold() }}
-          onStyle={(next) => { setColor(next.color); setWidth(next.width) }}
-          onUndo={board.undo} onRedo={board.redo} canUndo={board.canUndo} canRedo={board.canRedo}
-        />
+        toolbarOpen && (
+          <BoardToolbar
+            tool={tool} style={style}
+            onTool={(next) => { setTool(next); if (next !== 'move') viewport.hold() }}
+            onStyle={(next) => { setColor(next.color); setWidth(next.width) }}
+            onUndo={board.undo} onRedo={board.redo} canUndo={board.canUndo} canRedo={board.canRedo}
+          />
+        )
       ) : (
         <p className="room-board-note" role="status">تشاهد السبورة. الرسم متاح عندما يسمح لك المضيف.</p>
       )}

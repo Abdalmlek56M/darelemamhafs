@@ -15,6 +15,7 @@ export type RoomHandlers = {
   shared: Pick<RoomStateHandle, 'acceptMetadata' | 'refresh'>
   permission: ReturnType<typeof useSpeakPermission>
   onScreenSharePermission?: (allowed: boolean) => void
+  onRoomAccessSync?: (allowStudentScreenshare: boolean) => void
   onRecordingEvent?: (msg: { mode: 'none' | 'voice' | 'voice_screen'; paused?: boolean; action?: string }) => void
 }
 
@@ -61,6 +62,9 @@ function receiveData(room: Room, latest: RoomHandlers, payload: Uint8Array, part
       if (!isHostParticipant(participant) || peer.targetIdentity !== room.localParticipant.identity) return
       if (peer.muted) latest.permission.revoke()
       else latest.permission.grant()
+    } else if (peer.type === 'room-access') {
+      if (!isHostParticipant(participant)) return
+      latest.onRoomAccessSync?.(Boolean(peer.allowStudentScreenshare))
     } else {
       latest.messaging.receive(peer, participant.name || 'مشارك')
     }

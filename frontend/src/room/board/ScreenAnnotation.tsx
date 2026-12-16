@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { PenLine, Trash2, X } from 'lucide-react'
+import { EyeOff, PenLine, SlidersHorizontal, Trash2, X } from 'lucide-react'
 import BoardSurface from './BoardSurface'
 import BoardToolbar from './BoardToolbar'
 import { screenLayer } from './model'
@@ -43,6 +43,7 @@ export default function ScreenAnnotation({ board, trackSid, canAnnotate, isHost 
   const [host, setHost] = useState<HTMLDivElement | null>(null)
   const [canvas, setCanvas] = useState<HTMLCanvasElement | null>(null)
   const [drawing, setDrawing] = useState(false)
+  const [toolbarOpen, setToolbarOpen] = useState(true)
   const [tool, setTool] = useState<Tool>('pen')
   const [style, setStyle] = useState({ color: '#ef4444', width: 4 })
   const box = useElementSize(host)
@@ -73,23 +74,42 @@ export default function ScreenAnnotation({ board, trackSid, canAnnotate, isHost 
         />
       </div>
       {writable && (
-        <div className="room-annotate-tools">
-          <BoardToolbar
-            tool={tool} style={style} onTool={setTool} onStyle={setStyle}
-            onUndo={board.undo} onRedo={board.redo} canUndo={board.canUndo} canRedo={board.canRedo}
-            hidden={['move']}
-          />
-          {hasClearable && (
+        toolbarOpen ? (
+          <div className="room-annotate-tools">
+            <BoardToolbar
+              tool={tool} style={style} onTool={setTool} onStyle={setStyle}
+              onUndo={board.undo} onRedo={board.redo} canUndo={board.canUndo} canRedo={board.canRedo}
+              hidden={['move']}
+            />
+            {hasClearable && (
+              <button
+                type="button"
+                className="secondary-button compact-button room-annotate-clear"
+                title={isHost ? 'مسح كل الرسومات فوق الشاشة' : 'مسح رسوماتي'}
+                onClick={clearLayer}
+              >
+                <Trash2 size={14} /> {isHost ? 'مسح الكل' : 'مسح رسوماتي'}
+              </button>
+            )}
             <button
               type="button"
               className="secondary-button compact-button room-annotate-clear"
-              title={isHost ? 'مسح كل الرسومات فوق الشاشة' : 'مسح رسوماتي'}
-              onClick={clearLayer}
+              aria-label="إخفاء الأدوات"
+              title="إخفاء شريط الأدوات"
+              onClick={() => setToolbarOpen(false)}
             >
-              <Trash2 size={14} /> {isHost ? 'مسح الكل' : 'مسح رسوماتي'}
+              <EyeOff size={14} />
             </button>
-          )}
-        </div>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="secondary-button compact-button room-annotate-show-tools"
+            onClick={() => setToolbarOpen(true)}
+          >
+            <SlidersHorizontal size={14} /> إظهار الأدوات
+          </button>
+        )
       )}
       {canAnnotate && (
         <div className="room-annotate-actions">

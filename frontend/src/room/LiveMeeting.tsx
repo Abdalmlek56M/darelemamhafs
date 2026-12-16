@@ -93,7 +93,11 @@ export default function LiveMeeting({ inviteCode, access, room, ready, attempt, 
       } : undefined}
       onModerate={isHost ? host.moderate : undefined}
       onUpdateAccess={(patch: RoomAccessPatch) => {
-        void roomApi.updateAccess(inviteCode, patch).then(access.setRoom)
+        void roomApi.updateAccess(inviteCode, patch)
+          .then((updated) => {
+            access.setRoom(updated)
+            void live.notifyRoomAccess(Boolean(updated.allowStudentScreenshare))
+          })
           .catch((error: unknown) => live.report(error instanceof Error && error.message ? error.message : 'تعذر حفظ إعدادات الغرفة. حاول مرة أخرى.'))
       }}
       roomState={live.shared.loaded ? live.shared.state : undefined}

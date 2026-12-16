@@ -49,6 +49,8 @@ export function useLiveKitRoom(options: Options) {
   const [cameraOn, setCameraOn] = useState(false)
   const [screenOn, setScreenOn] = useState(false)
   const [liveScreenShareAllowed, setLiveScreenShareAllowed] = useState<boolean | null>(null)
+  const [roomAllowsShare, setRoomAllowsShare] = useState(options.allowStudentScreenshare)
+  useEffect(() => { setRoomAllowsShare(options.allowStudentScreenshare) }, [options.allowStudentScreenshare])
   const { audioBlocked, watchAudio, startAudio } = useAudioUnlock(roomRef)
 
   const syncParticipants = useCallback((room: Room) => {
@@ -86,7 +88,7 @@ export function useLiveKitRoom(options: Options) {
   const report = useCallback((text: string) => setProblem({ text, at: Date.now() }), [])
   const messaging = useRoomMessaging(roomRef, publishPacket, api, report)
   const shared = useRoomState(api, report)
-  const rules = { isChildren: options.isChildren, allowStudentScreenshare: options.allowStudentScreenshare }
+  const rules = { isChildren: options.isChildren, allowStudentScreenshare: roomAllowsShare }
   const rulesRef = useRef(rules)
   rulesRef.current = rules
 
@@ -130,7 +132,7 @@ export function useLiveKitRoom(options: Options) {
   const permissions = resolvePermissions(shared.state, me, rules)
   const canShareScreen = options.role === 'host'
     ? true
-    : (liveScreenShareAllowed !== null ? liveScreenShareAllowed : permissions.share)
+    : (permissions.share || liveScreenShareAllowed === true)
   const canUseCamera = options.role === 'host' || !options.isChildren
   const { canUnmuteMic, hostMuted } = permission
 
@@ -169,6 +171,13 @@ export function useLiveKitRoom(options: Options) {
           void roomRef.current.localParticipant.setScreenShareEnabled(false).catch(() => undefined)
         }
       },
+      onRoomAccessSync: (allowStudentScreenshare: boolean) => {
+        setRoomAllowsShare(allowStudentScreenshare)
+        setLiveScreenShareAllowed(null)
+        if (!allowStudentScreenshare && roomRef.current && options.role !== 'host') {
+          void roomRef.current.localParticipant.setScreenShareEnabled(false).catch(() => undefined)
+        }
+      },
       onRecordingEvent: (msg) => recordingEventRef.current?.(msg),
       onRoomEnded: options.onRoomEnded, onRemoved: options.onRemoved, attendance,
     },
@@ -199,6 +208,9 @@ export function useLiveKitRoom(options: Options) {
   const notifyHostMute = (targetIdentity: string, muted: boolean) =>
     publishPacket({ type: 'host-mute', targetIdentity, muted }).catch(() => undefined)
 
+  const notifyRoomAccess = (allowStudentScreenshare: boolean) =>
+    publishPacket({ type: 'room-access', allowStudentScreenshare }).catch(() => undefined)
+
   const leaveRoom = async () => {
     const room = roomRef.current
     if (room) {
@@ -216,7 +228,7 @@ export function useLiveKitRoom(options: Options) {
     chat: messaging.chat, reactions: messaging.reactions,
     sendChat: messaging.sendChat, sendReaction: messaging.sendReaction,
     runCommand: messaging.runCommand, board, shared, permissions, problem, report, recording,
-    toggleMic, toggleCamera, toggleScreenShare, notifyHostMute, leaveRoom,
+    toggleMic, toggleCamera, toggleScreenShare, notifyHostMute, notifyRoomAccess, leaveRoom,
     room: connected ? roomRef.current : null,
   }
 }

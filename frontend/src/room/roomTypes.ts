@@ -125,6 +125,7 @@ export type RoomDataPacket =
   | { type: 'hand'; raised: boolean; ageMs?: number }
   | { type: 'reaction'; id: string; senderName: string; emoji: string }
   | { type: 'host-mute'; targetIdentity: string; muted: boolean }
+  | { type: 'room-access'; allowStudentScreenshare: boolean }
   | LivePacket
 
 /** Sent only by the server. */
