@@ -13,15 +13,15 @@ export const WHITEBOARD_CAPTURE_TRACK_NAME = 'dar-whiteboard-capture'
 export type PublishKind = 'microphone' | 'camera' | 'screen'
 export type ScreenShareSupport = 'ok' | 'insecure' | 'unsupported'
 
-export const HOST_MUTED_NOTICE = 'المعلمة كتمت صوتك'
-export const SPEAK_ALLOWED_NOTICE = 'المعلمة سمحت لك بالتحدث. اضغط على الميكروفون للكلام.'
-export const SPEAKING_NOW_NOTICE = 'المعلمة سمحت لك بالتحدث. الميكروفون مفتوح الآن.'
+export const HOST_MUTED_NOTICE = 'المضيف كتم صوتك'
+export const SPEAK_ALLOWED_NOTICE = 'المضيف سمح لك بالتحدث. اضغط على الميكروفون للكلام.'
+export const SPEAKING_NOW_NOTICE = 'المضيف سمح لك بالتحدث. الميكروفون مفتوح الآن.'
 export const SCREEN_SHARE_INSECURE_NOTICE =
   'مشاركة الشاشة تعمل فقط عبر اتصال آمن (HTTPS). افتح رابط الغرفة بعنوان يبدأ بـ https:// ثم حاول مرة أخرى.'
 export const SCREEN_AUDIO_MISSING_NOTICE =
   'الشاشة تُشارَك بدون صوت. لمشاركة الصوت استخدم Chrome أو Edge على الحاسوب، واختر «تبويب» أو الشاشة كاملة وفعّل «مشاركة الصوت».'
 export const SCREEN_SHARE_UNSUPPORTED_NOTICE =
-  'متصفحك لا يدعم مشاركة الشاشة. جرّب متصفح Chrome أو Edge على الحاسوب.'
+  'مشاركة الشاشة غير متاحة من متصفح الهاتف (قيود نظام Android و iOS). لمشاركة شاشتك افتح الحلقة من جهاز كمبيوتر أو لابتوب (Chrome / Edge).'
 const SCREEN_SHARE_FAILED_NOTICE = 'تعذرت مشاركة الشاشة. تأكد من السماح بالمشاركة ثم حاول مرة أخرى.'
 
 export function buildTile(p: Participant, isLocal: boolean): LiveParticipantTile {

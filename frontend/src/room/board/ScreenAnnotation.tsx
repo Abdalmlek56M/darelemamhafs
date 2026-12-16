@@ -48,7 +48,20 @@ export default function ScreenAnnotation({ board, trackSid, canAnnotate, isHost 
   const box = useElementSize(host)
   const rect = containedRect(box, useVideoSize(host))
   const layer = screenLayer(trackSid)
+  const items = board.layer(layer)
+  const myItems = isHost ? items : items.filter((item) => item.author === board.selfId())
+  const hasClearable = myItems.length > 0
   const writable = canAnnotate && drawing
+
+  const clearLayer = () => {
+    if (isHost) {
+      board.clear(layer)
+      return
+    }
+    if (myItems.length > 0) {
+      board.perform(myItems.map((item) => ({ op: 'delete' as const, id: item.id })))
+    }
+  }
 
   return (
     <div ref={setHost} className="room-annotate">
@@ -64,19 +77,31 @@ export default function ScreenAnnotation({ board, trackSid, canAnnotate, isHost 
           <BoardToolbar
             tool={tool} style={style} onTool={setTool} onStyle={setStyle}
             onUndo={board.undo} onRedo={board.redo} canUndo={board.canUndo} canRedo={board.canRedo}
-            hidden={['move', 'select', 'line', 'ellipse']}
+            hidden={['move']}
           />
-          {isHost && (
-            <button type="button" className="secondary-button compact-button" onClick={() => board.clear(layer)}>
-              <Trash2 size={14} /> مسح
+          {hasClearable && (
+            <button
+              type="button"
+              className="secondary-button compact-button room-annotate-clear"
+              title={isHost ? 'مسح كل الرسومات فوق الشاشة' : 'مسح رسوماتي'}
+              onClick={clearLayer}
+            >
+              <Trash2 size={14} /> {isHost ? 'مسح الكل' : 'مسح رسوماتي'}
             </button>
           )}
         </div>
       )}
       {canAnnotate && (
-        <button type="button" className="room-annotate-toggle primary-button compact-button" aria-pressed={drawing} onClick={() => setDrawing((v) => !v)}>
-          {drawing ? <X size={14} /> : <PenLine size={14} />} {drawing ? 'إنهاء الرسم' : 'ارسم على الشاشة'}
-        </button>
+        <div className="room-annotate-actions">
+          <button type="button" className="room-annotate-toggle primary-button compact-button" aria-pressed={drawing} onClick={() => setDrawing((v) => !v)}>
+            {drawing ? <X size={14} /> : <PenLine size={14} />} {drawing ? 'إنهاء الرسم' : 'ارسم على الشاشة'}
+          </button>
+          {!drawing && hasClearable && (
+            <button type="button" className="secondary-button compact-button room-annotate-clear" onClick={clearLayer}>
+              <Trash2 size={14} /> {isHost ? 'مسح الرسومات' : 'مسح رسوماتي'}
+            </button>
+          )}
+        </div>
       )}
     </div>
   )

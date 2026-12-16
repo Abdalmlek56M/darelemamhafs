@@ -1,6 +1,6 @@
 import { DisconnectReason, RoomEvent, type Room } from 'livekit-client'
 import type { RoomDataPacket, ServerMessage } from './roomTypes'
-import { isHostParticipant, isMicrophone, microphoneChange } from './roomPermissions'
+import { allowsScreenShare, isHostParticipant, isMicrophone, microphoneChange } from './roomPermissions'
 import type { useRaisedHands } from './useRaisedHands'
 import type { useRoomMessaging } from './useRoomMessaging'
 import type { useSpeakPermission } from './useSpeakPermission'
@@ -14,6 +14,7 @@ export type RoomHandlers = {
   board: Pick<Board, 'receive' | 'receiveLive' | 'sync'>
   shared: Pick<RoomStateHandle, 'acceptMetadata' | 'refresh'>
   permission: ReturnType<typeof useSpeakPermission>
+  onScreenSharePermission?: (allowed: boolean) => void
   onRecordingEvent?: (msg: { mode: 'none' | 'voice' | 'voice_screen'; paused?: boolean; action?: string }) => void
 }
 
@@ -91,6 +92,9 @@ export function bindRoomEvents(room: Room, b: Binding) {
     const change = microphoneChange(before, participant.permissions)
     if (change === 'revoked') b.latest().permission.revoke()
     else if (change === 'granted') b.latest().permission.grant()
+    if (participant.permissions) {
+      b.latest().onScreenSharePermission?.(allowsScreenShare(participant.permissions))
+    }
   })
   room.on(RoomEvent.DataReceived, (payload, participant) => { if (b.isActive()) receiveData(room, b.latest(), payload, participant) })
   room.on(RoomEvent.RoomMetadataChanged, (metadata: string) => { if (b.isActive()) b.latest().shared.acceptMetadata(metadata) })

@@ -11,7 +11,7 @@ import { useRaisedHands } from './useRaisedHands'
 import { useRoomMessaging } from './useRoomMessaging'
 import { useSpeakPermission } from './useSpeakPermission'
 import { useBoard } from './board/useBoard'
-import { isGuestParticipant, isHostParticipant } from './roomPermissions'
+import { allowsScreenShare, isGuestParticipant, isHostParticipant } from './roomPermissions'
 import { createLiveApi } from './live/liveApi'
 import { useRoomState } from './live/useRoomState'
 import { resolvePermissions, type RecordingMode } from './live/roomState'
@@ -48,6 +48,7 @@ export function useLiveKitRoom(options: Options) {
   const [micOn, setMicOn] = useState(false)
   const [cameraOn, setCameraOn] = useState(false)
   const [screenOn, setScreenOn] = useState(false)
+  const [liveScreenShareAllowed, setLiveScreenShareAllowed] = useState<boolean | null>(null)
   const { audioBlocked, watchAudio, startAudio } = useAudioUnlock(roomRef)
 
   const syncParticipants = useCallback((room: Room) => {
@@ -64,6 +65,9 @@ export function useLiveKitRoom(options: Options) {
     setCameraOn(published(Track.Source.Camera))
     const screenPub = room.localParticipant.getTrackPublication(Track.Source.ScreenShare)
     setScreenOn(Boolean(screenPub && !screenPub.isMuted && screenPub.trackName !== WHITEBOARD_CAPTURE_TRACK_NAME))
+    if (room.localParticipant.permissions) {
+      setLiveScreenShareAllowed(allowsScreenShare(room.localParticipant.permissions))
+    }
   }, [])
 
   const publishPacket = useCallback(async (packet: RoomDataPacket) => {
@@ -124,7 +128,9 @@ export function useLiveKitRoom(options: Options) {
   const myIdentity = tiles.find((tile) => tile.isLocal)?.identity ?? ''
   const me = { identity: myIdentity, isHost: options.role === 'host', isGuest: tiles.find((tile) => tile.isLocal)?.isGuest }
   const permissions = resolvePermissions(shared.state, me, rules)
-  const canShareScreen = permissions.share
+  const canShareScreen = options.role === 'host'
+    ? true
+    : (liveScreenShareAllowed !== null ? liveScreenShareAllowed : permissions.share)
   const canUseCamera = options.role === 'host' || !options.isChildren
   const { canUnmuteMic, hostMuted } = permission
 
@@ -141,6 +147,7 @@ export function useLiveKitRoom(options: Options) {
     setMicOn(false)
     setCameraOn(false)
     setScreenOn(false)
+    setLiveScreenShareAllowed(null)
     setTiles([])
   }, [])
   const attendance = options.attendance
@@ -156,6 +163,12 @@ export function useLiveKitRoom(options: Options) {
     localMutePendingRef,
     context: {
       hands, messaging, board, shared, permission, canUseCamera,
+      onScreenSharePermission: (allowed: boolean) => {
+        setLiveScreenShareAllowed(allowed)
+        if (!allowed && roomRef.current) {
+          void roomRef.current.localParticipant.setScreenShareEnabled(false).catch(() => undefined)
+        }
+      },
       onRecordingEvent: (msg) => recordingEventRef.current?.(msg),
       onRoomEnded: options.onRoomEnded, onRemoved: options.onRemoved, attendance,
     },

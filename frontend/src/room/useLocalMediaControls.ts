@@ -61,7 +61,7 @@ export function useLocalMediaControls(p: Params) {
     'microphone',
     p.micOn,
     p.canUnmuteMic,
-    p.hostMuted ? HOST_MUTED_NOTICE : 'فقط المعلمة أو المشرفة يمكنها السماح بالصوت',
+    p.hostMuted ? HOST_MUTED_NOTICE : 'فقط المضيف يمكنه السماح بالصوت',
     (next) => p.roomRef.current!.localParticipant.setMicrophoneEnabled(next),
   )
 
@@ -89,11 +89,21 @@ export function useLocalMediaControls(p: Params) {
           await me.unpublishTrack(wbPub.track, true)
         }
         // 720p @ 15fps keeps Quran text & PDFs razor-sharp while keeping recording files compact.
-        await me.setScreenShareEnabled(true, {
-          audio: true,
-          systemAudio: 'include',
-          resolution: { width: 1280, height: 720, frameRate: 15 },
-        })
+        try {
+          await me.setScreenShareEnabled(true, {
+            audio: true,
+            systemAudio: 'include',
+            resolution: { width: 1280, height: 720, frameRate: 15 },
+          })
+        } catch (err) {
+          const errName = err && typeof err === 'object' && 'name' in err ? String((err as { name: unknown }).name) : ''
+          if (errName === 'NotAllowedError' || errName === 'AbortError') throw err
+          // Fallback to video-only when systemAudio/audio capture options are rejected by the browser/OS.
+          await me.setScreenShareEnabled(true, {
+            audio: false,
+            resolution: { width: 1280, height: 720, frameRate: 15 },
+          })
+        }
         if (!me.getTrackPublication(Track.Source.ScreenShareAudio)) p.setMediaNotice(SCREEN_AUDIO_MISSING_NOTICE)
         return undefined
       },

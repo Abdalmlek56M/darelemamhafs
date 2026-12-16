@@ -129,7 +129,7 @@ describe('useLiveKitRoom', () => {
 
     expect(result.current.hostMuted).toBe(true)
     expect(result.current.canUnmuteMic).toBe(false)
-    expect(result.current.mediaNotice).toBe('المعلمة كتمت صوتك')
+    expect(result.current.mediaNotice).toBe('المضيف كتم صوتك')
 
     mockState.setMicMock.mockRejectedValueOnce(new Error('microphone device failure'))
     await act(async () => {
@@ -145,7 +145,7 @@ describe('useLiveKitRoom', () => {
       emitRoomEvent(RoomEvent.TrackMuted, { source: Track.Source.Microphone }, { identity: 'u-student' })
     })
     expect(result.current.hostMuted).toBe(true)
-    expect(result.current.mediaNotice).toBe('المعلمة كتمت صوتك')
+    expect(result.current.mediaNotice).toBe('المضيف كتم صوتك')
   })
 
   it('calls onRoomEnded and clears connected state when RoomEvent.Disconnected receives ROOM_DELETED (LK-2)', async () => {

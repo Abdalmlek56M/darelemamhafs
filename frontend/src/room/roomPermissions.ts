@@ -2,14 +2,22 @@ import { Track, type Participant } from 'livekit-client'
 
 export type PublishPermission = Participant['permissions']
 
-/** LiveKit's numeric track sources inside a permission (protocol `TrackSource.MICROPHONE`). */
+/** LiveKit's numeric track sources inside a permission (protocol `TrackSource`). */
 const MICROPHONE_SOURCE = 2
+const SCREEN_SHARE_SOURCE = 3
 
 /** Whether a permission lets its owner publish a microphone. An empty source list means everything. */
 export function allowsMicrophone(permission: NonNullable<PublishPermission>): boolean {
   if (!permission.canPublish) return false
   const sources: number[] = permission.canPublishSources ?? []
   return sources.length === 0 || sources.includes(MICROPHONE_SOURCE)
+}
+
+/** Whether a permission lets its owner publish screen share. An empty source list means everything. */
+export function allowsScreenShare(permission: NonNullable<PublishPermission>): boolean {
+  if (!permission.canPublish) return false
+  const sources: number[] = permission.canPublishSources ?? []
+  return sources.length === 0 || sources.includes(SCREEN_SHARE_SOURCE)
 }
 
 /**
