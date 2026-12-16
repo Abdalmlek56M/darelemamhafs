@@ -10,9 +10,8 @@
 | الطبقة | التقنية |
 |---|---|
 | الواجهة | **React 19 + Vite 6 + TypeScript** — SPA واحدة. **لا Next.js** (القرار ملغي — ADR-0001) |
-| Backend (legacy) | ASP.NET Core 10 Minimal API — `backend/DarEltahfeez.Api` على 5080 (يخدم الـSPA + معظم الـAPIs) |
-| Backend (new) | `Dar.slnx`: `src/Host/Dar.Api` على 5081 — `/api/v1/*` (Identity + Secretariat + Teaching + Meet) |
-| قاعدة البيانات | PostgreSQL 17 — **60 migration في المستودع** (001→059؛ 039 مقسمة 039a/039b؛ 059 أحدث ملف) — ledger `web_schema_migrations` |
+| Backend | `Dar.slnx`: `src/Host/Dar.Api` على `127.0.0.1:5081` (ASP.NET Core 10 Modular Monolith يخدم الـSPA + كل `/api/*` و`/api/v1/*`؛ `backend/DarEltahfeez.Api` متقاعد) |
+| قاعدة البيانات | PostgreSQL 17 — **61 migration في المستودع** (001→060؛ 039 مقسمة 039a/039b؛ 060 أحدث ملف) — ledger `web_schema_migrations` |
 | النشر | Ubuntu 24.04 + Nginx + Certbot + systemd (Docker/Caddy متقاعد وملفاته حُذفت من الريبو) |
 | اللغة | العربية فقط الآن؛ الإنجليزية مؤجلة (ADR-0004) |
 | الخزنة | خزنة + إيرادات + مصروفات + تقفيل شهري؛ **بدون قيد مزدوج** (ADR-0003) |
@@ -22,17 +21,19 @@
 | المسار | ماذا يخدم |
 |---|---|
 | `/` | الصفحة العامة |
+| `/login` | الدخول وإنشاء الحساب (بوابة موحدة + Google Sign-In) |
+| `/portal` | بوابة الطالب / ولي الأمر |
 | `/management` | لوحة الإدارة |
 | `/teacher` | بوابة المعلمة (PWA) |
 | `/supervisor` | مساحة المشرفة |
-| `/api/v1/*` | API الجديد (5081) |
-| `/api/*` | API القديم (5080) |
-| `/internal/*` | 404 عند الـedge — control plane للبوت loopback فقط |
+| `/room/*` | غرف الحلقات المباشرة (LiveKit + السبورة + التسجيل) |
+| `/api/*` و`/api/v1/*` | `Dar.Api` الموحد (`127.0.0.1:5081`) |
+| `/internal/*` | 404 عند الـedge — control plane loopback فقط |
 
 ## الاختبارات والحالة
 
-- **الواجهة:** Vitest (Testing Library + jsdom) عبر `npm test`.
-- **Backend:** مشاريع `tests/Dar.UnitTests` + `tests/Dar.IntegrationTests` (Testcontainers PostgreSQL 17). آخر أرقام full regression وPASS/SHA في `docs/OVERNIGHT-REPORT.md`.
+- **الواجهة:** Vitest (Testing Library + jsdom) عبر `npm test` (**140 ملف / 596 اختبارًا**).
+- **Backend:** مشاريع `tests/Dar.UnitTests` + `tests/Dar.IntegrationTests` (Testcontainers PostgreSQL 17). تقرير المراجعة الشاملة في `docs/audits/2026-12-16-full-audit.md`.
 - لا Contract test ولا Playwright/E2E بعد؛ CI في `.github/workflows/ci.yml` (backend + meet-recorder + migrations + frontend + api-client + security).
 - **الحالة الحالية الكاملة:** `docs/00-current-state.md`.
 - **الخطة المعتمدة:** `docs/17-master-plan.md`؛ **خطة التحصين الجارية:** `docs/23-hardening-plan.md`؛ **سجل التنفيذ:** `docs/OVERNIGHT-REPORT.md`.
@@ -41,17 +42,16 @@
 ## البنية
 
 ```
-backend/DarEltahfeez.Api   legacy API + hosting للـSPA (partials بعد Z1)
-src/Host/Dar.Api           new API host (health, OpenAPI, security headers, migrations)
+src/Host/Dar.Api           unified API host (health, OpenAPI, security headers, migrations, LiveKit, Assistant bridge)
 src/Common/Dar.Common      shared primitives (AppException, Money, PagedResult, PermissionCodes)
 src/Modules/Identity       users/sessions/OTP/password
 src/Modules/Secretariat    students
 src/Modules/Teaching       teacher + supervisor + notifications + communication
 src/Modules/Meet           Google Calendar + events + recordings + bot control plane
-database/                  60 ordered SQL migrations
-tests/                     Dar.UnitTests + Dar.IntegrationTests
+database/                  61 ordered SQL migrations
+tests/                     Dar.UnitTests + Dar.IntegrationTests + tests/regression/
 services/meet-recorder/    Dar meet recorder bot (Node 24 + Playwright + FFmpeg)
-frontend/                  React 19 + Vite SPA (admin + teacher + supervisor + home)
+frontend/                  React 19 + Vite SPA (home + login + portal + admin + teacher + supervisor + rooms)
 deploy/                    Nginx/systemd/backup/setup/update scripts
 docs/                      current state, plans, ADRs, checkpoints, overnight report
 deepseek.md                AI operating manual
@@ -60,17 +60,14 @@ deepseek.md                AI operating manual
 ## التشغيل السريع
 
 ```bash
-# legacy API (SPA + معظم الوظائف) — 127.0.0.1:5080
-dotnet run --project backend/DarEltahfeez.Api
-
-# new API (/api/v1) — 127.0.0.1:5081
+# unified API (127.0.0.1:5081)
 dotnet run --project src/Host/Dar.Api -- --migrate
 dotnet run --project src/Host/Dar.Api
 
 # الواجهة
 cd frontend
 npm ci
-npm run dev       # Vite على 5173 (proxy /api/v1 → 5081 و/api → 5080)
+npm run dev       # Vite على 5173 (proxy /api → 5081)
 npm run typecheck
 npm run build
 npm run test

@@ -2,7 +2,7 @@
 
 **Status:** Live on Contabo VPS <server-ip> at **https://<deployment-host>** (since 16 Nov 2026).
 **Architecture:** Ubuntu 24.04 + Nginx + Certbot + systemd + host PostgreSQL 17 + .NET 10 + React 19/Vite.
-**Last hardened:** 27 Nov 2026 — hardening batch (B7 slim admin cookie + ADR-0008، B10 scheme-aware cookie، staging، Z1 splits). راجع `docs/OVERNIGHT-REPORT.md` و`docs/23-hardening-plan.md`.
+**Last hardened:** 16 Dec 2026 — Single-Host `Dar.Api` (`127.0.0.1:5081`, `dar-legacy.service` retired), Full 100% Audit (`8ed828b`), Migration `060`, LiveKit + Track-only Egress + Redis, and 1,000-VU VPS load test. راجع `docs/00-current-state.md` و`docs/audits/2026-12-16-full-audit.md`.
 **Legacy note:** the earlier Docker/Caddy stack is retired; its files (`deploy/docker-compose.yml`, two Dockerfiles, `deploy/Caddyfile`) were **deleted from the repo** (Tier 2 / 2.15). Any host volumes left from that experiment are rollback copies only and are not used by live services.
 
 > ✅ **Phase 2.1 scripts are exercised:** `deploy/update.sh` ran the full backup → pull → build → migrate → swap → smoke path in the 22–24 Nov deployments (e.g. `20261122-215854`, P0/P1 fixes). The update flow now lives in `deploy/update.sh` as the single entry point (helper libraries under `deploy/lib/` may change without changing the order below). What is still **NOT verified**: a full `rollback.sh` rehearsal on the production host and a fresh-host bootstrap run.
@@ -14,17 +14,17 @@
 | Component | Purpose | Public? |
 |---|---|---|
 | Nginx | TLS, HTTP→HTTPS, reverse proxy, security headers | Ports 80/443 |
-| dar-legacy.service | legacy API + React SPA (/, /management, /teacher, /supervisor) + /api/* — 127.0.0.1:5080 | via Nginx |
-| dar-api.service | /api/v1/* + /health/* — 127.0.0.1:5081 | via Nginx |
-| PostgreSQL 17 | <database> database on 127.0.0.1:5432 | no |
+| dar-api.service | Unified .NET 10 API (`/api/*`, `/api/v1/*`, `/health/*`) + React SPA (`/opt/dar/app/api/wwwroot`) — `127.0.0.1:5081` (`dar-legacy.service` متقاعد) | via Nginx |
+| PostgreSQL 17 | `<database>` database on `127.0.0.1:5432` | no |
+| LiveKit + Egress + Redis | Self-hosted live rooms (`v1.13.11`) + Track-only Egress (`v1.15.0`) + `dar-recording-worker.timer` | WSS via Nginx + RTC UDP |
+| dar-assistant (Docker) | `dar-page-assistant` (`127.0.0.1:8090`) + internal WAHA + PostgreSQL | via Nginx (`dar-assistant`) |
 | dar-backup.timer | daily pg_dump + manifest + Google Drive offsite (keeps 30 verified backups) | no |
 | dar-healthcheck.timer | every 6h: services, health, disk, backup age, TLS, nginx | no |
-| dar-meet-bot.service (`dar-meet.slice`) | Meet recorder bot: Xvfb + PulseAudio + FFmpeg; calls `/internal/meet` on loopback only | no |
 | dar-restore-drill.timer | weekly restore drill into disposable databases (`restore-drill.sh`) | no |
 
 Routing:
-- /api/v1/* → 127.0.0.1:5081
-- everything else → 127.0.0.1:5080
+- `/api/*`, `/api/v1/*`, `/health/*`, and SPA routes → `127.0.0.1:5081` (`dar-api.service`)
+- `/internal/*` → 404 at edge (loopback only)
 
 ---
 

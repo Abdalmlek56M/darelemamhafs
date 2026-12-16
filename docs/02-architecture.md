@@ -1,6 +1,6 @@
 # RIGX Dar — Architecture
 
-**Status:** Current state (27 Nov 2026 — after hardening batch) + architectural principles.
+**Status:** Current state (16 Dec 2026 — Single-Host `Dar.Api` + Full 100% Audit) + architectural principles.
 **Scope:** Shape, modules, data, API, frontend, deployment, decisions.
 **Source of truth:** `docs/00-current-state.md` — يحدد الحالة الآن. هذا الملف يشرح **الشكل والسبب**؛ وأي تعارض يُحسم لصالح `docs/00`.
 **Related:** `docs/17-master-plan.md` (الخطة)، `docs/23-hardening-plan.md` + `docs/OVERNIGHT-REPORT.md` (التحصين)، `docs/adr/*` (الفهرس: `docs/adr/README.md`).
@@ -352,21 +352,19 @@ systemd timers: dar-backup, dar-healthcheck, dar-restore-drill, certbot
 
 ---
 
-## 10. Current State — Snapshot (27 Nov 2026)
+## 10. Current State — Snapshot (16 Dec 2026)
 
 > التفاصيل الكاملة في `docs/00-current-state.md`؛ هذا ملخص معماري.
 
 | Area | Current |
 |---|---|
-| Frontend | React 19 + Vite SPA واحدة + lazy pages/manualChunks؛ 82 ts + 98 tsx؛ **89 Vitest** |
-| Backend (legacy) | `backend/DarEltahfeez.Api` — 95 ملف C#، **107 route mapping** على 5080، يخدم الـSPA + كل الدومين/الإدارة/المالية |
-| Backend (new) | `src/` — 181 ملف C#، **110 route mapping** على 5081: Identity + Secretariat + Teaching + Meet |
-| Database | PostgreSQL 17 — ledger `web_schema_migrations`؛ `schema_migrations` متوقف عند 16 |
-| Auth | password + cookie sessions على الـhostين (ADR-0006/0008)؛ lockout لكل حساب + rate limit 5/min؛ OTP path جاهز، Google مؤجل |
-| Tests | backend unit + integration (Testcontainers) + SQL/node regression في CI؛ frontend 31 ملف/89؛ لا Contract/Playwright |
-| CI | 6 jobs في `.github/workflows/ci.yml`؛ لا deploy/rollback؛ أول run غير متحقق |
-| Deployment | Ubuntu + Nginx + Certbot + systemd + PostgreSQL 17 + dar-meet-bot؛ Docker/Caddy متقاعد/محذوف |
-| Live | `https://<deployment-host>` — آخر نشر في `docs/00-current-state.md` (كتلة «الحالة الآن») |
+| Frontend | React 19 + Vite SPA واحدة + lazy pages/manualChunks؛ **140 ملف Vitest / 596 اختبارًا PASS** |
+| Backend | `Dar.Api` الموحد (`src/` على `127.0.0.1:5081`؛ `backend/DarEltahfeez.Api` متقاعد) — Identity + Secretariat + Teaching + Meet + LiveKit + Hifz + Assistant Bridge |
+| Database | PostgreSQL 17 — **61 ملف SQL** (`001→060`)؛ ledger `web_schema_migrations` |
+| Auth | password + cookie sessions (`dar_session`) + Google Sign-In + Self-Registration (`student`/`guardian`) + Fixed Roles (`052`)؛ lockout + rate limit |
+| Tests | backend unit + integration (Testcontainers) + SQL/node regression في CI؛ frontend 140 ملف/596؛ Assistant 119؛ VPS Load Test 1,000 VU (0 أخطاء) |
+| Deployment | Ubuntu + Nginx + Certbot + systemd (`dar-api.service`) + PostgreSQL 17 + LiveKit/Egress/Redis + `dar-assistant` Docker |
+| Live | `https://<deployment-host>` — آخر نشر في `docs/00-current-state.md` |
 
 **Legacy tables (25):**
 `app_users`, `roles`, `permissions`, `role_permissions`, `user_roles`, `user_permissions`, `students`, `teachers`, `circles`, `circle_enrollments`, `monthly_charges`, `payments`, `student_notes`, `teacher_notes`, `circle_schedule_slots`, `teacher_attendance`, `student_attendance`, `advertising_expenses`, `operating_expenses`, `school_settings`, `audit_log`, `trash_items`, `system_backups`, `collection_reports`, `schema_migrations`.

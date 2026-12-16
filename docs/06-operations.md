@@ -1,6 +1,6 @@
 # RIGX Dar — Operations
 
-**Status:** Live runbook (27 Nov 2026 — بعد تحصين Batch). الأوامر المعلّمة "هدف" لم تُنفَّذ بعد.
+**Status:** Live runbook (16 Dec 2026 — Single-Host `Dar.Api` على `5081` بعد المراجعة الشاملة). الأوامر المعلّمة "هدف" لم تُنفَّذ بعد.
 **Scope:** Local setup, migrations, tests, backups, deployment, monitoring, incidents.
 **Source of truth:** `docs/00-current-state.md` — والتفاصيل التشغيلية في `docs/11-deployment.md`.
 
@@ -142,7 +142,7 @@ dotnet run --project src/Host/Dar.Api -- --migrate
 # the real count is the number of database/*.sql files (README/docs/00 must match it).
 ```
 
-`MigrationRunner` يسجّل checksums في `web_schema_migrations` ويتبنّى الـledger القديم عند أول تشغيل. الـlegacy `schema_migrations` متوقف عند 16. `DatabaseInitializer` القديم **ما زال موجودًا لكنه مقيّد بـDevelopment** (`Database:ApplyMigrationsOnStartup=true` فقط، ومُعطَّل صراحةً في Production) — إزالته الكاملة وحدَث الـledger متبقية ضمن تنظيف 2.8. أي migration مطبّقة لا تُعدَّل (تغيير checksum يوقف الـrunner) — التصحيح دائمًا عبر migration جديد. العدد في المستودع الآن **001→041 في 42 ملفًا** (039 مقسمة `039a`/`039b`، و041 أحدث ملف) والإنتاج متأخر حتى 026 حتى النشر القادم.
+`MigrationRunner` يسجّل checksums في `web_schema_migrations` ويتبنّى الـledger القديم عند أول تشغيل. أي migration مطبّقة لا تُعدَّل (تغيير checksum يوقف الـrunner) — التصحيح دائمًا عبر migration جديد. العدد في المستودع والإنتاج الآن **001→060 في 61 ملفًا** (039 مقسمة `039a`/`039b`، و`060_audit_integrity_fixes.sql` أحدث ملف).
 
 Rules:
 
@@ -166,7 +166,7 @@ Rules:
 
 ## 6. Tests
 
-**الواقع (27 Nov 2026):** backend: `tests/Dar.UnitTests` + `tests/Dar.IntegrationTests` (Testcontainers PostgreSQL 17)؛ frontend: **31 ملف Vitest / 89 اختبارًا** (Testing Library + jsdom). لا Contract ولا E2E/Playwright للويب بعد. الأرقام الرسمية لآخر full regression (UNIT/SUITES/PASS + SHA) في `docs/OVERNIGHT-REPORT.md`.
+**الواقع (16 Dec 2026):** backend: `tests/Dar.UnitTests` + `tests/Dar.IntegrationTests` (Testcontainers PostgreSQL 17)؛ frontend: **140 ملف Vitest / 596 اختبارًا** (Testing Library + jsdom)؛ Assistant: **119 اختبارًا**؛ VPS Load Test: **100 / 300 / 1,000 VU (0 أخطاء)**. التفاصيل في `docs/08-testing.md` و`docs/audits/2026-12-16-full-audit.md`.
 
 ```bash
 # Backend
