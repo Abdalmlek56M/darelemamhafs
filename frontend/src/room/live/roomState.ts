@@ -59,7 +59,7 @@ export function resolvePermissions(state: RoomState, seat: Seat, rules: RoomRule
   return {
     draw: surface(state.board.mode, grant.draw),
     annotate: surface(state.annotateMode, grant.annotate),
-    share: !restricted && (grant.share ?? rules.allowStudentScreenshare),
+    share: !rules.isChildren && (seat.isGuest ? grant.share === true : (grant.share ?? rules.allowStudentScreenshare)),
     files: !restricted && grant.files === true,
   }
 }

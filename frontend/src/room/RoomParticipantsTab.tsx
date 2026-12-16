@@ -71,7 +71,7 @@ export default function RoomParticipantsTab({ role, tiles, dbParticipants, raise
           } : undefined}
           grants={permissions && !tile.isLocal && !tile.isHost ? {
             permissions: resolvePermissions(permissions.state, tile, permissions.rules),
-            locked: tile.isGuest || permissions.rules.isChildren ? ['share', 'files'] : [],
+            locked: permissions.rules.isChildren ? ['share', 'files'] : tile.isGuest ? ['files'] : [],
             onGrant: (permission, allowed) => permissions.onGrant(tile.identity, permission, allowed),
           } : undefined}
         />

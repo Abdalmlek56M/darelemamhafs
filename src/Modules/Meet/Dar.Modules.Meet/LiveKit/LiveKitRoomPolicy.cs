@@ -106,8 +106,10 @@ public static class LiveKitRoomPolicy
         var sources = new List<string>();
         if (!isChildrenCircle) sources.Add("camera");
         if (CanUseMicrophone(isChildrenCircle, mutedByHost, speakAllowed)) sources.Add("microphone");
-        // The host's personal choice for this person overrides the room's rule.
-        if (!isChildrenCircle && !isGuest && (shareGrant ?? allowStudentScreenshare))
+        // Guests are kept separate from the room-wide student screenshare toggle;
+        // the host can explicitly grant screen share to a specific guest on non-children circles.
+        var mayShare = !isChildrenCircle && (isGuest ? shareGrant == true : (shareGrant ?? allowStudentScreenshare));
+        if (mayShare)
             sources.AddRange(["screen_share", "screen_share_audio"]);
         return [.. sources];
     }

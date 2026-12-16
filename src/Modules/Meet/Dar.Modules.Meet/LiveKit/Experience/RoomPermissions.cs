@@ -18,7 +18,7 @@ public sealed record SeatPermissions(bool Draw, bool Annotate, bool Share, bool 
         return new SeatPermissions(
             Surface(state.Board.Mode, grant.Draw, isGuest),
             Surface(state.AnnotateMode, grant.Annotate, isGuest),
-            !restricted && (grant.Share ?? roomAllowsShare),
+            !isChildren && (isGuest ? grant.Share == true : (grant.Share ?? roomAllowsShare)),
             !restricted && grant.Files == true);
     }
 

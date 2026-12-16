@@ -73,7 +73,8 @@ describe('permissions', () => {
   it('mirrors the server rules for guests and children circles', () => {
     const state = readRoomState({ board: { mode: 'everyone' }, grants: { g: { share: true, files: true } } })
     expect(resolvePermissions(state, { identity: 's', isHost: false }, rules)).toEqual({ draw: true, annotate: false, share: true, files: false })
-    expect(resolvePermissions(state, { identity: 'g', isHost: false, isGuest: true }, rules)).toMatchObject({ draw: false, share: false, files: false })
+    expect(resolvePermissions(INITIAL_ROOM_STATE, { identity: 'g', isHost: false, isGuest: true }, rules)).toMatchObject({ draw: false, share: false, files: false })
+    expect(resolvePermissions(state, { identity: 'g', isHost: false, isGuest: true }, rules)).toMatchObject({ draw: false, share: true, files: false })
     expect(resolvePermissions(INITIAL_ROOM_STATE, { identity: 's', isHost: false }, { ...rules, isChildren: true }).share).toBe(false)
   })
 
@@ -103,6 +104,31 @@ describe('device check before entering', () => {
     await act(async () => { render(<PreJoinScreen inviteCode="abc" roomTitle="حلقة" micAllowed={false} cameraAllowed={false} onEnter={vi.fn()} />) })
     expect(getUserMedia).not.toHaveBeenCalled()
     expect((screen.getByRole('button', { name: /الميكروفون: مغلق بقواعد الغرفة/ }) as HTMLButtonElement).disabled).toBe(true)
+  })
+
+  it('joins directly when both devices are off, without prompting for permission', async () => {
+    const getUserMedia = media()
+    const onEnter = vi.fn()
+    await act(async () => { render(<PreJoinScreen inviteCode="abc" roomTitle="حلقة النور" micAllowed cameraAllowed onEnter={onEnter} />) })
+    fireEvent.click(screen.getByRole('button', { name: 'ادخل الغرفة' }))
+    expect(onEnter).toHaveBeenCalledOnce()
+    expect(getUserMedia).not.toHaveBeenCalled()
+    expect(screen.getByRole('heading', { name: 'حلقة النور' })).toBeTruthy()
+    expect(passedCheck('abc')).toBe(true)
+  })
+
+  it('shows both denied devices and joins without trying to reopen them', async () => {
+    const onEnter = vi.fn()
+    media().mockRejectedValue(new DOMException('', 'NotAllowedError'))
+    window.localStorage.setItem('dar-room:v1:abc', JSON.stringify({ micOn: true, cameraOn: true, savedAt: Date.now() }))
+    await act(async () => { render(<PreJoinScreen inviteCode="abc" roomTitle="حلقة" micAllowed cameraAllowed onEnter={onEnter} />) })
+    expect(screen.getByRole('alert').textContent).toContain('الكاميرا')
+    expect(screen.getByRole('alert').textContent).toContain('الميكروفون')
+    expect(screen.queryByRole('button', { pressed: true })).toBeNull()
+    expect(screen.queryByRole('meter')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'ادخل الغرفة' }))
+    expect(onEnter).toHaveBeenCalledOnce()
+    expect(readRoomPrefs('abc')).toMatchObject({ micOn: false, cameraOn: false })
   })
 
   it('shows what will be on and asks to confirm, then remembers it', async () => {
