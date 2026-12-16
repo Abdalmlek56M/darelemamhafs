@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import { Copy, MessageSquare, MonitorUp, PencilLine, Users, X } from 'lucide-react'
 import type { LiveKitRoomInfo, RoomAccessPatch, RoomRole } from './roomTypes'
 import RoomAccessSettings from './RoomAccessSettings'
@@ -37,31 +37,41 @@ export default function RoomMoreSheet({
   hostSettings, recording,
 }: Props) {
   const { tr } = useLocale()
+  const closeButton = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    closeButton.current?.focus()
+    const trigger = document.querySelector<HTMLButtonElement>('[data-tour="room.more"]')
+    return () => trigger?.focus()
+  }, [])
   const thenClose = (action: () => void) => () => { action(); onClose() }
 
   return (
     <div className="room-sheet-backdrop" onClick={onClose}>
-      <div className="room-more-sheet glass" role="dialog" aria-label={tr('المزيد من الأدوات', 'More tools')} onClick={(e) => e.stopPropagation()}>
+      <div className="room-more-sheet glass" role="dialog"
+        onKeyDown={(e) => {
+          if (e.key === 'Escape' && !e.currentTarget.querySelector('[role="alertdialog"]')) onClose()
+        }}
+        aria-label={tr('المزيد من الأدوات', 'More tools')} onClick={(e) => e.stopPropagation()}>
         <div className="room-sheet-head">
           <strong>{tr('أدوات إضافية', 'More Tools')}</strong>
-          <button type="button" className="icon-button" aria-label={tr('إغلاق القائمة', 'Close menu')} onClick={onClose}><X size={18} /></button>
+          <button type="button" ref={closeButton} className="icon-button" aria-label={tr('إغلاق القائمة', 'Close menu')} onClick={onClose}><X size={18} /></button>
         </div>
 
         <div className="room-more-grid">
           {canShareScreen && (
-            <button type="button" className={screenOn ? 'primary-button' : 'secondary-button'} onClick={thenClose(onToggleScreenShare)}>
+            <button type="button" className={`room-mobile-only ${screenOn ? 'primary-button' : 'secondary-button'}`} onClick={thenClose(onToggleScreenShare)}>
               <MonitorUp size={18} /> {screenOn ? tr('إيقاف مشاركة الشاشة', 'Stop Sharing Screen') : tr('مشاركة الشاشة', 'Share Screen')}
             </button>
           )}
           {onToggleWhiteboard && (
-            <button type="button" className={whiteboardOpen ? 'primary-button' : 'secondary-button'} onClick={thenClose(onToggleWhiteboard)}>
+            <button type="button" className={`room-mobile-only ${whiteboardOpen ? 'primary-button' : 'secondary-button'}`} onClick={thenClose(onToggleWhiteboard)}>
               <PencilLine size={18} /> {whiteboardOpen ? tr('إخفاء السبورة', 'Hide Whiteboard') : tr('فتح السبورة', 'Open Whiteboard')}
             </button>
           )}
-          <button type="button" className="secondary-button" onClick={thenClose(() => onTogglePanel('participants'))}>
+          <button type="button" className="secondary-button room-mobile-only" onClick={thenClose(() => onTogglePanel('participants'))}>
             <Users size={18} /> {tr(`المشاركون (${participantCount})`, `People (${participantCount})`)} {waitingBadge}
           </button>
-          <button type="button" className="secondary-button" onClick={thenClose(() => onTogglePanel('chat'))}>
+          <button type="button" className="secondary-button room-mobile-only" onClick={thenClose(() => onTogglePanel('chat'))}>
             <MessageSquare size={18} /> {tr('المحادثة', 'Chat')} {chatBadge}
           </button>
           <button type="button" className="secondary-button" onClick={onCopyInvite}>
@@ -80,7 +90,11 @@ export default function RoomMoreSheet({
           </div>
         </div>
 
-        {recording && <RoomRecordingControl recording={recording} compact onActionDone={onClose} />}
+        {recording && (
+          <div className="room-mobile-only">
+            <RoomRecordingControl recording={recording} compact onActionDone={onClose} />
+          </div>
+        )}
 
         {role === 'host' && !room.isChildren && onUpdateAccess && (
           <RoomAccessSettings room={room} onUpdateAccess={onUpdateAccess} />

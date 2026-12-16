@@ -98,11 +98,18 @@ export function useLocalMediaControls(p: Params) {
         } catch (err) {
           const errName = err && typeof err === 'object' && 'name' in err ? String((err as { name: unknown }).name) : ''
           if (errName === 'NotAllowedError' || errName === 'AbortError') throw err
-          // Fallback to video-only when systemAudio/audio capture options are rejected by the browser/OS.
-          await me.setScreenShareEnabled(true, {
-            audio: false,
-            resolution: { width: 1280, height: 720, frameRate: 15 },
-          })
+          try {
+            // Fallback 1: video-only with 720p@15fps (for Firefox/Safari/OS without systemAudio).
+            await me.setScreenShareEnabled(true, {
+              audio: false,
+              resolution: { width: 1280, height: 720, frameRate: 15 },
+            })
+          } catch (err2) {
+            const err2Name = err2 && typeof err2 === 'object' && 'name' in err2 ? String((err2 as { name: unknown }).name) : ''
+            if (err2Name === 'NotAllowedError' || err2Name === 'AbortError') throw err2
+            // Fallback 2: bare getDisplayMedia call for older browsers with strict constraint parsers.
+            await me.setScreenShareEnabled(true)
+          }
         }
         if (!me.getTrackPublication(Track.Source.ScreenShareAudio)) p.setMediaNotice(SCREEN_AUDIO_MISSING_NOTICE)
         return undefined
