@@ -138,6 +138,12 @@ public sealed class RegisterHandler(
                 await pCmd.ExecuteNonQueryAsync(ct);
             }
 
+            if (string.Equals(roleDef.Code, SystemRoles.Student, StringComparison.OrdinalIgnoreCase))
+            {
+                await StudentRecordProvisioner.EnsureForStudentUserAsync(
+                    conn, tx, userId, profile, "تسجيل ذاتي عبر المنصة", ct);
+            }
+
             await AuditLogWriter.WriteAsync(conn, tx, userId, profile.DisplayName, "user.self_register", "app_user", userId,
                 afterJson: JsonSerializer.Serialize(new
                 {

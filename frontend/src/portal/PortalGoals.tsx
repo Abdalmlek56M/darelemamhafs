@@ -29,7 +29,7 @@ export default function PortalGoals({ userKey }: { userKey: string }) {
         : `${completedCount} of ${state.goals.length} completed today. Keep going!`)
     : goalsMessage(state, today)
 
-  return <section className="portal-card portal-goals" aria-labelledby="portal-goals-title" data-portal-section="goals">
+  return <section id="personal-wird" tabIndex={-1} className="portal-card portal-goals" aria-labelledby="portal-goals-title" data-portal-section="goals">
     <div className="portal-overview-head">
       <h2 id="portal-goals-title"><Check size={20} aria-hidden="true" /> {tr('ورد اليوم', 'Daily Quran Goals')}</h2>
       {state.goals.length > 0 && (

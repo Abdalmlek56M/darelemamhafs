@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ArrowLeft, ArrowRight, BookMarked, CalendarDays, CheckCircle2, ClipboardCheck, Clock, MessageSquare, Users, Wallet, XCircle } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { weekDays } from '../domain/defaults'
+import { formatTime12 } from '../lib/dates'
 import { money } from '../lib/formatters'
 import { circleHubApi, type MyJoinRequest } from '../circleHub/circleHubApi'
 import StudentHifzPanel from './StudentHifzPanel'
@@ -28,9 +29,11 @@ type OverviewResponse = { isGuardian?: boolean; month?: string; students?: Porta
 
 const WEEK_DAYS_EN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-export default function PortalOverview() {
+export default function PortalOverview({ guardian = false }: { guardian?: boolean }) {
   const { isEn, tr } = useLocale()
   const [students, setStudents] = useState<PortalStudent[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   const [myRequests, setMyRequests] = useState<MyJoinRequest[]>([])
   const [selectedId, setSelectedId] = useState<string>('')
   const [inviteCode, setInviteCode] = useState('')
@@ -48,12 +51,12 @@ export default function PortalOverview() {
           setStudents([])
         }
       })
-      .catch(() => { if (active) setStudents([]) })
+      .catch(() => { if (active) setFailed(true) })
     circleHubApi.listMyRequests()
       .then((reqs) => { if (active && Array.isArray(reqs)) setMyRequests(reqs) })
       .catch(() => { /* optional */ })
     return () => { active = false }
-  }, [])
+  }, [attempt])
 
   const pendingRequests = myRequests.filter((r) => r.status === 'pending')
   const ArrowIcon = isEn ? ArrowRight : ArrowLeft
@@ -71,11 +74,17 @@ export default function PortalOverview() {
     { Icon: Wallet, title: tr('الاشتراك والمدفوعات', 'Subscriptions & Payments'), text: tr('المستحق والمدفوعات المسجّلة.', 'Dues and recorded payment history.') },
   ]
 
-  if (!students || students.length === 0) {
+  if (failed) return <section className="portal-card portal-overview">
+    <p role="alert">{tr('تعذّر تحميل بيانات الطلاب. تحقق من الاتصال وحاول مرة أخرى.', 'Student records could not be loaded. Check your connection and retry.')}</p>
+    <button className="portal-btn" type="button" onClick={() => { setFailed(false); setAttempt((n) => n + 1) }}>{tr('إعادة المحاولة', 'Try again')}</button>
+  </section>
+  if (!students) return <section className="portal-card portal-overview" role="status">{tr('جارٍ تحميل المواعيد والسجل…', 'Loading schedule and records…')}</section>
+
+  if (students.length === 0) {
     return <section className="portal-card portal-overview" aria-labelledby="portal-soon-title" data-portal-section="soon">
-      <h2 id="portal-soon-title">{tr('انضم إلى حلقتك', 'Join Your Circle')}</h2>
-      <p className="portal-muted">{tr('أدخل كود أو رابط الدعوة الذي أرسله لك المعلم أو الإشراف لتفعيل مواعيدك وسجل الحضور والحفظ فور القبول.', 'Paste the invite code or link from your teacher or supervisor to unlock your schedule, attendance, and memorization log upon approval.')}</p>
-      <form
+      <h2 id="portal-soon-title">{guardian ? tr('ربط الأبناء بالبوابة', 'Link your children') : tr('انضم إلى حلقتك', 'Join Your Circle')}</h2>
+      <p className="portal-muted">{guardian ? tr('تواصل مع إدارة الدار لربط ملف ابنك بحسابك ومتابعة مواعيده وتقدّمه.', 'Contact the academy to link your child’s profile.') : tr('أدخل كود أو رابط الدعوة الذي أرسله لك المعلم أو الإشراف لتفعيل مواعيدك وسجل الحضور والحفظ فور القبول.', 'Paste the invite code or link from your teacher or supervisor to unlock your schedule, attendance, and memorization log upon approval.')}</p>
+      {!guardian && <form
         className="portal-invite-inline"
         onSubmit={(e) => {
           e.preventDefault()
@@ -94,7 +103,7 @@ export default function PortalOverview() {
         <button type="submit" className="portal-btn" disabled={!inviteCode.trim()}>
           {tr('انضمام للحلقة', 'Join Circle')}
         </button>
-      </form>
+      </form>}
       {pendingRequests.length > 0 && (
         <div className="portal-pending-box">
           <strong>{tr(`طلبات انضمام قيد المراجعة (${pendingRequests.length})`, `Pending Join Requests (${pendingRequests.length})`)}</strong>
@@ -116,9 +125,18 @@ export default function PortalOverview() {
 
   const current = students.find((s) => s.id === selectedId) ?? students[0]
 
-  return <section className="portal-card portal-overview" aria-labelledby="portal-overview-title" data-portal-section="overview">
+  return <section className="portal-card portal-overview" aria-labelledby="portal-overview-title" onKeyDown={(event) => {
+    if (!(event.target instanceof HTMLButtonElement) || event.target.getAttribute('role') !== 'tab') return
+    const keys = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+    if (!keys.includes(event.key)) return
+    const tabs = Array.from(event.target.parentElement!.querySelectorAll('button'))
+    const delta = (event.key === 'ArrowLeft') !== isEn ? 1 : -1
+    const index = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (tabs.indexOf(event.target) + delta + tabs.length) % tabs.length
+    event.preventDefault(); tabs[index].focus(); tabs[index].click()
+  }} data-portal-section="overview">
     <div className="portal-overview-head">
       <h2 id="portal-overview-title"><Users size={20} aria-hidden="true" /> {students.length > 1 ? tr('متابعة الأبناء', 'Children Overview') : current.fullName}</h2>
+      {!guardian && <a className="member-wird-link" href="#personal-wird"><BookMarked size={16} aria-hidden="true" />{tr('ورد اليوم', 'Daily goals')}</a>}
       {students.length > 1 && <div className="portal-child-switch" role="tablist" aria-label={tr('اختيار الابن أو الابنة', 'Select student')}>
         {students.map((st) => <button key={st.id} type="button" role="tab" aria-selected={st.id === current.id}
           className={st.id === current.id ? 'is-active' : ''} onClick={() => setSelectedId(st.id)}>{st.fullName}</button>)}
@@ -130,6 +148,7 @@ export default function PortalOverview() {
         {current.circles.map((c) => (
           <div key={c.circleId} className="portal-circle-card">
             <div>
+              <span className="member-kicker">{guardian ? current.fullName : tr('حلقتي', 'My circle')}</span>
               <strong>{c.circleName}</strong>
               <small className="portal-muted">{c.teacherName ? `${tr('أ.', 'T.')} ${c.teacherName}` : ''}{c.scheduleText ? ` · ${c.scheduleText}` : ''}</small>
             </div>
@@ -141,6 +160,7 @@ export default function PortalOverview() {
       </div>
     )}
 
+    {pendingRequests.length > 0 && <p className="portal-pending-box">{tr('بانتظار قبول الانضمام', 'Pending approval')} · {pendingRequests.map(r => r.circleName).join('، ')}</p>}
     <div className="portal-tabs" role="tablist" aria-label={tr('أقسام البوابة', 'Portal sections')}>
       <button type="button" role="tab" aria-selected={tab === 'schedule'} className={tab === 'schedule' ? 'is-active' : ''} onClick={() => setTab('schedule')}>
         <CalendarDays size={16} aria-hidden="true" /> {tr('المواعيد', 'Schedule')} ({current.schedule.length})
@@ -157,22 +177,25 @@ export default function PortalOverview() {
     </div>
 
     {tab === 'schedule' && <div className="portal-panel">
+      <h3>{tr('الجدول الأسبوعي · بتوقيت القاهرة', 'Weekly schedule · Cairo time')}</h3>
       {current.schedule.length === 0
         ? <p className="portal-muted">{tr('لا توجد مواعيد أسبوعية مسجّلة حاليًا.', 'No weekly sessions scheduled yet.')}</p>
         : <ul className="portal-list">
           {current.schedule.map((slot, i) => <li key={`${slot.dayOfWeek}-${slot.startsAt}-${i}`}>
             <strong>{slot.circleName}</strong>
-            <span><Clock size={14} aria-hidden="true" /> {(isEn ? WEEK_DAYS_EN[slot.dayOfWeek] : weekDays[slot.dayOfWeek]) ?? ''} · {slot.startsAt} ({slot.durationMinutes} {tr('د', 'min')}){slot.teacherName ? ` · ${tr('أ.', 'T.')} ${slot.teacherName}` : ''}</span>
+            <span><Clock size={14} aria-hidden="true" /> {(isEn ? WEEK_DAYS_EN[slot.dayOfWeek] : weekDays[slot.dayOfWeek]) ?? ''} · <bdi>{isEn ? slot.startsAt.slice(0, 5) : formatTime12(slot.startsAt)}</bdi> ({slot.durationMinutes} {tr('د', 'min')}){slot.teacherName ? ` · ${tr('أ.', 'T.')} ${slot.teacherName}` : ''}</span>
           </li>)}
         </ul>}
     </div>}
 
     {tab === 'attendance' && <div className="portal-panel">
+      <p className="portal-muted">{tr('ملخص الشهر', 'Monthly summary')} · <bdi>{current.attendance.month}</bdi></p>
       <div className="portal-kpis">
         <div className="portal-kpi is-ok"><span>{tr('حاضر', 'Present')}</span><strong>{current.attendance.present}</strong></div>
         <div className="portal-kpi is-bad"><span>{tr('غائب', 'Absent')}</span><strong>{current.attendance.absent}</strong></div>
         <div className="portal-kpi is-warn"><span>{tr('بعذر', 'Excused')}</span><strong>{current.attendance.excused}</strong></div>
       </div>
+      <h3>{tr('آخر الحصص المسجّلة', 'Recent sessions')}</h3>
       {current.attendance.recent.length === 0
         ? <p className="portal-muted">{tr('لا يوجد سجل حضور مسجّل بعد.', 'No attendance records yet.')}</p>
         : <ul className="portal-list">
@@ -191,11 +214,13 @@ export default function PortalOverview() {
     </div>}
 
     {tab === 'finance' && <div className="portal-panel">
+      <p className="portal-muted">{tr('ملخص الشهر', 'Monthly summary')} · <bdi>{current.finance.month}</bdi></p>
       <div className="portal-kpis">
         <div className="portal-kpi"><span>{tr('المستحق', 'Total Due')}</span><strong>{money(current.finance.due)}</strong></div>
         <div className="portal-kpi is-ok"><span>{tr('المدفوع', 'Paid')}</span><strong>{money(current.finance.paid)}</strong></div>
         <div className={`portal-kpi ${current.finance.balance > 0 ? 'is-warn' : 'is-ok'}`}><span>{tr('المتبقي', 'Balance')}</span><strong>{money(current.finance.balance)}</strong></div>
       </div>
+      <h3>{tr('آخر الدفعات المسجّلة', 'Recent payments')}</h3>
       {current.finance.payments.length === 0
         ? <p className="portal-muted">{tr('لا توجد مدفوعات مسجّلة مؤخرًا.', 'No recent payments recorded.')}</p>
         : <ul className="portal-list">

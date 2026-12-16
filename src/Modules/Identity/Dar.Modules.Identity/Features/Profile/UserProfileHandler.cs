@@ -149,6 +149,9 @@ public sealed class UserProfileHandler(
                 throw AppException.Unauthorized("انتهت الجلسة. سجّل الدخول مرة أخرى.");
         }
 
+        await StudentRecordProvisioner.EnsureForStudentUserAsync(
+            conn, tx, userId, profile, "تسجيل ذاتي عبر المنصة", ct);
+
         await AuditLogWriter.WriteAsync(
             conn, tx, userId, profile.DisplayName,
             "user.profile.update", "app_user", userId,

@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { BookOpen, Bot, KeyRound, LogOut, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { BookOpen, Bot, KeyRound, LogOut, UserRound, X } from 'lucide-react'
 import { request } from '../services/apiClient'
 import { apiGet } from '../services/typedApi'
 import { resolvePortalPath } from '../lib/roleRedirect'
@@ -12,6 +12,7 @@ import ThemeToggle from '../components/common/ThemeToggle'
 import LanguageToggle from '../components/common/LanguageToggle'
 import { useLocale } from '../i18n'
 import '../portal/portal.css'
+import '../portal/member-space.css'
 
 /** Student and guardian portal (route /portal). The filename is kept so route-catalog and parity tooling still match.
  *  A student is not always a child: the wording works for an adult member with no guardian, and for a guardian with children. */
@@ -24,6 +25,11 @@ export default function MemberPortalComingSoonPage() {
   const [isGuardian, setIsGuardian] = useState(false)
   const [profileCompleted, setProfileCompleted] = useState(true)
   const [checking, setChecking] = useState(true)
+  const account = useRef<HTMLDialogElement>(null)
+  const [accountOpen, setAccountOpen] = useState(false)
+  useEffect(() => {
+    if (accountOpen) account.current?.showModal?.()
+  }, [accountOpen])
   const [pwOpen, setPwOpen] = useState(false)
 
   useEffect(() => {
@@ -72,40 +78,39 @@ export default function MemberPortalComingSoonPage() {
       <button
         type="button"
         className="portal-icon"
+        data-member-assistant=""
         aria-label={tr('اسأل المساعد', 'Ask Assistant')}
         title={tr('اسأل مساعد الدار', 'Ask Academy Assistant')}
         onClick={() => window.dispatchEvent(new Event('dar:assistant-open'))}
       >
         <Bot size={20} />
       </button>
-      <button
-        type="button"
-        className="portal-icon"
-        aria-label={tr('تغيير كلمة المرور', 'Change Password')}
-        title={tr('تغيير كلمة المرور', 'Change Password')}
-        onClick={() => setPwOpen(true)}
-      >
-        <KeyRound size={19} />
+      <button type="button" className="portal-icon member-account" aria-label={tr('حسابي', 'My account')} aria-haspopup="dialog"
+        onClick={() => { setPwOpen(false); setAccountOpen(true) }}>
+        <UserRound size={19} /><span>{tr('حسابي', 'My account')}</span>
       </button>
-      <LanguageToggle />
-      <ThemeToggle className="portal-icon" />
-      <button type="button" className="portal-icon" aria-label={t('common.logout')} title={t('common.logout')} onClick={() => void logout()}><LogOut size={20} /></button>
     </header>
-    <main className="portal-main">
+    <main className={'portal-main' + (isGuardian ? ' family-space' : ' student-space')}>
+      <PortalOverview guardian={isGuardian} />
       <PortalLive />
-      <PortalOverview />
       {!isGuardian && <PortalGoals userKey={userKey} />}
     </main>
-    {pwOpen && (
-      <div className="portal-modal-backdrop" role="dialog" aria-modal="true" aria-label={tr('تغيير كلمة المرور', 'Change Password')} onClick={() => setPwOpen(false)}>
-        <div className="portal-modal-card" onClick={(e) => e.stopPropagation()}>
-          <div className="portal-modal-head">
-            <h2><KeyRound size={19} aria-hidden="true" /> {tr('تغيير كلمة المرور', 'Change Password')}</h2>
-            <button type="button" className="portal-icon-sm" aria-label={tr('إغلاق', 'Close')} onClick={() => setPwOpen(false)}><X size={18} /></button>
-          </div>
-          <PortalPassword initialOpen embedded onClose={() => setPwOpen(false)} />
+    {accountOpen && <dialog className="member-dialog" ref={account} aria-labelledby="account-heading"
+      onClose={() => setAccountOpen(false)} onClick={event => { if (event.target === account.current) account.current.close() }}>
+      <div className="portal-modal-card">
+        <div className="portal-modal-head">
+          <h2 id="account-heading">{pwOpen ? tr('تغيير كلمة المرور', 'Change Password') : tr('حسابي', 'My account')}</h2>
+          <button type="button" className="portal-icon-sm" aria-label={tr('إغلاق', 'Close')} onClick={() => account.current?.close()}><X size={18} /></button>
         </div>
+        <strong>{displayName}</strong>
+        {pwOpen ? <PortalPassword initialOpen embedded onClose={() => setPwOpen(false)} /> : <>
+          <div className="portal-row"><LanguageToggle /><ThemeToggle className="portal-icon" /></div>
+          <button type="button" className="portal-btn secondary" onClick={() => setPwOpen(true)}>
+            <KeyRound size={19} />{tr('تغيير كلمة المرور', 'Change Password')}
+          </button>
+          <button type="button" className="portal-btn secondary" onClick={() => void logout()}><LogOut size={20} />{t('common.logout')}</button>
+        </>}
       </div>
-    )}
+    </dialog>}
   </div>
 }

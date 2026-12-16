@@ -86,13 +86,21 @@ public static class CircleRoomEndpoints
             var rights = await hosts.LoadAsync(principal, ct);
             var signedIn = principal.Identity?.IsAuthenticated == true;
             var list = new List<object>();
-            foreach (var room in await circles.ListLiveAsync(null, ct, listedOnly: true))
+            foreach (var room in await circles.ListLiveAsync(null, ct, listedOnly: !signedIn))
             {
-                var mayEnter = signedIn
-                    ? room.AccessMode == "public"
-                        || rights.Hosts(room.CircleId, room.TeacherId)
-                        || await rooms.IsCircleMemberAsync(userId, room.CircleId, ct)
-                    : room.GuestAccess;
+                bool mayEnter;
+                if (signedIn)
+                {
+                    var isHost = rights.Hosts(room.CircleId, room.TeacherId);
+                    var isMember = !isHost && await rooms.IsCircleMemberAsync(userId, room.CircleId, ct);
+                    var isPublicListed = room.ListedOnHome && !room.IsChildren;
+                    if (!isHost && !isMember && !isPublicListed) continue;
+                    mayEnter = isHost || isMember || room.AccessMode == "public";
+                }
+                else
+                {
+                    mayEnter = room.GuestAccess;
+                }
                 // The invitation code is given only to someone who may use it.
                 list.Add(new
                 {

@@ -51,7 +51,12 @@ type Props = {
   demo?: boolean
 }
 
-export default function StudentHifzPanel({
+// Changing the learner or circle must also discard open forms, previews and outstanding responses.
+export default function StudentHifzPanel(props: Props) {
+  return <StudentRecord key={[props.studentId, props.circleId, props.demo].join('/')} {...props} />
+}
+
+function StudentRecord({
   studentId,
   studentName,
   circleId = null,
@@ -77,7 +82,7 @@ export default function StudentHifzPanel({
   const [ayahFrom, setAyahFrom] = useState('')
   const [ayahTo, setAyahTo] = useState('')
   const [juzNumber, setJuzNumber] = useState('')
-  const [grade, setGrade] = useState<'excellent' | 'very_good' | 'good' | 'needs_review'>('excellent')
+  const [grade, setGrade] = useState('')
   const [tajweedNotes, setTajweedNotes] = useState('')
 
   // Certificate form fields
@@ -104,8 +109,10 @@ export default function StudentHifzPanel({
     setError('')
     try {
       const res = await request<HifzResponse>(`/api/v1/hifz/student/${studentId}`)
+      if (res.studentId !== studentId || !Array.isArray(res.logs) || !Array.isArray(res.certificates)) throw new Error('record')
       setData(res)
     } catch {
+      setData(null); setPreviewCert(null)
       setError('تعذر تحميل سجل الحفظ والمراجعة حاليًا.')
     } finally {
       setLoading(false)
@@ -133,7 +140,7 @@ export default function StudentHifzPanel({
           tajweedNotes: tajweedNotes.trim() || null,
         }),
       })
-      setSurahName(''); setAyahFrom(''); setAyahTo(''); setJuzNumber(''); setTajweedNotes('')
+      setGrade(''); setSurahName(''); setAyahFrom(''); setAyahTo(''); setJuzNumber(''); setTajweedNotes('')
       setShowLogForm(false)
       setNotice('تم حفظ سجل التسميع بنجاح.')
       await load()
@@ -186,7 +193,11 @@ export default function StudentHifzPanel({
     }
   }
 
-  const summary = data?.summary ?? { totalLogs: 0, excellentCount: 0, distinctJuz: 0, certificateCount: 0 }
+  if (!data) return loading
+    ? <p className="portal-muted" role="status">{tr('جارٍ تحميل سجل الحفظ…', 'Loading memorization log…')}</p>
+    : <div className="hifz-wrap"><p role="alert" className="hifz-error">{studentName} · {tr(error, 'Unable to load this student’s record.')}</p>
+      <button type="button" className="hifz-btn" onClick={() => void load()}>{tr('إعادة المحاولة', 'Try again')}</button></div>
+  const { summary } = data
 
   return (
     <div className="hifz-wrap">
@@ -214,7 +225,7 @@ export default function StudentHifzPanel({
       <div className="hifz-kpis">
         <div className="hifz-kpi is-accent"><span>{tr('إجمالي التسميع', 'Total Logs')}</span><strong>{summary.totalLogs}</strong></div>
         <div className="hifz-kpi"><span>{tr('تقدير ممتاز', 'Excellent')}</span><strong>{summary.excellentCount}</strong></div>
-        <div className="hifz-kpi is-gold"><span>{tr('أجزاء مُنجزة', 'Juz Completed')}</span><strong>{summary.distinctJuz} / 30</strong></div>
+        <div className="hifz-kpi is-gold"><span>{tr('أجزاء تدرّبت عليها', 'Juz practiced')}</span><strong>{summary.distinctJuz}</strong></div>
         <div className="hifz-kpi is-gold"><span>{tr('الشهادات', 'Certificates')}</span><strong>{summary.certificateCount}</strong></div>
       </div>
 
@@ -241,7 +252,7 @@ export default function StudentHifzPanel({
             </label>
             <label className="hifz-field">
               إلى آية
-              <input type="number" min={1} max={286} value={ayahTo} onChange={(e) => setAyahTo(e.target.value)} placeholder="20" />
+              <input type="number" min={Number(ayahFrom) || 1} max={286} value={ayahTo} onChange={(e) => setAyahTo(e.target.value)} placeholder="20" />
             </label>
             <label className="hifz-field">
               الجزء (1–30)
@@ -249,7 +260,8 @@ export default function StudentHifzPanel({
             </label>
             <label className="hifz-field">
               التقدير
-              <select value={grade} onChange={(e) => setGrade(e.target.value as typeof grade)}>
+              <select required value={grade} onChange={(e) => setGrade(e.target.value as typeof grade)}>
+                <option value="">{tr('اختر التقدير', 'Choose a grade')}</option>
                 <option value="excellent">ممتاز</option>
                 <option value="very_good">جيد جدًا</option>
                 <option value="good">جيد</option>
@@ -285,10 +297,7 @@ export default function StudentHifzPanel({
         </form>
       )}
 
-      {loading && !data ? (
-        <p className="portal-muted">{tr('جارٍ تحميل سجل الحفظ…', 'Loading memorization log…')}</p>
-      ) : (
-        <>
+      <>
           {(data?.certificates?.length ?? 0) > 0 && (
             <div className="hifz-certs">
               {data!.certificates.map((cert) => (
@@ -337,8 +346,7 @@ export default function StudentHifzPanel({
               ))}
             </ul>
           )}
-        </>
-      )}
+      </>
 
       {previewCert && (
         <div className="hifz-modal-backdrop" role="dialog" aria-modal="true" aria-label="معاينة الشهادة" onClick={() => setPreviewCert(null)}>

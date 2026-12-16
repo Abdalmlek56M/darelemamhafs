@@ -130,6 +130,14 @@ public sealed class LiveKitRoomRepository(NpgsqlDataSource db)
                   AND ce.circle_id = @cid
                   AND ce.is_trashed = FALSE
                   AND ce.status IN ('active', 'paused')
+            ) OR EXISTS(
+                SELECT 1
+                FROM guardian_students gs
+                JOIN circle_enrollments ce ON ce.student_id = gs.student_id
+                WHERE gs.user_id = @uid
+                  AND ce.circle_id = @cid
+                  AND ce.is_trashed = FALSE
+                  AND ce.status IN ('active', 'paused')
             );
             """);
         cmd.Parameters.AddWithValue("uid", userId);

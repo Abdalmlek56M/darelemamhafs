@@ -13,7 +13,7 @@ public sealed record CircleRoomSettings(string RoomMode, bool ListedOnHome)
 /// <summary>An open room with someone connected, as shown in the live lists.</summary>
 public sealed record LiveRoomSummary(
     string InviteCode, string Title, Guid CircleId, string CircleName, Guid? TeacherId,
-    string AccessMode, bool GuestAccess, int Connected);
+    string AccessMode, bool GuestAccess, int Connected, bool ListedOnHome = false, bool IsChildren = false);
 
 /// <summary>Per-circle room rules, and which rooms are live now.</summary>
 public sealed class CircleRoomRepository(NpgsqlDataSource db)
@@ -72,11 +72,12 @@ public sealed class CircleRoomRepository(NpgsqlDataSource db)
         // The home page is public: a children circle is never on it, whatever was saved.
         var listed = listedOnly
             ? "JOIN livekit_circle_settings cs ON cs.circle_id = r.circle_id AND cs.listed_on_home AND NOT c.is_children"
-            : string.Empty;
+            : "LEFT JOIN livekit_circle_settings cs ON cs.circle_id = r.circle_id";
         var fresh = $"is_connected AND updated_at > now() - interval '{FreshSeconds} seconds'";
         var one = roomId is null ? string.Empty : "AND r.id = @rid";
         await using var cmd = db.CreateCommand($"""
-            SELECT r.invite_code, r.title, c.id, c.name, c.teacher_id, r.access_mode, r.guest_access, count(*)::int
+            SELECT r.invite_code, r.title, c.id, c.name, c.teacher_id, r.access_mode, r.guest_access, count(*)::int,
+                   COALESCE(cs.listed_on_home, FALSE), c.is_children
             FROM livekit_rooms r
             JOIN circles c ON c.id = r.circle_id AND NOT c.is_trashed
             {listed}
@@ -86,7 +87,7 @@ public sealed class CircleRoomRepository(NpgsqlDataSource db)
                 SELECT room_id FROM livekit_room_guests WHERE {fresh}
             ) s ON s.room_id = r.id
             WHERE r.status = 'open' {one}
-            GROUP BY r.id, c.id
+            GROUP BY r.id, c.id, cs.listed_on_home
             ORDER BY c.name;
             """);
         if (roomId is { } id) cmd.Parameters.AddWithValue("rid", id);
@@ -97,7 +98,7 @@ public sealed class CircleRoomRepository(NpgsqlDataSource db)
             list.Add(new LiveRoomSummary(
                 reader.GetString(0), reader.GetString(1), reader.GetGuid(2), reader.GetString(3),
                 reader.IsDBNull(4) ? null : reader.GetGuid(4), reader.GetString(5), reader.GetBoolean(6),
-                reader.GetInt32(7)));
+                reader.GetInt32(7), reader.GetBoolean(8), reader.GetBoolean(9)));
         }
         return list;
     }

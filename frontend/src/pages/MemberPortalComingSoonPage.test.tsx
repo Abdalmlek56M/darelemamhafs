@@ -9,6 +9,10 @@ vi.mock('../services/apiClient', () => ({ request: (...args: unknown[]) => reque
 describe('Member portal (student / guardian)', () => {
   const replaceMock = vi.fn()
   beforeEach(() => {
+    if (!HTMLDialogElement.prototype.showModal) {
+      HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+      HTMLDialogElement.prototype.close = function () { this.removeAttribute('open'); this.dispatchEvent(new Event('close')) }
+    }
     requestMock.mockReset(); replaceMock.mockReset()
     Object.defineProperty(window, 'location', { value: { replace: replaceMock, pathname: '/portal' }, writable: true })
     requestMock.mockImplementation(async (url: string) => {
@@ -52,7 +56,7 @@ describe('Member portal (student / guardian)', () => {
 
   it('validates the new password before calling the server, then changes it', async () => {
     render(<MemberPortalComingSoonPage />)
-    await waitFor(() => screen.getByRole('button', { name: 'تغيير كلمة المرور' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'حسابي' }))
     fireEvent.click(screen.getByRole('button', { name: 'تغيير كلمة المرور' }))
     fireEvent.change(screen.getByLabelText('كلمة المرور الحالية'), { target: { value: 'oldpass1' } })
     fireEvent.change(screen.getByLabelText(/^كلمة المرور الجديدة/), { target: { value: 'newpass12' } })
@@ -67,7 +71,7 @@ describe('Member portal (student / guardian)', () => {
 
   it('logs out to /login', async () => {
     render(<MemberPortalComingSoonPage />)
-    await waitFor(() => screen.getByRole('button', { name: 'تسجيل الخروج' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'حسابي' }))
     fireEvent.click(screen.getByRole('button', { name: 'تسجيل الخروج' }))
     await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/login'))
     expect(requestMock).toHaveBeenCalledWith('/api/v1/auth/logout', { method: 'POST' })
